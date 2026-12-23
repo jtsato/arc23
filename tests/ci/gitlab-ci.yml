@@ -1,0 +1,23 @@
+# Inclua no .gitlab-ci.yml da raiz:
+#   include:
+#     - local: arc23-tests/ci/gitlab-ci.yml
+# Para travar a entrada, ligue "Pipelines must succeed" nas configurações de merge request.
+arc23:testes:
+  stage: test
+  image: node:22
+  timeout: 20 minutes
+  script:
+    - node --test arc23/teste.js
+    - cd arc23-tests
+    - npm install
+    - npx playwright install --with-deps chromium
+    - npm test
+  artifacts:
+    when: on_failure
+    paths: [arc23-tests/playwright-report]
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [arc23/**/*, arc23-tests/**/*]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [arc23/**/*, arc23-tests/**/*]

@@ -1,0 +1,29 @@
+# Copie para .github/workflows/testes-arc23.yml
+# Para travar a entrada, marque "testes" como obrigatório nas regras do branch principal.
+name: Testes do Arc23
+on:
+  pull_request:
+    paths: ['arc23/**', 'arc23-tests/**']
+  push:
+    branches: [main]
+    paths: ['arc23/**', 'arc23-tests/**']
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test arc23/teste.js
+      - run: npm install
+        working-directory: arc23-tests
+      - run: npx playwright install --with-deps chromium
+        working-directory: arc23-tests
+      - run: npm test
+        working-directory: arc23-tests
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: relatorio, path: arc23-tests/playwright-report }

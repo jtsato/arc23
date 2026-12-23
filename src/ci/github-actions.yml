@@ -1,0 +1,42 @@
+# Copie para .github/workflows/diagramas.yml
+name: Diagramas
+on:
+  push:
+    branches: [main]
+    paths: ['docs/architecture.arc', 'arc23/**']
+  pull_request:
+    paths: ['docs/architecture.arc', 'arc23/**']
+env:
+  MODEL: docs/architecture.arc
+  OUTPUT: docs/diagramas
+  STYLE: c4
+jobs:
+  conferir:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node arc23/cli.js "$MODEL" "$OUTPUT" --style "$STYLE"
+      - uses: actions/upload-artifact@v4
+        with: { name: diagramas, path: docs/diagramas }
+  gravar:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node arc23/cli.js "$MODEL" "$OUTPUT" --style "$STYLE"
+      - run: |
+          git add "$OUTPUT"
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Atualiza diagramas"
+          git push

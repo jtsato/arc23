@@ -1,0 +1,15 @@
+{
+  "name": "arc23-tests",
+  "private": true,
+  "description": "Testes de navegador do Arc23. A ferramenta não depende desta pasta.",
+  "type": "module",
+  "scripts": {
+    "preparar": "playwright install chromium",
+    "test": "playwright test",
+    "referencia": "node referencia.js",
+    "relatorio": "playwright show-report"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
