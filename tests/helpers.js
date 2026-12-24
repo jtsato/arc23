@@ -126,7 +126,7 @@ export class Editor {
         return [q.x, q.y];
       });
     await this.page.mouse.click(...p);
-    await expect(this.panel.getByRole('heading', { name: 'Connection' })).toBeVisible();
+    await expect(this.panel.locator('.what', { hasText: 'Connection' })).toBeVisible();
   }
   // hiding the code changes the size of the diagram, which is drawn again right after
   // the editor starts with the code folded

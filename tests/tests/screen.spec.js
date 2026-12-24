@@ -324,7 +324,7 @@ const PROOFS = {
   'Shift+Click': async e => {
     await e.select('Shop');
     await e.box('Customer').click({ ...(await e.point('Customer')), modifiers: ['Shift'] });
-    await expect(e.panel.getByRole('heading')).toHaveText('2 boxes');
+    await expect(e.panel.locator('.what')).toHaveText('2 boxes');
   },
   'Ctrl+C': async e => {
     await e.select('Customer');

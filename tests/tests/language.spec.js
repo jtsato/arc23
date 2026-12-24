@@ -133,11 +133,12 @@ test.describe('a browser in Portuguese', () => {
     await open(page);
     await button(page, 'Selecionar').click();
     await page.locator('#drawing .n[data-id="banco"]').click();
-    await expect(page.locator('#panel h2')).toHaveText('Caixa');
+    await expect(page.locator('#panel h2')).toHaveText('Propriedades');
+    await expect(page.locator('#panel .what')).toHaveText('Caixa');
     await page.keyboard.press('Control+c');
     await expect(page.locator('#toast')).toHaveText(pt['msg.copied'][0].replace('{n}', 1));
     await page.locator('#drawing .n[data-id="cliente"]').click({ modifiers: ['Shift'] });
-    await expect(page.locator('#panel h2')).toHaveText('2 caixas');
+    await expect(page.locator('#panel .what')).toHaveText('2 caixas');
   });
 });
 
@@ -169,7 +170,7 @@ test('changing the language applies at once and keeps the work', async ({ editor
   // the Menu stays open, translated
   await expect(page.getByRole('menuitem', { name: 'Voltar' }).or(item(page, 'Preferências')).first()).toBeVisible();
   expect(await language(page)).toBe('pt-BR');
-  await expect(page.locator('#panel h2')).toHaveText('Caixa');
+  await expect(page.locator('#panel .what')).toHaveText('Caixa');
   await expect(page.locator('#box-title')).toHaveValue('Compras');
   await expect(page.locator('#levels [aria-current]')).toHaveText('Loja');
   await expect(page.locator('#levels button')).toHaveText('Visão geral');
@@ -286,7 +287,7 @@ test('no text of the screen is left in English', async ({ editor: { page } }) =>
       return [q.x, q.y];
     });
   await page.mouse.click(...point);
-  await expect(page.locator('#panel h2')).toHaveText('Conexão');
+  await expect(page.locator('#panel .what')).toHaveText('Conexão');
   await scan('connection panel');
   await page.keyboard.press('Escape');
   await page.locator('#drawing .n[data-id="loja"]').dblclick();

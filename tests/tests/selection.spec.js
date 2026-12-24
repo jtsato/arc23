@@ -48,13 +48,15 @@ test('Shift and click adds and removes', async ({ editor }) => {
   await editor.useSelect();
   await click(editor, 'Shop');
   await click(editor, 'Customer', ['Shift']);
-  await expect(editor.panel.getByRole('heading')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
   await expect(outlined(editor)).toHaveCount(2);
   await click(editor, 'Other', ['Shift']);
-  await expect(editor.panel.getByRole('heading')).toHaveText('3 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('3 boxes');
   await click(editor, 'Shop', ['Shift']);
   await click(editor, 'Other', ['Shift']);
-  await expect(editor.panel.getByRole('heading')).toHaveText('Box');
+  await expect(editor.panel.locator('.what')).toHaveText('Box');
+  // the title is the same for a box, a connection and several boxes
+  await expect(editor.panel.getByRole('heading')).toHaveText('Properties');
   await expect(editor.panel.getByLabel('Title')).toHaveValue('Customer');
   await click(editor, 'Customer', ['Shift']);
   await expect(editor.panel).toBeHidden();
@@ -74,7 +76,7 @@ test('a rectangle on the background selects what is inside it; with the hand, it
   await lasso(editor, p, q, false);
   await expect(editor.drawing.locator('.lasso')).toHaveCount(1);
   await editor.page.mouse.up();
-  await expect(editor.panel.getByRole('heading')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
   await expect(editor.drawing.locator('.lasso')).toHaveCount(0);
   expect(await v()).toBe(v0);
   // Esc in the middle cancels; in a place without boxes, it clears the selection
@@ -82,7 +84,7 @@ test('a rectangle on the background selects what is inside it; with the hand, it
   await press(editor, 'Escape');
   await expect(editor.drawing.locator('.lasso')).toHaveCount(0);
   await editor.page.mouse.up();
-  await expect(editor.panel.getByRole('heading')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
   const m = await editor.drawing.boundingBox(),
     farAway = [m.x + m.width - 60, m.y + m.height - 160];
   await lasso(editor, farAway, [farAway[0] - 60, farAway[1] - 40]);
@@ -138,7 +140,7 @@ test('pasting in the same level makes copies with another name and leaves them s
   await press(editor, 'Control+c');
   await press(editor, 'Control+v');
   await expect(editor.toast).toContainText('2 boxes pasted');
-  await expect(editor.panel.getByRole('heading')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
   await expect(editor.status).not.toHaveClass(/error/);
   const L = await editor.lines();
   for (const l of [

@@ -931,6 +931,11 @@ main:has(#panel:not([hidden])) #toast {
   font-size: 15px;
   margin: 0;
 }
+#panel .what {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
 #panel label {
   display: block;
   font-size: 13px;
