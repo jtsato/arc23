@@ -22,7 +22,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 node --test test.js
 ```
 
-This test installs nothing. The browser tests are in another folder, `arc23-tests`, with the instructions there. Run both.
+This test installs nothing. The browser tests are in another folder, `tests`, with the instructions there. Run both.
 
 ## Files
 

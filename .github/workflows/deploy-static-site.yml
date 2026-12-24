@@ -1,0 +1,50 @@
+# Publishes the editor in GitHub Pages, open to anyone with the link.
+# It only runs after Continuous Integration passes in the main branch, and never for a pull request.
+# It only publishes after someone turns Pages on: Settings > Pages > Source > GitHub Actions
+name: Deploy Static Site
+on:
+  workflow_run:
+    workflows: [Continuous Integration]
+    types: [completed]
+jobs:
+  page:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_branch == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-static-site
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The editor was not published, because Pages is off. To turn it on: Settings > Pages > Source > GitHub Actions"
+          fi
+      # the commit that was tested, and not the newest one
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        if: steps.pages.outputs.on
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - if: steps.pages.outputs.on
+        run: |
+          mkdir site
+          cp src/editor.html site/index.html
+          cp -r src/colors.js src/src site/
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.pages.outputs.on
+        with: { path: site }
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        if: steps.pages.outputs.on

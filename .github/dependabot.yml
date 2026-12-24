@@ -1,0 +1,11 @@
+# Opens one pull request a month with the new versions of the actions, which are pinned by SHA.
+# It does not cover src/ci and tests/ci: when it updates an action, repeat the change there.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

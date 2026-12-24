@@ -93,7 +93,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 ## 15. Decoupled browser tests
 
 **Context:** testing the real editor needs a tool such as Playwright, which would break decision 2.
-**Decision:** these tests are in their own folder, `arc23-tests`, outside the tool, with the dependencies only there. The tool does not know the tests.
+**Decision:** these tests are in their own folder, `tests`, outside the tool, with the dependencies only there. The tool does not know the tests.
 **Consequence:** whoever uses the diagrams still installs nothing. The tests use the screen and the text, and not internal functions.
 
 ## 16. Opening files only from the computer

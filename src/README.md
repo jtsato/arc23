@@ -18,7 +18,7 @@ The same tool, in the Sketch style:
 
 ## Install
 
-1. Download the project and copy the `arc23` folder wherever you want. To use it in a repository, put it at the root.
+1. Download the project and copy the `src` folder wherever you want, with the name `arc23`. To use it in a repository, put it at the root.
 2. To generate images from the command line, you need [Node](https://nodejs.org) 18 or newer. Check with `node --version`.
 
 There is no `npm install`, account or server. To update, replace the folder with the new version and keep your `colors.js`.

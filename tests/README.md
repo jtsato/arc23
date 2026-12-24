@@ -6,7 +6,7 @@ End-to-end tests, in a real browser. Arc23 does not know this folder and works t
 
 ## Running
 
-Keep this folder next to `arc23`:
+Keep this folder next to the one of the tool, which is `src` in this repository:
 
 ```
 npm install
@@ -41,6 +41,7 @@ npm test
 | `gas` | The copy for Apps Script, in a frame with the same restrictions. It does not replace checking in Google |
 | `experiment-centerArrows` | The arrows from the middle of each side, in a copy of the tool with the experiment on |
 | `experiment-drawio` | The copy for draw.io, in a copy of the tool with the experiment on. Pasting there is still checked by hand |
+| `pipeline` | The pipeline of the repository points to files that exist, and the images and the site wait for the tests |
 | `images` | The models in both styles and both directions, the reference images and the command line |
 
 The tests use the screen, the text of the model and the generated images, and not the internal functions of the tool.
@@ -60,4 +61,4 @@ The reference image test will fail. Run `npm run reference` and review the diffe
 
 ## Pipelines
 
-The pipeline of this repository is in `.github/workflows/arc23.yml`: it runs the tests and, when they pass, draws the examples again and publishes the editor in GitHub Pages, if Pages is on. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. None of them has run in a real repository yet.
+The pipeline of this repository is in `.github/workflows/`, in three files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the examples again, and `deploy-static-site.yml` publishes the editor in GitHub Pages, if Pages is on. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`. None of them has run in a real repository yet.

@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 31.1
+
+- The pipeline of the repository runs with the folders as they are there, `src` and `tests`. Nothing changes in the editor or in the images
+
 ## 31
 
 - **Details** takes the place of **Detail its contents**. It opens the inside of the box empty, and nothing shows up there by itself. Before, it created a component, which came back every time after being deleted
