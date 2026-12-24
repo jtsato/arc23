@@ -673,8 +673,7 @@ html[lang="pt-BR"] #toolbar button {
 }
 /* a bar at the left of the active tool; where the toolbar lies down, under it */
 #toolbar [aria-pressed="true"]::before,
-#toolbar [aria-expanded="true"]::before,
-#search-list button[aria-selected="true"]::before {
+#toolbar [aria-expanded="true"]::before {
   content: "";
   position: absolute;
   left: 0;
@@ -825,7 +824,6 @@ html[lang="pt-BR"] #toolbar button {
   margin-top: 8px;
 }
 #search-list button {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -833,9 +831,6 @@ html[lang="pt-BR"] #toolbar button {
   text-align: left;
   padding: 4px 8px;
   min-height: 46px;
-}
-#search-list button[aria-selected="true"] {
-  background: var(--sel);
 }
 #search-list span {
   overflow: hidden;
@@ -851,6 +846,21 @@ html[lang="pt-BR"] #toolbar button {
 #search-list p {
   margin: 10px 8px;
   color: var(--dim);
+}
+/* the marked option of a list: the searches */
+[role="option"] {
+  position: relative;
+}
+[role="option"][aria-selected="true"] {
+  background: var(--sel);
+}
+[role="option"][aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  border-left: 3px solid var(--ac);
 }
 #shortcuts-list {
   display: grid;
@@ -912,7 +922,7 @@ main:has(#panel:not([hidden])) #toast {
   padding: 12px;
   z-index: 3;
 }
-#types div {
+#types-list {
   overflow: auto;
   flex: 1;
   margin-top: 6px;
@@ -923,7 +933,7 @@ main:has(#panel:not([hidden])) #toast {
   font-weight: 600;
   margin: 12px 4px 4px;
 }
-#types div button {
+#types-list button {
   display: flex;
   align-items: center;
   gap: 10px;

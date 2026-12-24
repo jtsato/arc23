@@ -203,7 +203,7 @@ test('a type is found by its name in either language and in the code', async ({ 
     if (preferences) await choose(page, 'Português', preferences);
     await button(page, more).click();
     for (const q of ['queue', 'fila', 'pubsub']) {
-      await page.getByRole('searchbox', { name: search }).fill(q);
+      await page.getByRole('combobox', { name: search }).fill(q);
       await expect(page.locator('#types-list button').first()).toBeVisible();
       if (q !== 'pubsub') await expect(page.locator('#types-list [data-kind=queue] span')).toHaveText(name);
     }

@@ -134,8 +134,8 @@
         <svg id="drawing" tabindex="-1" xmlns="http://www.w3.org/2000/svg"></svg>
         <div id="toolbar" class="float" role="toolbar" aria-label="Tools" data-i18n-label="bar.tools"></div>
         <div id="types" class="float" hidden>
-          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" />
-          <div id="types-list"></div>
+          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" role="combobox" aria-expanded="true" aria-controls="types-list" autocomplete="off" />
+          <div id="types-list" role="listbox" aria-label="Types found" data-i18n-label="types.found"></div>
         </div>
         <form id="panel" class="float" hidden aria-label="Properties" data-i18n-label="panel.label"></form>
         <div id="toast" class="float" role="status" hidden></div>
@@ -243,6 +243,7 @@
     <script src="src/editor/view.js"></script>
     <script src="src/editor/levels.js"></script>
     <script src="src/editor/pulse.js"></script>
+    <script src="src/editor/list.js"></script>
     <script src="src/editor/selection.js"></script>
     <script src="src/editor/recent.js"></script>
     <script src="src/editor/code.js"></script>

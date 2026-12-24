@@ -34,7 +34,7 @@ test('more types finds a GCP service', async ({ editor }) => {
   await editor.open(BASE);
   await editor.enter('Shop');
   await editor.button('More types').click();
-  await editor.page.getByRole('searchbox', { name: 'Search types' }).fill('spanner');
+  await editor.page.getByRole('combobox', { name: 'Search types' }).fill('spanner');
   await editor.page.keyboard.press('Enter');
   expect(await editor.lines(/= spanner/)).toEqual(['spanner = spanner "Spanner"']);
 });

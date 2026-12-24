@@ -75,6 +75,7 @@
     'tool.queue': 'Queue',
     'tool.external': 'External',
 
+    'types.found': 'Types found',
     'types.search': 'Search types',
     'types.generic': 'Generic',
     'types.gcp': 'GCP services',

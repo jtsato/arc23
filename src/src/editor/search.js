@@ -18,10 +18,10 @@
     withoutAccents,
     toggleMenu,
     t,
+    markedList,
   } = editor;
 
-  let results = [],
-    resultIndex = 0;
+  let results = [];
 
   const pathOf = id =>
     [
@@ -32,10 +32,11 @@
         .map((_, i, l) => state.model.nodes.get(l.slice(0, i + 1).join('.')).title),
     ].join(' / ');
 
-  const markResult = () => {
-    [...$('search-list').children].forEach((b, i) => b.setAttribute('aria-selected', i === resultIndex));
-    $('search-list').children[resultIndex]?.scrollIntoView({ block: 'nearest' });
-  };
+  const markFirst = markedList({
+    field: $('search-input'),
+    list: $('search-list'),
+    pick: o => goToResult(results[o.dataset.i]),
+  });
 
   const listResults = () => {
     const q = withoutAccents($('search-input').value.trim()),
@@ -57,7 +58,6 @@
       .sort((a, b) => a[0] - b[0])
       .slice(0, 60)
       .map(x => x[1]);
-    resultIndex = 0;
     $('search-list').innerHTML =
       results
         .map(
@@ -65,7 +65,7 @@
             `<button type="button" role="option" tabindex="-1" data-i="${i}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}<small>${escapeXml(pathOf(n.id))}</small></span></button>`,
         )
         .join('') || `<p>${t('search.none')}</p>`;
-    markResult();
+    markFirst();
   };
 
   const openSearch = () => {
@@ -102,19 +102,6 @@
     if (e.target === $('search')) return $('search').close();
     const b = e.target.closest('[data-i]');
     if (b) goToResult(results[b.dataset.i]);
-  });
-
-  $('search-input').addEventListener('keydown', e => {
-    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (d && results.length) {
-      e.preventDefault();
-      resultIndex = (resultIndex + d + results.length) % results.length;
-      markResult();
-    }
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      goToResult(results[resultIndex]);
-    }
   });
 
   Object.assign(editor, { openSearch });

@@ -75,6 +75,7 @@
     'tool.queue': 'Fila',
     'tool.external': 'Externo',
 
+    'types.found': 'Tipos encontrados',
     'types.search': 'Buscar tipos',
     'types.generic': 'Genéricos',
     'types.gcp': 'Serviços do GCP',

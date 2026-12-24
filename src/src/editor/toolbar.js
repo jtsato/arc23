@@ -16,6 +16,7 @@
     addBox,
     clearSelection,
     withoutAccents,
+    markedList,
   } = editor;
 
   const TOOL_ICONS = {
@@ -62,6 +63,9 @@
     if (m !== 'connect') $('toast').hidden = true;
   }
 
+  // a click on the marked type adds it
+  const markFirst = markedList({ field: $('types-search'), list: $('types-list'), pick: o => o.click() });
+
   const toggleTypes = on => {
     $('types').hidden = !on;
     moreButton.setAttribute('aria-expanded', on);
@@ -85,23 +89,21 @@
     $('types-list').innerHTML =
       g
         .map(
-          ([title, l]) =>
-            `<h3>${title}</h3>` +
+          ([title, l], i) =>
+            `<div role="group" aria-labelledby="types-group-${i}"><h3 id="types-group-${i}" role="presentation">${title}</h3>` +
             l
               .map(
                 k =>
-                  `<button type="button" data-kind="${k}">${kindIcon(k)}<span>${escapeXml(kindLabel(k))}</span><small>${k}</small></button>`,
+                  `<button type="button" role="option" data-kind="${k}">${kindIcon(k)}<span>${escapeXml(kindLabel(k))}</span><small>${k}</small></button>`,
               )
-              .join(''),
+              .join('') +
+            '</div>',
         )
         .join('') || `<p>${t('types.none')}</p>`;
+    markFirst();
   };
 
   $('types-search').addEventListener('input', listTypes);
-
-  $('types-search').addEventListener('keydown', e => {
-    if (e.key === 'Enter') $('types-list').querySelector('button')?.click();
-  });
 
   // clicking the active tool again goes back to the hand
   const toggleTool = m => {
