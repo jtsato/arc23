@@ -107,15 +107,15 @@ for (const scheme of ['light', 'dark']) {
       await none();
     });
 
-    // Ctrl+K, find, Enter, and Tab to the box found: the hands stay on the keyboard
-    const findWithKeyboard = async editor => {
+    // Ctrl+K, find Beta, Enter, and Tab to a box, the one found or another: the hands stay on the keyboard
+    const findWithKeyboard = async (editor, reach = 'Beta') => {
       const { keyboard } = editor.page;
       await keyboard.press('Control+k');
       await editor.page.locator('#search-input').fill('Beta');
       await keyboard.press('Enter');
       await expect(editor.page.locator('#overlay rect.mark-found')).toHaveCount(2);
       for (let i = 0; i < 40; i++) {
-        if ((await editor.page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Beta') return;
+        if ((await editor.page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === reach) return;
         await keyboard.press('Tab');
       }
       throw new Error('Tab did not reach the box');
@@ -136,6 +136,20 @@ for (const scheme of ['light', 'dark']) {
 
     test('a box found and then chosen as the origin with the keyboard shows only the dashes', async ({ editor }) => {
       await findWithKeyboard(editor);
+      await editor.page.keyboard.press('l');
+      await editor.page.keyboard.press('Enter');
+      expect(await counts(editor)).toEqual({ selected: 0, found: 0, link: 1 });
+    });
+
+    test('the mark of the search ends when another box is selected with the keyboard', async ({ editor }) => {
+      await findWithKeyboard(editor, 'Alpha');
+      await editor.page.keyboard.press('Enter');
+      await expect(editor.panel).toBeVisible();
+      expect(await counts(editor)).toEqual({ selected: 1, found: 0, link: 0 });
+    });
+
+    test('the mark of the search ends when another box is chosen as origin with the keyboard', async ({ editor }) => {
+      await findWithKeyboard(editor, 'Alpha');
       await editor.page.keyboard.press('l');
       await editor.page.keyboard.press('Enter');
       expect(await counts(editor)).toEqual({ selected: 0, found: 0, link: 1 });

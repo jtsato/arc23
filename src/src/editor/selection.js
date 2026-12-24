@@ -42,32 +42,17 @@
     try {
       localStorage.setItem('animate-arrows-v1', animateChoice);
     } catch {}
-    runDots();
+    runPulses();
   };
 
-  // little dots run along the arrows of the box under the mouse, or focused by the keyboard, in the direction of each
-  // connection. With anything selected, nothing moves
-  const runDots = () => {
-    const id = state.drag || state.selection || !animatesArrows() ? null : focusedBox,
-      dotted = drawing.querySelectorAll('.flow');
-    if (dotted.length && dotted[0].dataset.of === id) return;
-    dotted.forEach(p => p.remove());
-    if (!id) return;
-    for (const g of drawing.querySelectorAll('.g')) {
-      if (g.dataset.a !== id && g.dataset.b !== id) continue;
-      const line = g.querySelector('path:not(.hit-path)'),
-        dots = line.cloneNode();
-      dots.removeAttribute('stroke-dasharray');
-      dots.setAttribute('class', 'flow');
-      dots.dataset.of = id;
-      line.after(dots);
-    }
-  };
+  // a pulse of light runs along the arrows of the box under the mouse, or focused by the keyboard (pulse.js). With
+  // anything selected, nothing moves
+  const runPulses = () => editor.drawPulses(state.drag || state.selection || !animatesArrows() ? null : focusedBox);
 
   function drawOverlay(extra = '') {
     const overlay = $('overlay');
     if (!overlay) return;
-    runDots();
+    runPulses();
     if (state.linkFrom && state.linkFrom !== drawnLink) state.found = '';
     drawnLink = state.linkFrom;
     let html = '';
@@ -161,10 +146,10 @@
       }
     });
     drawing.querySelectorAll('.n').forEach(n => n.classList.toggle('faded', !!id && !near.has(n.dataset.id)));
-    runDots();
+    runPulses();
   };
 
-  reducedMotion.addEventListener('change', runDots);
+  reducedMotion.addEventListener('change', runPulses);
 
   drawing.addEventListener('pointerleave', () => focusBox());
 

@@ -109,9 +109,9 @@ select {
   border: 1px solid light-dark(#9a9aa6, #62626d);
   border-radius: 8px;
 }
-/* the dots of the arrows have their own choice, in the Preferences */
+/* the pulse of the arrows has its own choice, in the Preferences */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.flow),
+  *:not(.pulse),
   *::before,
   *::after {
     animation: none !important;
@@ -599,17 +599,32 @@ dialog button {
 .faded {
   opacity: 0.2;
 }
-/* the dots that run along the arrows of the box under the mouse; the line itself stays as it is */
-.flow {
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 26;
-  animation: flow 0.9s linear infinite;
+/* the pulse of light on the arrows of the box under the mouse; the arrow itself stays as it is. It has the color of the
+   arrow, lighter on the dark drawing and darker on the light one */
+.comet {
   pointer-events: none;
+  --toward: #fff;
 }
-@keyframes flow {
+#canvas.light .comet {
+  --toward: #000;
+}
+.pulse {
+  stroke: color-mix(in srgb, var(--toward) var(--tone), var(--color));
+  /* 1.2 s on the way and 0.3 s of pause, the same on every arrow, short or long */
+  animation: pulse 1.5s linear infinite;
+}
+@keyframes pulse {
   from {
-    stroke-dashoffset: 26.1;
+    stroke-dashoffset: var(--from);
+  }
+  80%,
+  to {
+    stroke-dashoffset: var(--to);
+  }
+}
+@media (forced-colors: active) {
+  .comet {
+    display: none;
   }
 }
 .connect .n {
