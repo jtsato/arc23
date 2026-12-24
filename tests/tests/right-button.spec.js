@@ -1,5 +1,5 @@
 // The right and the middle buttons move the screen with any tool, and do nothing else.
-import { test, expect } from '../helpers.js';
+import { test, expect, cursorName } from '../helpers.js';
 
 const TEXT = 'a = system "A" {\n c = web "C"\n}\nb = service "B"\ne = web "E"\na -> b "Calls"\nb -> e\n';
 const BUTTONS = ['right', 'middle'];
@@ -10,7 +10,7 @@ const at = async (locator, x = 0.5, y = 0.6) => {
   return [b.x + b.width * x, b.y + b.height * y];
 };
 const blank = editor => at(editor.drawing, 0.75, 0.1);
-const cursor = (page, p) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, p);
+const cursor = (page, p) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, p).then(cursorName);
 // presses, moves by 90 and 50 and lets go; during runs with the button still down
 async function pull(editor, [x, y], button = 'right', during) {
   const { mouse } = editor.page;
@@ -50,9 +50,9 @@ for (const name of ['Hand', 'Select', 'Connect'])
         await editor.page.getByRole('menuitem', { name: 'Fit to screen' }).click();
         const v = await view(editor);
         await pull(editor, await start(), button, async p => {
-          expect(await cursor(editor.page, p)).toBe('grabbing');
+          expect(await cursor(editor.page, p)).toBe('own grabbing');
           // also over a box
-          expect(await cursor(editor.page, await at(editor.box('B')))).toBe('grabbing');
+          expect(await cursor(editor.page, await at(editor.box('B')))).toBe('own grabbing');
         });
         expect(await view(editor)).not.toBe(v);
         await expect(editor.panel).toBeHidden();

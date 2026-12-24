@@ -1,5 +1,5 @@
 // With the hand, a box with something inside opens with one click anywhere on it.
-import { test, expect, Editor, STYLES, handFrames } from '../helpers.js';
+import { test, expect, Editor, STYLES, handFrames, cursorName } from '../helpers.js';
 
 // B is alone inside A, so it shows where A was: the second click of a double click would fall on it
 const NESTED = 'a = system "A" {\n b = system "B" {\n  c = web "C"\n }\n}\n';
@@ -18,7 +18,7 @@ const openText = async (editor, title) => {
   return [b.x + b.width / 2, b.y + b.height / 2];
 };
 const cursor = (page, [x, y]) =>
-  page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y]);
+  page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y]).then(cursorName);
 const hover = async (page, p) => {
   await page.mouse.move(...p);
   return cursor(page, p);
@@ -35,8 +35,8 @@ for (const style of STYLES)
     await editor.open(SIDE, { style });
     const page = editor.page;
     for (const p of [await corner(editor, 'A'), await at(editor, 'A'), await openText(editor, 'A')])
-      expect(await hover(page, p)).toBe('zoom-in');
-    expect(await hover(page, await at(editor, 'Empty'))).toBe('grab');
+      expect(await hover(page, p)).toBe('own zoom-in');
+    expect(await hover(page, await at(editor, 'Empty'))).toBe('own grab');
     await page.mouse.click(...(await corner(editor, 'A')));
     await levelIs(editor, 'Overview > A');
   });
@@ -63,11 +63,11 @@ test('dragging from a box moves the screen with the grabbing cursor, and does no
     await m.move(...p);
     await m.down();
     await m.move(p[0] + 90, p[1] + 40, { steps: 5 });
-    expect(await cursor(page, [p[0] + 90, p[1] + 40])).toBe('grabbing');
+    expect(await cursor(page, [p[0] + 90, p[1] + 40])).toBe('own grabbing');
     expect(await view(editor)).not.toBe(before);
     await m.up();
     expect(await editor.level()).toBe('Overview');
-    expect(await cursor(page, [p[0] + 90, p[1] + 40])).toBe('zoom-in');
+    expect(await cursor(page, [p[0] + 90, p[1] + 40])).toBe('own zoom-in');
   }
 });
 
@@ -137,7 +137,7 @@ test('while the space bar holds the hand, a click opens nothing and the cursor d
     spots = [await corner(editor, 'A'), await openText(editor, 'A')];
   await page.keyboard.down('Space');
   for (const p of spots) {
-    expect(await hover(page, p)).toBe('grab');
+    expect(await hover(page, p)).toBe('own grab');
     await page.mouse.click(...p);
     await page.mouse.dblclick(...p);
   }

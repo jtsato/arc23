@@ -37,6 +37,9 @@ export function render(file, style, direction = 'auto', theme) {
   );
 }
 
+// a cursor of the style sheet as the name of the one it falls back to, "own grab" for the tool's own drawing
+export const cursorName = value => (value.startsWith('url(') ? 'own ' + value.split(', ').pop() : value);
+
 // random numbers that are always the same, so that a failure can be repeated
 export const random = seed => {
   let s = seed * 7919 + 1;
