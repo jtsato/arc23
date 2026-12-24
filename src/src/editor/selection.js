@@ -3,7 +3,8 @@
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
   const { state, $, drawing, animateTo, isNarrow, fitView, isFitted } = editor;
 
-  const sceneBox = id => state.scene.nodes.find(n => n.id === id);
+  const sceneBox = id => state.scene.nodes.find(n => n.id === id),
+    boxElement = id => drawing.querySelector(`.n[data-id="${id}"]`);
 
   // the chosen boxes: one (type box) or several (type boxes)
   const selectedIds = () =>
@@ -21,7 +22,9 @@
       ? state.scene.edges.find(e => e.rels.some(r => r.line === state.selection.line))
       : null;
 
-  let focusedBox;
+  let focusedBox,
+    // the box with the focus of the keyboard, which gets a ring
+    ringedBox;
 
   // Animate arrows, in the Preferences: until the person chooses, it follows the system
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -72,6 +75,9 @@
     };
     for (const i of selectedIds()) html += outline(i, '#4a9ae0');
     if (state.found) html += outline(state.found, '#e8590c');
+    const ringed = ringedBox && sceneBox(ringedBox);
+    if (ringed)
+      html += `<rect class="focus-ring" x="${ringed.x - 15}" y="${ringed.y - 15}" width="${BOX_WIDTH + 30}" height="${BOX_HEIGHT + 30}" rx="20"/>`;
     const arrow = selectedArrow();
     if (arrow)
       html +=
@@ -92,11 +98,15 @@
   }
 
   function clearSelection() {
+    // whoever opened the panel with Enter goes back to the box
+    const back = state.panelFromKeyboard && $('panel').contains(document.activeElement) && state.selection?.id;
+    state.panelFromKeyboard = false;
     state.selection = null;
     state.newBox = '';
     $('panel').hidden = true;
     drawOverlay();
     if (state.model) editor.highlight();
+    if (back) boxElement(back)?.focus({ preventScroll: true });
   }
 
   function select(s, focusField) {
@@ -150,13 +160,67 @@
 
   // whoever goes through the boxes with the keyboard sees the same
   drawing.addEventListener('focusin', e => {
-    if (e.target.matches('.n:focus-visible')) focusBox(e.target.dataset.id);
+    if (!e.target.matches('.n:focus-visible')) return;
+    ringedBox = e.target.dataset.id;
+    focusBox(ringedBox);
+    drawOverlay();
+    if (!state.rebuilding) showBox(ringedBox);
   });
 
-  drawing.addEventListener('focusout', () => focusBox());
+  drawing.addEventListener('focusout', () => {
+    ringedBox = null;
+    focusBox();
+    drawOverlay();
+  });
+
+  // moves the screen just enough for the whole box to show, away from the toolbar, the legend and the panel
+  const showBox = id => {
+    const n = sceneBox(id),
+      k = state.view[2] / drawing.clientWidth,
+      [left, top, bottom] = state.scene.margins,
+      right = !$('panel').hidden && !isNarrow() ? 296 : 10,
+      // a box larger than the free area shows its beginning
+      move = (at, from, size, start, end, total) =>
+        Math.min(from - 20 - start * k, Math.max(from + size + 20 - (total - end) * k, at)),
+      x = move(state.view[0], n.x, BOX_WIDTH, left, right, drawing.clientWidth),
+      y = move(state.view[1], n.y, BOX_HEIGHT, top, bottom, drawing.clientHeight);
+    if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], 160);
+  };
+
+  // the linked box on one side of another: the closest one, and the most in line with it
+  const linkedBeside = (id, [dx, dy]) => {
+    const from = sceneBox(id),
+      far = n => {
+        const x = n.x - from.x,
+          y = n.y - from.y,
+          ahead = x * dx + y * dy;
+        return ahead > 1 ? ahead + Math.abs(x * dy + y * dx) * 2 : Infinity;
+      };
+    return state.scene.edges
+      .filter(e => e.a === id || e.b === id)
+      .map(e => sceneBox(e.a === id ? e.b : e.a))
+      .filter(n => n && far(n) < Infinity)
+      .sort((a, b) => far(a) - far(b))[0]?.id;
+  };
+
+  // drawing again puts new boxes in the place of the old ones: the focus goes to the same box. In another level, it goes
+  // to the box that has it inside, or to the first one
+  const keepFocus = change => {
+    const old = document.activeElement?.closest?.('#drawing .n:focus-visible')?.dataset.id;
+    if (old) focusBox();
+    change();
+    if (!old) return;
+    const n = sceneBox(old) || state.scene.nodes.find(n => old.startsWith(n.id + '.')) || state.scene.nodes[0];
+    state.rebuilding = true;
+    if (n) boxElement(n.id).focus({ preventScroll: true });
+    state.rebuilding = false;
+  };
 
   Object.assign(editor, {
     sceneBox,
+    boxElement,
+    linkedBeside,
+    keepFocus,
     selectedIds,
     selectIds,
     selectedArrow,

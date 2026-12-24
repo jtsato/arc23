@@ -77,6 +77,12 @@ button:disabled {
   outline: 2px solid var(--ac);
   outline-offset: 1px;
 }
+/* inside the element, where what is around it would cut the outline */
+#divider:focus-visible,
+#source:focus-visible,
+#types-list :focus-visible {
+  outline-offset: -2px;
+}
 .outline {
   border-color: var(--rule);
 }
@@ -534,9 +540,15 @@ dialog button {
 .n:focus {
   outline: none;
 }
-.n:focus-visible {
-  outline: 3px solid #4a9ae0;
-  outline-offset: 4px;
+/* the same width at any zoom, and a color that shows on the background of each theme, away from the one of the selection */
+.focus-ring {
+  fill: none;
+  stroke: #0b4f94;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+#canvas.dark .focus-ring {
+  stroke: #ffffff;
 }
 .faded {
   opacity: 0.2;
@@ -1063,7 +1075,7 @@ main:has(#panel:not([hidden])) #toast {
         aria-valuenow="38"
       ></div>
       <section id="canvas" aria-label="Diagram">
-        <svg id="drawing" xmlns="http://www.w3.org/2000/svg"></svg>
+        <svg id="drawing" tabindex="-1" xmlns="http://www.w3.org/2000/svg"></svg>
         <div id="toolbar" class="float" role="toolbar" aria-label="Tools"></div>
         <div id="types" class="float" hidden>
           <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" />
@@ -4950,6 +4962,8 @@ ${paint(scene, model, level, false)}${legend}
       mode: 'hand',
       linkFrom: null,
       newBox: '',
+      panelFromKeyboard: false,
+      rebuilding: false,
       keptDirection: null,
       currentId: '',
       fileName: 'architecture.arc',
@@ -5407,8 +5421,10 @@ user -> main.site "Uses the system through" "HTTPS"
     state.scene.content = state.scene.bounds;
     state.scene.margins = [left, top, bottom];
     state.scene.bounds = frameView(state.scene.content);
-    drawing.innerHTML =
-      paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
+    editor.keepFocus(() => {
+      drawing.innerHTML =
+        paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
+    });
     updateCanvasClass();
     const otherTheme = themesOf(state.style).find(t => t !== state.scene.theme);
     $('theme').hidden = !otherTheme;
@@ -5526,7 +5542,8 @@ user -> main.site "Uses the system through" "HTTPS"
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
   const { state, $, drawing, animateTo, isNarrow, fitView, isFitted } = editor;
-  const sceneBox = id => state.scene.nodes.find(n => n.id === id);
+  const sceneBox = id => state.scene.nodes.find(n => n.id === id),
+    boxElement = id => drawing.querySelector(`.n[data-id="${id}"]`);
   const selectedIds = () =>
     state.selection?.type === 'box'
       ? [state.selection.id]
@@ -5539,7 +5556,8 @@ user -> main.site "Uses the system through" "HTTPS"
     state.selection?.type === 'arrow'
       ? state.scene.edges.find(e => e.rels.some(r => r.line === state.selection.line))
       : null;
-  let focusedBox;
+  let focusedBox,
+    ringedBox;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let animateChoice = '';
   try {
@@ -5582,6 +5600,9 @@ user -> main.site "Uses the system through" "HTTPS"
     };
     for (const i of selectedIds()) html += outline(i, '#4a9ae0');
     if (state.found) html += outline(state.found, '#e8590c');
+    const ringed = ringedBox && sceneBox(ringedBox);
+    if (ringed)
+      html += `<rect class="focus-ring" x="${ringed.x - 15}" y="${ringed.y - 15}" width="${BOX_WIDTH + 30}" height="${BOX_HEIGHT + 30}" rx="20"/>`;
     const arrow = selectedArrow();
     if (arrow)
       html +=
@@ -5601,11 +5622,14 @@ user -> main.site "Uses the system through" "HTTPS"
     overlay.innerHTML = html + extra;
   }
   function clearSelection() {
+    const back = state.panelFromKeyboard && $('panel').contains(document.activeElement) && state.selection?.id;
+    state.panelFromKeyboard = false;
     state.selection = null;
     state.newBox = '';
     $('panel').hidden = true;
     drawOverlay();
     if (state.model) editor.highlight();
+    if (back) boxElement(back)?.focus({ preventScroll: true });
   }
   function select(s, focusField) {
     state.selection = s;
@@ -5652,11 +5676,57 @@ user -> main.site "Uses the system through" "HTTPS"
   reducedMotion.addEventListener('change', runDots);
   drawing.addEventListener('pointerleave', () => focusBox());
   drawing.addEventListener('focusin', e => {
-    if (e.target.matches('.n:focus-visible')) focusBox(e.target.dataset.id);
+    if (!e.target.matches('.n:focus-visible')) return;
+    ringedBox = e.target.dataset.id;
+    focusBox(ringedBox);
+    drawOverlay();
+    if (!state.rebuilding) showBox(ringedBox);
   });
-  drawing.addEventListener('focusout', () => focusBox());
+  drawing.addEventListener('focusout', () => {
+    ringedBox = null;
+    focusBox();
+    drawOverlay();
+  });
+  const showBox = id => {
+    const n = sceneBox(id),
+      k = state.view[2] / drawing.clientWidth,
+      [left, top, bottom] = state.scene.margins,
+      right = !$('panel').hidden && !isNarrow() ? 296 : 10,
+      move = (at, from, size, start, end, total) =>
+        Math.min(from - 20 - start * k, Math.max(from + size + 20 - (total - end) * k, at)),
+      x = move(state.view[0], n.x, BOX_WIDTH, left, right, drawing.clientWidth),
+      y = move(state.view[1], n.y, BOX_HEIGHT, top, bottom, drawing.clientHeight);
+    if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], 160);
+  };
+  const linkedBeside = (id, [dx, dy]) => {
+    const from = sceneBox(id),
+      far = n => {
+        const x = n.x - from.x,
+          y = n.y - from.y,
+          ahead = x * dx + y * dy;
+        return ahead > 1 ? ahead + Math.abs(x * dy + y * dx) * 2 : Infinity;
+      };
+    return state.scene.edges
+      .filter(e => e.a === id || e.b === id)
+      .map(e => sceneBox(e.a === id ? e.b : e.a))
+      .filter(n => n && far(n) < Infinity)
+      .sort((a, b) => far(a) - far(b))[0]?.id;
+  };
+  const keepFocus = change => {
+    const old = document.activeElement?.closest?.('#drawing .n:focus-visible')?.dataset.id;
+    if (old) focusBox();
+    change();
+    if (!old) return;
+    const n = sceneBox(old) || state.scene.nodes.find(n => old.startsWith(n.id + '.')) || state.scene.nodes[0];
+    state.rebuilding = true;
+    if (n) boxElement(n.id).focus({ preventScroll: true });
+    state.rebuilding = false;
+  };
   Object.assign(editor, {
     sceneBox,
+    boxElement,
+    linkedBeside,
+    keepFocus,
     selectedIds,
     selectIds,
     selectedArrow,
@@ -8521,7 +8591,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     [
       'Editing',
       [
-        ['Enter', 'Edit the focused box'],
+        ['Enter', 'Open the panel of the focused box'],
         ['Shift+Click', 'Add or remove a box from the selection'],
         ['Ctrl+C', 'Copy the selected boxes'],
         ['Ctrl+V', 'Paste boxes in this level'],
@@ -8534,6 +8604,8 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
       'Navigation',
       [
         ['Double-click', 'Open a box'],
+        ['Tab', 'Go through the boxes'],
+        ['Arrow keys', 'From the focused box, go to a linked one'],
         ['Esc', 'With nothing selected, go up a level'],
         ['Drag', 'Move the screen, or select boxes with Select'],
         ['Scroll', 'Zoom'],
@@ -8581,6 +8653,8 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     undo,
     updateCanvasClass,
     drawOverlay,
+    boxElement,
+    linkedBeside,
     goUp,
     deleteSelection,
     clearSelection,
@@ -8601,13 +8675,23 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     openShortcuts,
   } = editor;
   drawing.addEventListener('keydown', e => {
-    const n = e.target.closest?.('.n');
+    const n = e.target.closest?.('.n'),
+      side = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (n && side && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      const next = linkedBeside(n.dataset.id, side);
+      if (next) boxElement(next).focus({ preventScroll: true });
+      return;
+    }
     if (n && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       const id = n.dataset.id;
       if (state.mode === 'hand') setMode('select');
       tap({ box: id });
-      if (state.selection) $('panel').querySelector('input')?.focus();
+      if (state.selection) {
+        state.panelFromKeyboard = true;
+        $('panel').querySelector('input')?.focus();
+      }
     }
   });
   let fromTab = false;

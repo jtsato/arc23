@@ -31,6 +31,7 @@ npm test
 | `screen` | Hand, folded code, path, legend, direction, dark theme and every shortcut in the list |
 | `page` | Levels, styles, zoom, opening, downloading, saving, phone and the language of the screen |
 | `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen |
+| `keyboard` | Going through the boxes with the keyboard, and the focus, which always shows |
 | `selection` | Selecting several boxes, copying, pasting and deleting |
 | `search` | Finding a box and going to it |
 | `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |

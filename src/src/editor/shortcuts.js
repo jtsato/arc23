@@ -17,7 +17,7 @@
     [
       'Editing',
       [
-        ['Enter', 'Edit the focused box'],
+        ['Enter', 'Open the panel of the focused box'],
         ['Shift+Click', 'Add or remove a box from the selection'],
         ['Ctrl+C', 'Copy the selected boxes'],
         ['Ctrl+V', 'Paste boxes in this level'],
@@ -30,6 +30,8 @@
       'Navigation',
       [
         ['Double-click', 'Open a box'],
+        ['Tab', 'Go through the boxes'],
+        ['Arrow keys', 'From the focused box, go to a linked one'],
         ['Esc', 'With nothing selected, go up a level'],
         ['Drag', 'Move the screen, or select boxes with Select'],
         ['Scroll', 'Zoom'],

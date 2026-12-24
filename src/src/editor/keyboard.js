@@ -11,6 +11,8 @@
     undo,
     updateCanvasClass,
     drawOverlay,
+    boxElement,
+    linkedBeside,
     goUp,
     deleteSelection,
     clearSelection,
@@ -32,13 +34,23 @@
   } = editor;
 
   drawing.addEventListener('keydown', e => {
-    const n = e.target.closest?.('.n');
+    const n = e.target.closest?.('.n'),
+      side = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (n && side && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      const next = linkedBeside(n.dataset.id, side);
+      if (next) boxElement(next).focus({ preventScroll: true });
+      return;
+    }
     if (n && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       const id = n.dataset.id;
       if (state.mode === 'hand') setMode('select');
       tap({ box: id });
-      if (state.selection) $('panel').querySelector('input')?.focus();
+      if (state.selection) {
+        state.panelFromKeyboard = true;
+        $('panel').querySelector('input')?.focus();
+      }
     }
   });
 

@@ -356,6 +356,17 @@ const PROOFS = {
     await e.page.keyboard.press('Control+Shift+Z');
     expect(await e.lines(/person/)).toEqual([]);
   },
+  Tab: async e => {
+    await e.page.getByRole('separator', { name: 'Code panel width' }).focus();
+    await e.page.keyboard.press('Tab');
+    await expect(e.drawing.locator('.n').first()).toBeFocused();
+  },
+  'Arrow keys': async e => {
+    await e.write('a = web "A"\nb = service "B"\na -> b "Calls"\nb right-of a\n');
+    await e.box('A').focus();
+    await e.page.keyboard.press('ArrowRight');
+    await expect(e.box('B')).toBeFocused();
+  },
   'Double-click': async e => e.enter('Shop'),
   'Navigation Esc': async e => {
     await e.enter('Shop');

@@ -119,8 +119,10 @@
     state.scene.content = state.scene.bounds;
     state.scene.margins = [left, top, bottom];
     state.scene.bounds = frameView(state.scene.content);
-    drawing.innerHTML =
-      paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
+    editor.keepFocus(() => {
+      drawing.innerHTML =
+        paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
+    });
     updateCanvasClass();
     // the icon shows the current theme; it goes away when the style has only one
     const otherTheme = themesOf(state.style).find(t => t !== state.scene.theme);
