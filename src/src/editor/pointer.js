@@ -48,7 +48,9 @@
   // With the hand, one click opens a box. Another one this soon after it and this close to it is the second of a double
   // click: it does nothing, so only one level is entered, and it does not cut the animation short
   const DOUBLE_MS = 500,
-    DOUBLE_PX = 30;
+    DOUBLE_PX = 30,
+    // two taps of a finger are never so close
+    DOUBLE_TOUCH_PX = 60;
   // when and where the last click of that run was
   let opened = null;
 
@@ -57,7 +59,8 @@
     e.button === 0 &&
     !!opened &&
     performance.now() - opened.time < DOUBLE_MS &&
-    Math.hypot(e.clientX - opened.at[0], e.clientY - opened.at[1]) < DOUBLE_PX;
+    Math.hypot(e.clientX - opened.at[0], e.clientY - opened.at[1]) <
+      (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
 
   // the frame on screen follows the slot while the box is in the air
   function growFrame(slot) {
@@ -119,10 +122,13 @@
       state.press.end = state.mode === 'select' ? e.target.dataset?.end : undefined;
       state.press.start = [e.clientX, e.clientY];
       state.press.shift = e.shiftKey;
-      state.press.button = e.button;
+      // on a Mac, Ctrl and click is the right button
+      state.press.button = e.ctrlKey && state.mode === 'hand' ? 2 : e.button;
       state.press.again = again;
-      // the space bar holds the hand for another tool: a click opens nothing
-      state.press.held = !!state.heldMode;
+      // the space bar holds the hand for another tool: a click opens nothing. With the hand, neither does the click that
+      // closes a menu
+      state.press.held =
+        !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
       state.press.lasso =
         state.mode === 'select' && !state.press.box && state.press.arrow === undefined && !state.press.end;
       if (state.found) {

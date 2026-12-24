@@ -175,6 +175,33 @@ test('the right and the middle buttons do not open with one click', async ({ edi
   }
 });
 
+test('the click that closes a menu does not open the box under it', async ({ editor }) => {
+  await editor.open(SIDE);
+  const page = editor.page;
+  for (const [button, menu] of [
+    ['Menu', '#menu'],
+    ['Zoom options', '#zoom-menu'],
+    ['More types', '#types'],
+  ]) {
+    await editor.button(button).click();
+    await expect(page.locator(menu)).toBeVisible();
+    await page.mouse.click(...(await at(editor, 'A', 0.9, 0.5)));
+    await expect(page.locator(menu)).toBeHidden();
+    expect(await editor.level(), button).toBe('Overview');
+  }
+  await page.mouse.click(...(await at(editor, 'A', 0.9, 0.5)));
+  await levelIs(editor, 'Overview > A');
+});
+
+test('Ctrl and click, the right button of a Mac, does not open', async ({ editor }) => {
+  await editor.open(SIDE);
+  const page = editor.page;
+  await page.keyboard.down('Control');
+  await page.mouse.click(...(await corner(editor, 'A')));
+  await page.keyboard.up('Control');
+  expect(await editor.level()).toBe('Overview');
+});
+
 test('touch: a tap opens a box; panning, pinching and resting two fingers on it do not', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
     editor = new Editor(page),
@@ -221,7 +248,8 @@ test('touch: a tap opens a box; panning, pinching and resting two fingers on it 
   await page.waitForTimeout(600);
   const p = await at(editor, 'A');
   await page.touchscreen.tap(...p);
-  await page.touchscreen.tap(...p);
+  // the finger does not come down in the same place
+  await page.touchscreen.tap(p[0] + 30, p[1] + 25);
   await levelIs(editor, 'Overview > A');
   await page.waitForTimeout(600);
   expect(await editor.level()).toBe('Overview > A');

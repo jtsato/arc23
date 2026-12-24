@@ -50,7 +50,7 @@
 
   moreButton.setAttribute('aria-expanded', false);
 
-  // hand: only moves the screen; select: chooses and moves boxes; connect: creates arrows
+  // hand: moves the screen and opens boxes; select: chooses and moves boxes; connect: creates arrows
   function setMode(m) {
     state.mode = m;
     state.linkFrom = null;
