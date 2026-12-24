@@ -16,7 +16,7 @@ test('buttons of 40 with icons of 20, in the floating groups and in the top bar'
     expect.stringMatching(/x 40$/),
     expect.stringMatching(/x 40$/),
   ]);
-  const icons = page.locator('header button svg, #toolbar svg, #history svg, #code-toggle svg, #controls svg');
+  const icons = page.locator('header button svg:visible, #toolbar svg, #history svg, #code-toggle svg, #controls svg');
   expect(await icons.evaluateAll(l => [...new Set(l.map(e => e.getBoundingClientRect().width))])).toEqual([20]);
   expect(await box(page.locator('#styles'))).toMatchObject({ height: 40 });
   expect((await box(page.locator('#styles button').first())).height).toBe(32);

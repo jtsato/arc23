@@ -236,8 +236,12 @@ nav i {
 #menu > .float {
   position: static;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding: 6px;
-  width: 270px;
+  /* as wide as the longest option, up to what a narrow screen holds; the submenus beside follow it */
+  width: max-content;
+  min-width: 270px;
+  max-width: min(320px, calc(100vw - 2 * var(--edge)));
   max-height: calc(100vh - 70px);
   overflow: auto;
 }
@@ -245,13 +249,35 @@ nav i {
   position: absolute;
   left: calc(100% - 2px);
 }
+/* icon, or the mark of chosen, or nothing, in one column, so that all the texts start at the same place */
 #menu button {
-  text-align: left;
-}
-#menu [aria-haspopup] {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: var(--gap);
+  padding: var(--pad) var(--gap);
+  text-align: left;
+  /* with a wide font, a text longer than the Menu takes another line, and only its option grows */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#menu button > .icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+/* the shortcut and the arrow of a submenu share the right side */
+#menu .keys,
+#menu [aria-haspopup]::after {
+  margin-left: auto;
+}
+#menu .keys,
+#menu [aria-haspopup]::after {
+  flex: none;
+}
+#menu .keys {
+  white-space: nowrap;
+  color: var(--dim);
+  font-size: 13px;
 }
 #menu [aria-haspopup]::after,
 #menu .back::before {
@@ -266,12 +292,11 @@ nav i {
   background: var(--sel);
 }
 #menu .back {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   color: var(--dim);
 }
 #menu .back::before {
+  box-sizing: border-box;
+  margin: 0 calc((var(--icon) - 7px) / 2);
   transform: rotate(-135deg);
 }
 #menu .beside .back {
@@ -280,16 +305,15 @@ nav i {
 #menu [role="menuitemcheckbox"],
 #menu [role="menuitemradio"] {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 #menu [role="menuitemcheckbox"]::before,
 #menu [role="menuitemradio"]::before {
   content: "";
+  box-sizing: border-box;
   flex: none;
   width: 18px;
   height: 18px;
+  margin: 0 calc((var(--icon) - 18px) / 2);
   border: 1.5px solid var(--dim);
   border-radius: 5px;
 }
@@ -300,7 +324,7 @@ nav i {
 #menu [role="menuitemcheckbox"][aria-checked="true"]::after {
   content: "";
   position: absolute;
-  left: 18px;
+  left: 14px;
   top: 50%;
   width: 6px;
   height: 10px;
@@ -318,8 +342,16 @@ nav i {
   border-color: var(--ac);
   background: var(--ac) content-box;
 }
+/* forced colors paint every background as that of the screen: the dot would not show */
+@media (forced-colors: active) {
+  #menu [role="menuitemradio"][aria-checked="true"]::before {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: ButtonText content-box;
+  }
+}
 #language-label {
-  padding: 4px 10px;
+  padding: 4px var(--gap);
   color: var(--dim);
   font-size: 13px;
 }
@@ -332,11 +364,22 @@ nav i {
 #recent {
   display: grid;
 }
-#recent button {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 36px;
+/* the name of a drawing stays in one line, and is cut */
+#menu #recent button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+/* on the narrowest screens the longest option takes the room at its right too, to stay in one line */
+@media (max-width: 343px) {
+  #menu #menu-english {
+    padding-right: 0;
+  }
+}
+/* a drawing has no icon: its column stays empty */
+#recent button::before {
+  content: "";
+  flex: none;
+  width: var(--icon);
 }
 #recent span {
   flex: 1;

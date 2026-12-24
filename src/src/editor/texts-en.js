@@ -4,10 +4,10 @@
   (Arc23.texts ??= {}).en = {
     'menu.label': 'Menu',
     'menu.new': 'New',
-    'menu.open': 'Open file… (Ctrl+O)',
+    'menu.open': 'Open file…',
     'menu.recent': 'Open recent',
     'menu.examples': 'Examples',
-    'menu.download': 'Save model (Ctrl+S)',
+    'menu.download': 'Save model',
     'menu.export': 'Export',
     'menu.english': 'Convert keywords to English',
     'menu.preferences': 'Preferences',

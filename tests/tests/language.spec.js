@@ -247,7 +247,7 @@ test('no text of the screen is left in English', async ({ editor: { page } }) =>
   // every text and attribute of the page, but the drawing, the code and the names of the types in the code
   const scan = async where => {
     const texts = await page.evaluate(() => {
-      const skip = 'script, style, #drawing, #source, #highlight, #types-list small, kbd',
+      const skip = 'script, style, #drawing, #source, #highlight, #types-list small, kbd, #menu .keys',
         found = [];
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode())
