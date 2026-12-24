@@ -41,17 +41,15 @@
     return [a, b, Math.max(...x) + 40 - a, Math.max(...y) + 40 - b];
   };
 
+  const fitAll = () => {
+    editor.focusBox();
+    animateTo(fitView(), 200);
+  };
+
   const ZOOM_ACTIONS = [
     ['zoom.in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
     ['zoom.out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
-    [
-      'zoom.fit',
-      'Shift+1',
-      () => {
-        editor.focusBox();
-        animateTo(fitView(), 200);
-      },
-    ],
+    ['zoom.fit', 'Shift+1', fitAll],
     [
       'zoom.selection',
       'Shift+2',
@@ -95,6 +93,9 @@
   $('zoom-in').onclick = () => zoomBy(0.8, ...viewCenter());
 
   $('zoom-out').onclick = () => zoomBy(1.25, ...viewCenter());
+
+  // the logo of the bar goes to the Overview, as its button in the path of levels does; already there, it fits
+  $('logo').onclick = () => (state.level ? editor.goTo('') : fitAll());
 
   Object.assign(editor, { ZOOM_ACTIONS, toggleZoomMenu });
 })(globalThis.Arc23);

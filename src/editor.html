@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <title>Arc23</title>
+    <!-- the logo of src/logo.svg, inside the page so that it shows also from file://; the same in the bar -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231864ab%22/%3E%3Cpath d=%22M7 25v-8.5a9 9 0 0 1 18 0v8.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M13 25v-8a3 3 0 0 1 6 0v8z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E" />
     <!-- in Portuguese, the page stays hidden until its texts are translated, so that English does not show first -->
     <script data-guard="language">
       try {
@@ -75,6 +77,9 @@
           </div>
         </div>
       </div>
+      <button id="logo" type="button" aria-label="Arc23: go to the Overview" title="Arc23: go to the Overview" data-i18n-label="bar.logo" data-i18n-title="bar.logo">
+        <img alt="" width="24" height="24" draggable="false" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231864ab%22/%3E%3Cpath d=%22M7 25v-8.5a9 9 0 0 1 18 0v8.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M13 25v-8a3 3 0 0 1 6 0v8z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E" />
+      </button>
       <h1 id="title" data-i18n="bar.untitled">Untitled diagram</h1>
       <nav id="levels" aria-label="Levels" data-i18n-label="bar.levels"></nav>
       <button id="find" type="button" aria-label="Find a box" title="Find a box (Ctrl+K)" data-i18n-label="bar.find" data-i18n-title="bar.findTitle">

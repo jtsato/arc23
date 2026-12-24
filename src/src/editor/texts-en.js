@@ -27,6 +27,7 @@
     'bar.findTitle': 'Find a box (Ctrl+K)',
     'bar.styles': 'Drawing style',
     'bar.untitled': 'Untitled diagram',
+    'bar.logo': 'Arc23: go to the Overview',
     'bar.overview': 'Overview',
     'theme.toLight': 'Diagram in dark theme. Switch to light',
     'theme.toDark': 'Diagram in light theme. Switch to dark',

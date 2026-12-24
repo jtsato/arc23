@@ -119,6 +119,25 @@
       q.every((v, i) => Math.abs(v - state.view[i]) < 1),
     );
 
+  // The logo shows only if there is room for it beside the name of the drawing and the path of levels: it must not change
+  // the height of the bar, nor wrap or cut them. What there is without it is measured with it out of the flow, where it keeps
+  // the focus, and all before the screen is painted again
+  const fitLogo = () => {
+    const logo = $('logo'),
+      measure = () => [
+        document.querySelector('header').offsetHeight,
+        ...[$('title'), $('levels')].flatMap(e => [e.offsetHeight, e.scrollWidth - e.clientWidth]),
+        document.documentElement.scrollWidth,
+      ];
+    logo.hidden = false;
+    logo.style.position = 'absolute';
+    const without = measure();
+    logo.style.position = '';
+    // the first measure is the height of the bar, which stays; the others are of the name and the path, which may not grow
+    logo.hidden = measure().some((v, i) => (i ? v > without[i] : v !== without[i]));
+  };
+  addEventListener('resize', fitLogo);
+
   function build() {
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
     const sceneFor = composer(state.model, state.level, direction, state.style, state.theme);
@@ -162,6 +181,7 @@
           : `<button type="button" data-level="${p}">${n}</button>`;
       })
       .join('<i aria-hidden="true">/</i>');
+    fitLogo();
     // drawing again, as when the screen changes size, does not erase the message of an error in the text
     if (!state.errorLine) {
       $('status').className = warningDetails.length ? 'error' : '';

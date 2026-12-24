@@ -161,7 +161,7 @@ test('keyboard: a disabled item is skipped, and Tab closes the Menu and goes on'
   await expect(editor.menuItem('Examples')).toBeFocused();
   await press(editor, 'Enter', 'Tab');
   await expect(menu(editor, 'Menu')).toBeHidden();
-  await expect(editor.button('Find a box')).toBeFocused();
+  await expect(editor.button('Arc23: go to the Overview')).toBeFocused();
 });
 
 for (const [name, options] of [

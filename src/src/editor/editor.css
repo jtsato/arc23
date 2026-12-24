@@ -317,7 +317,8 @@ nav i {
   font-size: 13px;
   color: var(--dim);
 }
-#find {
+#find,
+#logo {
   width: 40px;
   padding: 0;
   display: grid;

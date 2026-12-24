@@ -578,7 +578,7 @@ test('the copy for Apps Script is up to date and behaves the same', () => {
     scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   assert.equal(scripts.length, 1);
   assert.doesNotMatch(scripts[0], /\/\//, 'Google takes // as a comment inside a text');
-  assert.doesNotMatch(html, /src="|<link/, 'everything is in a single file');
+  assert.doesNotMatch(html, /src="(?!data:)|<link(?![^>]*href="data:)/, 'everything is in a single file');
   const page = PAGE_FILES.filter(f => !f.startsWith('src/editor/')),
     copy = new Function(page.map(f => G.clean(read(f))).join('\n') + '\nreturn Arc23;')();
   delete globalThis.Arc23;
@@ -1635,4 +1635,17 @@ test('in the Sketch frame of an empty level, the technology is apart from a desc
   };
   assert.deepEqual(steps('Sells to people all over the country'), [17, 25]);
   assert.deepEqual(steps('Sells'), [17]);
+});
+
+test('the tab icon and the logo of the bar are src/logo.svg, inside the page and in the copy for Apps Script', () => {
+  const logo = read('logo.svg').trim(),
+    G = require('./gas.js');
+  for (const html of [read('editor.html'), G.build()['index.html']]) {
+    const icons = [...html.matchAll(/(?:href|src)="data:image\/svg\+xml,([^"]+)"/g)].map(m => m[1]);
+    assert.equal(icons.length, 2);
+    for (const data of icons) {
+      assert.doesNotMatch(data, /[<>#]/, 'encoded, so that neither a browser nor Apps Script reads it as its own');
+      assert.equal(decodeURIComponent(data), logo);
+    }
+  }
 });

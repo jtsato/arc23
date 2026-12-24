@@ -27,6 +27,7 @@
     'bar.findTitle': 'Buscar uma caixa (Ctrl+K)',
     'bar.styles': 'Estilo do desenho',
     'bar.untitled': 'Diagrama sem título',
+    'bar.logo': 'Arc23: ir para a Visão geral',
     'bar.overview': 'Visão geral',
     'theme.toLight': 'Diagrama no tema escuro. Mudar para o claro',
     'theme.toDark': 'Diagrama no tema claro. Mudar para o escuro',
