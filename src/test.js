@@ -1373,3 +1373,92 @@ test('the names written in two places agree: the types, the roles and the legend
   assert.deepEqual(classic.map(([name]) => name).sort(), colors.sort());
   for (const [name, key] of classic) assert.equal(TEXTS.en[key], name, key);
 });
+
+test('an external system is called so in C4, and the boxes stay where they were', () => {
+  const M = Arc23.parse(
+    'u = person "User"\ns = system "Shop" {\n api = service "API"\n pay = external "Payments"\n api -> pay "Charges"\n}\nbank = external "Bank"\nu -> s.api "Buys"\ns.api --> bank "Sends the order"',
+  );
+  assert.equal(Arc23.c4Type(M, M.nodes.get('bank')), 'External System');
+  assert.equal(Arc23.c4Type(M, M.nodes.get('s.pay')), 'External System');
+  assert.equal(Arc23.c4Type(M, M.nodes.get('s')), 'Software System');
+  // where the boxes were when the external ones were called Software System
+  const boxes = {
+    '': 'u 0,-84; s 400,-79; bank 800,-79 in -20,-104,1044,203',
+    s: 's.api 400,637; s.pay 800,544; u 0,632; bank 1200,694 in -20,494,1444,387',
+  };
+  for (const style of ['c4', 'c4-classic'])
+    for (const [level, expected] of Object.entries(boxes)) {
+      const scene = Arc23.compose(M, level, 1200, 750, 'auto', style),
+        placed = scene.nodes.map(n => `${n.id} ${Math.round(n.x)},${Math.round(n.y)}`).join('; ');
+      assert.equal(`${placed} in ${scene.bounds.map(Math.round)}`, expected, style + ' ' + level);
+      const svg = Arc23.renderSvg(M, level, 'auto', style);
+      assert.ok(svg.includes('>[External System]<'), style);
+      assert.ok(!level || svg.includes('>[Container]<'), style);
+    }
+  const context = Arc23.renderSvg(M, '', 'auto', 'c4');
+  assert.ok(context.includes('>[Software System]<'));
+  assert.ok(context.includes('>Software system</text>'), 'the name of the shape in the legend does not change');
+});
+
+// the legend of a Sketch image: its items, and the icons of each one
+function sketchLegendOf(text) {
+  const M = Arc23.parse(text),
+    scene = Arc23.compose(M, '', 1200, 750),
+    items = Arc23.legendItems(scene, M);
+  return { items, svg: Arc23.renderSvg(M, '') };
+}
+
+test('the Sketch legend shows the icons of the kinds of each role, at most three, in a fixed order', () => {
+  const data = ['a = database "A"', 'b = cache "B"', 'c = files "C"', 'd = bigquery "D"'];
+  const icons = lines => sketchLegendOf(lines.join('\n')).items.find(i => i.name === 'Data').icons;
+  assert.deepEqual(icons(data.slice(0, 1)), ['database']);
+  assert.deepEqual(icons(data.slice(0, 3)), ['database', 'cache', 'files']);
+  assert.deepEqual(icons(data), ['database', 'cache', 'files']);
+  assert.deepEqual(icons([...data].reverse()), ['database', 'cache', 'files']);
+  // two kinds with the same icon are one in the legend
+  const entry = sketchLegendOf('a = gateway "A"\nb = apigee "B"').items.find(i => i.name === 'Entry');
+  assert.deepEqual(entry.icons, ['gateway']);
+  const { svg } = sketchLegendOf(data.join('\n'));
+  assert.deepEqual(
+    [...svg.matchAll(/class="legend-icon" data-kind="([^"]+)"/g)].map(m => m[1]),
+    ['database', 'cache', 'files'],
+  );
+});
+
+test('the Sketch legend has a dashed sample only when an arrow is asynchronous', () => {
+  const sync = sketchLegendOf('a = service "A"\nb = database "B"\na -> b'),
+    async = sketchLegendOf('a = service "A"\nb = database "B"\na --> b');
+  assert.ok(!sync.svg.includes('>Asynchronous</text>'));
+  assert.ok(async.svg.includes('>Asynchronous</text>'));
+  // the sample is a piece of line, with gaps: not a solid one, nor a square as the roles have
+  const [, sample] = async.svg.match(/(<[^<>]+\/>)<text [^<>]*>Asynchronous<\/text>/),
+    [, from, to] = sample.match(/^<path d="M([\d.-]+) [\d.-]+H([\d.-]+)"/),
+    [dash, gap] = sample.match(/stroke-dasharray="([^"]+)"/)[1].split(' ').map(Number);
+  assert.ok(dash > 0 && gap > 0 && to - from > dash + gap, sample);
+  // the dashed arrow alone does not make the legend speak of boxes that are not there
+  assert.ok(!async.svg.includes('>Messaging</text>'));
+  const queue = sketchLegendOf('a = service "A"\nq = queue "Q"\na --> q');
+  assert.ok(queue.svg.includes('>Messaging</text>') && queue.svg.includes('>Asynchronous</text>'));
+});
+
+test('the Sketch legend does not go out of the image', () => {
+  const all =
+    'a = gateway "A"\nb = web "B"\nc = mobile "C"\nd = service "D"\ne = worker "E"\nf = function "F"\n' +
+    'g = database "G"\nh = cache "H"\ni = files "I"\nj = queue "J"\nk = streaming "K"\nl = component "L"\n' +
+    'm = external "M"\nn = integration "N"\no = ai "O"\na --> d';
+  // a narrow drawing with every role: the legend takes more rows
+  const narrow =
+    'direction vertical\na = gateway "A"\nb = service "B"\nc = database "C"\nd = queue "D"\n' +
+    'e = component "E"\nf = external "F"\ng = ai "G"\na -> b\nb -> c\nc -> d\nd -> e\ne -> f\nf --> g';
+  for (const text of [all, narrow, 'a = queue "A"', 'a = queue "A"\nb = streaming "B"\nc = pubsub "C"\na --> b']) {
+    const svg = Arc23.renderSvg(Arc23.parse(text), ''),
+      [x, y, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+    for (const [, tx, ty, name] of svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)" font-size="15" fill="[^"]+">([^<]+)</g)) {
+      assert.ok(+tx + name.length * 8.6 <= x + w, name);
+      assert.ok(+ty <= y + h, name);
+    }
+    // every point of the icons, too
+    for (const [group] of svg.matchAll(/<g class="legend-icon".*?<\/g>/g))
+      for (const [, px] of group.matchAll(/(?:[ML]|cx="| x=")(-?[\d.]+)/g)) assert.ok(+px >= x && +px <= x + w, group);
+  }
+});

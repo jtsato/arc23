@@ -110,6 +110,7 @@
     'legend.container': 'Contêiner',
     'legend.component': 'Componente',
     'legend.externalSystem': 'Sistema externo',
+    'legend.async': 'Assíncrona',
     'role.entry': 'Entrada',
     'role.compute': 'Computação',
     'role.data': 'Dados',

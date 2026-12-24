@@ -435,6 +435,29 @@ main.code-hidden #code-head {
 .code pre .error {
   background: light-dark(#ffe1e1, #55262a);
 }
+/* marks that do not depend on color, in the room left of the text. Borders, which forced colors keep */
+.code pre .current::after {
+  content: "";
+  position: absolute;
+  left: -50px;
+  top: 0;
+  bottom: 0;
+  border-left: 3px solid var(--ac);
+}
+.code pre .error::after {
+  content: "!";
+  position: absolute;
+  box-sizing: border-box;
+  left: -11px;
+  top: 5px;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--bad);
+  border-radius: 50%;
+  color: var(--bad);
+  font: bold 9px/9px system-ui, sans-serif;
+  text-align: center;
+}
 .code textarea {
   width: 100%;
   height: 100%;
@@ -465,6 +488,24 @@ main.code-hidden #code-head {
 }
 #status.error {
   color: var(--bad);
+}
+/* an alert triangle: a mask, which has no text for a screen reader to say */
+#status.error::before {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M12 0L24 22H0zM10.5 7v8h3V7zM10.5 17v3h3v-3z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  #status.error::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 #canvas {
   position: relative;
@@ -586,6 +627,7 @@ dialog button {
   scrollbar-width: none;
 }
 #toolbar button {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 1px;
@@ -604,6 +646,17 @@ html[lang="pt-BR"] #toolbar button {
 #toolbar [aria-expanded="true"] {
   background: var(--sel);
   color: var(--ac);
+}
+/* a bar at the left of the active tool; where the toolbar lies down, under it */
+#toolbar [aria-pressed="true"]::before,
+#toolbar [aria-expanded="true"]::before,
+#search-list button[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  border-left: 3px solid var(--ac);
 }
 #toolbar hr {
   border: 0;
@@ -632,7 +685,7 @@ html[lang="pt-BR"] #toolbar button {
   flex-wrap: wrap;
   gap: 4px 14px;
 }
-#legend-items span {
+#legend-items > span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -642,6 +695,21 @@ html[lang="pt-BR"] #toolbar button {
   height: 12px;
   border-radius: 4px;
   flex: none;
+}
+/* the sample of the dashed line of an asynchronous arrow */
+#legend-items i.dashed {
+  width: 22px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed;
+}
+#legend-items .kinds {
+  display: flex;
+  gap: 3px;
+}
+#legend-items svg {
+  width: 15px;
+  height: 15px;
 }
 #controls {
   right: 12px;
@@ -733,6 +801,7 @@ html[lang="pt-BR"] #toolbar button {
   margin-top: 8px;
 }
 #search-list button {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -950,6 +1019,15 @@ main:has(#panel:not([hidden])) #toast {
     border-left: 1px solid var(--rule);
     margin: 6px 2px;
   }
+  #toolbar [aria-pressed="true"]::before,
+  #toolbar [aria-expanded="true"]::before {
+    top: auto;
+    bottom: 0;
+    left: 12px;
+    right: 12px;
+    border-left: 0;
+    border-bottom: 3px solid var(--ac);
+  }
   #types {
     left: 12px;
     top: 78px;
@@ -960,7 +1038,7 @@ main:has(#panel:not([hidden])) #toast {
     overflow: auto;
     scrollbar-width: none;
   }
-  #legend-items span {
+  #legend-items > span {
     flex: none;
   }
   #panel {

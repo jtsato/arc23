@@ -1,7 +1,8 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
   const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
-  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, t, coreText, onLanguage } = editor;
+  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage } =
+    editor;
 
   const setView = v => {
     state.view = v;
@@ -185,12 +186,23 @@
       return name === 'People' && state.scene.nodes.some(n => state.model.nodes.get(n.id.split('.')[0]).kind === 'person')
         ? t('legend.people')
         : name;
+    if (name === 'Asynchronous') return t('legend.async');
     return t('role.' + Object.keys(ROLE_NAMES).find(role => ROLE_NAMES[role] === name));
   };
 
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
-      h = l.map(x => `<span><i style="background:${x.color}"></i>${escapeXml(legendName(x.name))}</span>`).join('');
+      // the icons are a picture, whose text is the names of the kinds
+      // the icons and the sample take the color of the text of the panel, which shows in any theme of the drawing
+      icons = ({ icons: kinds }) =>
+        kinds?.length
+          ? `<span class="kinds" role="img" aria-label="${escapeXml(kinds.map(kindLabel).join(', '))}">${kinds.map(k => kindIcon(k)).join('')}</span>`
+          : '',
+      sample = x =>
+        x.dashed
+          ? '<i class="dashed" aria-hidden="true"></i>'
+          : `<i style="background:${x.color}"></i>`,
+      h = l.map(x => `<span>${sample(x)}${escapeXml(legendName(x.name))}${icons(x)}</span>`).join('');
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };

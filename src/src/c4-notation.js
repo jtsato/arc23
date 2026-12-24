@@ -6,11 +6,13 @@
     const p = parentNode(model, n);
     return n.kind === 'person'
       ? 'Person'
-      : n.kind === 'system' || n.kind === 'external' || !p
-        ? 'Software System'
-        : p.kind === 'system'
-          ? 'Container'
-          : 'Component';
+      : n.kind === 'external'
+        ? 'External System'
+        : n.kind === 'system' || !p
+          ? 'Software System'
+          : p.kind === 'system'
+            ? 'Container'
+            : 'Component';
   };
 
   const c4Title = (model, level) =>

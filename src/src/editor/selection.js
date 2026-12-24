@@ -22,7 +22,9 @@
       ? state.scene.edges.find(e => e.rels.some(r => r.line === state.selection.line))
       : null;
 
-  let focusedBox,
+  // the origin of a connection that was last drawn: a new one, or a selection, ends the mark of the search
+  let drawnLink = null,
+    focusedBox,
     // the box with the focus of the keyboard, which gets a ring
     ringedBox;
 
@@ -66,15 +68,22 @@
     const overlay = $('overlay');
     if (!overlay) return;
     runDots();
+    if (state.linkFrom && state.linkFrom !== drawnLink) state.found = '';
+    drawnLink = state.linkFrom;
     let html = '';
-    const outline = (id, c) => {
-      const n = sceneBox(id);
-      return n
-        ? `<rect x="${n.x - 9}" y="${n.y - 9}" width="${BOX_WIDTH + 18}" height="${BOX_HEIGHT + 18}" rx="16" fill="none" stroke="${c}" stroke-width="2.5"/>`
-        : '';
-    };
-    for (const i of selectedIds()) html += outline(i, '#4a9ae0');
-    if (state.found) html += outline(state.found, '#e8590c');
+    // each state has its own outline, told apart without the color: solid, double and dashed
+    const ring = (n, mark, gap, c, width, dash = '') =>
+        `<rect class="${mark}" x="${n.x - gap}" y="${n.y - gap}" width="${BOX_WIDTH + 2 * gap}" height="${BOX_HEIGHT + 2 * gap}" rx="${gap + 7}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
+      outline = (id, draw) => {
+        const n = sceneBox(id);
+        return n ? draw(n) : '';
+      };
+    // the origin of a connection may be the selected box: then only the dashes are drawn
+    for (const i of selectedIds())
+      if (i !== state.linkFrom) html += outline(i, n => ring(n, 'mark-selected', 9, '#4a9ae0', 2.5));
+    // a search may find the box that is already the origin or the selected one, which keeps its own outline
+    if (state.found && state.found !== state.linkFrom && !selectedIds().includes(state.found))
+      html += outline(state.found, n => ring(n, 'mark-found', 9, '#e8590c', 2.5) + ring(n, 'mark-found', 17, '#e8590c', 2.5));
     const ringed = ringedBox && sceneBox(ringedBox);
     if (ringed)
       html += `<rect class="focus-ring" x="${ringed.x - 15}" y="${ringed.y - 15}" width="${BOX_WIDTH + 30}" height="${BOX_HEIGHT + 30}" rx="20"/>`;
@@ -93,7 +102,7 @@
                   `<circle class="handle" data-end="${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(8 * Math.max(0.9, state.view[2] / (drawing.clientWidth || 1))).toFixed(1)}" fill="#ffffff" stroke="#4a9ae0" stroke-width="3"><title>${t('drop.handle')}</title></circle>`,
               )
               .join(''));
-    if (state.linkFrom) html += outline(state.linkFrom, '#e8590c');
+    if (state.linkFrom) html += outline(state.linkFrom, n => ring(n, 'mark-link', 9, '#e8590c', 3, '16 10'));
     overlay.innerHTML = html + extra;
   }
 
@@ -111,6 +120,7 @@
 
   function select(s, focusField) {
     state.selection = s;
+    state.found = '';
     if (s.id !== state.newBox) state.newBox = '';
     editor.renderPanel();
     drawOverlay();

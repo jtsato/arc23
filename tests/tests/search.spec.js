@@ -19,7 +19,7 @@ for (const style of STYLES)
     expect(Math.abs(c.y + c.height / 2 - v.y - v.height / 2)).toBeLessThan(25);
     // highlights without selecting: the person may be just looking around
     const orange = editor.drawing.locator('#overlay rect[stroke="#e8590c"]');
-    await expect(orange).toHaveCount(1);
+    await expect(orange).toHaveCount(2);
     await expect(editor.panel).toBeHidden();
     await editor.box('Repository').click();
     await expect(orange).toHaveCount(0);
@@ -43,7 +43,7 @@ test('arrow keys, same level, click and nothing found', async ({ editor }) => {
   await field(editor).fill('customer');
   await found(editor).first().click();
   expect(await editor.level()).toBe('Overview');
-  await expect(editor.drawing.locator('#overlay rect[stroke="#e8590c"]')).toHaveCount(1);
+  await expect(editor.drawing.locator('#overlay rect[stroke="#e8590c"]')).toHaveCount(2);
   await editor.page.keyboard.press('Control+k');
   await editor.page.keyboard.press('Escape');
   await expect(field(editor)).toBeHidden();
