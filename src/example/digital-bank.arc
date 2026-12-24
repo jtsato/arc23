@@ -21,6 +21,12 @@ bank = system "Digital Bank" "Accounts, cards and transfers in one app" {
     api -> ledger "Posts entries to the"
     ledger -> entries "Stores entries through the"
     ledger --> outbox "Hands balance changes to the"
+
+    direction horizontal
+    statements below api
+    outbox below ledger
+    events below outbox
+    entries right-of ledger
   }
 
   transfers = service "Transfers" "Instant and scheduled transfers" "Go" {
@@ -32,6 +38,13 @@ bank = system "Digital Bank" "Accounts, cards and transfers in one app" {
     api -> limits "Checks the amount against the"
     limits -> saga "Releases the request to the"
     saga -> network "Sends the order through the"
+
+    direction horizontal
+    network above saga
+    payments above network
+    fraud below saga
+    limits right-of api
+    saga right-of limits
   }
 
   cards = service "Cards" "Issues and blocks cards" "Go"
@@ -54,6 +67,21 @@ bank = system "Digital Bank" "Accounts, cards and transfers in one app" {
   accounts.outbox --> events "Publishes to" "Kafka, port 9092"
   cards --> events "Publishes to" "Kafka, port 9092"
   events --> notifier "Are read by the" "Kafka, port 9092"
+
+  direction horizontal
+  identity above gateway
+  transfers right-of identity
+  fraud right-of transfers
+  accountsDb below fraud
+  accounts below transfers
+  backoffice left-of gateway
+  statements below fraud, gateway
+  notifier below statements
+  events left-of notifier
+  cards left-of events
+  app left-of identity
+  customer left-of identity
+  payments above transfers
 }
 
 payments = external "Instant Payment Network" "Settles transfers between banks"
@@ -65,3 +93,7 @@ agent -> bank.backoffice "Assists customers through the"
 bank.transfers.network -> payments "Settles transfers through the" "ISO 20022, mTLS"
 cardNetwork -> bank.cards "Asks for authorization from" "ISO 8583"
 bank.notifier -> messages "Sends alerts through the" "HTTPS"
+
+direction horizontal
+payments right-of customer, bank
+messages below payments, agent

@@ -888,9 +888,10 @@ test('experiment centerArrows: every arrow of a side uses its middle, except bet
     { BOX_WIDTH: w, BOX_HEIGHT: h } = Arc23;
   let count = 0;
   for (const name of ['ecommerce', 'always-on-agent']) {
-    const text = read(`example/${name}.arc`);
-    // with and without position hints, which are two different paths of the code
-    for (const src of [text, text.replace('  cache = ', '  cache above db\n  cache = ')]) {
+    const text = read(`example/${name}.arc`),
+      plain = text.replace(/^ *[\w.]+ (left-of|right-of|above|below) .*\n/gm, '');
+    // without position hints, with one, and with the ones of the example: they are different paths of the code
+    for (const src of [plain, plain.replace('  cache = ', '  cache above db\n  cache = '), text]) {
       const M = Centered.parse(src);
       for (const style of Arc23.STYLES)
         for (const direction of ['horizontal', 'vertical'])

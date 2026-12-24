@@ -70,7 +70,8 @@ customer -> ecommerce.storefront "Shops and tracks orders on the" "HTTPS"
 ecommerce.orders.checkout -> payment "Charges customers through the" "JSON/HTTPS"
 ecommerce.notifications -> email "Sends order updates through the" "SMTP, port 587"
 
-direction horizontal`;
+direction horizontal
+`;
 
   const BANK_EXAMPLE = `title "Digital Bank"   // made-up example
 
@@ -170,7 +171,8 @@ bank.notifier -> messages "Sends alerts through the" "HTTPS"
 
 direction horizontal
 payments right-of customer, bank
-messages below payments, agent`;
+messages below payments, agent
+`;
 
   const BLANK = `title "My system"
 

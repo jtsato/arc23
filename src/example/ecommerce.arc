@@ -19,6 +19,14 @@ ecommerce = system "E-commerce Platform" "Online sales, from checkout to deliver
     api -> checkout "Submits orders to"
     checkout -> repo "Saves orders through the"
     checkout -> events "Reports order changes to the"
+
+    direction horizontal
+    api left-of checkout
+    repo above checkout
+    cache above repo
+    db right-of cache
+    payment below checkout
+    events right-of checkout
   }
 
   cache = memorystore "Order Cache" "Recently viewed orders" "Redis"
@@ -36,6 +44,19 @@ ecommerce = system "E-commerce Platform" "Online sales, from checkout to deliver
   orders.events --> topic "Publishes" "gRPC, port 443"
   topic --> notifications "Are delivered to the" "JSON/HTTPS"
   topic --> warehouse "Are exported to the" "BigQuery subscription"
+
+  direction horizontal
+  cache above orders
+  iam below gateway
+  topic below orders
+  notifications below topic
+  email below notifications
+  warehouse right-of topic
+  db right-of cache
+  payment right-of orders
+  customer left-of orders
+  gateway left-of orders
+  storefront left-of gateway
 }
 
 payment = external "Payment Gateway" "Processes card payments"
@@ -44,3 +65,5 @@ email = external "Email Provider" "Transactional email"
 customer -> ecommerce.storefront "Shops and tracks orders on the" "HTTPS"
 ecommerce.orders.checkout -> payment "Charges customers through the" "JSON/HTTPS"
 ecommerce.notifications -> email "Sends order updates through the" "SMTP, port 587"
+
+direction horizontal
