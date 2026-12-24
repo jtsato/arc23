@@ -874,6 +874,68 @@ test('a level with nothing inside has a frame, and who connects to it stays outs
   assert.deepEqual(Arc23.levelsOf(M), [''], 'and it does not become an image');
 });
 
+// the arrows between two boxes in the same row or column, with nothing in the way. The point where an arrow enters a
+// person is a little lower, and the person is drawn higher by as much
+const alignedArrows = S => {
+  const middle = n => [n.x + Arc23.BOX_WIDTH / 2, n.y + Arc23.BOX_HEIGHT / 2 + (n.kind === 'person' ? 5 : 0)],
+    byId = new Map(S.nodes.map(n => [n.id, n]));
+  return S.edges.flatMap(e => {
+    if (e.whole) return [];
+    const [a, b] = [middle(byId.get(e.a)), middle(byId.get(e.b))],
+      k = [0, 1].find(k => Math.abs(a[k] - b[k]) < 1),
+      between = n =>
+        n.id !== e.a &&
+        n.id !== e.b &&
+        Math.abs(middle(n)[k] - a[k]) < (k ? Arc23.BOX_HEIGHT : Arc23.BOX_WIDTH) &&
+        (middle(n)[1 - k] - a[1 - k]) * (middle(n)[1 - k] - b[1 - k]) < 0;
+    if (k === undefined || S.nodes.some(between)) return [];
+    const at = e.pts.map(p => p[k] - a[k]);
+    return [{ e, straight: Math.max(...at) - Math.min(...at) < 1, offset: at[0] }];
+  });
+};
+
+test('in C4, the arrow between two aligned boxes is straight and in the middle, whatever else shares the side', () => {
+  const found = new Set();
+  for (const name of ['ecommerce', 'digital-bank']) {
+    const text = read(`example/${name}.arc`),
+      plain = text.replace(/^ *([\w.]+ (left-of|right-of|above|below) .*|direction .*)\n/gm, '');
+    for (const src of [text, plain])
+      for (const style of ['c4', 'c4-classic'])
+        for (const direction of ['horizontal', 'vertical']) {
+          const M = Arc23.parse(src);
+          for (const level of Arc23.levelsOf(M))
+            for (const { e, straight, offset } of alignedArrows(Arc23.compose(M, level, 1200, 750, direction, style))) {
+              assert.ok(straight && Math.abs(offset) < 1, `${name} ${style} ${direction} ${level}: ${e.a} -> ${e.b}`);
+              if (src === text) found.add(`${e.a} -> ${e.b}`);
+            }
+        }
+  }
+  for (const arrow of [
+    'bank.backoffice -> bank.gateway',
+    'bank.gateway -> bank.accounts',
+    'ecommerce.storefront -> ecommerce.gateway',
+    'ecommerce.orders -> payment',
+  ])
+    assert.ok(found.has(arrow), arrow);
+});
+
+test('in C4, the arrows between the same two aligned boxes are straight and parallel', () => {
+  const boxes = 'a = KIND "A"\nb = service "B"\nc = service "C"\nd = service "D"\n',
+    arrows = 'a -> b "Asks"\na --> b "Tells"\nb -> a "Answers"\n';
+  for (const kind of ['web', 'person'])
+    for (const others of ['', 'a -> c "Uses"\n', 'a -> c "Uses"\na -> d "Uses"\nd -> b "Uses"\n'])
+      for (const hints of ['b right-of a\nc below b\nd above b\n', 'b below a\nc right-of b\nd left-of b\n']) {
+        const M = Arc23.parse(boxes.replace('KIND', kind) + arrows + others + hints),
+          found = alignedArrows(Arc23.compose(M, '', 1200, 750, 'horizontal', 'c4')).filter(
+            q => q.e.a + q.e.b === 'ab' || q.e.a + q.e.b === 'ba',
+          );
+        assert.equal(found.length, 3);
+        assert.ok(found.every(q => q.straight), kind + others + hints);
+        const at = found.map(q => q.offset).sort((p, q) => p - q);
+        assert.ok(at[1] - at[0] > 10 && Math.abs(at[2] - at[1] - (at[1] - at[0])) < 1, 'the same distance apart');
+      }
+});
+
 // >>> experiment centerArrows: delete up to the end of the block to remove it
 // the core of a copy of the tool with the experiment on
 const centered = () => {
@@ -926,7 +988,7 @@ test('experiment centerArrows: the box right below gets a straight arrow, even w
     };
   for (const style of Arc23.STYLES) {
     assert.ok(isStraight(Centered, boxes + 'b below a\nc right-of b\n', style));
-    assert.ok(!isStraight(Arc23, boxes + 'b below a\nc right-of b\n', style), 'off, nothing changes');
+    assert.equal(isStraight(Arc23, boxes + 'b below a\nc right-of b\n', style), style !== 'sketch', 'off, only C4 does it');
   }
 });
 

@@ -45,6 +45,43 @@
   };
   // <<< experiment centerArrows
 
+  // Spreads the arrows of each side of a box, given in order. The one that links two aligned boxes keeps the middle, so
+  // that it is straight, and the others go around it. Between the same two boxes, the arrows are parallel: both ends get
+  // the same distances. `onlyDown` is for a person, whose arrows do not go above the middle.
+  // Returns the parts of each side where two arrows may still swap places
+  const spreadPorts = (groups, sizeOf, isAligned, onlyDown, move) => {
+    const sides = groups.map(group => {
+        const first = group.findIndex(x => isAligned(x.e)),
+          aligned = group.filter(x => isAligned(x.e)),
+          before = first < 0 ? group : group.slice(0, first),
+          after = first < 0 ? [] : group.slice(first).filter(x => !isAligned(x.e)),
+          extra = aligned.length - 1,
+          steps =
+            first < 0
+              ? group.length - 1
+              : onlyDown(aligned[0].e)
+                ? 2 * Math.max(before.length, after.length + extra)
+                : 2 * Math.max(before.length, after.length) + extra,
+          [base, length] = sizeOf(group);
+        return { aligned, before, after, extra, step: steps > 0 ? Math.min(base, (length - 60) / steps) : base };
+      }),
+      pairStep = new Map();
+    for (const s of sides)
+      for (const x of s.aligned) pairStep.set(x.e, Math.min(s.step, pairStep.get(x.e) ?? s.step));
+    return sides.flatMap(({ aligned, before, after, extra, step }) => {
+      if (!aligned.length) {
+        before.forEach((x, i) => move(x, (i - (before.length - 1) / 2) * step));
+        return [before];
+      }
+      const between = pairStep.get(aligned[0].e),
+        start = onlyDown(aligned[0].e) ? 0 : (-extra / 2) * between;
+      aligned.forEach((x, i) => move(x, start + i * between));
+      before.forEach((x, i) => move(x, start - (before.length - i) * step));
+      after.forEach((x, i) => move(x, start + extra * between + (i + 1) * step));
+      return [before, after];
+    });
+  };
+
   // text of an arrow: the sentence in short lines and, below it, the protocol
   const sentenceLines = e =>
       e.labels.length > 2
@@ -467,6 +504,8 @@
           l => l.e !== me && l.a < e.ch[e.ch.length - 1].r && l.b > e.ch[0].r && Math.abs(l.L - L) < laneGap,
         );
       };
+    // no box in the way of a long connection, in the layer of one of its points
+    const isClear = o => layers[o.r].every(q => q.d || Math.abs(q.p - o.p) >= size / 2 + 12);
     const fits = (o, p) =>
       layers[o.r].every(q => q === o || q.d || Math.abs(q.p - p) >= size + gap) &&
       !lanes.some(l => l.a < o.r && l.b > o.r && Math.abs(l.L - p) < size / 2 + dummySize / 2);
@@ -519,12 +558,25 @@
         (ports.get(k) || ports.set(k, []).get(k)).push({ e, s, q, o });
       }
     });
-    ports.forEach(l => {
-      l.sort((a, b) => a.q.p - b.q.p);
-      if (centerArrows) return centerPorts(l, horizontal ? 30 : 52, (x, d) => (x.e['p' + x.s] = x.o.p + d));
-      const st = l.length > 1 ? Math.min(horizontal ? 30 : 52, (size - 60) / (l.length - 1)) : 0;
-      l.forEach((x, i) => (x.e['p' + x.s] = x.o.p + (i - (l.length - 1) / 2) * st));
-    });
+    ports.forEach(l => l.sort((a, b) => a.q.p - b.q.p));
+    const portStep = horizontal ? 30 : 52,
+      movePort = (x, d) => (x.e['p' + x.s] = x.o.p + d),
+      isPerson = n => isC4 && n.kind === 'person';
+    let swappable;
+    if (centerArrows) {
+      ports.forEach(l => centerPorts(l, portStep, movePort));
+      swappable = [...ports.values()].flatMap(pairsOf);
+    } else
+      swappable = spreadPorts(
+        [...ports.values()],
+        () => [portStep, size],
+        ({ ch, L }) =>
+          isC4 &&
+          Math.abs(ch[0].p - ch.at(-1).p) < 1 &&
+          (ch.length === 2 || (Math.abs(L - ch[0].p) < 1 && ch.slice(1, -1).every(o => isClear(o)))),
+        ({ ch }) => horizontal && (isPerson(ch[0].n) || isPerson(ch.at(-1).n)),
+        movePort,
+      );
     const curve = (a, b, n = 18) =>
       Array.from({ length: n + 1 }, (_, j) => {
         const t = j / n,
@@ -690,9 +742,7 @@
         Object.assign(e, { pts, fx, A, B });
       };
       untangle(
-        [...ports.values()]
-          .flatMap(l => (centerArrows ? pairsOf(l) : [l]))
-          .map(l => l.map(x => ({ e: x.e, k: 'p' + x.s }))),
+        swappable.map(l => l.map(x => ({ e: x.e, k: 'p' + x.s }))),
         trace,
       );
       edges = es.map(e => {
@@ -965,14 +1015,30 @@
         join(e.na, e.sideA, e.nb, e, 'portA');
         join(e.nb, e.sideB, e.na, e, 'portB');
       });
-      sides.forEach(g => {
-        g.sort((a, b) => a.v - b.v);
-        const h = g[0].l === 'r' || g[0].l === 'l';
-        if (centerArrows) return centerPorts(g, h ? 30 : 52, (x, d) => (x.e[x.k] = d));
-        const st = g.length > 1 ? Math.min(h ? 30 : 52, ((h ? BOX_HEIGHT : BOX_WIDTH) - 60) / (g.length - 1)) : 0;
-        g.forEach((x, i) => (x.e[x.k] = (i - (g.length - 1) / 2) * st));
-      });
-      untangle(centerArrows ? [...sides.values()].flatMap(pairsOf) : [...sides.values()], e => {
+      const isSideways = l => l === 'r' || l === 'l',
+        aligned = new Set(
+          routes.filter(e => {
+            const [p, q] = [port(e.na, e.sideA, 0), port(e.nb, e.sideB, 0)],
+              k = isSideways(e.sideA) ? 1 : 0;
+            return isC4 && Math.abs(p[k] - q[k]) < 1 && !hits(connect(p, e.sideA, q), e, 10);
+          }),
+        ),
+        groups = [...sides.values()],
+        stepOf = g => (isSideways(g[0].l) ? 30 : 52);
+      groups.forEach(g => g.sort((a, b) => a.v - b.v));
+      if (centerArrows) {
+        groups.forEach(g => centerPorts(g, stepOf(g), (x, d) => (x.e[x.k] = d)));
+        swappable = groups.flatMap(pairsOf);
+      } else
+        swappable = spreadPorts(
+          groups,
+          g => [stepOf(g), isSideways(g[0].l) ? BOX_HEIGHT : BOX_WIDTH],
+          e => aligned.has(e),
+          e => isSideways(e.sideA) && (isPerson(e.na) || isPerson(e.nb)),
+          (x, d) =>
+            (x.e[x.k] = d + (aligned.has(x.e) && isSideways(x.l) ? lift(x.k === 'portA' ? x.e.na : x.e.nb) : 0)),
+        );
+      untangle(swappable, e => {
         const A = port(e.na, e.sideA, e.portA),
           B = port(e.nb, e.sideB, e.portB);
         let pts = connect(A, e.sideA, B),
@@ -1115,6 +1181,8 @@
     const placeLabel = (e, i) => {
       const w = Math.max(0, ...e.text.map((t, i) => t.length * (i >= e.text.length - e.techLines ? 3.5 : 4.2))) + 6,
         h = e.text.length * 9 + 3,
+        // in the second try, two texts that only touch are fine, as in labelsOverlap
+        slack = isC4 && !centerArrows && i !== undefined ? 3 : 0,
         al = [0];
       e.pts.forEach((p, i) => {
         if (i) al.push(al[i - 1] + Math.hypot(p[0] - e.pts[i - 1][0], p[1] - e.pts[i - 1][1]));
@@ -1134,7 +1202,7 @@
             if (a > 0 && b > 0) c += 60 + Math.min(a, b) * 4;
           }
           for (const l of labels)
-            if (Math.abs(l[0] - x) < l[2] + w && Math.abs(l[1] - y) < l[3] + h)
+            if (Math.abs(l[0] - x) < l[2] + w - slack && Math.abs(l[1] - y) < l[3] + h - slack)
               c += 60 + Math.min(l[2] + w - Math.abs(l[0] - x), l[3] + h - Math.abs(l[1] - y));
           for (const q of edges)
             if (q !== e && q.pts.some(p => Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < h))
