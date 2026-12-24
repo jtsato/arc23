@@ -28,7 +28,7 @@ There is no `npm install`, account or server. To update, replace the folder with
 ## First steps
 
 1. Open `arc23/editor.html` in the browser. It starts with an example, and the menu has another one.
-2. In the menu, at the top left, choose **Start a new one**.
+2. In the menu, at the top left, choose **New**.
 3. Click a type in the toolbar to add a box, and write its name.
 4. Click **Connect**, then the source and the target, and complete the sentence.
 5. Press `Ctrl+S` to download the model as `architecture.arc`.
@@ -75,16 +75,17 @@ Write the sentence to be read with the two boxes: "API **reads and writes orders
 | Copy boxes | `Ctrl+C` and `Ctrl+V`, also between diagrams |
 | Edit | With **Select**, click the box or the arrow and use the panel |
 | Open a level | Double-click the box |
-| Find a box | `Ctrl+K` |
+| Find a box | The magnifier at the top, or `Ctrl+K` |
+| Use only the keyboard | `Tab` goes through the boxes, the arrow keys go to the linked ones, and `Enter` opens the panel |
 | Move a box | With **Select**, drag it. At the edge of the frame, it opens a new row or column |
 | Take a box out of a system, or put it in | Drag it well outside the frame, or to the middle of the system |
 | Move the end of an arrow | Click the arrow and drag one of the circles |
 | Start the layout over | **Auto-arrange**. It asks first |
 | Change the zoom | Click the percentage |
-| Go back to another drawing | **Menu > Recent** keeps the last ten |
+| Go back to another drawing | **Menu > Open recent** keeps the last ten |
 | Say what a box is made of | Select it and choose **Details** |
-| Download an image | **Menu > Download as PNG** |
-| Take it to Excalidraw | **Menu > Copy to Excalidraw**, and paste it there |
+| Download an image | **Menu > Export > PNG image** |
+| Take it to Excalidraw | **Menu > Export > Copy to Excalidraw**, and paste it there |
 
 The code is folded on the left. Click the icon at the top left of the diagram, or press `Ctrl+B`, to open it.
 

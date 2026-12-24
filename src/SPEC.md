@@ -56,6 +56,7 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Hin
 
 - The hint applies to the level where it is written. The other boxes make room.
 - Arrows leave from the side that faces the other box and go around the ones in the way.
+- In C4 and C4 Classic, the arrow between two aligned boxes is straight and goes through the middle, and the others of the same side spread around it. Several arrows between the same two aligned boxes are straight and parallel.
 - A hint does not take a box out of the frame or put one inside it. If an outer box would land on the frame or on another outer box, it goes to the nearest free place.
 - Hints that contradict each other give an error, with the line numbers.
 
@@ -87,11 +88,12 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Space bar:** holding it gives the hand, and releasing it goes back to the previous tool with the same selection. It never opens a box.
 - **Several boxes:** `Shift` and click adds or removes. With **Select**, dragging the background draws a rectangle, and the boxes whose center is inside it are selected. `Delete` deletes all of them. Dragging only moves the box under the pointer.
 - **Copy and paste:** `Ctrl+C` copies the selected boxes as text of the model, with their contents and only the connections between them. `Ctrl+V` pastes them in the open level, of this or another diagram. Repeated names get a number. People and external systems go to the Overview. Position hints between the copied boxes are left out. In the code, copy and paste are those of the text.
-- **Search:** `Ctrl+K` looks in every level by title, name, description and technology, ignoring accents. Choosing a result opens the level and highlights the box in the middle.
+- **Search:** `Ctrl+K`, or the magnifier in the top bar, looks in every level by title, name, description and technology, ignoring accents. Choosing a result opens the level and highlights the box in the middle.
 - **Esc:** clears the selection, then goes back to the hand, and only then goes up a level.
 
 - **Details:** in the panel of a box with nothing inside, opens its level, still empty. Nothing is written until you add something, and the level stays open after its last box is deleted.
-- **Arrows in motion:** little dots run along the arrows of the box under the pointer, focused by the keyboard or selected, in the direction of each connection. Whoever turned animations off in the system does not see them. They are not in the images.
+- **Keyboard:** `Tab` goes through the boxes of the level. From a focused box, an arrow key goes to the closest box linked to it on that side, and stays where it is if there is none. `Enter` opens the panel, and closing the panel gives the focus back to the box. The focus always shows, in the buttons, the boxes and the panel.
+- **Arrows in motion:** little dots run along the arrows of the box under the mouse or focused by the keyboard, in the direction of each connection. They stop while something is selected or being dragged, and a touch does not start them. **Menu > Preferences > Animate arrows** turns them on or off, and the choice stays in the browser. Until someone chooses, they follow the animation setting of the system. They are not in the images.
 - **Adding:** from the toolbar. People and external systems always go to the Overview.
 - **Connecting:** with **Connect**, by clicking the two boxes or dragging from one to the other.
 - **Moving:** by dragging. An outline shows where the box will be, and the editor writes the hint. A box can go beside another one or to any empty spot where a row crosses a column. The other boxes keep their order. When a single hint is not enough for that, it writes others, as few as possible. The room that the box left may close. The panel does the same in **Position**.
@@ -104,16 +106,17 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Direction:** a button switches the open level between horizontal and vertical. It writes the `direction` line.
 - **Auto-arrange:** removes the hints and the direction of the open level. It asks first, and says what will be removed.
 - **Code:** the icon at the top of the panel, or `Ctrl+B`, folds the code into a strip on the left, or opens it. The editor always starts with it folded. If the text has an error, the code opens by itself, because that is where the message is.
+- **Menu:** **Open recent**, **Examples**, **Export** and **Preferences** open a submenu to the side. On narrow or touch screens, it opens in the same place, with a button to go back. The arrow keys, `Home`, `End` and `Esc` work in it.
 - **Shortcuts:** the help icon, or the `?` key, shows the list. Every new shortcut goes in it.
-- **Saving:** the drawings, the style and the theme stay in the browser. **Ctrl+S** downloads the model, with the name of the open file.
-- **Image:** **Download as PNG** saves the open level, with the style, the theme and the direction on the screen, at twice the size. The longest side goes up to 8,000 points.
-- **Examples:** the Menu has two, an e-commerce platform and a digital bank. Each one opens as a new drawing.
-- **Recent drawings:** the Menu shows the last ten, with the open one on top. A new tab opens the last one used. Each tab remembers its own after a reload. With the same drawing in two tabs, the last change wins. An example that nobody changed does not stay in the list. Before removing the oldest, the editor asks. Undo starts over when the drawing changes.
+- **Saving:** the drawings, the style and the theme stay in the browser. **Menu > Save model**, or **Ctrl+S**, downloads the model, with the name of the open file.
+- **Image:** **Menu > Export > PNG image** saves the open level, with the style, the theme and the direction on the screen, at twice the size. The longest side goes up to 8,000 points.
+- **Examples:** **Menu > Examples** has two, an e-commerce platform and a digital bank. Each one opens as a new drawing.
+- **Recent drawings:** **Menu > Open recent** shows the last ten, with the open one on top. A new tab opens the last one used. Each tab remembers its own after a reload. With the same drawing in two tabs, the last change wins. An example that nobody changed does not stay in the list. Before removing the oldest, the editor asks. Undo starts over when the drawing changes.
 - **Opening:** an `.arc` or `.txt` file from the computer, with **Ctrl+O**. It goes into the list as a new drawing, and the current one is still kept.
 
 ## Excalidraw
 
-**Copy to Excalidraw** copies the open level, with editable shapes and arrows attached to the boxes. Text that sits beside an arrow is loose and does not follow when you move the boxes.
+**Menu > Export > Copy to Excalidraw** copies the open level, with editable shapes and arrows attached to the boxes. Text that sits beside an arrow is loose and does not follow when you move the boxes.
 
 ## Google Apps Script
 
@@ -155,9 +158,10 @@ The ready-made tones were picked together: the ones that show side by side can b
 `experiments` turns on what is still being evaluated and may leave in another version.
 
 - `centerArrows`: every arrow of a side leaves and arrives at its middle. The arrows between the same two boxes stay apart. The automatic layout aligns the boxes that are almost aligned, and the texts move away from the end that several arrows share. In a crowded side, a click near that end may select a neighbor arrow: click farther along it.
-- `drawio`: the Menu has **Copy to draw.io**. It takes the open level, with editable shapes, arrows attached to the boxes and the boxes inside the frame, which moves them along. It is always in light colors, and there is no way back to Arc23.
+- `drawio`: **Menu > Export** has **Copy to draw.io**. It takes the open level, with editable shapes, arrows attached to the boxes and the boxes inside the frame, which moves them along. It is always in light colors, and there is no way back to Arc23.
 
 ## Known limits
 
 - When a box is dropped in a taken place, its neighbors are pushed, and sometimes two of them swap order.
-- In very crowded diagrams, the text of an arrow may cover another one. Levels with dozens of boxes have not been tested yet.
+- In very crowded diagrams, the text of an arrow may cover another one.
+- Large levels are slow. With 30 boxes, the slowest step is dropping a box, usually under half a second. With 60, opening takes 3 to 5 seconds and dropping a box about 30. With 100, opening takes 20 to 50 seconds, each redraw about 10, and dropping a box more than a minute. Split a level before that.

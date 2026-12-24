@@ -2,6 +2,20 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 32
+
+- In C4 and C4 Classic, the arrow between two aligned boxes is straight, even when several arrows share the side. The others spread around it
+- The Menu is shorter, with submenus: **Open recent**, **Examples**, **Export** and **Preferences**
+- The search has a magnifier in the top bar, besides `Ctrl+K`
+- The dots along the arrows only show with the mouse or the keyboard, and stop while something is selected or being dragged. **Menu > Preferences > Animate arrows** turns them on or off
+- The keyboard goes through the diagram: `Tab` goes through the boxes, the arrow keys go to the linked ones, and `Enter` opens the panel
+- The focus always shows, in the buttons, the boxes and the panel
+
+If you already use it:
+
+- **Images in C4 and C4 Classic:** some arrows change place. The boxes do not. Generate the images again and commit them. Until then, a pipeline that runs with `--check` fails. Sketch does not change
+- **New names in the Menu:** **Start a new one** is now **New**, **Recent** is **Open recent**, **Download model** is **Save model**, and **Download as PNG** is **Export > PNG image**. The two copies, to Excalidraw and of the model code, are also in **Export**
+
 ## 31.2
 
 - The two examples of the Menu have new positions for the boxes
