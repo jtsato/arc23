@@ -115,8 +115,9 @@ select {
   border: 1px solid light-dark(#9a9aa6, #62626d);
   border-radius: 8px;
 }
+/* the dots of the arrows have their own choice, in the Preferences */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.flow),
   *::before,
   *::after {
     animation: none !important;
@@ -242,6 +243,35 @@ nav i {
 }
 #menu .beside .back {
   display: none;
+}
+#menu [role="menuitemcheckbox"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#menu [role="menuitemcheckbox"]::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--dim);
+  border-radius: 5px;
+}
+#menu [aria-checked="true"]::before {
+  border-color: var(--ac);
+  background: var(--ac);
+}
+#menu [aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  width: 6px;
+  height: 10px;
+  border: solid var(--on);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-60%) rotate(45deg);
 }
 #menu hr {
   width: 100%;
@@ -511,7 +541,7 @@ dialog button {
 .faded {
   opacity: 0.2;
 }
-/* the dots that run along the arrows of the box in focus; the line itself stays as it is */
+/* the dots that run along the arrows of the box under the mouse; the line itself stays as it is */
 .flow {
   stroke-width: 6;
   stroke-linecap: round;
@@ -522,11 +552,6 @@ dialog button {
 @keyframes flow {
   from {
     stroke-dashoffset: 26.1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .flow {
-    display: none;
   }
 }
 .connect .n {
@@ -963,6 +988,8 @@ main:has(#panel:not([hidden])) #toast {
             <button id="menu-export" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="export">Export</button>
             <button id="menu-english" type="button" role="menuitem" tabindex="-1" hidden>Convert keywords to English</button>
             <hr />
+            <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences">Preferences</button>
+            <hr />
             <div id="version" role="menuitem" aria-disabled="true" tabindex="-1"></div>
           </div>
           <div id="recent-menu" class="float" role="menu" aria-labelledby="menu-recent" hidden>
@@ -976,6 +1003,9 @@ main:has(#panel:not([hidden])) #toast {
             <button id="menu-png" type="button" role="menuitem" tabindex="-1">PNG image</button>
             <button id="menu-excalidraw" type="button" role="menuitem" tabindex="-1">Copy to Excalidraw</button>
             <button id="menu-copy" type="button" role="menuitem" tabindex="-1">Copy model code</button>
+          </div>
+          <div id="preferences" class="float" role="menu" aria-labelledby="menu-preferences" hidden>
+            <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1">Animate arrows</button>
           </div>
         </div>
       </div>
@@ -5510,8 +5540,21 @@ user -> main.site "Uses the system through" "HTTPS"
       ? state.scene.edges.find(e => e.rels.some(r => r.line === state.selection.line))
       : null;
   let focusedBox;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let animateChoice = '';
+  try {
+    animateChoice = localStorage.getItem('animate-arrows-v1') || '';
+  } catch {}
+  const animatesArrows = () => (animateChoice ? animateChoice === 'on' : !reducedMotion.matches);
+  const setAnimateArrows = on => {
+    animateChoice = on ? 'on' : 'off';
+    try {
+      localStorage.setItem('animate-arrows-v1', animateChoice);
+    } catch {}
+    runDots();
+  };
   const runDots = () => {
-    const id = state.drag ? null : state.selection ? state.selection.type === 'box' && state.selection.id : focusedBox,
+    const id = state.drag || state.selection || !animatesArrows() ? null : focusedBox,
       dotted = drawing.querySelectorAll('.flow');
     if (dotted.length && dotted[0].dataset.of === id) return;
     dotted.forEach(p => p.remove());
@@ -5606,6 +5649,7 @@ user -> main.site "Uses the system through" "HTTPS"
     drawing.querySelectorAll('.n').forEach(n => n.classList.toggle('faded', !!id && !near.has(n.dataset.id)));
     runDots();
   };
+  reducedMotion.addEventListener('change', runDots);
   drawing.addEventListener('pointerleave', () => focusBox());
   drawing.addEventListener('focusin', e => {
     if (e.target.matches('.n:focus-visible')) focusBox(e.target.dataset.id);
@@ -5620,6 +5664,8 @@ user -> main.site "Uses the system through" "HTTPS"
     clearSelection,
     select,
     focusBox,
+    animatesArrows,
+    setAnimateArrows,
   });
 })(globalThis.Arc23);
 (Arc23 => {
@@ -7834,12 +7880,14 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     $('menu-main').hidden = inPlace;
     if (focusFirst) itemsOf(menu)[0]?.focus();
   };
+  const showPreferences = () => $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
   const toggleMenu = on => {
     const goBack =
       !on && $('menu').contains(document.activeElement) && document.activeElement.matches(':focus-visible');
     closeSubmenu();
     if (on) $('menu-english').hidden = toEnglish(source.value) === source.value;
     if (on) listRecent();
+    if (on) showPreferences();
     $('menu').hidden = !on;
     $('menu-button').setAttribute('aria-expanded', on);
     if (goBack) $('menu-button').focus();
@@ -7890,6 +7938,10 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     if (!$('menu-area').contains(e.target)) toggleMenu(false);
   });
   $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), 'Level copied. Paste it into Excalidraw.');
+  $('menu-animate').onclick = () => {
+    editor.setAnimateArrows(!editor.animatesArrows());
+    showPreferences();
+  };
   $('menu-copy').onclick = () => copyText(source.value, 'Code copied.');
   $('menu-english').onclick = () => {
     toggleMenu(false);

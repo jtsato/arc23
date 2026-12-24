@@ -25,7 +25,7 @@ npm test
 | `details` | Opening the inside of a box that has nothing yet |
 | `edit` | Adding, editing, deleting, undoing, pasting models that are right and wrong |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system |
-| `arrows-in-motion` | The dots along the arrows of the box in focus |
+| `arrows-in-motion` | The dots along the arrows of the box under the mouse, and the choice in the Preferences |
 | `drag` | Moving boxes, the frame that grows, the empty corners, and 96 random drags: the box stops where the outline showed |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
 | `screen` | Hand, folded code, path, legend, direction, dark theme and every shortcut in the list |

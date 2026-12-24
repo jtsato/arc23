@@ -26,6 +26,8 @@ test('the items, in order, and nothing else', async ({ editor }) => {
     'Save model (Ctrl+S)',
     'Export',
     '---',
+    'Preferences',
+    '---',
   ]);
   await editor.menuItem('Examples').click();
   expect(await shown(menu(editor, 'Examples'))).toEqual(['E-commerce', 'Digital bank']);
@@ -35,6 +37,22 @@ test('the items, in order, and nothing else', async ({ editor }) => {
   await editor.menuItem('Copy model code').click();
   await expect(menu(editor, 'Menu')).toBeHidden();
   expect((await editor.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')).toBe(S);
+});
+
+test('the option of the Preferences is a checkbox: it changes with the keyboard, and the Menu stays open', async ({
+  editor,
+}) => {
+  await editor.open(S);
+  await editor.button('Menu').focus();
+  await press(editor, 'ArrowUp', 'ArrowUp', 'ArrowRight');
+  const option = menu(editor, 'Preferences').getByRole('menuitemcheckbox', { name: 'Animate arrows' });
+  await expect(option).toBeFocused();
+  await expect(option).toHaveAttribute('aria-checked', 'false');
+  await press(editor, 'Enter');
+  await expect(option).toHaveAttribute('aria-checked', 'true');
+  await press(editor, 'Space');
+  await expect(option).toHaveAttribute('aria-checked', 'false');
+  await expect(option).toBeFocused();
 });
 
 test('converting the old keywords only shows up when there are some', async ({ editor }) => {

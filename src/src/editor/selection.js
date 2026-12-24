@@ -23,9 +23,27 @@
 
   let focusedBox;
 
-  // little dots run along the arrows of the box in focus, or selected, in the direction of each connection
+  // Animate arrows, in the Preferences: until the person chooses, it follows the system
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let animateChoice = '';
+  try {
+    animateChoice = localStorage.getItem('animate-arrows-v1') || '';
+  } catch {}
+
+  const animatesArrows = () => (animateChoice ? animateChoice === 'on' : !reducedMotion.matches);
+
+  const setAnimateArrows = on => {
+    animateChoice = on ? 'on' : 'off';
+    try {
+      localStorage.setItem('animate-arrows-v1', animateChoice);
+    } catch {}
+    runDots();
+  };
+
+  // little dots run along the arrows of the box under the mouse, or focused by the keyboard, in the direction of each
+  // connection. With anything selected, nothing moves
   const runDots = () => {
-    const id = state.drag ? null : state.selection ? state.selection.type === 'box' && state.selection.id : focusedBox,
+    const id = state.drag || state.selection || !animatesArrows() ? null : focusedBox,
       dotted = drawing.querySelectorAll('.flow');
     if (dotted.length && dotted[0].dataset.of === id) return;
     dotted.forEach(p => p.remove());
@@ -126,6 +144,8 @@
     runDots();
   };
 
+  reducedMotion.addEventListener('change', runDots);
+
   drawing.addEventListener('pointerleave', () => focusBox());
 
   // whoever goes through the boxes with the keyboard sees the same
@@ -144,5 +164,7 @@
     clearSelection,
     select,
     focusBox,
+    animatesArrows,
+    setAnimateArrows,
   });
 })(globalThis.Arc23);

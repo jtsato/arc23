@@ -106,6 +106,8 @@
     if (focusFirst) itemsOf(menu)[0]?.focus();
   };
 
+  const showPreferences = () => $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
+
   const toggleMenu = on => {
     // whoever uses the keyboard goes back to the button
     const goBack =
@@ -113,6 +115,7 @@
     closeSubmenu();
     if (on) $('menu-english').hidden = toEnglish(source.value) === source.value;
     if (on) listRecent();
+    if (on) showPreferences();
     $('menu').hidden = !on;
     $('menu-button').setAttribute('aria-expanded', on);
     if (goBack) $('menu-button').focus();
@@ -174,6 +177,12 @@
   });
 
   $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), 'Level copied. Paste it into Excalidraw.');
+
+  // the Menu stays open, to show the choice
+  $('menu-animate').onclick = () => {
+    editor.setAnimateArrows(!editor.animatesArrows());
+    showPreferences();
+  };
 
   $('menu-copy').onclick = () => copyText(source.value, 'Code copied.');
 

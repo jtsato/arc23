@@ -103,8 +103,9 @@ select {
   border: 1px solid light-dark(#9a9aa6, #62626d);
   border-radius: 8px;
 }
+/* the dots of the arrows have their own choice, in the Preferences */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.flow),
   *::before,
   *::after {
     animation: none !important;
@@ -230,6 +231,35 @@ nav i {
 }
 #menu .beside .back {
   display: none;
+}
+#menu [role="menuitemcheckbox"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#menu [role="menuitemcheckbox"]::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--dim);
+  border-radius: 5px;
+}
+#menu [aria-checked="true"]::before {
+  border-color: var(--ac);
+  background: var(--ac);
+}
+#menu [aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  width: 6px;
+  height: 10px;
+  border: solid var(--on);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-60%) rotate(45deg);
 }
 #menu hr {
   width: 100%;
@@ -499,7 +529,7 @@ dialog button {
 .faded {
   opacity: 0.2;
 }
-/* the dots that run along the arrows of the box in focus; the line itself stays as it is */
+/* the dots that run along the arrows of the box under the mouse; the line itself stays as it is */
 .flow {
   stroke-width: 6;
   stroke-linecap: round;
@@ -510,11 +540,6 @@ dialog button {
 @keyframes flow {
   from {
     stroke-dashoffset: 26.1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .flow {
-    display: none;
   }
 }
 .connect .n {
