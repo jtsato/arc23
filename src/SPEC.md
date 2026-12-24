@@ -86,8 +86,8 @@ No information depends only on color, in the drawing or in the editor: it also h
 
 Everything done in the diagram becomes text, and everything can be undone.
 
-- **Hand:** how the editor opens. Dragging moves the screen, even over a box. One click anywhere on a box with something inside opens its level, and the magnifier shows it. On any other box, a click does nothing. The second click of a double click is ignored, so it never enters two levels.
-- **Select:** when it is on, a click opens the properties and dragging moves the box. Clicking the button again, or `V`, goes back to the hand. Adding a box or a connection turns **Select** on.
+- **Hand:** how the editor opens. Dragging moves the screen, even over a box. One click anywhere on a box with something inside opens its level, and the magnifier shows it. On any other box, one click does nothing, and two open it. The second click of a double click on a box with something inside is ignored, so it never enters two levels.
+- **Select:** when it is on, a click opens the properties, a double click opens the box and dragging moves it. Clicking the button again, or `V`, goes back to the hand. Adding a box or a connection turns **Select** on.
 - **Space bar:** holding it gives the hand, and releasing it goes back to the previous tool with the same selection. While it is held, a click never opens a box. With the focus on a box, it does the same as `Enter`.
 - **Right button:** holding it and dragging moves the screen, with any tool and from any point of the drawing, and changes neither the tool nor the selection. The middle button does the same. A click with either does nothing. On a Mac, `Ctrl` and click is the right button. The menu of the browser does not open over the drawing, except by the keyboard.
 - **Several boxes:** `Shift` and click adds or removes. With **Select**, dragging the background draws a rectangle, and the boxes whose center is inside it are selected. `Delete` deletes all of them. Dragging only moves the box under the pointer.
@@ -97,10 +97,12 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Active tool:** has a bar at the left, or below it on narrow screens.
 - **Esc:** clears the selection, then goes back to the hand, and only then goes up a level.
 
-- **Details:** in the panel of a box with nothing inside, opens its level, still empty. Nothing is written until you add something, and the level stays open after its last box is deleted.
+- **Details:** in the panel of a box with nothing inside, opens its level, still empty. A double click and `Enter` do the same. People and external systems with nothing inside do not open. Nothing is written until you add something, and the level stays open after its last box is deleted. While there is nothing inside, the frame shows what the box shows from outside, always with the technology.
+- **Esc:** closes what is open, leaves **Connect** or clears the selection. With none of these, it goes up a level, and the tool stays. On the Overview, it goes back to the hand.
+- **Logo:** in the top bar, goes to the Overview from any level, and the Back button of the browser undoes it. On the Overview, it fits the drawing to the screen. It hides when there is no room for the name of the drawing and the path of the levels. The drawing is `src/logo.svg`, and the page has it embedded in the bar and in the icon of the tab.
 - **Keyboard:** `Tab` goes through the boxes of the level. The focus always shows, in the buttons, the boxes and the panel.
   - An arrow key goes to the closest box on that side, linked or not. The ones aligned with it come first. A diagonal one counts from half the height of a box ahead. With a tie, the higher goes first, and then the one more to the left. With none, the focus stays.
-  - `Enter` opens the box, and the focus goes to the first box inside. With nothing inside, it only says so. `Esc` goes back, with the focus on the box left. With **Connect**, `Enter` chooses the two ends.
+  - `Enter` opens the box, and the focus goes to the first box inside. On a person or an external system with nothing inside, it only says so. `Esc` goes back, with the focus on the box left. With **Connect**, `Enter` chooses the two ends.
   - `Ctrl+Enter` opens the properties, and closing the panel gives the focus back to the box.
   - `G` opens a list of the boxes connected to it in this level: first where its connections go, then where they come from. `Enter` goes to the marked one, and `Esc` closes the list. The connections of the system frame are not in it.
 - **Entering and leaving a level:** two stages, of 335 and 365 ms, both ways, also when going through several levels at once. Any click, key or turn of the wheel arrives at once. There is no animation with reduced motion, or when going to a system that is not on the screen.

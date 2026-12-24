@@ -1,4 +1,4 @@
-# Arc23
+# <img src="src/logo.svg" width="32" height="32" alt=""> Arc23
 
 **[Open the editor](https://jtsato.github.io/arc23/)**
 
@@ -74,7 +74,8 @@ Write the sentence to be read with the two boxes: "API **reads and writes orders
 | Select several | `Shift` and click, or drag the background with **Select** on |
 | Copy boxes | `Ctrl+C` and `Ctrl+V`, also between diagrams |
 | Edit | With **Select**, click the box or the arrow and use the panel |
-| Open a level | With the hand, click the box. With **Select**, double-click it |
+| Open a level | With the hand, click the box. With **Select**, or if the box has nothing inside, double-click it |
+| Go back a level | `Esc`. The logo at the top goes straight to the Overview |
 | Find a box | The magnifier at the top, or `Ctrl+K` |
 | Use only the keyboard | `Tab` and the arrow keys go through the boxes, `Enter` opens one, `Ctrl+Enter` shows its properties, and `G` goes to a connected one |
 | Move a box | With **Select**, drag it. At the edge of the frame, it opens a new row or column |
@@ -83,7 +84,7 @@ Write the sentence to be read with the two boxes: "API **reads and writes orders
 | Start the layout over | **Auto-arrange**. It asks first |
 | Change the zoom | Click the percentage |
 | Go back to another drawing | **Menu > Open recent** keeps the last ten |
-| Say what a box is made of | Select it and choose **Details** |
+| Say what a box is made of | Double-click it, or select it and choose **Details** |
 | Use it in Portuguese | It follows the browser. To change it, **Menu > Preferences > Language** |
 | Download an image | **Menu > Export > PNG image** |
 | Take it to Excalidraw | **Menu > Export > Copy to Excalidraw**, and paste it there |

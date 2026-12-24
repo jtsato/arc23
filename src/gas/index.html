@@ -4,6 +4,8 @@
     <!-- Made by gas.js: do not edit. Change the editor and run node gas.js -->
     <meta charset="utf-8" />
     <title>Arc23</title>
+    <!-- the logo of src/logo.svg, inside the page so that it shows also from file://; the same in the bar -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231864ab%22/%3E%3Cpath d=%22M7 25v-8.5a9 9 0 0 1 18 0v8.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M13 25v-8a3 3 0 0 1 6 0v8z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E" />
     <!-- in Portuguese, the page stays hidden until its texts are translated, so that English does not show first -->
     <script data-guard="language">
       try {
@@ -340,7 +342,8 @@ nav i {
   font-size: 13px;
   color: var(--dim);
 }
-#find {
+#find,
+#logo {
   width: 40px;
   padding: 0;
   display: grid;
@@ -1224,6 +1227,9 @@ html.translating body {
           </div>
         </div>
       </div>
+      <button id="logo" type="button" aria-label="Arc23: go to the Overview" title="Arc23: go to the Overview" data-i18n-label="bar.logo" data-i18n-title="bar.logo">
+        <img alt="" width="24" height="24" draggable="false" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231864ab%22/%3E%3Cpath d=%22M7 25v-8.5a9 9 0 0 1 18 0v8.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M13 25v-8a3 3 0 0 1 6 0v8z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E" />
+      </button>
       <h1 id="title" data-i18n="bar.untitled">Untitled diagram</h1>
       <nav id="levels" aria-label="Levels" data-i18n-label="bar.levels"></nav>
       <button id="find" type="button" aria-label="Find a box" title="Find a box (Ctrl+K)" data-i18n-label="bar.find" data-i18n-title="bar.findTitle">
@@ -3790,6 +3796,14 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     return [layoutLayers(without(bare, loose), horizontal).nodes, layoutLayers(bare, horizontal).nodes];
   }
   function layout(view, horizontal) {
+    if (view.level && view.edges.length && view.nodes.every(n => n.ext)) {
+      const hole = { id: view.level + '._', ext: 0, kind: 'service', title: '', description: '', tech: '', kids: 0 },
+        scene = layoutLayers({ ...view, nodes: [hole, ...view.nodes] }, horizontal);
+      const at = scene.nodes.find(n => n.id === hole.id);
+      scene.own = [at.x, at.y];
+      scene.nodes = scene.nodes.filter(n => n !== at);
+      return scene;
+    }
     const loose = looseBoxes(view);
     if (!loose.length) return layoutLayers(view, horizontal);
     const whole = { ...view, onlyBoxes: false };
@@ -4979,15 +4993,32 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     iconSvg,
     fitFontSize,
   } = Arc23;
-  const sketchTextLines = n => {
+  const sketchTextLines = (n, room) => {
     const l = wrap(n.description, 25).slice(0, 2);
-    if (n.tech && l.length < 2) l.push(...wrap(n.tech, 28).slice(0, 1));
+    if (n.tech && (room || l.length < 2)) l.push(...wrap(n.tech, 28).slice(0, room ? 2 : 1));
     return l;
   };
+  const sketchContent = (n, color, theme, lines, apart = lines.length) => {
+    const cx = n.x + BOX_WIDTH / 2;
+    return `<g fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSvg(n.kind, cx - 18, n.y + 20, 1.5)}</g>
+<text x="${cx}" y="${n.y + 84}" text-anchor="middle" font-size="${fitFontSize(n.title, 21, BOX_WIDTH - 26)}" font-weight="500" fill="${theme.text}">${escapeXml(n.title)}</text>
+<text text-anchor="middle" font-size="14" fill="${theme.muted}">${lines.map((t, j) => `<tspan x="${cx}" y="${n.y + 107 + j * 17 + (j < apart ? 0 : GAP)}">${escapeXml(t)}</tspan>`).join('')}</text>`;
+  };
+  const GAP = 8;
+  function emptySketch({ frame, own }, node, theme) {
+    const lines = sketchTextLines(node, true),
+      apart = node.tech && wrap(node.description, 25).length > 1 ? 2 : lines.length,
+      top = 20,
+      bottom = lines.length ? 111 + (lines.length - 1) * 17 + (apart < lines.length ? GAP : 0) : 90,
+      [x, y] = own || [(frame[0] + frame[2] - BOX_WIDTH) / 2, (frame[1] + frame[3] - top - bottom) / 2],
+      n = { ...node, x, y };
+    return sketchContent(n, KIND_COLORS[n.kind][theme.tone], theme, lines, apart);
+  }
   function paintSketch(scene, model, level, interactive) {
     const frame = scene.frame,
       o = [],
-      theme = themeColors(scene);
+      theme = themeColors(scene),
+      empty = frame && scene.nodes.every(n => n.ext);
     if (frame)
       o.push(
         `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="34" fill="none" stroke="${KIND_COLORS[model.nodes.get(level).kind][theme.tone]}" stroke-width="1.8"/>`,
@@ -4999,20 +5030,18 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         `<g class="g" data-a="${e.a}" data-b="${e.b}" data-i="${i}">${interactive ? `<path class="hit-path" d="${pathData(e.pts)}" fill="none" stroke="transparent" stroke-width="20"/>` : ''}<g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${pathData(e.pts)}"${e.dash ? ' stroke-dasharray="7 8"' : ''}/><path d="${pathData([h[0], e.pts[e.pts.length - 1], h[1]])}"/></g><text x="${e.labelAt[0]}" text-anchor="middle" font-size="15" fill="${e.dash ? MESSAGE_COLORS[theme.tone] : theme.label}" stroke="${theme.background}" stroke-width="7" stroke-linejoin="round" paint-order="stroke">${e.text.map((t, j) => `<tspan x="${e.labelAt[0]}" y="${e.labelAt[1] + 5 + (j - (e.text.length - 1) / 2) * 18}"${j >= e.text.length - e.techLines ? ' font-size="12.5"' : ''}>${escapeXml(t)}</tspan>`).join('')}</text></g>`,
       );
     });
-    if (frame)
+    if (empty) o.push(emptySketch(scene, model.nodes.get(level), theme));
+    else if (frame)
       o.push(
         `<text x="${scene.titleAt}" y="${frame[1] + 40}" text-anchor="middle" font-size="22" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(model.nodes.get(level).title)}</text>`,
       );
     for (const n of scene.nodes) {
       const c = KIND_COLORS[n.kind][theme.tone],
         cx = n.x + BOX_WIDTH / 2,
-        textLines = sketchTextLines(n),
         boxAttrs = d => `x="${n.x + d}" y="${n.y + d}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="26"`;
       o.push(`<g class="n${n.kids ? ' in' : ''}" data-id="${n.id}" ${interactive ? `tabindex="0" role="button" aria-label="${escapeXml(n.title)}"` : ''}>${n.kids ? `<rect ${boxAttrs(7)} fill="${theme.background}" stroke="${c}" stroke-opacity=".55" stroke-width="1.6"/>` : ''}
 <rect class="hit" ${boxAttrs(0)} fill="${n.ext ? theme.background : theme.box}" stroke="${c}" stroke-width="2.2"/>
-<g fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSvg(n.kind, cx - 18, n.y + 20, 1.5)}</g>
-<text x="${cx}" y="${n.y + 84}" text-anchor="middle" font-size="${fitFontSize(n.title, 21, BOX_WIDTH - 26)}" font-weight="500" fill="${theme.text}">${escapeXml(n.title)}</text>
-<text text-anchor="middle" font-size="14" fill="${theme.muted}">${textLines.map((t, j) => `<tspan x="${cx}" y="${n.y + 107 + j * 17}">${escapeXml(t)}</tspan>`).join('')}</text>
+${sketchContent(n, c, theme, sketchTextLines(n))}
 ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13" fill="${c}">${interactive ? 'Open: ' : ''}${n.kids} ${n.kids > 1 ? 'parts' : 'part'}${interactive ? '' : ' inside'}</text>${interactive ? `<rect class="opener" x="${cx - 62}" y="${n.y + 124}" width="124" height="29" fill="transparent"/>` : ''}` : ''}</g>`);
     }
     return o.join('');
@@ -5135,6 +5164,31 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       return [t, y - h * 0.24, z, g];
     });
   }
+  const textSvg = (lines, cx, color, after = () => '') =>
+    lines
+      .map(
+        ([t, y, z, g]) =>
+          `<text x="${cx}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${z.toFixed(1)}"${g ? ' font-weight="700"' : ''} fill="${color}">${escapeXml(t)}</text>${after(t, y)}`,
+      )
+      .join('');
+  const MARKED = ['service', 'web', 'mobile', 'component'];
+  function marks(shape, [x0, y0, x1, y1], colors) {
+    if (!MARKED.includes(shape)) return '';
+    const out = shape === 'component' ? 13 : 0;
+    return shapeParts(shape, x0 - out, y0, x1 - x0 + out, y1 - y0)
+      .slice(1)
+      .map(p => partSvg(p, colors))
+      .join('');
+  }
+  function emptyC4({ frame, own }, model, node, color, background) {
+    const shape = shapeOf(node.kind),
+      [a, b] = TEXT_AREA[shape],
+      [x, y] = own || [(frame[0] + frame[2] - BOX_WIDTH) / 2, (frame[1] + frame[3] - (a + BOX_HEIGHT - b)) / 2];
+    return (
+      marks(shape, frame, { fill: background, stroke: color }) +
+      textSvg(c4TextLines(model, { ...node, y }, ''), x + BOX_WIDTH / 2, color)
+    );
+  }
   function paintC4(scene, model, level, interactive) {
     const frame = scene.frame,
       o = [],
@@ -5143,10 +5197,17 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       lineColor = theme.line;
     if (frame) {
       const n = model.nodes.get(level),
-        c = colorOf(level).frame;
+        c = colorOf(level).frame,
+        empty = scene.nodes.every(n => n.ext),
+        radius = empty && shapeOf(n.kind) === 'web' ? 10 : 14;
       o.push(
-        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="14" fill="none" stroke="${c}" stroke-width="2"/><text x="${scene.titleAt}" y="${frame[3] - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${frame[3] - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
+        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="none" stroke="${c}" stroke-width="2"/>`,
       );
+      if (empty) o.push(emptyC4(scene, model, n, c, theme.background));
+      else
+        o.push(
+          `<text x="${scene.titleAt}" y="${frame[3] - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${frame[3] - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
+        );
     }
     for (const [i, e] of scene.edges.entries()) {
       const p = e.pts,
@@ -5171,12 +5232,11 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
           n.y,
         )
           .map(p => partSvg(p, c))
-          .join('')}${c4TextLines(model, n, ab)
-          .map(
-            ([t, y, z, g]) =>
-              `<text x="${cx}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${z.toFixed(1)}"${g ? ' font-weight="700"' : ''} fill="${c.text}">${escapeXml(t)}</text>${ab && t === ab ? `<rect class="opener" x="${cx - 62}" y="${y - 18}" width="124" height="27" fill="transparent"/>` : ''}`,
-          )
-          .join('')}</g>`,
+          .join('')}${textSvg(c4TextLines(model, n, ab), cx, c.text, (t, y) =>
+          ab && t === ab
+            ? `<rect class="opener" x="${cx - 62}" y="${y - 18}" width="124" height="27" fill="transparent"/>`
+            : '',
+        )}</g>`,
       );
     }
     return o.join('');
@@ -5319,7 +5379,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   } = Arc23;
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '37, 2026-12-24';
+  const VERSION = '38, 2026-12-24';
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
   function viewOf(model, level, style) {
@@ -5329,8 +5389,9 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     view.title = level ? model.nodes.get(level).title : '';
     if (level) {
       const n = model.nodes.get(level);
-      view.titleWidth =
-        view.style === 'c4'
+      view.titleWidth = view.nodes.every(i => i.ext)
+        ? 0
+        : view.style === 'c4'
           ? Math.max(n.title.length * 10, (c4Type(model, n).length + (n.tech ? n.tech.length + 4 : 2)) * 6.4)
           : n.title.length * 12 + 12;
     }
@@ -5471,6 +5532,7 @@ ${paint(scene, model, level, false)}${legend}
     'bar.findTitle': 'Find a box (Ctrl+K)',
     'bar.styles': 'Drawing style',
     'bar.untitled': 'Untitled diagram',
+    'bar.logo': 'Arc23: go to the Overview',
     'bar.overview': 'Overview',
     'theme.toLight': 'Diagram in dark theme. Switch to light',
     'theme.toDark': 'Diagram in light theme. Switch to dark',
@@ -5657,7 +5719,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.select': 'Select on or off',
     'keys.connect': 'Connect two boxes',
     'keys.hand': 'Hold for the hand, release to go back',
-    'keys.clear': 'Clear the selection, then back to the hand',
+    'keys.clear': 'Clear the selection; on the Overview, back to the hand',
     'keys.list': 'Open or close this list',
     'keys.properties': 'Open the properties of the focused box',
     'keys.addRemove': 'Add or remove a box from the selection',
@@ -5667,7 +5729,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.undo': 'Undo',
     'keys.redo': 'Redo',
     'keys.openHand': 'Open a box, with the hand',
-    'keys.openSelect': 'Open a box, with Select',
+    'keys.openSelect': 'Open a box, even empty',
     'keys.enter': 'Open the focused box',
     'keys.tab': 'Go through the boxes',
     'keys.closest': 'Go to the closest box in that direction',
@@ -5843,6 +5905,7 @@ ${paint(scene, model, level, false)}${legend}
     'bar.findTitle': 'Buscar uma caixa (Ctrl+K)',
     'bar.styles': 'Estilo do desenho',
     'bar.untitled': 'Diagrama sem título',
+    'bar.logo': 'Arc23: ir para a Visão geral',
     'bar.overview': 'Visão geral',
     'theme.toLight': 'Diagrama no tema escuro. Mudar para o claro',
     'theme.toDark': 'Diagrama no tema claro. Mudar para o escuro',
@@ -6029,7 +6092,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.select': 'Ligar ou desligar a seleção',
     'keys.connect': 'Conectar duas caixas',
     'keys.hand': 'Segure para usar a mão, solte para voltar',
-    'keys.clear': 'Limpar a seleção e depois voltar à mão',
+    'keys.clear': 'Limpar a seleção; na Visão geral, voltar à mão',
     'keys.list': 'Abrir ou fechar esta lista',
     'keys.properties': 'Abrir as propriedades da caixa em foco',
     'keys.addRemove': 'Incluir ou tirar da seleção',
@@ -6039,7 +6102,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.undo': 'Desfazer',
     'keys.redo': 'Refazer',
     'keys.openHand': 'Abrir uma caixa, com a mão',
-    'keys.openSelect': 'Abrir uma caixa, com Selecionar',
+    'keys.openSelect': 'Abrir uma caixa, mesmo vazia',
     'keys.enter': 'Abrir a caixa em foco',
     'keys.tab': 'Percorrer as caixas',
     'keys.closest': 'Ir para a caixa mais próxima nessa direção',
@@ -6688,6 +6751,20 @@ user -> main.site "Uses the system through" "HTTPS"
     [state.scene.bounds, frameView(state.scene.content, true)].some(q =>
       q.every((v, i) => Math.abs(v - state.view[i]) < 1),
     );
+  const fitLogo = () => {
+    const logo = $('logo'),
+      measure = () => [
+        document.querySelector('header').offsetHeight,
+        ...[$('title'), $('levels')].flatMap(e => [e.offsetHeight, e.scrollWidth - e.clientWidth]),
+        document.documentElement.scrollWidth,
+      ];
+    logo.hidden = false;
+    logo.style.position = 'absolute';
+    const without = measure();
+    logo.style.position = '';
+    logo.hidden = measure().some((v, i) => (i ? v > without[i] : v !== without[i]));
+  };
+  addEventListener('resize', fitLogo);
   function build() {
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
     const sceneFor = composer(state.model, state.level, direction, state.style, state.theme);
@@ -6729,6 +6806,7 @@ user -> main.site "Uses the system through" "HTTPS"
           : `<button type="button" data-level="${p}">${n}</button>`;
       })
       .join('<i aria-hidden="true">/</i>');
+    fitLogo();
     if (!state.errorLine) {
       $('status').className = warningDetails.length ? 'error' : '';
       $('status').textContent = warningDetails.length
@@ -6930,8 +7008,13 @@ user -> main.site "Uses the system through" "HTTPS"
   }).observe(drawing);
   const levelFromHash = () =>
     [...state.model.nodes.values()].find(n => canOpen(n) && '#' + levelHash(n.id) === location.hash)?.id || '';
-  addEventListener('hashchange', () => goTo(levelFromHash(), false));
-  addEventListener('popstate', () => goTo(levelFromHash(), false));
+  const followAddress = () => {
+    const target = levelFromHash();
+    if (target !== (state.arrive ? state.goingTo : state.level)) editor.unhushFocus();
+    goTo(target, false);
+  };
+  addEventListener('hashchange', followAddress);
+  addEventListener('popstate', followAddress);
   const goUp = () => goTo(state.level.includes('.') ? state.level.slice(0, state.level.lastIndexOf('.')) : '');
   const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '');
   Object.assign(editor, { levelCurves, levelHash, canOpen, goTo, levelFromHash, goUp, parentId });
@@ -7185,6 +7268,7 @@ user -> main.site "Uses the system through" "HTTPS"
     quiet = true;
     focusBox();
   };
+  const unhushFocus = () => (quiet = false);
   const countAgain = () => {
     const id = waitedBox;
     if (!id || focusedBox) return;
@@ -7293,6 +7377,7 @@ user -> main.site "Uses the system through" "HTTPS"
     countAgain,
     dropMouseFocus,
     hushFocus,
+    unhushFocus,
     showBox,
     holdBox,
     leaveBox,
@@ -8655,8 +8740,8 @@ user -> main.site "Uses the system through" "HTTPS"
       field = (i, l, v, ph = '') =>
         `<label>${l}<input id="${i}" value="${escapeXml(v)}" placeholder="${escapeXml(ph)}" maxlength="140" autocomplete="off"></label>`,
       closeButton = `<button type="button" data-action="close" aria-label="${t('panel.close')}">✕</button>`,
-      head = what =>
-        `<div class="head"><div><h2>${t('panel.label')}</h2><p class="what">${what}</p></div>${closeButton}</div>`,
+      head = (what, className = 'what') =>
+        `<div class="head"><div><h2>${t('panel.label')}</h2><p class="${className}">${what}</p></div>${closeButton}</div>`,
       action = (name, key, className = 'outline') =>
         `<button type="button" class="${className}" data-action="${name}">${t(key)}</button>`;
     panel.hidden = false;
@@ -8667,7 +8752,7 @@ user -> main.site "Uses the system through" "HTTPS"
     }
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
-      panel.innerHTML = `${head(t('panel.box'))}${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, GCP[n.kind] ? t('panel.included', { name: GCP[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
+      panel.innerHTML = `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, GCP[n.kind] ? t('panel.included', { name: GCP[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
           list = x ? referencesFor(x) : [],
           hint = hintOf(n.id);
@@ -8941,6 +9026,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     selectedArrow,
     drawOverlay,
     goTo,
+    canOpen,
+    boxElement,
     canEdit,
     endProblem,
     moveEnd,
@@ -9014,15 +9101,36 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   drawing.addEventListener('auxclick', e => e.preventDefault());
   const DOUBLE_MS = 500,
     DOUBLE_PX = 30,
-    DOUBLE_TOUCH_PX = 60;
+    DOUBLE_TOUCH_PX = 60,
+    TWICE_MS = 380;
   let opened = null;
+  const near = (e, at) =>
+    Math.hypot(e.clientX - at[0], e.clientY - at[1]) < (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
   const secondClick = e =>
-    state.mode === 'hand' &&
-    e.button === 0 &&
     !!opened &&
+    (state.mode === 'hand' || opened.anyTool) &&
+    e.button === 0 &&
     performance.now() - opened.time < DOUBLE_MS &&
-    Math.hypot(e.clientX - opened.at[0], e.clientY - opened.at[1]) <
-      (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
+    near(e, opened.at);
+  const within = (place, e) =>
+    !!place &&
+    e.clientX >= place.left &&
+    e.clientX <= place.right &&
+    e.clientY >= place.top &&
+    e.clientY <= place.bottom;
+  const clickedBefore = e => {
+    const [time, id, at, , box] = state.lastTap;
+    return state.mode === 'select' &&
+      e.button === 0 &&
+      !e.shiftKey &&
+      at &&
+      performance.now() - time < TWICE_MS &&
+      near(e, at) &&
+      within(box, e) &&
+      canOpen(state.model.nodes.get(id))
+      ? id
+      : undefined;
+  };
   function growFrame(slot) {
     const frame = state.scene.frame,
       parts = [...drawing.querySelectorAll(':scope>rect,:scope>text')];
@@ -9087,6 +9195,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       state.press.shift = e.shiftKey;
       state.press.button = e.button;
       state.press.again = again;
+      state.press.twin = state.lastTap[3] !== state.view.join() ? clickedBefore(e) : undefined;
       state.press.held =
         !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
       state.press.lasso =
@@ -9315,12 +9424,25 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       const now = performance.now(),
         k = state.model.nodes.get(hit.box)?.kids;
       const oneClick = state.mode === 'hand' && hit.button === 0,
-        twice = state.lastTap[1] === hit.box && now - state.lastTap[0] < 380;
-      if (k && !hit.held && (oneClick || hit.opener || direct || twice)) {
-        if (oneClick) opened = { time: now, at: hit.start };
+        twice = state.lastTap[1] === hit.box && now - state.lastTap[0] < TWICE_MS;
+      const opens = k ? oneClick || hit.opener || direct || twice : twice && canOpen(state.model.nodes.get(hit.box));
+      if (opens && !hit.held) {
+        if (!k) {
+          state.lastTap = [0, ''];
+          if (hit.start) opened = { time: now, at: hit.start, anyTool: true };
+        } else if (oneClick) opened = { time: now, at: hit.start };
         return goTo(hit.box);
       }
-      state.lastTap = hit.held ? [0, ''] : [now, hit.box];
+      state.lastTap = hit.held
+        ? [0, '']
+        : [
+            now,
+            hit.box,
+            hit.start,
+            state.view.join(),
+            boxElement(hit.box)?.getBoundingClientRect(),
+            $('panel').hidden ? null : $('panel').getBoundingClientRect(),
+          ];
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();
       select({ type: 'box', id: hit.box });
@@ -9346,7 +9468,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         if (state.press.first) {
           askForTarget();
         } else if (state.press.again) opened.time = performance.now();
-        else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) tap(state.press);
+        else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) {
+          const box = state.press.twin;
+          tap(box ? { ...state.press, box, arrow: undefined } : state.press);
+        }
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
         if (n && n !== state.linkFrom) connect(state.linkFrom, n);
@@ -9372,6 +9497,20 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       drawing.classList.remove('panning', 'grabbed');
     }
   };
+  $('panel').addEventListener(
+    'pointerdown',
+    e => {
+      const box = clickedBefore(e);
+      if (!box || within(state.lastTap[5], e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        drawing.setPointerCapture(e.pointerId);
+      } catch {}
+      tap({ box, start: [e.clientX, e.clientY], button: 0 });
+    },
+    true,
+  );
   addEventListener('pointerup', release);
   addEventListener('pointercancel', release);
   drawing.addEventListener(
@@ -9422,17 +9561,14 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       b = Math.min(...y) - 40;
     return [a, b, Math.max(...x) + 40 - a, Math.max(...y) + 40 - b];
   };
+  const fitAll = () => {
+    editor.focusBox();
+    animateTo(fitView(), 200);
+  };
   const ZOOM_ACTIONS = [
     ['zoom.in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
     ['zoom.out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
-    [
-      'zoom.fit',
-      'Shift+1',
-      () => {
-        editor.focusBox();
-        animateTo(fitView(), 200);
-      },
-    ],
+    ['zoom.fit', 'Shift+1', fitAll],
     [
       'zoom.selection',
       'Shift+2',
@@ -9469,6 +9605,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   });
   $('zoom-in').onclick = () => zoomBy(0.8, ...viewCenter());
   $('zoom-out').onclick = () => zoomBy(1.25, ...viewCenter());
+  $('logo').onclick = () => (state.level ? editor.goTo('') : fitAll());
   Object.assign(editor, { ZOOM_ACTIONS, toggleZoomMenu });
 })(globalThis.Arc23);
 (Arc23 => {
@@ -10612,6 +10749,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     nearestBox,
     goUp,
     goTo,
+    canOpen,
     setLevelByKeys,
     toast,
     t,
@@ -10662,7 +10800,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
           state.panelFromKeyboard = true;
           $('panel').querySelector('input')?.focus();
         }
-      } else if (state.model.nodes.get(id).kids) {
+      } else if (canOpen(state.model.nodes.get(id))) {
         setLevelByKeys(true);
         goTo(id);
       } else toast(() => t('msg.nothingInside'));
@@ -10795,11 +10933,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       if (state.mode === 'connect') return setMode('hand');
       if (state.selection) return clearSelection();
       if (e.target === source) return;
-      if (state.mode === 'select') return setMode('hand');
       if (state.level) {
         setLevelByKeys(true);
         goUp();
-      }
+      } else if (state.mode === 'select') setMode('hand');
       return;
     }
     if (e.key === '?' && !c) {

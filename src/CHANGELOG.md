@@ -2,6 +2,22 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 38
+
+- A double click, with the hand or with **Select**, and `Enter` open any box, even with nothing inside, as **Details** does. Only a person or an external system with nothing inside does not open
+- A level with nothing inside shows in its frame what the box shows from outside: icon, name, description and technology
+- `Esc` goes up a level at once, also with **Select** on, and **Select** stays on. On the Overview, it still goes back to the hand
+- The logo in the top bar goes to the Overview from any level. On the Overview, it fits the drawing to the screen. The tab of the browser has the icon too
+- The panel of one box no longer says "Box" below the title
+- Fixed: after a search in another level, going back with the browser showed the ring of the box, but the rest never faded
+
+If you already use it:
+
+- **With the hand, two clicks on a box with nothing inside** open it, where before they did nothing. One click is as before
+- **With Select, one `Esc` in a level** goes up, where before the first one only went back to the hand
+
+The images do not change.
+
 ## 37
 
 - The focus on a box, which fades the rest and runs the pulse on its arrows, waits until the mouse stays half a second on it. Crossing a box changes nothing. With the keyboard it waits too, and the ring still shows at once
