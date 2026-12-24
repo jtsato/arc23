@@ -77,7 +77,7 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Hin
 
 **Theme:** the three styles have light and dark. Sketch starts dark, and the others start light. Changing the theme only changes colors, and positions stay the same. The sun or the moon in the editor switches it, and the choice stays in the browser. The copy to Excalidraw is the same in both.
 
-The labels, titles and legends made by the tool are in English in every style. The texts of the model stay as you wrote them.
+The labels, titles and legends that the tool writes in the drawing are in English in every style, whatever the language of the editor. The texts of the model stay as you wrote them.
 
 ## Editor
 
@@ -107,6 +107,7 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Auto-arrange:** removes the hints and the direction of the open level. It asks first, and says what will be removed.
 - **Code:** the icon at the top of the panel, or `Ctrl+B`, folds the code into a strip on the left, or opens it. The editor always starts with it folded. If the text has an error, the code opens by itself, because that is where the message is.
 - **Menu:** **Open recent**, **Examples**, **Export** and **Preferences** open a submenu to the side. On narrow or touch screens, it opens in the same place, with a button to go back. The arrow keys, `Home`, `End` and `Esc` work in it.
+- **Language:** the interface is in English or in Portuguese of Brazil. The first time, it follows the browser: any Portuguese gives Portuguese, and the rest gives English. **Menu > Preferences > Language** changes it at once, without losing the drawing or the undo history, and the choice stays in the browser. It covers the buttons, menus, messages, tips, shortcuts, the legend on the screen and the errors of the code. The drawing, the images, the exports, the language of the model and the command line stay in English.
 - **Shortcuts:** the help icon, or the `?` key, shows the list. Every new shortcut goes in it.
 - **Saving:** the drawings, the style and the theme stay in the browser. **Menu > Save model**, or **Ctrl+S**, downloads the model, with the name of the open file.
 - **Image:** **Menu > Export > PNG image** saves the open level, with the style, the theme and the direction on the screen, at twice the size. The longest side goes up to 8,000 points.

@@ -4,6 +4,17 @@
     <!-- Made by gas.js: do not edit. Change the editor and run node gas.js -->
     <meta charset="utf-8" />
     <title>Arc23</title>
+    <!-- in Portuguese, the page stays hidden until its texts are translated, so that English does not show first -->
+    <script data-guard="language">
+      try {
+        var chosen = localStorage.getItem('language-v1');
+        if (chosen !== 'en' && (chosen === 'pt' || /^pt\b/i.test(navigator.language)))
+          document.documentElement.className = 'translating';
+      } catch (e) {}
+      addEventListener('load', function () {
+        document.documentElement.className = '';
+      });
+    </script>
     <meta
       name="claude:search"
       content="Editor of software architecture diagrams in levels, in the style of the C4 model. People build the diagram with a toolbar of boxes and arrows or by writing in a simple text language; each side updates the other. Opening a box shows the level inside it. Hand-drawn look, in light or dark theme, or colored C4. Similar to LikeC4, Structurizr, IcePanel and Miro."
@@ -250,13 +261,15 @@ nav i {
 #menu .beside .back {
   display: none;
 }
-#menu [role="menuitemcheckbox"] {
+#menu [role="menuitemcheckbox"],
+#menu [role="menuitemradio"] {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
 }
-#menu [role="menuitemcheckbox"]::before {
+#menu [role="menuitemcheckbox"]::before,
+#menu [role="menuitemradio"]::before {
   content: "";
   flex: none;
   width: 18px;
@@ -264,11 +277,11 @@ nav i {
   border: 1.5px solid var(--dim);
   border-radius: 5px;
 }
-#menu [aria-checked="true"]::before {
+#menu [role="menuitemcheckbox"][aria-checked="true"]::before {
   border-color: var(--ac);
   background: var(--ac);
 }
-#menu [aria-checked="true"]::after {
+#menu [role="menuitemcheckbox"][aria-checked="true"]::after {
   content: "";
   position: absolute;
   left: 18px;
@@ -278,6 +291,21 @@ nav i {
   border: solid var(--on);
   border-width: 0 2px 2px 0;
   transform: translateY(-60%) rotate(45deg);
+}
+/* one choice of a group: a ring, with a dot inside the chosen one, so that it does not depend on the color */
+#menu [role="menuitemradio"]::before {
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 50%;
+}
+#menu [role="menuitemradio"][aria-checked="true"]::before {
+  border-color: var(--ac);
+  background: var(--ac) content-box;
+}
+#language-label {
+  padding: 4px 10px;
+  color: var(--dim);
+  font-size: 13px;
 }
 #menu hr {
   width: 100%;
@@ -590,6 +618,11 @@ dialog button {
   font-size: 12px;
   line-height: 1.15;
 }
+/* the longer names in Portuguese take two lines */
+html[lang="pt-BR"] #toolbar button {
+  white-space: normal;
+  text-align: center;
+}
 #toolbar [aria-pressed="true"],
 #toolbar [aria-expanded="true"] {
   background: var(--sel);
@@ -767,7 +800,9 @@ dialog button {
   padding: 6px 0;
   border-top: 1px solid var(--rule);
 }
+/* the keys keep their width: it is the description that takes two lines */
 #shortcuts-list span {
+  flex: none;
   white-space: nowrap;
 }
 kbd {
@@ -973,6 +1008,10 @@ main:has(#panel:not([hidden])) #toast {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* in Portuguese, the page stays hidden until its texts are translated */
+html.translating body {
+  visibility: hidden;
+}
 </style>
   </head>
   <body>
@@ -983,6 +1022,8 @@ main:has(#panel:not([hidden])) #toast {
           type="button"
           aria-label="Menu"
           title="Menu"
+          data-i18n-label="menu.label"
+          data-i18n-title="menu.label"
           aria-haspopup="menu"
           aria-expanded="false"
           aria-controls="menu-main"
@@ -990,17 +1031,17 @@ main:has(#panel:not([hidden])) #toast {
           <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
         </button>
         <div id="menu" hidden>
-          <div id="menu-main" class="float" role="menu" aria-label="Menu">
-            <button id="menu-new" type="button" role="menuitem" tabindex="-1">New</button>
-            <button id="menu-open" type="button" role="menuitem" tabindex="-1">Open file… (Ctrl+O)</button>
-            <button id="menu-recent" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="recent-menu">Open recent</button>
-            <button id="menu-examples" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="examples">Examples</button>
+          <div id="menu-main" class="float" role="menu" aria-label="Menu" data-i18n-label="menu.label">
+            <button id="menu-new" type="button" role="menuitem" tabindex="-1" data-i18n="menu.new">New</button>
+            <button id="menu-open" type="button" role="menuitem" tabindex="-1" data-i18n="menu.open">Open file… (Ctrl+O)</button>
+            <button id="menu-recent" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="recent-menu" data-i18n="menu.recent">Open recent</button>
+            <button id="menu-examples" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="examples" data-i18n="menu.examples">Examples</button>
             <hr />
-            <button id="menu-download" type="button" role="menuitem" tabindex="-1">Save model (Ctrl+S)</button>
-            <button id="menu-export" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="export">Export</button>
-            <button id="menu-english" type="button" role="menuitem" tabindex="-1" hidden>Convert keywords to English</button>
+            <button id="menu-download" type="button" role="menuitem" tabindex="-1" data-i18n="menu.download">Save model (Ctrl+S)</button>
+            <button id="menu-export" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="export" data-i18n="menu.export">Export</button>
+            <button id="menu-english" type="button" role="menuitem" tabindex="-1" hidden data-i18n="menu.english">Convert keywords to English</button>
             <hr />
-            <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences">Preferences</button>
+            <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences" data-i18n="menu.preferences">Preferences</button>
             <hr />
             <div id="version" role="menuitem" aria-disabled="true" tabindex="-1"></div>
           </div>
@@ -1008,25 +1049,31 @@ main:has(#panel:not([hidden])) #toast {
             <div id="recent" role="group" aria-labelledby="menu-recent"></div>
           </div>
           <div id="examples" class="float" role="menu" aria-labelledby="menu-examples" hidden>
-            <button id="menu-example" type="button" role="menuitem" tabindex="-1">E-commerce</button>
-            <button id="menu-bank" type="button" role="menuitem" tabindex="-1">Digital bank</button>
+            <button id="menu-example" type="button" role="menuitem" tabindex="-1" data-i18n="menu.example">E-commerce</button>
+            <button id="menu-bank" type="button" role="menuitem" tabindex="-1" data-i18n="menu.bank">Digital bank</button>
           </div>
           <div id="export" class="float" role="menu" aria-labelledby="menu-export" hidden>
-            <button id="menu-png" type="button" role="menuitem" tabindex="-1">PNG image</button>
-            <button id="menu-excalidraw" type="button" role="menuitem" tabindex="-1">Copy to Excalidraw</button>
-            <button id="menu-copy" type="button" role="menuitem" tabindex="-1">Copy model code</button>
+            <button id="menu-png" type="button" role="menuitem" tabindex="-1" data-i18n="menu.png">PNG image</button>
+            <button id="menu-excalidraw" type="button" role="menuitem" tabindex="-1" data-i18n="menu.excalidraw">Copy to Excalidraw</button>
+            <button id="menu-copy" type="button" role="menuitem" tabindex="-1" data-i18n="menu.copy">Copy model code</button>
           </div>
           <div id="preferences" class="float" role="menu" aria-labelledby="menu-preferences" hidden>
-            <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1">Animate arrows</button>
+            <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1" data-i18n="menu.animate">Animate arrows</button>
+            <hr />
+            <div id="language-label" data-i18n="menu.language">Language</div>
+            <div role="group" aria-labelledby="language-label">
+              <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-language="en" lang="en">English</button>
+              <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-language="pt" lang="pt-BR">Português</button>
+            </div>
           </div>
         </div>
       </div>
-      <h1 id="title">Untitled diagram</h1>
-      <nav id="levels" aria-label="Levels"></nav>
-      <button id="find" type="button" aria-label="Find a box" title="Find a box (Ctrl+K)">
+      <h1 id="title" data-i18n="bar.untitled">Untitled diagram</h1>
+      <nav id="levels" aria-label="Levels" data-i18n-label="bar.levels"></nav>
+      <button id="find" type="button" aria-label="Find a box" title="Find a box (Ctrl+K)" data-i18n-label="bar.find" data-i18n-title="bar.findTitle">
         <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
       </button>
-      <div id="styles" role="group" aria-label="Drawing style">
+      <div id="styles" role="group" aria-label="Drawing style" data-i18n-label="bar.styles">
         <button type="button" data-style="sketch">
           <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
             <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 3L8 18.5zM14 6.5l3.5 3.5" /></svg
@@ -1043,14 +1090,14 @@ main:has(#panel:not([hidden])) #toast {
       <button id="theme" type="button"></button>
     </header>
     <main>
-      <section id="code-panel" aria-label="Model code">
+      <section id="code-panel" aria-label="Model code" data-i18n-label="code.panel">
         <div id="code-head">
-          <button id="code-toggle" type="button" title="Code (Ctrl+B)" aria-expanded="true">
+          <button id="code-toggle" type="button" title="Code (Ctrl+B)" data-i18n-title="code.title" aria-expanded="true">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <rect x="3" y="4" width="18" height="16" rx="2.5" />
               <path d="M9.5 4v16M5.7 8h.9M5.7 11.5h.9" />
             </svg></button
-          ><b>Code</b>
+          ><b data-i18n="code.heading">Code</b>
         </div>
         <div class="code">
           <pre id="highlight" aria-hidden="true"></pre>
@@ -1060,6 +1107,7 @@ main:has(#panel:not([hidden])) #toast {
             autocapitalize="off"
             autocomplete="off"
             aria-label="Model code"
+            data-i18n-label="code.panel"
           ></textarea>
         </div>
         <p id="status" role="status"></p>
@@ -1070,30 +1118,31 @@ main:has(#panel:not([hidden])) #toast {
         tabindex="0"
         aria-orientation="vertical"
         aria-label="Code panel width"
+        data-i18n-label="code.width"
         aria-valuemin="20"
         aria-valuemax="75"
         aria-valuenow="38"
       ></div>
-      <section id="canvas" aria-label="Diagram">
+      <section id="canvas" aria-label="Diagram" data-i18n-label="bar.diagram">
         <svg id="drawing" tabindex="-1" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div id="toolbar" class="float" role="toolbar" aria-label="Tools"></div>
+        <div id="toolbar" class="float" role="toolbar" aria-label="Tools" data-i18n-label="bar.tools"></div>
         <div id="types" class="float" hidden>
-          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" />
+          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" />
           <div id="types-list"></div>
         </div>
-        <form id="panel" class="float" hidden aria-label="Properties"></form>
+        <form id="panel" class="float" hidden aria-label="Properties" data-i18n-label="panel.label"></form>
         <div id="toast" class="float" role="status" hidden></div>
         <div id="legend" class="float">
-          <b>Legend</b>
+          <b data-i18n="legend.title">Legend</b>
           <div id="legend-items"></div>
         </div>
-        <div id="zoom-menu" class="float" role="menu" aria-label="Zoom" hidden></div>
+        <div id="zoom-menu" class="float" role="menu" aria-label="Zoom" data-i18n-label="bar.zoom" hidden></div>
         <div id="controls" class="float">
-          <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">
+          <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" data-i18n-label="bar.undo" data-i18n-title="bar.undoTitle">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" />
             </svg></button
-          ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+          ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-i18n-label="bar.redo" data-i18n-title="bar.redoTitle">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" />
             </svg></button
@@ -1101,22 +1150,26 @@ main:has(#panel:not([hidden])) #toast {
             id="auto-arrange"
             type="button"
             title="Return this level to the automatic layout. The direction and the positions you chose are removed."
+            data-i18n-title="bar.arrangeTitle"
+            data-i18n="bar.arrange"
           >
             Auto-arrange</button
           ><button id="direction" type="button"></button><span></span
-          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)">−</button
+          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" data-i18n-label="bar.zoomOut" data-i18n-title="bar.zoomOutTitle">−</button
           ><button
             id="zoom-level"
             type="button"
             title="Zoom options"
             aria-label="Zoom options"
+            data-i18n-title="bar.zoomOptions"
+            data-i18n-label="bar.zoomOptions"
             aria-haspopup="menu"
             aria-expanded="false"
             aria-controls="zoom-menu"
           >
             100%</button
-          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)">+</button><span></span
-          ><button id="help" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)" data-i18n-label="bar.zoomIn" data-i18n-title="bar.zoomInTitle">+</button><span></span
+          ><button id="help" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-i18n-label="bar.help" data-i18n-title="bar.helpTitle">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M9.6 9.4a2.5 2.5 0 114 2.3c-1 .7-1.6 1.2-1.6 2.3M12 17h.01" />
@@ -1125,31 +1178,33 @@ main:has(#panel:not([hidden])) #toast {
         </div>
       </section>
     </main>
-    <input id="file" type="file" accept=".arc,.txt,text/plain" hidden aria-label="Open a model file" />
+    <input id="file" type="file" accept=".arc,.txt,text/plain" hidden aria-label="Open a model file" data-i18n-label="bar.openFile" />
     <dialog id="confirm" aria-labelledby="confirm-title">
       <h2 id="confirm-title"></h2>
       <p id="confirm-text"></p>
       <form method="dialog">
-        <button class="outline" value="">Cancel</button><button class="primary" value="ok" id="confirm-ok"></button>
+        <button class="outline" value="" data-i18n="dialog.cancel">Cancel</button><button class="primary" value="ok" id="confirm-ok"></button>
       </form>
     </dialog>
-    <dialog id="search" aria-label="Find a box">
+    <dialog id="search" aria-label="Find a box" data-i18n-label="search.title">
       <input
         id="search-input"
         type="search"
         placeholder="Find a box in any level"
         aria-label="Find a box in any level"
+        data-i18n-placeholder="search.field"
+        data-i18n-label="search.field"
         role="combobox"
         aria-expanded="true"
         aria-controls="search-list"
         autocomplete="off"
       />
-      <div id="search-list" role="listbox" aria-label="Boxes found"></div>
+      <div id="search-list" role="listbox" aria-label="Boxes found" data-i18n-label="search.found"></div>
     </dialog>
     <dialog id="shortcuts" aria-labelledby="shortcuts-title">
       <div class="head">
-        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
-        <button type="button" id="shortcuts-close" aria-label="Close shortcuts">✕</button>
+        <h2 id="shortcuts-title" data-i18n="keys.title">Keyboard shortcuts</h2>
+        <button type="button" id="shortcuts-close" aria-label="Close shortcuts" data-i18n-label="keys.close">✕</button>
       </div>
       <div id="shortcuts-list"></div>
     </dialog>
@@ -2184,6 +2239,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     gray: ['#bec4cb', '#64717e', '#64717e'],
   };
   const warnings = [],
+    warningDetails = [],
+    warn = (key, m, values) => {
+      warnings.push(m);
+      warningDetails.push({ key, values, m });
+    },
     DEFAULTS = {
       sketch: {
         entry: 'blue',
@@ -2225,17 +2285,24 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       if (Object.hasOwn(PALETTE, k)) return PALETTE[k];
       if (/^#[0-9a-f]{6}$/.test(k)) return [makeReadable(k, true), makeReadable(k, false), makeReadable(k, false)];
     }
-    warnings.push(
-      `colors.js: "${v}" in ${where} is not a color. Use ${Object.keys(PALETTE).join(', ')} or a code like #0a7d5c`,
-    );
+    const colors = Object.keys(PALETTE).join(', ');
+    warn('warning.notColor', `colors.js: "${v}" in ${where} is not a color. Use ${colors} or a code like #0a7d5c`, {
+      value: v,
+      where,
+      colors,
+    });
     return PALETTE[fallback];
   };
   const warnUnknownKeys = (o, known, where) =>
     Object.keys(o || {}).forEach(k => {
-      if (!known.includes(k))
-        warnings.push(
-          `colors.js: unknown "${k}" in ${where}. Use ${known.length > 12 ? 'a type from the editor list' : known.join(', ')}`,
-        );
+      if (known.includes(k)) return;
+      if (known.length > 12)
+        return warn('warning.unknownType', `colors.js: unknown "${k}" in ${where}. Use a type from the editor list`, {
+          name: k,
+          where,
+        });
+      const list = known.join(', ');
+      warn('warning.unknownKey', `colors.js: unknown "${k}" in ${where}. Use ${list}`, { name: k, where, known: list });
     });
   warnUnknownKeys(CONFIG, ['sketch', 'c4', 'roles', 'experiments'], 'COLORS');
   warnUnknownKeys(CONFIG.experiments, ['centerArrows', 'drawio', 'classic', 'darkC4'], 'experiments');
@@ -2246,7 +2313,10 @@ if (typeof module !== 'undefined') module.exports = COLORS;
   for (const [k, p] of Object.entries(CONFIG.roles || {}))
     if (Object.hasOwn(ICONS, k)) {
       if (Object.hasOwn(DEFAULTS.sketch, p)) KIND_ROLES[k] = p;
-      else warnings.push(`colors.js: "${p}" is not a role. Use ${Object.keys(DEFAULTS.sketch).join(', ')}`);
+      else {
+        const roles = Object.keys(DEFAULTS.sketch).join(', ');
+        warn('warning.notRole', `colors.js: "${p}" is not a role. Use ${roles}`, { value: p, roles });
+      }
     }
   const ROLE_COLORS = Object.fromEntries(
     Object.entries(DEFAULTS.sketch).map(([p, d]) => [p, resolveColor(CONFIG.sketch?.[p] ?? d, `sketch.${p}`, d)]),
@@ -2260,7 +2330,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
   const C4_PERSON_COLORS = resolveColor(CONFIG.c4?.person ?? 'green', 'c4.person', 'green'),
     C4_SYSTEM_COLORS = resolveColor(CONFIG.c4?.system ?? 'blue', 'c4.system', 'blue');
   if (c4Externals !== undefined && !(Array.isArray(c4Externals) && c4Externals.length))
-    warnings.push("colors.js: c4.externals must be a list, like ['red', 'purple']");
+    warn('warning.externalsList', "colors.js: c4.externals must be a list, like ['red', 'purple']");
   const SKETCH_THEMES = {
     dark: {
       tone: 0,
@@ -2308,6 +2378,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     themeColors,
     ROLE_NAMES,
     warnings,
+    warningDetails,
   });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
@@ -2344,14 +2415,14 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     let title = '';
     src.split('\n').forEach((full, i) => {
       const s = full.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim(),
-        fail = m => {
-          throw { line: i + 1, m };
+        fail = (key, m, values) => {
+          throw { line: i + 1, m, key, values };
         };
       let m;
       if (!s) return;
       const scope = stack.length ? stack[stack.length - 1] : '';
       if (s === '}') {
-        if (!stack.length) fail('there is an extra }');
+        if (!stack.length) fail('error.extraBrace', 'there is an extra }');
         nodes.get(stack.pop()).endIndex = i;
         return;
       }
@@ -2367,8 +2438,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
             .replace(/[-_/]/g, ''),
           kind = Object.hasOwn(KIND_ALIASES, k0) ? KIND_ALIASES[k0] : k0,
           id = (scope ? scope + '.' : '') + m[1];
-        if (!Object.hasOwn(ICONS, kind)) fail(`unknown type "${m[2]}". See the names under More types, in the editor`);
-        if (nodes.has(id)) fail(`"${m[1]}" already exists at this level`);
+        if (!Object.hasOwn(ICONS, kind)) fail('error.unknownType', `unknown type "${m[2]}". See the names under More types, in the editor`, { type: m[2] });
+        if (nodes.has(id)) fail('error.duplicateName', `"${m[1]}" already exists at this level`, { name: m[1] });
         nodes.set(id, {
           id,
           kind,
@@ -2395,8 +2466,10 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       ) {
         const [y, ...ys] = m[3].split(/\s*,\s*/),
           vertical = /^(ab|ac|be)/i.test(m[2]);
-        if (m[4] && vertical !== /column/i.test(m[4]))
-          fail(vertical ? 'with above and below, use own-column' : 'with right-of and left-of, use own-row');
+        if (m[4] && vertical !== /column/i.test(m[4])) {
+          if (vertical) fail('error.ownColumn', 'with above and below, use own-column');
+          fail('error.ownRow', 'with right-of and left-of, use own-row');
+        }
         rawHints.push({
           own: !!m[4],
           x: m[1],
@@ -2412,9 +2485,17 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         raw.push({ a: m[1], b: m[3], dash: m[2] === '-->', label: m[4] || '', tech: m[5] || '', scope, line: i + 1 });
         return;
       }
-      fail('could not read this line. Names take no accents or spaces; text goes in quotes');
+      fail('error.unreadable', 'could not read this line. Names take no accents or spaces; text goes in quotes');
     });
-    if (stack.length) throw { line: src.split('\n').length, m: `"${stack.pop()}" is missing its closing }` };
+    if (stack.length) {
+      const name = stack.pop();
+      throw {
+        line: src.split('\n').length,
+        m: `"${name}" is missing its closing }`,
+        key: 'error.missingBrace',
+        values: { name },
+      };
+    }
     const find = (refTo, scope, line) => {
       for (let s = scope; ; s = s.includes('.') ? s.slice(0, s.lastIndexOf('.')) : '') {
         const f = (s ? s + '.' : '') + refTo;
@@ -2423,12 +2504,14 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       }
       const c = [...nodes.keys()].filter(k => k.endsWith('.' + refTo));
       if (c.length === 1) return c[0];
-      throw {
-        line,
-        m: c.length
-          ? `"${refTo}" exists in more than one place. Write the path, like ${c[0]}`
-          : `"${refTo}" is not defined`,
-      };
+      if (c.length)
+        throw {
+          line,
+          m: `"${refTo}" exists in more than one place. Write the path, like ${c[0]}`,
+          key: 'error.ambiguous',
+          values: { name: refTo, path: c[0] },
+        };
+      throw { line, m: `"${refTo}" is not defined`, key: 'error.undefined', values: { name: refTo } };
     };
     const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : ''),
       hints = [],
@@ -2437,17 +2520,20 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       const x = find(d.x, d.scope, d.line),
         y = find(d.y, d.scope, d.line),
         ys = [...new Set(d.ys.map(q => find(q, d.scope, d.line)))].filter(q => q !== y),
-        fail = m => {
-          throw { line: d.line, m };
+        fail = (key, m, values) => {
+          throw { line: d.line, m, key, values };
         },
         outer = i => parentId(i) !== d.scope;
-      if (x === y || ys.includes(x)) fail('a box cannot be placed relative to itself');
+      if (x === y || ys.includes(x)) fail('error.relativeSelf', 'a box cannot be placed relative to itself');
       for (const i of [x, y, ...ys])
         if (outer(i) && (!d.scope || i === d.scope || i.startsWith(d.scope + '.') || d.scope.startsWith(i + '.')))
-          fail(`"${i}" is not shown at this level. Write the hint at its own level`);
-      if (!outer(x) && [y, ...ys].some(outer)) fail('an inner box cannot be placed relative to an outer one');
+          fail('error.hintLevel', `"${i}" is not shown at this level. Write the hint at its own level`, { name: i });
+      if (!outer(x) && [y, ...ys].some(outer)) fail('error.innerOuter', 'an inner box cannot be placed relative to an outer one');
       const k = d.scope + '>' + x;
-      if (hintsByBox.has(k)) fail(`"${d.x}" already has a hint on line ${hintsByBox.get(k).line}`);
+      if (hintsByBox.has(k)) {
+        const first = hintsByBox.get(k).line;
+        fail('error.hintTwice', `"${d.x}" already has a hint on line ${first}`, { name: d.x, line: first });
+      }
       const c = { x, y, ys, own: d.own, side: d.side, scope: d.scope, line: d.line };
       hintsByBox.set(k, c);
       hints.push(c);
@@ -2457,7 +2543,10 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           seen.add(q);
           v = [...v, q.line];
           for (const i of [q.y, ...q.ys]) {
-            if (i === x) fail(`the hints on lines ${v.sort((a, b) => a - b).join(' and ')} contradict each other`);
+            if (i === x) {
+              const lines = v.sort((a, b) => a - b);
+              fail('error.hintLoop', `the hints on lines ${lines.join(' and ')} contradict each other`, { lines });
+            }
             walkBack(hintsByBox.get(d.scope + '>' + i), v);
           }
         };
@@ -2495,14 +2584,14 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     const model = parse(src),
       n = model.nodes.get(id),
       parentId = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : ''),
-      fail = m => {
-        throw { line: n ? n.lineIndex + 1 : 1, m };
+      fail = (key, m, values) => {
+        throw { line: n ? n.lineIndex + 1 : 1, m, key, values };
       },
       inside = i => i === id || i.startsWith(id + '.');
-    if (!n) fail(`"${id}" is not defined`);
-    if (to && !model.nodes.has(to)) fail(`"${to}" is not defined`);
-    if (inside(to)) fail('a box cannot go inside itself');
-    if (to && n.kind === 'person') fail('people always stay in the Overview');
+    if (!n) fail('error.undefined', `"${id}" is not defined`, { name: id });
+    if (to && !model.nodes.has(to)) fail('error.undefined', `"${to}" is not defined`, { name: to });
+    if (inside(to)) fail('error.insideItself', 'a box cannot go inside itself');
+    if (to && n.kind === 'person') fail('error.peopleOverview', 'people always stay in the Overview');
     const links = model.rels.filter(r => inside(r.a) !== inside(r.b)).length;
     if (parentId(id) === to) return { src, id, links, hints: 0 };
     const baseName = id.split('.').pop(),
@@ -2617,7 +2706,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       )
         return { src: text, id: newId, links, hints: model.hints.length - kept.length };
     }
-    fail('could not move this box without changing its connections. Move it in the code');
+    fail('error.moveChangesLinks', 'could not move this box without changing its connections. Move it in the code');
   }
   const parentOf = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : ''),
     indentOf = l => l.match(/^\s*/)[0];
@@ -2727,11 +2816,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
   function pasteBoxes(src, clip, to) {
     const pasted = parse(clip.replace(/\r\n?/g, '\n')),
       model = parse(src),
-      fail = m => {
-        throw { line: 1, m };
+      fail = (key, m) => {
+        throw { line: 1, m, key };
       },
       tops = [...pasted.nodes.values()].filter(n => !parentOf(n.id));
-    if (!tops.length) fail('there are no boxes to paste');
+    if (!tops.length) fail('error.nothingToPaste', 'there are no boxes to paste');
     const targetOf = n => (n.kind === 'person' || n.kind === 'external' || !model.nodes.has(to) ? '' : to),
       names = new Map(),
       used = new Set(model.nodes.keys()),
@@ -2822,7 +2911,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         signature([...model.rels.map(indent => e(indent, same)), ...pasted.rels.map(indent => e(indent, renamed))]) ||
       result.hints.length !== model.hints.length + pasted.hints.filter(to => renamed(to.scope)).length
     )
-      fail('could not paste these boxes here');
+      fail('error.pasteHere', 'could not paste these boxes here');
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
   Object.assign(Arc23, { moveBox, copyBoxes, pasteBoxes });
@@ -5048,7 +5137,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   } = Arc23;
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '33, 2026-12-24';
+  const VERSION = '34, 2026-12-24';
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
   function viewOf(model, level, style) {
@@ -5174,6 +5263,777 @@ ${paint(scene, model, level, false)}${legend}
     },
   };
 })(globalThis.Arc23);
+(Arc23 => {
+  (Arc23.texts ??= {}).en = {
+    'menu.label': 'Menu',
+    'menu.new': 'New',
+    'menu.open': 'Open file… (Ctrl+O)',
+    'menu.recent': 'Open recent',
+    'menu.examples': 'Examples',
+    'menu.download': 'Save model (Ctrl+S)',
+    'menu.export': 'Export',
+    'menu.english': 'Convert keywords to English',
+    'menu.preferences': 'Preferences',
+    'menu.example': 'E-commerce',
+    'menu.bank': 'Digital bank',
+    'menu.png': 'PNG image',
+    'menu.excalidraw': 'Copy to Excalidraw',
+    'menu.drawio': 'Copy to draw.io (experiment)',
+    'menu.copy': 'Copy model code',
+    'menu.animate': 'Animate arrows',
+    'menu.language': 'Language',
+    'menu.back': 'Back',
+    'menu.version': 'Arc23, version {version}',
+    'bar.levels': 'Levels',
+    'bar.find': 'Find a box',
+    'bar.findTitle': 'Find a box (Ctrl+K)',
+    'bar.styles': 'Drawing style',
+    'bar.untitled': 'Untitled diagram',
+    'bar.overview': 'Overview',
+    'theme.toLight': 'Diagram in dark theme. Switch to light',
+    'theme.toDark': 'Diagram in light theme. Switch to dark',
+    'dir.toHorizontal': 'Direction: vertical. Switch to horizontal',
+    'dir.toVertical': 'Direction: horizontal. Switch to vertical',
+    'code.panel': 'Model code',
+    'code.title': 'Code (Ctrl+B)',
+    'code.heading': 'Code',
+    'code.hide': 'Hide code',
+    'code.show': 'Show code',
+    'code.width': 'Code panel width',
+    'bar.diagram': 'Diagram',
+    'bar.tools': 'Tools',
+    'bar.zoom': 'Zoom',
+    'bar.undo': 'Undo',
+    'bar.undoTitle': 'Undo (Ctrl+Z)',
+    'bar.redo': 'Redo',
+    'bar.redoTitle': 'Redo (Ctrl+Shift+Z)',
+    'bar.arrange': 'Auto-arrange',
+    'bar.arrangeTitle': 'Return this level to the automatic layout. The direction and the positions you chose are removed.',
+    'bar.zoomOut': 'Zoom out',
+    'bar.zoomOutTitle': 'Zoom out (Ctrl+-)',
+    'bar.zoomOptions': 'Zoom options',
+    'bar.zoomIn': 'Zoom in',
+    'bar.zoomInTitle': 'Zoom in (Ctrl++)',
+    'bar.help': 'Keyboard shortcuts',
+    'bar.helpTitle': 'Keyboard shortcuts (?)',
+    'bar.openFile': 'Open a model file',
+    'tool.select': 'Select',
+    'tool.selectTitle':
+      'Select and move boxes; drag the background to select several. Click again for the hand, that only moves the screen (V)',
+    'tool.connect': 'Connect',
+    'tool.connectTitle': 'Connect two boxes (L)',
+    'tool.more': 'More types',
+    'tool.moreTitle': 'All types, including GCP',
+    'tool.add': 'Add {name}',
+    'tool.person': 'Person',
+    'tool.system': 'System',
+    'tool.web': 'Web',
+    'tool.mobile': 'Mobile',
+    'tool.service': 'Service',
+    'tool.database': 'Database',
+    'tool.queue': 'Queue',
+    'tool.external': 'External',
+    'types.search': 'Search types',
+    'types.generic': 'Generic',
+    'types.gcp': 'GCP services',
+    'types.none': 'No type with that name.',
+    'kind.person': 'Person',
+    'kind.system': 'System',
+    'kind.web': 'Web app',
+    'kind.mobile': 'Mobile app',
+    'kind.gateway': 'API Gateway',
+    'kind.service': 'Service',
+    'kind.component': 'Component',
+    'kind.api': 'API',
+    'kind.rules': 'Business rules',
+    'kind.repository': 'Repository',
+    'kind.publisher': 'Publisher',
+    'kind.integration': 'Integration',
+    'kind.function': 'Function',
+    'kind.worker': 'Worker',
+    'kind.auth': 'Authentication',
+    'kind.database': 'Database',
+    'kind.cache': 'Cache',
+    'kind.files': 'Files',
+    'kind.queue': 'Queue',
+    'kind.streaming': 'Streaming',
+    'kind.external': 'External system',
+    'kind.ai': 'AI model',
+    'legend.title': 'Legend',
+    'legend.people': 'People',
+    'legend.person': 'Person',
+    'legend.system': 'Software System',
+    'legend.container': 'Container',
+    'legend.component': 'Component',
+    'legend.externalSystem': 'External system',
+    'role.entry': 'Entry',
+    'role.compute': 'Compute',
+    'role.data': 'Data',
+    'role.messaging': 'Messaging',
+    'role.component': 'Component',
+    'role.external': 'External',
+    'role.support': 'Support',
+    'status.error': 'Line {line}: {message}.',
+    'status.lost': [
+      '{n} connection links a box to the system it is in, so it is not shown.',
+      '{n} connections link boxes to the system they are in, so they are not shown.',
+    ],
+    'status.emptyLevel': 'Nothing here yet. Pick a box from the toolbar.',
+    'status.together': 'Code and diagram change together.',
+    'status.start': 'Pick a box from the toolbar to start.',
+    'panel.label': 'Properties',
+    'panel.close': 'Close panel',
+    'panel.boxes': ['{n} box', '{n} boxes'],
+    'panel.box': 'Box',
+    'panel.connection': 'Connection',
+    'panel.copy': 'Copy',
+    'panel.delete': 'Delete',
+    'panel.title': 'Title',
+    'panel.description': 'Description',
+    'panel.descriptionHint': 'What it does',
+    'panel.technology': 'Technology',
+    'panel.included': '{name} is already included',
+    'panel.technologyHint': 'E.g. PostgreSQL',
+    'panel.type': 'Type',
+    'panel.generic': 'Generic',
+    'panel.gcp': 'GCP',
+    'panel.position': 'Position',
+    'panel.automatic': 'Automatic',
+    'panel.reference': 'Position reference',
+    'panel.chooseBox': 'Choose the box',
+    'panel.connectedTo': 'Connected to',
+    'panel.whole': '{title} (whole)',
+    'panel.connect': 'Connect',
+    'panel.open': 'Open',
+    'panel.arrangeContents': 'Auto-arrange its contents',
+    'panel.details': 'Details',
+    'panel.detailsTitle': 'Opens the inside of this box, to say what it is made of',
+    'panel.group': ['This arrow groups {n} connection', 'This arrow groups {n} connections'],
+    'panel.from': 'From',
+    'panel.to': 'To',
+    'panel.sentence': 'Sentence',
+    'panel.sentenceHint': 'E.g. Reads and writes orders in',
+    'panel.protocol': 'Protocol',
+    'panel.protocolHint': 'E.g. JSON/HTTPS',
+    'panel.async': 'Asynchronous message',
+    'panel.reverse': 'Reverse',
+    'side.below': 'Below',
+    'side.above': 'Above',
+    'side.right': 'Right of',
+    'side.left': 'Left of',
+    'dialog.cancel': 'Cancel',
+    'dialog.removeOldest': 'Remove the oldest drawing?',
+    'dialog.removeOldestText':
+      'The list keeps {max} drawings. “{title}” will be removed from this browser, and there is no undo.',
+    'dialog.removeOldestOk': 'Remove and continue',
+    'dialog.rearrange': 'Rearrange the diagram?',
+    'dialog.rearrangePositions': [
+      'The boxes in “{level}” will go back to the automatic layout. This removes {n} position you chose. You can undo it.',
+      'The boxes in “{level}” will go back to the automatic layout. This removes {n} positions you chose. You can undo it.',
+    ],
+    'dialog.rearrangeDirection':
+      'The boxes in “{level}” will go back to the automatic layout. This removes the direction. You can undo it.',
+    'dialog.rearrangeBoth': [
+      'The boxes in “{level}” will go back to the automatic layout. This removes {n} position you chose and the direction. You can undo it.',
+      'The boxes in “{level}” will go back to the automatic layout. This removes {n} positions you chose and the direction. You can undo it.',
+    ],
+    'dialog.rearrangeOverviewPositions': [
+      'The boxes in the Overview will go back to the automatic layout. This removes {n} position you chose. You can undo it.',
+      'The boxes in the Overview will go back to the automatic layout. This removes {n} positions you chose. You can undo it.',
+    ],
+    'dialog.rearrangeOverviewDirection':
+      'The boxes in the Overview will go back to the automatic layout. This removes the direction. You can undo it.',
+    'dialog.rearrangeOverviewBoth': [
+      'The boxes in the Overview will go back to the automatic layout. This removes {n} position you chose and the direction. You can undo it.',
+      'The boxes in the Overview will go back to the automatic layout. This removes {n} positions you chose and the direction. You can undo it.',
+    ],
+    'dialog.rearrangeOk': 'Rearrange',
+    'search.title': 'Find a box',
+    'search.field': 'Find a box in any level',
+    'search.found': 'Boxes found',
+    'search.none': 'No box with that name.',
+    'keys.title': 'Keyboard shortcuts',
+    'keys.close': 'Close shortcuts',
+    'keys.tools': 'Tools',
+    'keys.editing': 'Editing',
+    'keys.navigation': 'Navigation',
+    'keys.file': 'File',
+    'keys.space': 'Space',
+    'keys.shiftClick': 'Shift+Click',
+    'keys.doubleClick': 'Double-click',
+    'keys.arrows': 'Arrow keys',
+    'keys.drag': 'Drag',
+    'keys.scroll': 'Scroll',
+    'keys.select': 'Select on or off',
+    'keys.connect': 'Connect two boxes',
+    'keys.hand': 'Hold for the hand, release to go back',
+    'keys.clear': 'Clear the selection, then back to the hand',
+    'keys.list': 'Open or close this list',
+    'keys.panel': 'Open the panel of the focused box',
+    'keys.addRemove': 'Add or remove a box from the selection',
+    'keys.copy': 'Copy the selected boxes',
+    'keys.paste': 'Paste boxes in this level',
+    'keys.delete': 'Delete the selected boxes or arrow',
+    'keys.undo': 'Undo',
+    'keys.redo': 'Redo',
+    'keys.open': 'Open a box',
+    'keys.tab': 'Go through the boxes',
+    'keys.linked': 'From the focused box, go to a linked one',
+    'keys.up': 'With nothing selected, go up a level',
+    'keys.move': 'Move the screen, or select boxes with Select',
+    'keys.zoom': 'Zoom',
+    'keys.zoomIn': 'Zoom in',
+    'keys.zoomOut': 'Zoom out',
+    'keys.zoomReset': 'Reset the zoom to 100%',
+    'keys.fit': 'Fit to screen',
+    'keys.zoomSelection': 'Zoom to the selection',
+    'keys.find': 'Find a box',
+    'keys.code': 'Hide or show the code',
+    'keys.openFile': 'Open a file',
+    'keys.save': 'Save the model',
+    'zoom.in': 'Zoom in',
+    'zoom.out': 'Zoom out',
+    'zoom.fit': 'Fit to screen',
+    'zoom.selection': 'Zoom to selection',
+    'zoom.reset': 'Reset to 100%',
+    'recent.untitled': 'Untitled diagram',
+    'recent.open': 'open',
+    'recent.now': 'now',
+    'recent.minutes': '{n} min ago',
+    'recent.hours': '{n} h ago',
+    'msg.selectFirst': 'Select a box or an arrow first.',
+    'msg.levelCopiedExcalidraw': 'Level copied. Paste it into Excalidraw.',
+    'msg.levelCopiedDrawio': 'Level copied. Paste it into draw.io.',
+    'msg.codeCopied': 'Code copied.',
+    'msg.keywordsEnglish': 'Keywords are now in English. Titles and names stayed the same. Ctrl+Z undoes it.',
+    'msg.newModel': 'New model.',
+    'msg.exampleOpened': 'E-commerce example opened.',
+    'msg.bankOpened': 'Digital bank example opened.',
+    'msg.opened': 'Opened “{title}”.',
+    'msg.previousKept': '{message} The previous one is in Menu, Open recent.',
+    'msg.notSaved': 'This browser could not save the drawing. Download it so you do not lose it.',
+    'msg.blocked': 'The browser blocked copying.',
+    'msg.noDownloads': 'Downloads are not available here.',
+    'msg.declined': 'The file was not saved.',
+    'msg.downloadFailed': 'Could not download the file.',
+    'msg.nothingToSave': 'There is nothing to save yet.',
+    'msg.downloadedTxt': 'Model downloaded. Remove .txt from the name before adding it to the repository.',
+    'msg.downloaded': 'Model downloaded as {name}.',
+    'msg.errorNote': '{message} Note: there is an error on line {line}.',
+    'msg.unreadableFile': 'Could not read “{name}” as a model.',
+    'msg.imageFailed': 'This browser could not make the image.',
+    'msg.imageDownloaded': 'Image downloaded as {name}.',
+    'msg.clickUsed': 'Click the box that “{title}” uses.',
+    'msg.nowClickUsed': 'Now click the box that “{title}” uses.',
+    'msg.clickSource': 'Click the source box, then the target box.',
+    'msg.fixLine': 'Fix line {line} of the code before changing the diagram.',
+    'msg.inOverview': 'People and external systems live in the Overview.',
+    'msg.nameBox': 'Name the box. To link it to another, use Connect.',
+    'msg.connectionDeleted': 'Connection deleted. Ctrl+Z undoes it.',
+    'msg.boxesDeleted': [
+      '{n} box deleted, with its contents and connections. Ctrl+Z undoes it.',
+      '{n} boxes deleted, with their contents and connections. Ctrl+Z undoes it.',
+    ],
+    'msg.boxDeleted': 'Box deleted, with its contents and connections. Ctrl+Z undoes it.',
+    'msg.nowConnected': '“{from}” is now connected to “{to}”. Ctrl+Z undoes it.',
+    'msg.nowConnectedIncomplete': '“{from}” is now connected to “{to}”. Complete the sentence. Ctrl+Z undoes it.',
+    'msg.alreadyInside': '“{box}” is already inside “{level}”.',
+    'msg.twoBoxes': 'An arrow needs two different boxes.',
+    'msg.stayInside': 'One end must stay inside “{level}”.',
+    'msg.nowStarts': 'The arrow now starts at “{title}”. Ctrl+Z undoes it.',
+    'msg.nowPoints': 'The arrow now points to “{title}”. Ctrl+Z undoes it.',
+    'msg.nowDetailed': 'The connection “{a}” → “{b}” is now “{c}” → “{d}”. Ctrl+Z undoes it.',
+    'msg.completeSentence': 'Complete the sentence that links the two boxes.',
+    'msg.copied': [
+      '{n} box copied. Paste with Ctrl+V, here or in another diagram.',
+      '{n} boxes copied. Paste with Ctrl+V, here or in another diagram.',
+    ],
+    'msg.noBoxesInClipboard': 'The clipboard does not have boxes of a model.',
+    'msg.cannotPaste': 'Could not paste these boxes here.',
+    'msg.pasted': ['{n} box pasted.', '{n} boxes pasted.'],
+    'msg.pastedToOverview': ['{n} person or external system went to the Overview.', '{n} people or external systems went to the Overview.'],
+    'msg.undoIt': '{message} Ctrl+Z undoes it.',
+    'msg.alreadyArranged': 'This level is already arranged automatically.',
+    'msg.arranged': '“{title}” is back to the automatic layout. Ctrl+Z brings yours back.',
+    'msg.arrangedOverview': 'The Overview is back to the automatic layout. Ctrl+Z brings yours back.',
+    'msg.nowVertical': '“{title}” is now vertical. Ctrl+Z undoes it.',
+    'msg.nowHorizontal': '“{title}” is now horizontal. Ctrl+Z undoes it.',
+    'msg.overviewVertical': 'The Overview is now vertical. Ctrl+Z undoes it.',
+    'msg.overviewHorizontal': 'The Overview is now horizontal. Ctrl+Z undoes it.',
+    'msg.cannotPlace': 'Could not place the box there.',
+    'msg.cannotMove': 'Could not move this box.',
+    'msg.nowIn': '“{box}” is now in “{level}”.',
+    'msg.nowInOverview': '“{box}” is now in the Overview.',
+    'msg.movedLinks': ['{n} connection moved with it.', '{n} connections moved with it.'],
+    'msg.notShown': 'It is not shown at this level because nothing here connects to it.',
+    'msg.gone': [
+      '{titles} is no longer shown at this level, because nothing here connects to it.',
+      '{titles} are no longer shown at this level, because nothing here connects to them.',
+    ],
+    'msg.stayedExternal': 'Its type is still External system; change it in the panel if it is yours.',
+    'msg.renamed': 'In the code it became {name}, because {old} already existed.',
+    'msg.hintsRemoved': ['{n} position hint was removed.', '{n} position hints were removed.'],
+    'msg.placed': '“{box}” is now {place}. Ctrl+Z undoes it.',
+    'drop.handle': 'Drag to another box',
+    'drop.arrowStarts': 'Drop: the arrow starts at “{title}”',
+    'drop.arrowPoints': 'Drop: the arrow points to “{title}”',
+    'drop.dragEnd': 'Drag the end onto another box',
+    'drop.peopleOutside': 'People always stay outside systems',
+    'drop.leaves': 'Drop: “{box}” leaves “{from}”',
+    'drop.leavesInto': 'Drop: “{box}” leaves “{from}”, into “{to}”',
+    'drop.enters': 'Drop: “{box}” enters “{to}”',
+    'drop.withLinks': ['{message}. {n} connection moves with it', '{message}. {n} connections move with it'],
+    'drop.place': 'Drop: {place}',
+    'drop.stays': 'Dropping here leaves the box where it was',
+    'drop.gapColumn': 'in the empty spot in the column of “{title}”',
+    'drop.gapRow': 'in the empty spot in the row of “{title}”',
+    'drop.newRow': 'in a new row',
+    'drop.newColumn': 'in a new column',
+    'drop.newRowInColumn': 'in a new row, in the column of “{title}”',
+    'drop.newColumnInRow': 'in a new column, in the row of “{title}”',
+    'drop.below': 'below “{title}”',
+    'drop.above': 'above “{title}”',
+    'drop.right': 'right of “{title}”',
+    'drop.left': 'left of “{title}”',
+    'list.and': ' and ',
+    'error.extraBrace': 'there is an extra }',
+    'error.unknownType': 'unknown type "{type}". See the names under More types, in the editor',
+    'error.duplicateName': '"{name}" already exists at this level',
+    'error.ownColumn': 'with above and below, use own-column',
+    'error.ownRow': 'with right-of and left-of, use own-row',
+    'error.unreadable': 'could not read this line. Names take no accents or spaces; text goes in quotes',
+    'error.missingBrace': '"{name}" is missing its closing }',
+    'error.ambiguous': '"{name}" exists in more than one place. Write the path, like {path}',
+    'error.undefined': '"{name}" is not defined',
+    'error.relativeSelf': 'a box cannot be placed relative to itself',
+    'error.hintLevel': '"{name}" is not shown at this level. Write the hint at its own level',
+    'error.innerOuter': 'an inner box cannot be placed relative to an outer one',
+    'error.hintTwice': '"{name}" already has a hint on line {line}',
+    'error.hintLoop': 'the hints on lines {lines} contradict each other',
+    'error.insideItself': 'a box cannot go inside itself',
+    'error.peopleOverview': 'people always stay in the Overview',
+    'error.moveChangesLinks': 'could not move this box without changing its connections. Move it in the code',
+    'error.nothingToPaste': 'there are no boxes to paste',
+    'error.pasteHere': 'could not paste these boxes here',
+    'warning.notColor': 'colors.js: "{value}" in {where} is not a color. Use {colors} or a code like #0a7d5c',
+    'warning.unknownKey': 'colors.js: unknown "{name}" in {where}. Use {known}',
+    'warning.unknownType': 'colors.js: unknown "{name}" in {where}. Use a type from the editor list',
+    'warning.notRole': 'colors.js: "{value}" is not a role. Use {roles}',
+    'warning.externalsList': "colors.js: c4.externals must be a list, like ['red', 'purple']",
+  };
+})(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
+(Arc23 => {
+  (Arc23.texts ??= {}).pt = {
+    'menu.label': 'Menu',
+    'menu.new': 'Novo',
+    'menu.open': 'Abrir arquivo… (Ctrl+O)',
+    'menu.recent': 'Abrir recente',
+    'menu.examples': 'Exemplos',
+    'menu.download': 'Salvar modelo (Ctrl+S)',
+    'menu.export': 'Exportar',
+    'menu.english': 'Converter palavras-chave para inglês',
+    'menu.preferences': 'Preferências',
+    'menu.example': 'E-commerce',
+    'menu.bank': 'Banco digital',
+    'menu.png': 'Imagem PNG',
+    'menu.excalidraw': 'Copiar para o Excalidraw',
+    'menu.drawio': 'Copiar para o draw.io (experimento)',
+    'menu.copy': 'Copiar código do modelo',
+    'menu.animate': 'Animar setas',
+    'menu.language': 'Idioma',
+    'menu.back': 'Voltar',
+    'menu.version': 'Arc23, versão {version}',
+    'bar.levels': 'Níveis',
+    'bar.find': 'Buscar uma caixa',
+    'bar.findTitle': 'Buscar uma caixa (Ctrl+K)',
+    'bar.styles': 'Estilo do desenho',
+    'bar.untitled': 'Diagrama sem título',
+    'bar.overview': 'Visão geral',
+    'theme.toLight': 'Diagrama no tema escuro. Mudar para o claro',
+    'theme.toDark': 'Diagrama no tema claro. Mudar para o escuro',
+    'dir.toHorizontal': 'Direção: vertical. Mudar para horizontal',
+    'dir.toVertical': 'Direção: horizontal. Mudar para vertical',
+    'code.panel': 'Código do modelo',
+    'code.title': 'Código (Ctrl+B)',
+    'code.heading': 'Código',
+    'code.hide': 'Ocultar código',
+    'code.show': 'Mostrar código',
+    'code.width': 'Largura do painel de código',
+    'bar.diagram': 'Diagrama',
+    'bar.tools': 'Ferramentas',
+    'bar.zoom': 'Zoom',
+    'bar.undo': 'Desfazer',
+    'bar.undoTitle': 'Desfazer (Ctrl+Z)',
+    'bar.redo': 'Refazer',
+    'bar.redoTitle': 'Refazer (Ctrl+Shift+Z)',
+    'bar.arrange': 'Organizar',
+    'bar.arrangeTitle': 'Volta este nível à disposição automática. A direção e as posições que você escolheu são removidas.',
+    'bar.zoomOut': 'Reduzir zoom',
+    'bar.zoomOutTitle': 'Reduzir zoom (Ctrl+-)',
+    'bar.zoomOptions': 'Opções de zoom',
+    'bar.zoomIn': 'Ampliar zoom',
+    'bar.zoomInTitle': 'Ampliar zoom (Ctrl++)',
+    'bar.help': 'Atalhos do teclado',
+    'bar.helpTitle': 'Atalhos do teclado (?)',
+    'bar.openFile': 'Abrir um arquivo de modelo',
+    'tool.select': 'Selecionar',
+    'tool.selectTitle':
+      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que só move a tela (V)',
+    'tool.connect': 'Conectar',
+    'tool.connectTitle': 'Conectar duas caixas (L)',
+    'tool.more': 'Mais tipos',
+    'tool.moreTitle': 'Todos os tipos, inclusive os do GCP',
+    'tool.add': 'Adicionar {name}',
+    'tool.person': 'Pessoa',
+    'tool.system': 'Sistema',
+    'tool.web': 'Web',
+    'tool.mobile': 'Celular',
+    'tool.service': 'Serviço',
+    'tool.database': 'Banco de dados',
+    'tool.queue': 'Fila',
+    'tool.external': 'Externo',
+    'types.search': 'Buscar tipos',
+    'types.generic': 'Genéricos',
+    'types.gcp': 'Serviços do GCP',
+    'types.none': 'Nenhum tipo com esse nome.',
+    'kind.person': 'Pessoa',
+    'kind.system': 'Sistema',
+    'kind.web': 'Aplicativo web',
+    'kind.mobile': 'Aplicativo de celular',
+    'kind.gateway': 'API Gateway',
+    'kind.service': 'Serviço',
+    'kind.component': 'Componente',
+    'kind.api': 'API',
+    'kind.rules': 'Regras de negócio',
+    'kind.repository': 'Repositório',
+    'kind.publisher': 'Publicador',
+    'kind.integration': 'Integração',
+    'kind.function': 'Função',
+    'kind.worker': 'Worker',
+    'kind.auth': 'Autenticação',
+    'kind.database': 'Banco de dados',
+    'kind.cache': 'Cache',
+    'kind.files': 'Arquivos',
+    'kind.queue': 'Fila',
+    'kind.streaming': 'Streaming',
+    'kind.external': 'Sistema externo',
+    'kind.ai': 'Modelo de IA',
+    'legend.title': 'Legenda',
+    'legend.people': 'Pessoas',
+    'legend.person': 'Pessoa',
+    'legend.system': 'Sistema de software',
+    'legend.container': 'Contêiner',
+    'legend.component': 'Componente',
+    'legend.externalSystem': 'Sistema externo',
+    'role.entry': 'Entrada',
+    'role.compute': 'Computação',
+    'role.data': 'Dados',
+    'role.messaging': 'Mensageria',
+    'role.component': 'Componente',
+    'role.external': 'Externo',
+    'role.support': 'Apoio',
+    'status.error': 'Linha {line}: {message}.',
+    'status.lost': [
+      '{n} conexão liga uma caixa ao sistema em que ela está, por isso não aparece.',
+      '{n} conexões ligam caixas ao sistema em que elas estão, por isso não aparecem.',
+    ],
+    'status.emptyLevel': 'Nada aqui ainda. Escolha uma caixa na barra de ferramentas.',
+    'status.together': 'O código e o diagrama mudam juntos.',
+    'status.start': 'Escolha uma caixa na barra de ferramentas para começar.',
+    'panel.label': 'Propriedades',
+    'panel.close': 'Fechar painel',
+    'panel.boxes': ['{n} caixa', '{n} caixas'],
+    'panel.box': 'Caixa',
+    'panel.connection': 'Conexão',
+    'panel.copy': 'Copiar',
+    'panel.delete': 'Excluir',
+    'panel.title': 'Título',
+    'panel.description': 'Descrição',
+    'panel.descriptionHint': 'O que faz',
+    'panel.technology': 'Tecnologia',
+    'panel.included': '{name} já está incluído',
+    'panel.technologyHint': 'Ex.: PostgreSQL',
+    'panel.type': 'Tipo',
+    'panel.generic': 'Genéricos',
+    'panel.gcp': 'GCP',
+    'panel.position': 'Posição',
+    'panel.automatic': 'Automática',
+    'panel.reference': 'Referência da posição',
+    'panel.chooseBox': 'Escolha a caixa',
+    'panel.connectedTo': 'Conectada a',
+    'panel.whole': '{title} (inteiro)',
+    'panel.connect': 'Conectar',
+    'panel.open': 'Abrir',
+    'panel.arrangeContents': 'Organizar o conteúdo',
+    'panel.details': 'Detalhar',
+    'panel.detailsTitle': 'Abre o interior desta caixa, para dizer do que ela é feita',
+    'panel.group': ['Esta seta agrupa {n} conexão', 'Esta seta agrupa {n} conexões'],
+    'panel.from': 'De',
+    'panel.to': 'Para',
+    'panel.sentence': 'Frase',
+    'panel.sentenceHint': 'Ex.: Lê e grava pedidos em',
+    'panel.protocol': 'Protocolo',
+    'panel.protocolHint': 'Ex.: JSON/HTTPS',
+    'panel.async': 'Mensagem assíncrona',
+    'panel.reverse': 'Inverter',
+    'side.below': 'Abaixo de',
+    'side.above': 'Acima de',
+    'side.right': 'À direita de',
+    'side.left': 'À esquerda de',
+    'dialog.cancel': 'Cancelar',
+    'dialog.removeOldest': 'Remover o desenho mais antigo?',
+    'dialog.removeOldestText':
+      'A lista guarda {max} desenhos. “{title}” será removido deste navegador, e não há como desfazer.',
+    'dialog.removeOldestOk': 'Remover e continuar',
+    'dialog.rearrange': 'Reorganizar o diagrama?',
+    'dialog.rearrangePositions': [
+      'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posição que você escolheu. É possível desfazer.',
+      'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posições que você escolheu. É possível desfazer.',
+    ],
+    'dialog.rearrangeDirection':
+      'As caixas em “{level}” voltarão à disposição automática. Isso remove a direção. É possível desfazer.',
+    'dialog.rearrangeBoth': [
+      'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posição que você escolheu e a direção. É possível desfazer.',
+      'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posições que você escolheu e a direção. É possível desfazer.',
+    ],
+    'dialog.rearrangeOverviewPositions': [
+      'As caixas na Visão geral voltarão à disposição automática. Isso remove {n} posição que você escolheu. É possível desfazer.',
+      'As caixas na Visão geral voltarão à disposição automática. Isso remove {n} posições que você escolheu. É possível desfazer.',
+    ],
+    'dialog.rearrangeOverviewDirection':
+      'As caixas na Visão geral voltarão à disposição automática. Isso remove a direção. É possível desfazer.',
+    'dialog.rearrangeOverviewBoth': [
+      'As caixas na Visão geral voltarão à disposição automática. Isso remove {n} posição que você escolheu e a direção. É possível desfazer.',
+      'As caixas na Visão geral voltarão à disposição automática. Isso remove {n} posições que você escolheu e a direção. É possível desfazer.',
+    ],
+    'dialog.rearrangeOk': 'Reorganizar',
+    'search.title': 'Buscar uma caixa',
+    'search.field': 'Buscar uma caixa em qualquer nível',
+    'search.found': 'Caixas encontradas',
+    'search.none': 'Nenhuma caixa com esse nome.',
+    'keys.title': 'Atalhos do teclado',
+    'keys.close': 'Fechar atalhos',
+    'keys.tools': 'Ferramentas',
+    'keys.editing': 'Edição',
+    'keys.navigation': 'Navegação',
+    'keys.file': 'Arquivo',
+    'keys.space': 'Espaço',
+    'keys.shiftClick': 'Shift+Clique',
+    'keys.doubleClick': 'Clique duplo',
+    'keys.arrows': 'Setas',
+    'keys.drag': 'Arrastar',
+    'keys.scroll': 'Rolagem',
+    'keys.select': 'Ligar ou desligar a seleção',
+    'keys.connect': 'Conectar duas caixas',
+    'keys.hand': 'Segure para usar a mão, solte para voltar',
+    'keys.clear': 'Limpar a seleção e depois voltar à mão',
+    'keys.list': 'Abrir ou fechar esta lista',
+    'keys.panel': 'Abrir o painel da caixa em foco',
+    'keys.addRemove': 'Incluir ou tirar da seleção',
+    'keys.copy': 'Copiar as caixas selecionadas',
+    'keys.paste': 'Colar caixas neste nível',
+    'keys.delete': 'Excluir o que está selecionado',
+    'keys.undo': 'Desfazer',
+    'keys.redo': 'Refazer',
+    'keys.open': 'Abrir uma caixa',
+    'keys.tab': 'Percorrer as caixas',
+    'keys.linked': 'Da caixa em foco, ir para uma caixa conectada',
+    'keys.up': 'Sem nada selecionado, subir um nível',
+    'keys.move': 'Mover a tela, ou selecionar caixas com Selecionar',
+    'keys.zoom': 'Zoom',
+    'keys.zoomIn': 'Ampliar zoom',
+    'keys.zoomOut': 'Reduzir zoom',
+    'keys.zoomReset': 'Voltar o zoom a 100%',
+    'keys.fit': 'Ajustar à tela',
+    'keys.zoomSelection': 'Zoom na seleção',
+    'keys.find': 'Buscar uma caixa',
+    'keys.code': 'Ocultar ou mostrar o código',
+    'keys.openFile': 'Abrir um arquivo',
+    'keys.save': 'Salvar o modelo',
+    'zoom.in': 'Ampliar zoom',
+    'zoom.out': 'Reduzir zoom',
+    'zoom.fit': 'Ajustar à tela',
+    'zoom.selection': 'Zoom na seleção',
+    'zoom.reset': 'Voltar a 100%',
+    'recent.untitled': 'Diagrama sem título',
+    'recent.open': 'aberto',
+    'recent.now': 'agora',
+    'recent.minutes': 'há {n} min',
+    'recent.hours': 'há {n} h',
+    'msg.selectFirst': 'Selecione antes uma caixa ou uma conexão.',
+    'msg.levelCopiedExcalidraw': 'Nível copiado. Cole no Excalidraw.',
+    'msg.levelCopiedDrawio': 'Nível copiado. Cole no draw.io.',
+    'msg.codeCopied': 'Código copiado.',
+    'msg.keywordsEnglish':
+      'As palavras-chave agora estão em inglês. Títulos e nomes não mudaram. Ctrl+Z desfaz.',
+    'msg.newModel': 'Novo modelo.',
+    'msg.exampleOpened': 'Exemplo de e-commerce aberto.',
+    'msg.bankOpened': 'Exemplo de banco digital aberto.',
+    'msg.opened': '“{title}” aberto.',
+    'msg.previousKept': '{message} O anterior está em Menu, Abrir recente.',
+    'msg.notSaved': 'Este navegador não conseguiu salvar o desenho. Baixe-o para não perdê-lo.',
+    'msg.blocked': 'O navegador bloqueou a cópia.',
+    'msg.noDownloads': 'Aqui não é possível baixar arquivos.',
+    'msg.declined': 'O arquivo não foi salvo.',
+    'msg.downloadFailed': 'Não foi possível baixar o arquivo.',
+    'msg.nothingToSave': 'Ainda não há nada para salvar.',
+    'msg.downloadedTxt': 'Modelo baixado. Tire o .txt do nome antes de incluí-lo no repositório.',
+    'msg.downloaded': 'Modelo baixado como {name}.',
+    'msg.errorNote': '{message} Atenção: há um erro na linha {line}.',
+    'msg.unreadableFile': 'Não foi possível ler “{name}” como um modelo.',
+    'msg.imageFailed': 'Este navegador não conseguiu gerar a imagem.',
+    'msg.imageDownloaded': 'Imagem baixada como {name}.',
+    'msg.clickUsed': 'Clique na caixa que “{title}” usa.',
+    'msg.nowClickUsed': 'Agora clique na caixa que “{title}” usa.',
+    'msg.clickSource': 'Clique na caixa de origem e depois na de destino.',
+    'msg.fixLine': 'Corrija a linha {line} do código antes de mudar o diagrama.',
+    'msg.inOverview': 'Pessoas e sistemas externos ficam na Visão geral.',
+    'msg.nameBox': 'Dê um nome à caixa. Para ligá-la a outra, use Conectar.',
+    'msg.connectionDeleted': 'Conexão excluída. Ctrl+Z desfaz.',
+    'msg.boxesDeleted': [
+      '{n} caixa excluída, com o conteúdo e as conexões. Ctrl+Z desfaz.',
+      '{n} caixas excluídas, com o conteúdo e as conexões. Ctrl+Z desfaz.',
+    ],
+    'msg.boxDeleted': 'Caixa excluída, com o conteúdo e as conexões. Ctrl+Z desfaz.',
+    'msg.nowConnected': '“{from}” agora está conectada a “{to}”. Ctrl+Z desfaz.',
+    'msg.nowConnectedIncomplete': '“{from}” agora está conectada a “{to}”. Complete a frase. Ctrl+Z desfaz.',
+    'msg.alreadyInside': '“{box}” já está dentro de “{level}”.',
+    'msg.twoBoxes': 'Uma conexão precisa de duas caixas diferentes.',
+    'msg.stayInside': 'Uma das pontas precisa ficar dentro de “{level}”.',
+    'msg.nowStarts': 'A conexão agora começa em “{title}”. Ctrl+Z desfaz.',
+    'msg.nowPoints': 'A conexão agora aponta para “{title}”. Ctrl+Z desfaz.',
+    'msg.nowDetailed': 'A conexão “{a}” → “{b}” agora é “{c}” → “{d}”. Ctrl+Z desfaz.',
+    'msg.completeSentence': 'Complete a frase que liga as duas caixas.',
+    'msg.copied': [
+      '{n} caixa copiada. Cole com Ctrl+V, aqui ou em outro diagrama.',
+      '{n} caixas copiadas. Cole com Ctrl+V, aqui ou em outro diagrama.',
+    ],
+    'msg.noBoxesInClipboard': 'A área de transferência não tem caixas de um modelo.',
+    'msg.cannotPaste': 'Não foi possível colar estas caixas aqui.',
+    'msg.pasted': ['{n} caixa colada.', '{n} caixas coladas.'],
+    'msg.pastedToOverview': [
+      '{n} pessoa ou sistema externo foi para a Visão geral.',
+      '{n} pessoas ou sistemas externos foram para a Visão geral.',
+    ],
+    'msg.undoIt': '{message} Ctrl+Z desfaz.',
+    'msg.alreadyArranged': 'Este nível já está organizado automaticamente.',
+    'msg.arranged': '“{title}” voltou à disposição automática. Ctrl+Z traz a sua de volta.',
+    'msg.arrangedOverview': 'A Visão geral voltou à disposição automática. Ctrl+Z traz a sua de volta.',
+    'msg.nowVertical': '“{title}” agora está na vertical. Ctrl+Z desfaz.',
+    'msg.nowHorizontal': '“{title}” agora está na horizontal. Ctrl+Z desfaz.',
+    'msg.overviewVertical': 'A Visão geral agora está na vertical. Ctrl+Z desfaz.',
+    'msg.overviewHorizontal': 'A Visão geral agora está na horizontal. Ctrl+Z desfaz.',
+    'msg.cannotPlace': 'Não foi possível colocar a caixa ali.',
+    'msg.cannotMove': 'Não foi possível mover esta caixa.',
+    'msg.nowIn': '“{box}” agora está em “{level}”.',
+    'msg.nowInOverview': '“{box}” agora está na Visão geral.',
+    'msg.movedLinks': ['{n} conexão foi junto.', '{n} conexões foram junto.'],
+    'msg.notShown': 'Ela não aparece neste nível porque nada aqui se conecta a ela.',
+    'msg.gone': [
+      '{titles} deixou de aparecer neste nível, porque nada aqui se conecta a ela.',
+      '{titles} deixaram de aparecer neste nível, porque nada aqui se conecta a elas.',
+    ],
+    'msg.stayedExternal': 'O tipo continua Sistema externo; mude no painel se o sistema for seu.',
+    'msg.renamed': 'No código, passou a ser {name}, porque {old} já existia.',
+    'msg.hintsRemoved': ['{n} dica de posição foi removida.', '{n} dicas de posição foram removidas.'],
+    'msg.placed': '“{box}” agora está {place}. Ctrl+Z desfaz.',
+    'drop.handle': 'Arraste para outra caixa',
+    'drop.arrowStarts': 'Soltar: a conexão começa em “{title}”',
+    'drop.arrowPoints': 'Soltar: a conexão aponta para “{title}”',
+    'drop.dragEnd': 'Arraste a ponta até outra caixa',
+    'drop.peopleOutside': 'Pessoas sempre ficam fora dos sistemas',
+    'drop.leaves': 'Soltar: “{box}” sai de “{from}”',
+    'drop.leavesInto': 'Soltar: “{box}” sai de “{from}” e vai para “{to}”',
+    'drop.enters': 'Soltar: “{box}” entra em “{to}”',
+    'drop.withLinks': ['{message}. {n} conexão vai junto', '{message}. {n} conexões vão junto'],
+    'drop.place': 'Soltar: {place}',
+    'drop.stays': 'Soltando aqui, a caixa fica onde estava',
+    'drop.gapColumn': 'no espaço vazio da coluna de “{title}”',
+    'drop.gapRow': 'no espaço vazio da linha de “{title}”',
+    'drop.newRow': 'em uma nova linha',
+    'drop.newColumn': 'em uma nova coluna',
+    'drop.newRowInColumn': 'em uma nova linha, na coluna de “{title}”',
+    'drop.newColumnInRow': 'em uma nova coluna, na linha de “{title}”',
+    'drop.below': 'abaixo de “{title}”',
+    'drop.above': 'acima de “{title}”',
+    'drop.right': 'à direita de “{title}”',
+    'drop.left': 'à esquerda de “{title}”',
+    'list.and': ' e ',
+    'error.extraBrace': 'há um } sobrando',
+    'error.unknownType': 'tipo desconhecido "{type}". Veja os nomes em Mais tipos, no editor',
+    'error.duplicateName': '"{name}" já existe neste nível',
+    'error.ownColumn': 'com above e below, use own-column',
+    'error.ownRow': 'com right-of e left-of, use own-row',
+    'error.unreadable': 'não foi possível ler esta linha. Nomes não têm acentos nem espaços; textos vão entre aspas',
+    'error.missingBrace': 'falta o } que fecha "{name}"',
+    'error.ambiguous': '"{name}" existe em mais de um lugar. Escreva o caminho, como {path}',
+    'error.undefined': '"{name}" não foi definido',
+    'error.relativeSelf': 'uma caixa não pode ser posicionada em relação a ela mesma',
+    'error.hintLevel': '"{name}" não aparece neste nível. Escreva a dica de posição no nível dele',
+    'error.innerOuter': 'uma caixa interna não pode ser posicionada em relação a uma externa',
+    'error.hintTwice': '"{name}" já tem uma dica de posição na linha {line}',
+    'error.hintLoop': 'as dicas de posição das linhas {lines} se contradizem',
+    'error.insideItself': 'uma caixa não pode entrar nela mesma',
+    'error.peopleOverview': 'pessoas sempre ficam na Visão geral',
+    'error.moveChangesLinks': 'não foi possível mover esta caixa sem mudar as conexões dela. Mova-a no código',
+    'error.nothingToPaste': 'não há caixas para colar',
+    'error.pasteHere': 'não foi possível colar estas caixas aqui',
+    'warning.notColor': 'colors.js: "{value}" em {where} não é uma cor. Use {colors} ou um código como #0a7d5c',
+    'warning.unknownKey': 'colors.js: "{name}" desconhecido em {where}. Use {known}',
+    'warning.unknownType': 'colors.js: "{name}" desconhecido em {where}. Use um tipo da lista do editor',
+    'warning.notRole': 'colors.js: "{value}" não é um papel. Use {roles}',
+    'warning.externalsList': "colors.js: c4.externals precisa ser uma lista, como ['red', 'purple']",
+  };
+})(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
+(Arc23 => {
+  const { texts } = Arc23;
+  function translate(language, key, values = {}) {
+    let text = texts[language][key] ?? texts.en[key] ?? key;
+    if (Array.isArray(text)) text = text[values.n === 1 ? 0 : 1];
+    return text.replace(/\{(\w+)\}/g, (all, name) => {
+      const v = values[name];
+      return v === undefined ? all : Array.isArray(v) ? v.join(translate(language, 'list.and')) : v;
+    });
+  }
+  Arc23.translate = translate;
+  if (typeof document === 'undefined') return;
+  const { editor } = Arc23,
+    LOCALES = { en: 'en', pt: 'pt-BR' };
+  let language = '';
+  try {
+    language = localStorage.getItem('language-v1');
+  } catch {}
+  if (!Object.hasOwn(LOCALES, language)) language = /^pt\b/i.test(navigator.language) ? 'pt' : 'en';
+  const t = (key, values) => translate(language, key, values);
+  const coreText = e => (e.key ? t(e.key, e.values) : e.m);
+  const ATTRIBUTES = { 'data-i18n-title': 'title', 'data-i18n-label': 'aria-label', 'data-i18n-placeholder': 'placeholder' };
+  function translatePage() {
+    document.documentElement.lang = LOCALES[language];
+    document.querySelectorAll('[data-i18n]').forEach(e => (e.textContent = t(e.dataset.i18n)));
+    for (const [data, name] of Object.entries(ATTRIBUTES))
+      document.querySelectorAll(`[${data}]`).forEach(e => e.setAttribute(name, t(e.getAttribute(data))));
+  }
+  const listeners = [],
+    onLanguage = f => listeners.push(f);
+  function setLanguage(chosen) {
+    language = chosen;
+    try {
+      localStorage.setItem('language-v1', chosen);
+    } catch {}
+    translatePage();
+    listeners.forEach(f => f());
+  }
+  translatePage();
+  document.documentElement.classList.remove('translating');
+  Object.assign(editor, {
+    t,
+    coreText,
+    onLanguage,
+    setLanguage,
+    currentLanguage: () => language,
+    locale: () => LOCALES[language],
+  });
+})(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
   const { editor } = Arc23;
   const EXAMPLE = `title "E-commerce Platform"   \/\/ made-up example
@@ -5372,9 +6232,12 @@ user -> main.site "Uses the system through" "HTTPS"
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, GCP, iconSvg, FONT_CSS, VERSION } = Arc23;
+  const { t, onLanguage } = editor;
   const $ = i => document.getElementById(i);
   document.head.appendChild(document.createElement('style')).textContent = FONT_CSS;
-  $('version').textContent = 'Arc23, version ' + VERSION;
+  const showVersion = () => ($('version').textContent = t('menu.version', { version: VERSION }));
+  showVersion();
+  onLanguage(showVersion);
   const KIND_NAMES = {
     person: 'Person',
     system: 'System',
@@ -5400,18 +6263,24 @@ user -> main.site "Uses the system through" "HTTPS"
     ai: 'AI model',
   };
   const kindName = k => GCP[k]?.[0] || KIND_NAMES[k],
+    kindLabel = k => GCP[k]?.[0] || t('kind.' + k),
     kindIcon = (k, c = 'currentColor') =>
       `<svg viewBox="-1 -1 26 26" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconSvg(k, 0, 0, 1)}</svg>`;
   const drawing = $('drawing'),
     source = $('source'),
     main = document.querySelector('main');
-  let toastTimer;
+  let toastTimer, toastMessage;
+  const textOf = m => (typeof m === 'function' ? m() : m);
   const toast = (message, keep, ms = 4500) => {
     clearTimeout(toastTimer);
-    $('toast').textContent = message;
+    toastMessage = message;
+    $('toast').textContent = textOf(message);
     $('toast').hidden = !message;
     if (message && !keep) toastTimer = setTimeout(() => ($('toast').hidden = true), ms);
   };
+  onLanguage(() => {
+    if (!$('toast').hidden) $('toast').textContent = textOf(toastMessage);
+  });
   const isNarrow = () => main.clientWidth <= 860;
   const SVG_START =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
@@ -5432,16 +6301,15 @@ user -> main.site "Uses the system through" "HTTPS"
       d =>
         `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`,
     );
-  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const withoutAccents = s =>
     s
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
-  const ask = (t, m, ok) =>
+  const ask = (title, m, ok) =>
     new Promise(r => {
       const d = $('confirm');
-      $('confirm-title').textContent = t;
+      $('confirm-title').textContent = title;
       $('confirm-text').textContent = m;
       $('confirm-ok').textContent = ok;
       d.returnValue = '';
@@ -5452,17 +6320,18 @@ user -> main.site "Uses the system through" "HTTPS"
     $,
     KIND_NAMES,
     kindName,
+    kindLabel,
     kindIcon,
     drawing,
     source,
     main,
     toast,
+    textOf,
     isNarrow,
     THEME_ICONS,
     keysHtml,
     DIRECTIONS,
     DIRECTION_ICONS,
-    plural,
     withoutAccents,
     ask,
   });
@@ -5510,8 +6379,8 @@ user -> main.site "Uses the system through" "HTTPS"
   Object.assign(editor, { undoStack, record, updateUndoButtons, undo });
 })(globalThis.Arc23);
 (Arc23 => {
-  const { editor, warnings, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
-  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTIONS, DIRECTION_ICONS } = editor;
+  const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
+  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, t, coreText, onLanguage } = editor;
   const setView = v => {
     state.view = v;
     drawing.setAttribute('viewBox', v.join(' '));
@@ -5624,45 +6493,60 @@ user -> main.site "Uses the system through" "HTTPS"
     $('theme').hidden = !otherTheme;
     if (otherTheme) {
       $('theme').innerHTML = THEME_ICONS[state.scene.theme];
-      $('theme').title = `Diagram in ${state.scene.theme} theme. Switch to ${otherTheme}`;
+      $('theme').title = t(otherTheme === 'light' ? 'theme.toLight' : 'theme.toDark');
       $('theme').ariaLabel = $('theme').title;
     }
     document
       .querySelectorAll('#styles button')
       .forEach(b => b.setAttribute('aria-pressed', b.dataset.style === state.style));
     const path = state.level ? state.level.split('.') : [];
-    $('title').textContent = state.model.title || 'Untitled diagram';
+    delete $('title').dataset.i18n;
+    $('title').textContent = state.model.title || t('bar.untitled');
     $('levels').innerHTML = ['', ...path.map((_, i) => path.slice(0, i + 1).join('.'))]
       .map(p => {
-        const n = escapeXml(p ? state.model.nodes.get(p).title : 'Overview');
+        const n = escapeXml(p ? state.model.nodes.get(p).title : t('bar.overview'));
         return p === state.level
           ? `<b aria-current="page">${n}</b>`
           : `<button type="button" data-level="${p}">${n}</button>`;
       })
       .join('<i aria-hidden="true">/</i>');
     if (!state.errorLine) {
-      $('status').className = warnings.length ? 'error' : '';
-      $('status').textContent = warnings.length
-        ? warnings[0] + '.'
+      $('status').className = warningDetails.length ? 'error' : '';
+      $('status').textContent = warningDetails.length
+        ? coreText(warningDetails[0]) + '.'
         : state.scene.lost
-          ? `${state.scene.lost} ${state.scene.lost > 1 ? 'connections link boxes to the system they are in, so they are' : 'connection links a box to the system it is in, so it is'} not shown.`
+          ? t('status.lost', { n: state.scene.lost })
           : state.level && !state.model.nodes.get(state.level).kids
-            ? 'Nothing here yet. Pick a box from the toolbar.'
+            ? t('status.emptyLevel')
             : state.model.nodes.size
-              ? 'Code and diagram change together.'
-              : 'Pick a box from the toolbar to start.';
+              ? t('status.together')
+              : t('status.start');
     }
     $('auto-arrange').disabled = !editor.hasHints(state.level);
     $('direction').disabled = state.scene.nodes.length < 2;
     $('direction').innerHTML = DIRECTION_ICONS[+state.scene.horizontal];
-    $('direction').title =
-      `Direction: ${DIRECTIONS[+state.scene.horizontal]}. Switch to ${DIRECTIONS[+!state.scene.horizontal]}`;
+    $('direction').title = t(state.scene.horizontal ? 'dir.toVertical' : 'dir.toHorizontal');
     $('direction').ariaLabel = $('direction').title;
     editor.drawOverlay();
   }
+  const CLASSIC_NAMES = {
+    Person: 'legend.person',
+    'Software System': 'legend.system',
+    Container: 'legend.container',
+    Component: 'legend.component',
+    'External system': 'legend.externalSystem',
+  };
+  const legendName = name => {
+    if (state.scene.variant === 'c4-classic') return t(CLASSIC_NAMES[name]);
+    if (state.scene.style === 'c4')
+      return name === 'People' && state.scene.nodes.some(n => state.model.nodes.get(n.id.split('.')[0]).kind === 'person')
+        ? t('legend.people')
+        : name;
+    return t('role.' + Object.keys(ROLE_NAMES).find(role => ROLE_NAMES[role] === name));
+  };
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
-      h = l.map(x => `<span><i style="background:${x.color}"></i>${escapeXml(x.name)}</span>`).join('');
+      h = l.map(x => `<span><i style="background:${x.color}"></i>${escapeXml(legendName(x.name))}</span>`).join('');
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };
@@ -5677,6 +6561,9 @@ user -> main.site "Uses the system through" "HTTPS"
     setView([cx - (cx - state.view[0]) * k, cy - (cy - state.view[1]) * k, w, state.view[3] * k]);
   };
   const viewCenter = () => [state.view[0] + state.view[2] / 2, state.view[1] + state.view[3] / 2];
+  onLanguage(() => {
+    if (state.scene) build();
+  });
   Object.assign(editor, {
     setView,
     animateTo,
@@ -5730,12 +6617,11 @@ user -> main.site "Uses the system through" "HTTPS"
   addEventListener('popstate', () => goTo(levelFromHash(), false));
   const goUp = () => goTo(state.level.includes('.') ? state.level.slice(0, state.level.lastIndexOf('.')) : '');
   const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '');
-  const levelName = p => (p ? `“${state.model.nodes.get(p).title}”` : 'the Overview');
-  Object.assign(editor, { levelHash, canOpen, goTo, levelFromHash, goUp, parentId, levelName });
+  Object.assign(editor, { levelHash, canOpen, goTo, levelFromHash, goUp, parentId });
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
-  const { state, $, drawing, animateTo, isNarrow, fitView, isFitted } = editor;
+  const { state, $, drawing, animateTo, isNarrow, fitView, isFitted, t } = editor;
   const sceneBox = id => state.scene.nodes.find(n => n.id === id),
     boxElement = id => drawing.querySelector(`.n[data-id="${id}"]`);
   const selectedIds = () =>
@@ -5809,7 +6695,7 @@ user -> main.site "Uses the system through" "HTTPS"
             ]
               .map(
                 ([k, p]) =>
-                  `<circle class="handle" data-end="${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(8 * Math.max(0.9, state.view[2] / (drawing.clientWidth || 1))).toFixed(1)}" fill="#ffffff" stroke="#4a9ae0" stroke-width="3"><title>Drag to another box</title></circle>`,
+                  `<circle class="handle" data-end="${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(8 * Math.max(0.9, state.view[2] / (drawing.clientWidth || 1))).toFixed(1)}" fill="#ffffff" stroke="#4a9ae0" stroke-width="3"><title>${t('drop.handle')}</title></circle>`,
               )
               .join(''));
     if (state.linkFrom) html += outline(state.linkFrom, '#e8590c');
@@ -5936,6 +6822,7 @@ user -> main.site "Uses the system through" "HTTPS"
   const { editor, escapeXml } = Arc23;
   const { state, EXAMPLE, BANK_EXAMPLE, BLANK, $, source, undoStack, updateUndoButtons, toast, clearSelection, ask } =
     editor;
+  const { t } = editor;
   const MAX_RECENT = 10;
   let memoryList = [];
   const readRecent = () => {
@@ -5972,16 +6859,16 @@ user -> main.site "Uses the system through" "HTTPS"
   }
   const recentTitle = d =>
     d.t.match(/^\s*(?:title|t[ií]tulo)\s+"([^"]+)"/im)?.[1] ||
-    (d.n !== 'architecture.arc' ? d.n.replace(/\.arc$/, '') : 'Untitled diagram');
+    (d.n !== 'architecture.arc' ? d.n.replace(/\.arc$/, '') : t('recent.untitled'));
   const timeAgo = q => {
     const s = (Date.now() - q) / 1000;
     return s < 60
-      ? 'now'
+      ? t('recent.now')
       : s < 3600
-        ? Math.floor(s / 60) + ' min ago'
+        ? t('recent.minutes', { n: Math.floor(s / 60) })
         : s < 86400
-          ? Math.floor(s / 3600) + ' h ago'
-          : new Date(q).toLocaleDateString('en', { day: 'numeric', month: 'short' });
+          ? t('recent.hours', { n: Math.floor(s / 3600) })
+          : new Date(q).toLocaleDateString(editor.locale(), { day: 'numeric', month: 'short' });
   };
   const listRecent = () => {
     clearTimeout(state.inputTimer);
@@ -5991,7 +6878,7 @@ user -> main.site "Uses the system through" "HTTPS"
     $('recent').innerHTML = ordered
       .map(
         d =>
-          `<button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${d.i === state.currentId ? ' aria-current="true"' : ''}><span>${escapeXml(recentTitle(d))}</span><small>${d.i === state.currentId ? 'open' : timeAgo(d.q)}</small></button>`,
+          `<button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${d.i === state.currentId ? ' aria-current="true"' : ''}><span>${escapeXml(recentTitle(d))}</span><small>${d.i === state.currentId ? t('recent.open') : timeAgo(d.q)}</small></button>`,
       )
       .join('');
     $('menu-recent').disabled = ordered.every(d => d.i === state.currentId);
@@ -6025,7 +6912,7 @@ user -> main.site "Uses the system through" "HTTPS"
     if (!drawing || id === state.currentId) return editor.toggleMenu(false);
     list = list.filter(q => q.i === id || q.i !== state.currentId || !isReadyMade(q.t));
     writeRecent([drawing, ...list.filter(q => q !== drawing)]);
-    showDrawing(drawing, `Opened “${recentTitle(drawing)}”.`);
+    showDrawing(drawing, () => t('msg.opened', { title: recentTitle(drawing) }));
   }
   async function newDrawing(text, name, message) {
     editor.toggleMenu(false);
@@ -6039,9 +6926,9 @@ user -> main.site "Uses the system through" "HTTPS"
       const oldest = list[list.length - 1];
       if (
         !(await ask(
-          'Remove the oldest drawing?',
-          `The list keeps ${MAX_RECENT} drawings. “${recentTitle(oldest)}” will be removed from this browser, and there is no undo.`,
-          'Remove and continue',
+          t('dialog.removeOldest'),
+          t('dialog.removeOldestText', { max: MAX_RECENT, title: recentTitle(oldest) }),
+          t('dialog.removeOldestOk'),
         ))
       )
         return;
@@ -6058,9 +6945,11 @@ user -> main.site "Uses the system through" "HTTPS"
       kept = list.some(q => q !== drawing && q.i === state.currentId);
     showDrawing(
       drawing,
-      ok
-        ? message + (kept ? ' The previous one is in Menu, Open recent.' : '')
-        : 'This browser could not save the drawing. Download it so you do not lose it.',
+      !ok
+        ? () => t('msg.notSaved')
+        : kept
+          ? () => t('msg.previousKept', { message: editor.textOf(message) })
+          : message,
     );
   }
   $('recent').addEventListener('click', e => {
@@ -6086,6 +6975,9 @@ user -> main.site "Uses the system through" "HTTPS"
     build,
     saveRecent,
     clearSelection,
+    t,
+    coreText,
+    onLanguage,
   } = editor;
   function highlight() {
     const current = new Set(
@@ -6122,6 +7014,9 @@ user -> main.site "Uses the system through" "HTTPS"
       syncScroll();
     }
   };
+  let lastError;
+  const showError = () =>
+    ($('status').textContent = t('status.error', { line: lastError.line, message: coreText(lastError) }));
   function update(join) {
     stopAnimation();
     state.errorLine = 0;
@@ -6159,7 +7054,8 @@ user -> main.site "Uses the system through" "HTTPS"
       if (!e.line) throw e;
       state.errorLine = e.line;
       $('status').className = 'error';
-      $('status').textContent = `Line ${e.line}: ${e.m}.`;
+      lastError = e;
+      showError();
       clearSelection();
       if (main.classList.contains('code-hidden')) toggleCode(true);
     }
@@ -6213,11 +7109,16 @@ user -> main.site "Uses the system through" "HTTPS"
       setCodeWidth(+$('divider').getAttribute('aria-valuenow') + d);
     }
   });
+  const labelCodeToggle = on => ($('code-toggle').ariaLabel = t(on ? 'code.hide' : 'code.show'));
+  onLanguage(() => {
+    labelCodeToggle(!main.classList.contains('code-hidden'));
+    if (state.errorLine) showError();
+  });
   const toggleCode = on => {
     const hadFocus = $('code-panel').contains(document.activeElement);
     main.classList.toggle('code-hidden', !on);
     $('code-toggle').setAttribute('aria-expanded', on);
-    $('code-toggle').ariaLabel = on ? 'Hide code' : 'Show code';
+    labelCodeToggle(on);
     if (hadFocus && !on) $('code-toggle').focus();
   };
   $('code-toggle').onclick = () => toggleCode(main.classList.contains('code-hidden'));
@@ -6239,6 +7140,7 @@ user -> main.site "Uses the system through" "HTTPS"
     parentId,
     clearSelection,
     select,
+    t,
   } = editor;
   const canEdit = () => {
     clearTimeout(state.inputTimer);
@@ -6246,7 +7148,7 @@ user -> main.site "Uses the system through" "HTTPS"
       parse(source.value);
     } catch (e) {
       update(true);
-      toast(`Fix line ${e.line} of the code before changing the diagram.`);
+      toast(() => t('msg.fixLine', { line: e.line }));
       return false;
     }
     state.model = parse(source.value);
@@ -6332,11 +7234,7 @@ user -> main.site "Uses the system through" "HTTPS"
     }
     state.newBox = path;
     select({ type: 'box', id: path }, true);
-    toast(
-      changes
-        ? 'People and external systems live in the Overview.'
-        : 'Name the box. To link it to another, use Connect.',
-    );
+    toast(() => t(changes ? 'msg.inOverview' : 'msg.nameBox'));
   }
   function deleteSelection() {
     if (!state.selection || !canEdit()) return;
@@ -6353,14 +7251,15 @@ user -> main.site "Uses the system through" "HTTPS"
           if ([d.x, d.y, ...d.ys].some(v => v === n.id || v.startsWith(n.id + '.'))) removed.add(d.line - 1);
       }
     const message =
-      state.selection.type === 'arrow'
-        ? 'Connection deleted.'
-        : state.selection.type === 'boxes'
-          ? `${state.selection.ids.length} boxes deleted, with their contents and connections.`
-          : 'Box deleted, with its contents and connections.';
+        state.selection.type === 'arrow'
+          ? 'msg.connectionDeleted'
+          : state.selection.type === 'boxes'
+            ? 'msg.boxesDeleted'
+            : 'msg.boxDeleted',
+      n = selectedIds().length;
     clearSelection();
     writeLines(lines.filter((_, i) => !removed.has(i)));
-    toast(message + ' Ctrl+Z undoes it.');
+    toast(() => t(message, { n }));
   }
   const rewriteLine = (i, f) => {
     const L = sourceLines(),
@@ -6403,6 +7302,7 @@ user -> main.site "Uses the system through" "HTTPS"
     quoted,
     clearSelection,
     select,
+    t,
   } = editor;
   function refineLink(system, inner, links) {
     if (!canEdit()) return;
@@ -6422,20 +7322,19 @@ user -> main.site "Uses the system through" "HTTPS"
     clearSelection();
     smoothly(() => writeLines(lines));
     select({ type: 'arrow', line: links[0].line }, incomplete);
-    toast(
-      `“${title}” is now connected to “${n.title}”.${incomplete ? ' Complete the sentence.' : ''} Ctrl+Z undoes it.`,
-    );
+    toast(() => t(incomplete ? 'msg.nowConnectedIncomplete' : 'msg.nowConnected', { from: title, to: n.title }));
   }
   const endProblem = (end, id) => {
     const arrow = selectedArrow(),
       box = state.scene.nodes.find(n => n.id === id);
     if (!arrow || !box) return '';
     const other = state.scene.nodes.find(q => q.id === (end === 'a' ? arrow.b : arrow.a));
-    if (!other) return box.ext ? '' : `“${box.title}” is already inside “${state.model.nodes.get(state.level).title}”.`;
+    const level = state.model.nodes.get(state.level)?.title;
+    if (!other) return box.ext ? '' : () => t('msg.alreadyInside', { box: box.title, level });
     return other.id === id
-      ? 'An arrow needs two different boxes.'
+      ? () => t('msg.twoBoxes')
       : state.level && box.ext && other.ext
-        ? `One end must stay inside “${state.model.nodes.get(state.level).title}”.`
+        ? () => t('msg.stayInside', { level })
         : '';
   };
   function moveEnd(end, id) {
@@ -6459,9 +7358,8 @@ user -> main.site "Uses the system through" "HTTPS"
     if (!state.selection) state.selection = { type: 'arrow', line: link.line };
     editor.renderPanel();
     drawOverlay();
-    toast(
-      `The arrow now ${end === 'a' ? 'starts at' : 'points to'} “${state.model.nodes.get(id).title}”. Ctrl+Z undoes it.`,
-    );
+    const title = state.model.nodes.get(id).title;
+    toast(() => t(end === 'a' ? 'msg.nowStarts' : 'msg.nowPoints', { title }));
   }
   const nesting = (x, y) => (x === y || x.startsWith(y + '.') ? 1 : y.startsWith(x + '.') ? -1 : 0);
   function connect(from, to) {
@@ -6479,18 +7377,16 @@ user -> main.site "Uses the system through" "HTTPS"
         lines = sourceLines(),
         l = lines[existing.line - 1],
         c = trailingComment(l),
-        titleOf = i => `“${state.model.nodes.get(i).title}”`,
-        before = `${titleOf(existing.a)} → ${titleOf(existing.b)}`;
+        titleOf = i => state.model.nodes.get(i).title,
+        a = titleOf(existing.a),
+        b = titleOf(existing.b);
       lines[existing.line - 1] =
         `${l.match(/^\s*/)[0]}${state.model.shortName(newFrom, existing.scope)} ${existing.dash ? '-->' : '->'} ${state.model.shortName(newTo, existing.scope)}${quoted(existing.label, existing.tech)}${c ? '  ' + c : ''}`;
       state.selection = null;
       smoothly(() => writeLines(lines));
       select({ type: 'arrow', line: existing.line }, !existing.label);
-      return toast(
-        `The connection ${before} is now ${titleOf(newFrom)} → ${titleOf(newTo)}. Ctrl+Z undoes it.`,
-        false,
-        7000,
-      );
+      const names = { a, b, c: titleOf(newFrom), d: titleOf(newTo) };
+      return toast(() => t('msg.nowDetailed', names), false, 7000);
     }
     const pa = from.split('.'),
       pb = to.split('.');
@@ -6519,7 +7415,7 @@ user -> main.site "Uses the system through" "HTTPS"
     source.value = lines.join('\n');
     update();
     select({ type: 'arrow', line: at + 1 }, true);
-    toast('Complete the sentence that links the two boxes.');
+    toast(() => t('msg.completeSentence'));
   }
   Object.assign(editor, { refineLink, endProblem, moveEnd, connect });
 })(globalThis.Arc23);
@@ -6532,17 +7428,16 @@ user -> main.site "Uses the system through" "HTTPS"
     toast,
     smoothly,
     DIRECTIONS,
+    t,
     update,
     canEdit,
     sourceLines,
     writeLines,
     trailingComment,
-    levelName,
-    plural,
     clearSelection,
     ask,
   } = editor;
-  const SIDE_LABELS = { below: 'Below', above: 'Above', right: 'Right of', left: 'Left of' };
+  const SIDES = ['below', 'above', 'right', 'left'];
   const hintOf = id => state.model.hints.find(d => d.scope === state.level && d.x === id);
   const followersOf = (id, v = new Set()) => {
     state.model.hints.forEach(d => {
@@ -6572,19 +7467,15 @@ user -> main.site "Uses the system through" "HTTPS"
   const hasHints = l => state.model.hints.some(d => d.scope === l) || state.model.directions.has(l);
   async function autoArrange(target = state.level) {
     if (!canEdit()) return;
-    if (!hasHints(target)) return toast('This level is already arranged automatically.');
+    if (!hasHints(target)) return toast(() => t('msg.alreadyArranged'));
     const count = state.model.hints.filter(d => d.scope === target).length,
-      removes = [
-        count ? plural(count, 'position you chose', 'positions you chose') : '',
-        state.model.directions.has(target) ? 'the direction' : '',
-      ]
-        .filter(Boolean)
-        .join(' and ');
+      level = target && state.model.nodes.get(target).title,
+      removes = !count ? 'Direction' : state.model.directions.has(target) ? 'Both' : 'Positions';
     if (
       !(await ask(
-        'Rearrange the diagram?',
-        `The boxes in ${levelName(target)} will go back to the automatic layout. This removes ${removes}. You can undo it.`,
-        'Rearrange',
+        t('dialog.rearrange'),
+        t('dialog.rearrange' + (target ? '' : 'Overview') + removes, { level, n: count }),
+        t('dialog.rearrangeOk'),
       )) ||
       !canEdit()
     )
@@ -6603,11 +7494,7 @@ user -> main.site "Uses the system through" "HTTPS"
     clearSelection();
     state.keptDirection = null;
     smoothly(() => writeLines(out));
-    toast(
-      `${target ? `“${state.model.nodes.get(target).title}”` : 'The Overview'} is back to the automatic layout. Ctrl+Z brings yours back.`,
-      false,
-      7000,
-    );
+    toast(() => t(target ? 'msg.arranged' : 'msg.arrangedOverview', { title: level }), false, 7000);
   }
   function flipDirection() {
     if (!canEdit()) return;
@@ -6627,7 +7514,11 @@ user -> main.site "Uses the system through" "HTTPS"
     clearSelection();
     state.keptDirection = null;
     smoothly(() => writeLines(lines));
-    toast(`${state.level ? `“${box.title}”` : 'The Overview'} is now ${direction}. Ctrl+Z undoes it.`);
+    const key = state.level
+        ? { vertical: 'msg.nowVertical', horizontal: 'msg.nowHorizontal' }[direction]
+        : { vertical: 'msg.overviewVertical', horizontal: 'msg.overviewHorizontal' }[direction],
+      title = box?.title;
+    toast(() => t(key, { title }));
   }
   const hintText = (lines, box, side, to, others, own) =>
     `${state.level ? lines[state.model.nodes.get(state.level).lineIndex].match(/^\s*/)[0] + '  ' : ''}${state.model.shortName(box, state.level)} ${SIDE_KEYWORDS[side]} ${[to, ...others].map(i => state.model.shortName(i, state.level)).join(', ')}${own ? (AXIS[side][0] ? ' own-column' : ' own-row') : ''}`;
@@ -6649,7 +7540,7 @@ user -> main.site "Uses the system through" "HTTPS"
         candidates = z ? state.scene.nodes.filter(n => n.id !== box && !no.has(n.id) && (z.ext || !n.ext)) : [];
       let best = 1e9,
         m = null;
-      for (const l in SIDE_LABELS)
+      for (const l of SIDES)
         for (const y of candidates)
           for (const q of [null, ...(z.ext ? [] : candidates)]) {
             if (q === y) continue;
@@ -6715,7 +7606,7 @@ user -> main.site "Uses the system through" "HTTPS"
   $('auto-arrange').onclick = () => autoArrange();
   $('direction').onclick = flipDirection;
   Object.assign(editor, {
-    SIDE_LABELS,
+    SIDES,
     hintOf,
     referencesFor,
     hasHints,
@@ -6739,14 +7630,14 @@ user -> main.site "Uses the system through" "HTTPS"
     canEdit,
     sourceLines,
     parentId,
-    SIDE_LABELS,
+    SIDES,
+    t,
+    coreText,
     hintOf,
     referencesFor,
     hintText,
     releaseFollowers,
     placedText,
-    levelName,
-    plural,
     clearSelection,
     AXIS,
   } = editor;
@@ -6832,7 +7723,7 @@ user -> main.site "Uses the system through" "HTTPS"
   };
   function nearestSpots(pending) {
     const placed = [],
-      sides = Object.keys(SIDE_LABELS),
+      sides = SIDES,
       tries = new Map(
         pending.map(z => {
           const scene = { ...state.scene, edges: state.scene.edges.filter(e => e.a === z.id || e.b === z.id) };
@@ -6979,7 +7870,7 @@ user -> main.site "Uses the system through" "HTTPS"
       }
       if (better) bestText = dropExtraHints(better, q => attempt(q, r => r <= best + 8) !== null);
     }
-    if (bestText === null) return toast('Could not place the box there.');
+    if (bestText === null) return toast(() => t('msg.cannotPlace'));
     if (state.selection?.type === 'arrow') state.selection = null;
     smoothly(() => {
       source.value = bestText;
@@ -7002,11 +7893,14 @@ user -> main.site "Uses the system through" "HTTPS"
     try {
       moved = moveBox(lines.filter(l => l !== null).join('\n'), id, to);
     } catch (e) {
-      toast(e.m ? e.m[0].toUpperCase() + e.m.slice(1) + '.' : 'Could not move this box.');
+      toast(() => {
+        const m = e.m && coreText(e);
+        return m ? m[0].toUpperCase() + m.slice(1) + '.' : t('msg.cannotMove');
+      });
       return;
     }
     if (moved.src === source.value) return;
-    const place = levelName(to),
+    const level = to && state.model.nodes.get(to).title,
       newName = moved.id.split('.').pop(),
       oldName = id.split('.').pop();
     clearSelection();
@@ -7044,20 +7938,23 @@ user -> main.site "Uses the system through" "HTTPS"
       state.level === levelBefore
         ? [...shown]
             .filter(([i]) => i !== id && !i.startsWith(id + '.') && !state.scene.nodes.some(x => x.id === i))
-            .map(([, t]) => `“${t}”`)
+            .map(([, title]) => `“${title}”`)
         : [];
     const visible = state.scene.nodes.some(x => x.id === moved.id || x.id === to);
+    const message = () =>
+      [
+        t(to ? 'msg.nowIn' : 'msg.nowInOverview', { box: box.title, level }),
+        moved.links && t('msg.movedLinks', { n: moved.links }),
+        !visible && t('msg.notShown'),
+        gone.length && t('msg.gone', { n: gone.length, titles: gone.join(', ') }),
+        stayedExternal && t('msg.stayedExternal'),
+        newName !== oldName && t('msg.renamed', { name: newName, old: oldName }),
+        moved.hints && t('msg.hintsRemoved', { n: moved.hints }),
+      ]
+        .filter(Boolean)
+        .join(' ');
     toast(
-      `“${box.title}” is now in ${place}.` +
-        (moved.links ? ` ${plural(moved.links, 'connection moved with it', 'connections moved with it')}.` : '') +
-        (visible ? '' : ' It is not shown at this level because nothing here connects to it.') +
-        (gone.length
-          ? ` ${gone.join(', ')} ${gone.length > 1 ? 'are' : 'is'} no longer shown at this level, because nothing here connects to ${gone.length > 1 ? 'them' : 'it'}.`
-          : '') +
-        (stayedExternal ? ' Its type is still External system; change it in the panel if it is yours.' : '') +
-        (newName !== oldName ? ` In the code it became ${newName}, because ${oldName} already existed.` : '') +
-        (moved.hints ? ` ${plural(moved.hints, 'position hint was removed', 'position hints were removed')}.` : '') +
-        ' Ctrl+Z undoes it.',
+      () => t('msg.undoIt', { message: message() }),
       false,
       8000,
     );
@@ -7090,7 +7987,7 @@ user -> main.site "Uses the system through" "HTTPS"
               .filter(l => beyond[l] > 0)
               .sort((a, b) => beyond[b] - beyond[a])[0]
           : null;
-    for (const l of edge ? [edge] : Object.keys(SIDE_LABELS)) {
+    for (const l of edge ? [edge] : SIDES) {
       const [vertical, sign] = AXIS[l],
         axis = vertical ? 'y' : 'x',
         cross = vertical ? 'x' : 'y',
@@ -7184,13 +8081,14 @@ user -> main.site "Uses the system through" "HTTPS"
       );
     return best;
   }
-  const describeSlot = slot =>
-    slot.gap
-      ? `in the empty spot in the ${AXIS[slot.side][0] ? 'column' : 'row'} of “${slot.reference.title}”`
-      : slot.onEdge || slot.own || slot.others.length
-        ? `in a new ${AXIS[slot.side][0] ? 'row' : 'column'}` +
-          (slot.own ? '' : `, in the ${AXIS[slot.side][0] ? 'column' : 'row'} of “${slot.reference.title}”`)
-        : `${SIDE_LABELS[slot.side].toLowerCase()} “${slot.reference.title}”`;
+  const describeSlot = slot => {
+    const vertical = AXIS[slot.side][0],
+      { title } = slot.reference;
+    if (slot.gap) return t(vertical ? 'drop.gapColumn' : 'drop.gapRow', { title });
+    if (!(slot.onEdge || slot.own || slot.others.length)) return t('drop.' + slot.side, { title });
+    if (slot.own) return t(vertical ? 'drop.newRow' : 'drop.newColumn');
+    return t(vertical ? 'drop.newRowInColumn' : 'drop.newColumnInRow', { title });
+  };
   function findOwner(box, px, py, u, v) {
     const frame = state.scene.frame,
       nearMiddle = (n, a, b) =>
@@ -7227,6 +8125,9 @@ user -> main.site "Uses the system through" "HTTPS"
     $,
     KIND_NAMES,
     kindName,
+    kindLabel,
+    t,
+    onLanguage,
     source,
     animateTo,
     toast,
@@ -7246,7 +8147,7 @@ user -> main.site "Uses the system through" "HTTPS"
     endProblem,
     moveEnd,
     deleteSelection,
-    SIDE_LABELS,
+    SIDES,
     hintOf,
     referencesFor,
     hasHints,
@@ -7259,74 +8160,75 @@ user -> main.site "Uses the system through" "HTTPS"
   } = editor;
   const kindOptions = k =>
     [
-      ['Generic', Object.keys(KIND_NAMES)],
-      ['GCP', Object.keys(GCP)],
+      [t('panel.generic'), Object.keys(KIND_NAMES)],
+      [t('panel.gcp'), Object.keys(GCP)],
     ]
       .map(
         ([g, l]) =>
-          `<optgroup label="${g}">${l.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${escapeXml(kindName(x))}</option>`).join('')}</optgroup>`,
+          `<optgroup label="${g}">${l.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${escapeXml(kindLabel(x))}</option>`).join('')}</optgroup>`,
       )
       .join('');
   function renderPanel() {
     const panel = $('panel'),
       field = (i, l, v, ph = '') =>
         `<label>${l}<input id="${i}" value="${escapeXml(v)}" placeholder="${escapeXml(ph)}" maxlength="140" autocomplete="off"></label>`,
-      closeButton = '<button type="button" data-action="close" aria-label="Close panel">✕</button>';
+      closeButton = `<button type="button" data-action="close" aria-label="${t('panel.close')}">✕</button>`,
+      action = (name, key, className = 'outline') =>
+        `<button type="button" class="${className}" data-action="${name}">${t(key)}</button>`;
     panel.hidden = false;
     panel.scrollTop = 0;
     if (state.selection.type === 'boxes') {
-      panel.innerHTML = `<div class="head"><h2>${state.selection.ids.length} boxes</h2>${closeButton}</div><p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons"><button type="button" class="outline" data-action="copy">Copy</button><button type="button" class="outline danger" data-action="delete">Delete</button></div>`;
+      panel.innerHTML = `<div class="head"><h2>${t('panel.boxes', { n: state.selection.ids.length })}</h2>${closeButton}</div><p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons">${action('copy', 'panel.copy')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
       return;
     }
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
-      panel.innerHTML = `<div class="head"><h2>Box</h2>${closeButton}</div>${field('box-title', 'Title', n.title)}${field('box-description', 'Description', n.description, 'What it does')}${field('box-technology', 'Technology', n.ownTech, GCP[n.kind] ? `${GCP[n.kind][0]} is already included` : 'E.g. PostgreSQL')}<label>Type<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
+      panel.innerHTML = `<div class="head"><h2>${t('panel.box')}</h2>${closeButton}</div>${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, GCP[n.kind] ? t('panel.included', { name: GCP[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
           list = x ? referencesFor(x) : [],
           hint = hintOf(n.id);
         return list.length
-          ? `<label>Position<select id="box-side"><option value="">Automatic</option>${Object.entries(SIDE_LABELS)
-              .map(([k, t]) => `<option value="${k}"${hint?.side === k ? ' selected' : ''}>${t}</option>`)
+          ? `<label>${t('panel.position')}<select id="box-side"><option value="">${t('panel.automatic')}</option>${SIDES.map(k => `<option value="${k}"${hint?.side === k ? ' selected' : ''}>${t('side.' + k)}</option>`)
               .join(
                 '',
-              )}</select></label><label id="box-reference-label"${hint ? '' : ' hidden'}><select id="box-reference" aria-label="Position reference">${hint ? '' : '<option value="">Choose the box</option>'}${list.map(y => `<option value="${y.id}"${hint?.y === y.id ? ' selected' : ''}>${escapeXml(y.title)}</option>`).join('')}</select></label>`
+              )}</select></label><label id="box-reference-label"${hint ? '' : ' hidden'}><select id="box-reference" aria-label="${t('panel.reference')}">${hint ? '' : `<option value="">${t('panel.chooseBox')}</option>`}${list.map(y => `<option value="${y.id}"${hint?.y === y.id ? ' selected' : ''}>${escapeXml(y.title)}</option>`).join('')}</select></label>`
           : '';
       })()}
 ${(() => {
   const q = state.scene.wholeOnly.find(q => q.id === n.id);
   return q
-    ? `<label>Connected to<select id="box-inside"><option value="">${escapeXml(state.model.nodes.get(state.level).title)} (whole)</option>${state.scene.nodes
+    ? `<label>${t('panel.connectedTo')}<select id="box-inside"><option value="">${t('panel.whole', { title: escapeXml(state.model.nodes.get(state.level).title) })}</option>${state.scene.nodes
         .filter(y => !y.ext)
         .map(y => `<option value="${y.id}">${escapeXml(y.title)}</option>`)
         .join('')}</select></label>`
     : '';
 })()}
-<div class="buttons"><button type="button" class="outline" data-action="connect">Connect</button><button type="button" class="outline danger" data-action="delete">Delete</button>${n.kids ? '<button type="button" class="primary wide" data-action="open">Open</button>' + (hasHints(n.id) ? '<button type="button" class="outline wide" data-action="arrange">Auto-arrange its contents</button>' : '') : editor.canOpen(n) ? '<button type="button" class="outline wide" data-action="open" title="Opens the inside of this box, to say what it is made of">Details</button>' : ''}</div>`;
+<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') + (hasHints(n.id) ? action('arrange', 'panel.arrangeContents', 'outline wide') : '') : editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>`;
     } else {
       const e = selectedArrow(),
         r = state.model.rels.find(r => r.line === state.selection.line),
         T = i => escapeXml(state.model.nodes.get(i).title),
-        endField = (k, t) => {
+        endField = (k, name) => {
           const v = r[k],
             a = e && (k === 'a' ? e.a : e.b),
             o = e && state.scene.nodes.find(n => n.id === (k === 'a' ? e.b : e.a)),
             whole =
               state.level && (a === state.level || o?.ext)
-                ? `<option value="${state.level}"${a === state.level ? ' selected' : ''}>${T(state.level)} (whole)</option>`
+                ? `<option value="${state.level}"${a === state.level ? ' selected' : ''}>${t('panel.whole', { title: T(state.level) })}</option>`
                 : '';
           return e
-            ? `<label>${t}<select id="link-${k}">${whole}${state.scene.nodes
+            ? `<label>${name}<select id="link-${k}">${whole}${state.scene.nodes
                 .filter(n => n.id === a || !endProblem(k, n.id))
                 .map(
                   n =>
                     `<option value="${n.id}"${n.id === a ? ' selected' : ''}>${escapeXml(n.title)}${n.id === a && v !== a ? ' › ' + T(v) : ''}</option>`,
                 )
                 .join('')}</select></label>`
-            : `<p>${t}: <b>${T(v)}</b></p>`;
+            : `<p>${name}: <b>${T(v)}</b></p>`;
         };
-      panel.innerHTML = `<div class="head"><h2>Connection</h2>${closeButton}</div>${e && e.rels.length > 1 ? `<label>This arrow groups ${e.rels.length} connections<select id="link-group">${e.rels.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
-${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Reads and writes orders in')}${endField('b', 'To')}${field('link-protocol', 'Protocol', r.tech, 'E.g. JSON/HTTPS')}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>Asynchronous message</label>
-<div class="buttons"><button type="button" class="outline" data-action="reverse">Reverse</button><button type="button" class="outline danger" data-action="delete">Delete</button></div>`;
+      panel.innerHTML = `<div class="head"><h2>${t('panel.connection')}</h2>${closeButton}</div>${e && e.rels.length > 1 ? `<label>${t('panel.group', { n: e.rels.length })}<select id="link-group">${e.rels.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
+${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r.label, t('panel.sentenceHint'))}${endField('b', t('panel.to'))}${field('link-protocol', t('panel.protocol'), r.tech, t('panel.protocolHint'))}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>${t('panel.async')}</label>
+<div class="buttons">${action('reverse', 'panel.reverse')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
     }
   }
   $('panel').addEventListener('submit', e => {
@@ -7409,7 +8311,8 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
       editor.setMode('connect');
       state.linkFrom = id;
       drawOverlay();
-      toast(`Click the box that “${state.model.nodes.get(id).title}” uses.`, true);
+      const title = state.model.nodes.get(id).title;
+      toast(() => t('msg.clickUsed', { title }), true);
     }
     if (a === 'reverse' && canEdit()) {
       state.undoTime = -1e9;
@@ -7419,15 +8322,20 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
       if (isFitted()) animateTo(fitView(), 160);
     }
   });
+  onLanguage(() => {
+    if (state.selection) renderPanel();
+  });
   Object.assign(editor, { renderPanel });
 })(globalThis.Arc23);
 (Arc23 => {
-  const { editor, GCP, escapeXml } = Arc23;
+  const { editor, GCP, escapeXml, translate } = Arc23;
   const {
     state,
     $,
     KIND_NAMES,
-    kindName,
+    kindLabel,
+    t,
+    onLanguage,
     kindIcon,
     toast,
     updateCanvasClass,
@@ -7441,32 +8349,25 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
       connect: '<path d="M4 20L19 5M10 5h9v9"/>',
       more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
     },
-    toolButton = (id, l, t) =>
-      `<button type="button" data-tool="${id}" title="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg>${l}</button>`;
+    toolButton = id =>
+      `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg> </button>`;
   $('toolbar').innerHTML =
-    toolButton(
-      'select',
-      'Select',
-      'Select and move boxes; drag the background to select several. Click again for the hand, that only moves the screen (V)',
-    ) +
-    toolButton('connect', 'Connect', 'Connect two boxes (L)') +
+    toolButton('select') +
+    toolButton('connect') +
     '<hr>' +
-    [
-      ['person', 'Person'],
-      ['system', 'System'],
-      ['web', 'Web'],
-      ['mobile', 'Mobile'],
-      ['service', 'Service'],
-      ['database', 'Database'],
-      ['queue', 'Queue'],
-      ['external', 'External'],
-    ]
-      .map(
-        ([k, l]) =>
-          `<button type="button" data-kind="${k}" title="Add ${kindName(k).toLowerCase()}">${kindIcon(k)}${l}</button>`,
-      )
+    ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external']
+      .map(k => `<button type="button" data-kind="${k}">${kindIcon(k)} </button>`)
       .join('') +
-    toolButton('more', 'More types', 'All types, including GCP');
+    toolButton('more');
+  const labelToolbar = () =>
+    $('toolbar')
+      .querySelectorAll('button')
+      .forEach(b => {
+        const { tool, kind } = b.dataset;
+        b.title = tool ? t('tool.' + tool + 'Title') : t('tool.add', { name: kindLabel(kind).toLowerCase() });
+        b.lastChild.textContent = t('tool.' + (tool || kind));
+      });
+  labelToolbar();
   const moreButton = $('toolbar').querySelector('[data-tool=more]');
   moreButton.setAttribute('aria-expanded', false);
   function setMode(m) {
@@ -7490,25 +8391,26 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
   };
   const listTypes = () => {
     const q = withoutAccents($('types-search').value.trim()),
+      names = k => [k, ...['en', 'pt'].map(l => GCP[k]?.[0] || translate(l, 'kind.' + k))].join(' '),
       g = [
-        ['Generic', Object.keys(KIND_NAMES)],
-        ['GCP services', Object.keys(GCP)],
+        [t('types.generic'), Object.keys(KIND_NAMES)],
+        [t('types.gcp'), Object.keys(GCP)],
       ]
-        .map(([t, l]) => [t, l.filter(k => withoutAccents(k + ' ' + kindName(k)).includes(q))])
+        .map(([title, l]) => [title, l.filter(k => withoutAccents(names(k)).includes(q))])
         .filter(x => x[1].length);
     $('types-list').innerHTML =
       g
         .map(
-          ([t, l]) =>
-            `<h3>${t}</h3>` +
+          ([title, l]) =>
+            `<h3>${title}</h3>` +
             l
               .map(
                 k =>
-                  `<button type="button" data-kind="${k}">${kindIcon(k)}<span>${escapeXml(kindName(k))}</span><small>${k}</small></button>`,
+                  `<button type="button" data-kind="${k}">${kindIcon(k)}<span>${escapeXml(kindLabel(k))}</span><small>${k}</small></button>`,
               )
               .join(''),
         )
-        .join('') || '<p>No type with that name.</p>';
+        .join('') || `<p>${t('types.none')}</p>`;
   };
   $('types-search').addEventListener('input', listTypes);
   $('types-search').addEventListener('keydown', e => {
@@ -7518,7 +8420,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     state.lastTap = [0, ''];
     clearSelection();
     setMode(state.mode === m ? 'hand' : m);
-    if (state.mode === 'connect') toast('Click the source box, then the target box.', true);
+    if (state.mode === 'connect') toast(() => t('msg.clickSource'), true);
   };
   const useTool = e => {
     const b = e.target.closest('button');
@@ -7533,6 +8435,10 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
   };
   $('toolbar').addEventListener('click', useTool);
   $('types-list').addEventListener('click', useTool);
+  onLanguage(() => {
+    labelToolbar();
+    if (!$('types').hidden) listTypes();
+  });
   Object.assign(editor, { moreButton, setMode, toggleTypes, toggleTool });
 })(globalThis.Arc23);
 (Arc23 => {
@@ -7555,8 +8461,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     moveEnd,
     connect,
     dropInto,
-    levelName,
-    plural,
+    t,
     changeOwner,
     clearSelection,
     select,
@@ -7713,13 +8618,8 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
             ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${BOX_WIDTH + 16}" height="${BOX_HEIGHT + 16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
             : ''),
       );
-      toast(
-        m ||
-          (n
-            ? `Drop: the arrow ${state.press.end === 'a' ? 'starts at' : 'points to'} “${n.title}”`
-            : 'Drag the end onto another box'),
-        true,
-      );
+      const key = !n ? 'drop.dragEnd' : state.press.end === 'a' ? 'drop.arrowStarts' : 'drop.arrowPoints';
+      toast(m || (() => t(key, { title: n?.title })), true);
       pointers.set(e.pointerId, q);
       return;
     }
@@ -7764,7 +8664,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
         const z = d.target,
           f = z ? [z.x - 3, z.y - 3, z.x + BOX_WIDTH + 3, z.y + BOX_HEIGHT + 3] : state.scene.frame,
           x = state.drag.box,
-          T = levelName(z ? d.to : state.level),
+          titleOf = id => state.model.nodes.get(id).title,
           k = state.model.rels.filter(
             r => [r.a, r.b].filter(i => i === x.id || i.startsWith(x.id + '.')).length === 1,
           ).length;
@@ -7773,12 +8673,18 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
             ? ''
             : `<rect x="${f[0] - 6}" y="${f[1] - 6}" width="${f[2] - f[0] + 12}" height="${f[3] - f[1] + 12}" rx="24" fill="${d.leaves ? 'none' : '#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`,
         );
+        const key = d.refused
+            ? 'drop.peopleOutside'
+            : !d.leaves
+              ? 'drop.enters'
+              : d.to
+                ? 'drop.leavesInto'
+                : 'drop.leaves',
+          values = d.refused
+            ? {}
+            : { box: x.title, from: d.leaves && titleOf(state.level), to: d.to && titleOf(d.to) };
         toast(
-          d.refused
-            ? 'People always stay outside systems'
-            : `Drop: “${x.title}” ${d.leaves ? 'leaves' : 'enters'} ${T}` +
-                (d.leaves && d.to ? `, into ${levelName(d.to)}` : '') +
-                (k ? `. ${plural(k, 'connection moves with it', 'connections move with it')}` : ''),
+          () => (k && !d.refused ? t('drop.withLinks', { message: t(key, values), n: k }) : t(key, values)),
           true,
         );
         pointers.set(e.pointerId, q);
@@ -7792,7 +8698,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
                 : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
           : '',
       );
-      toast(m ? `Drop: ${describeSlot(m)}` : 'Dropping here leaves the box where it was', true);
+      toast(() => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), true);
       pointers.set(e.pointerId, q);
       return;
     }
@@ -7809,6 +8715,10 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     }
     pointers.set(e.pointerId, q);
   });
+  const askForTarget = () => {
+    const { title } = state.model.nodes.get(state.linkFrom);
+    toast(() => t('msg.nowClickUsed', { title }), true);
+  };
   const tap = (hit, direct) => {
     focusBox();
     toggleTypes(false);
@@ -7822,7 +8732,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
         state.linkFrom = hit.box;
         drawOverlay();
       } else if (state.linkFrom !== hit.box) return connect(state.linkFrom, hit.box);
-      toast(`Now click the box that “${state.model.nodes.get(state.linkFrom).title}” uses.`, true);
+      askForTarget();
       return;
     }
     if (hit.shift && state.mode === 'select') {
@@ -7861,7 +8771,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     } else if (had && e.type === 'pointerup' && state.press) {
       if (moved < 6) {
         if (state.press.first) {
-          toast(`Now click the box that “${state.model.nodes.get(state.linkFrom).title}” uses.`, true);
+          askForTarget();
         } else tap(state.press);
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
@@ -7879,7 +8789,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
       if (e.type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
       else if (ok) {
         clearSelection();
-        if (dropInto(x, m)) toast(`“${x.title}” is now ${describeSlot(m)}. Ctrl+Z undoes it.`);
+        if (dropInto(x, m)) toast(() => t('msg.placed', { box: x.title, place: describeSlot(m) }));
       } else $('toast').hidden = true;
     }
     if (!pointers.size) {
@@ -7916,6 +8826,8 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     selectedArrow,
     zoomBy,
     viewCenter,
+    t,
+    onLanguage,
   } = editor;
   const selectionArea = () => {
     const p = [
@@ -7936,30 +8848,31 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     return [a, b, Math.max(...x) + 40 - a, Math.max(...y) + 40 - b];
   };
   const ZOOM_ACTIONS = [
-    ['Zoom in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
-    ['Zoom out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
-    ['Fit to screen', 'Shift+1', () => animateTo(fitView(), 200)],
+    ['zoom.in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
+    ['zoom.out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
+    ['zoom.fit', 'Shift+1', () => animateTo(fitView(), 200)],
     [
-      'Zoom to selection',
+      'zoom.selection',
       'Shift+2',
       () => {
         const b = selectionArea();
         b
           ? animateTo(frameView(b, !$('panel').hidden && !isNarrow(), 2), 200)
-          : toast('Select a box or an arrow first.');
+          : toast(() => t('msg.selectFirst'));
       },
     ],
-    ['Reset to 100%', 'Ctrl+0', () => zoomBy(drawing.clientWidth / state.view[2], ...viewCenter())],
+    ['zoom.reset', 'Ctrl+0', () => zoomBy(drawing.clientWidth / state.view[2], ...viewCenter())],
   ];
   const toggleZoomMenu = on => {
     if (on)
       $('zoom-menu').innerHTML = ZOOM_ACTIONS.map(
         ([n, k], i) =>
-          `<button type="button" role="menuitem" data-zoom="${i}"${i === 3 && !selectionArea() ? ' disabled' : ''}>${n}<span>${keysHtml(k)}</span></button>`,
+          `<button type="button" role="menuitem" data-zoom="${i}"${i === 3 && !selectionArea() ? ' disabled' : ''}>${t(n)}<span>${keysHtml(k)}</span></button>`,
       ).join('');
     $('zoom-menu').hidden = !on;
     $('zoom-level').setAttribute('aria-expanded', on);
   };
+  onLanguage(() => toggleZoomMenu(false));
   $('zoom-level').onclick = () => toggleZoomMenu($('zoom-menu').hidden);
   $('zoom-menu').addEventListener('click', e => {
     const b = e.target.closest('[data-zoom]');
@@ -7978,35 +8891,36 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, parse } = Arc23;
-  const { state, $, source, toast, newDrawing } = editor;
+  const { state, $, source, toast, textOf, t, newDrawing } = editor;
   const copyText = async (text, message) => {
     editor.toggleMenu(false);
     try {
       await navigator.clipboard.writeText(text);
       return toast(message);
     } catch {}
-    const t = document.createElement('textarea');
-    t.value = text;
-    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-    document.body.appendChild(t);
-    t.select();
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(area);
+    area.select();
     let v = false;
     try {
       v = document.execCommand('copy');
     } catch {}
-    t.remove();
-    toast(v ? message : 'The browser blocked copying.');
+    area.remove();
+    toast(v ? message : () => t('msg.blocked'));
   };
   const downloads = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
   async function saveFile(name, data) {
     if (downloads) {
       const d = await Promise.race([downloads, new Promise(r => setTimeout(r, 4000, null))]);
-      if (!d) return toast('Downloads are not available here.');
+      if (!d) return toast(() => t('msg.noDownloads'));
       try {
         await d.save({ filename: name, data });
         return true;
       } catch (e) {
-        return toast(e?.code === 'declined' ? 'The file was not saved.' : 'Could not download the file.');
+        const key = e?.code === 'declined' ? 'msg.declined' : 'msg.downloadFailed';
+        return toast(() => t(key));
       }
     }
     const a = document.createElement('a');
@@ -8019,21 +8933,19 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
   async function downloadModel() {
     editor.toggleMenu(false);
     const text = source.value,
-      warning = (() => {
+      errorLine = (() => {
         try {
           parse(text);
-          return '';
+          return 0;
         } catch (e) {
-          return e.line ? ` Note: there is an error on line ${e.line}.` : '';
+          return e.line || 0;
         }
       })();
-    if (!text.trim()) return toast('There is nothing to save yet.');
+    if (!text.trim()) return toast(() => t('msg.nothingToSave'));
     if (!(await saveFile(state.fileName + (downloads ? '.txt' : ''), text))) return;
-    toast(
-      (downloads
-        ? 'Model downloaded. Remove .txt from the name before adding it to the repository.'
-        : `Model downloaded as ${state.fileName}.`) + warning,
-    );
+    const name = state.fileName,
+      saved = () => (downloads ? t('msg.downloadedTxt') : t('msg.downloaded', { name }));
+    toast(errorLine ? () => t('msg.errorNote', { message: textOf(saved), line: errorLine }) : saved);
   }
   $('menu-download').onclick = downloadModel;
   const pickFile = () => {
@@ -8043,15 +8955,17 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
   };
   async function openFile(f) {
     if (!f) return;
-    let t;
+    let text;
     try {
       if (f.size > 2e6) throw 0;
-      t = (await f.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-      if (t.includes('\0')) throw 0;
+      text = (await f.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+      if (text.includes('\0')) throw 0;
     } catch {
-      return toast(`Could not read “${f.name}” as a model.`);
+      return toast(() => t('msg.unreadableFile', { name: f.name }));
     }
-    newDrawing(t, f.name.replace(/\.(txt|arc)$/i, '').replace(/\.arc$/i, '') + '.arc', `Opened “${f.name}”.`);
+    newDrawing(text, f.name.replace(/\.(txt|arc)$/i, '').replace(/\.arc$/i, '') + '.arc', () =>
+      t('msg.opened', { title: f.name }),
+    );
   }
   $('menu-open').onclick = pickFile;
   $('file').addEventListener('change', e => openFile(e.target.files[0]));
@@ -8059,7 +8973,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, renderSvg, themeColors } = Arc23;
-  const { state, $, toast, saveFile } = editor;
+  const { state, $, toast, t, saveFile } = editor;
   const SCALE = 2,
     MAX_SIDE = 8000;
   async function pngBlob() {
@@ -8088,15 +9002,15 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     extension;
   async function downloadPng() {
     editor.toggleMenu(false);
-    if (!state.scene.nodes.length && !state.level) return toast('There is nothing to save yet.');
+    if (!state.scene.nodes.length && !state.level) return toast(() => t('msg.nothingToSave'));
     let blob;
     try {
       blob = await pngBlob();
     } catch {
-      return toast('This browser could not make the image.');
+      return toast(() => t('msg.imageFailed'));
     }
     const name = levelFileName('.png');
-    if (await saveFile(name, blob)) toast(`Image downloaded as ${name}.`);
+    if (await saveFile(name, blob)) toast(() => t('msg.imageDownloaded', { name }));
   }
   $('menu-png').onclick = downloadPng;
   Object.assign(editor, { levelFileName });
@@ -8119,6 +9033,10 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     update,
     clearSelection,
     copyText,
+    t,
+    onLanguage,
+    setLanguage,
+    currentLanguage,
   } = editor;
   {
     const b = $('styles').lastElementChild.cloneNode(true);
@@ -8160,7 +9078,8 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     back.className = 'back';
     back.tabIndex = -1;
     back.setAttribute('role', 'menuitem');
-    back.textContent = 'Back';
+    back.dataset.i18n = 'menu.back';
+    back.textContent = t('menu.back');
     back.onclick = () => closeSubmenu(true);
     submenuOf(item).prepend(back);
     submenuOf(item).addEventListener('pointerenter', () => clearTimeout(hoverTimer));
@@ -8194,7 +9113,12 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     $('menu-main').hidden = inPlace;
     if (focusFirst) itemsOf(menu)[0]?.focus();
   };
-  const showPreferences = () => $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
+  const showPreferences = () => {
+    $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
+    $('preferences')
+      .querySelectorAll('[data-language]')
+      .forEach(b => b.setAttribute('aria-checked', b.dataset.language === currentLanguage()));
+  };
   const toggleMenu = on => {
     const goBack =
       !on && $('menu').contains(document.activeElement) && document.activeElement.matches(':focus-visible');
@@ -8251,23 +9175,32 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
   addEventListener('pointerdown', e => {
     if (!$('menu-area').contains(e.target)) toggleMenu(false);
   });
-  $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), 'Level copied. Paste it into Excalidraw.');
+  $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), () => t('msg.levelCopiedExcalidraw'));
   $('menu-animate').onclick = () => {
     editor.setAnimateArrows(!editor.animatesArrows());
     showPreferences();
   };
-  $('menu-copy').onclick = () => copyText(source.value, 'Code copied.');
+  $('menu-copy').onclick = () => copyText(source.value, () => t('msg.codeCopied'));
   $('menu-english').onclick = () => {
     toggleMenu(false);
     clearTimeout(state.inputTimer);
     clearSelection();
     source.value = toEnglish(source.value);
     update();
-    toast('Keywords are now in English. Titles and names stayed the same. Ctrl+Z undoes it.');
+    toast(() => t('msg.keywordsEnglish'));
   };
-  $('menu-new').onclick = () => newDrawing(BLANK, 'architecture.arc', 'New model.');
-  $('menu-example').onclick = () => newDrawing(EXAMPLE, 'architecture.arc', 'E-commerce example opened.');
-  $('menu-bank').onclick = () => newDrawing(BANK_EXAMPLE, 'architecture.arc', 'Digital bank example opened.');
+  $('menu-new').onclick = () => newDrawing(BLANK, 'architecture.arc', () => t('msg.newModel'));
+  $('menu-example').onclick = () => newDrawing(EXAMPLE, 'architecture.arc', () => t('msg.exampleOpened'));
+  $('menu-bank').onclick = () => newDrawing(BANK_EXAMPLE, 'architecture.arc', () => t('msg.bankOpened'));
+  $('preferences').addEventListener('click', e => {
+    const b = e.target.closest('[data-language]');
+    if (!b) return;
+    setLanguage(b.dataset.language);
+    showPreferences();
+  });
+  onLanguage(() => {
+    if (!$('menu').hidden) listRecent();
+  });
   Object.assign(editor, { toggleMenu, menuBack });
 })(globalThis.Arc23);
 (Arc23 => {
@@ -8283,13 +9216,13 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     update,
     canEdit,
     parentId,
-    plural,
+    t,
     clearSelection,
     setMode,
   } = editor;
   const copiedMessage = () => {
     const n = selectedIds().length;
-    return `${n} ${n > 1 ? 'boxes' : 'box'} copied. Paste with Ctrl+V, here or in another diagram.`;
+    return () => t('msg.copied', { n });
   };
   const diagramHasFocus = () =>
     !document.querySelector('dialog[open]') &&
@@ -8303,21 +9236,21 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
   });
   document.addEventListener('paste', e => {
     if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
-    const t = e.clipboardData.getData('text/plain');
+    const text = e.clipboardData.getData('text/plain');
     e.preventDefault();
-    if (!t.trim() || !canEdit()) return;
+    if (!text.trim() || !canEdit()) return;
     let r;
     try {
-      if (!parse(t.replace(/\r\n?/g, '\n')).nodes.size) throw { m: 1 };
+      if (!parse(text.replace(/\r\n?/g, '\n')).nodes.size) throw { m: 1 };
     } catch (x) {
       if (!x.m) throw x;
-      return toast('The clipboard does not have boxes of a model.');
+      return toast(() => t('msg.noBoxesInClipboard'));
     }
     try {
-      r = pasteBoxes(source.value, t, state.level);
+      r = pasteBoxes(source.value, text, state.level);
     } catch (x) {
       if (!x.m) throw x;
-      return toast('Could not paste these boxes here.');
+      return toast(() => t('msg.cannotPaste'));
     }
     clearSelection();
     setMode('select');
@@ -8327,8 +9260,12 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     });
     const toTop = state.level ? r.ids.filter(i => !parentId(i)).length : 0;
     selectIds(r.ids.filter(sceneBox));
-    toast(
-      `${plural(r.ids.length, 'box', 'boxes')} pasted.${toTop ? ` ${plural(toTop, 'person or external system', 'people or external systems')} went to the Overview.` : ''} Ctrl+Z undoes it.`,
+    toast(() =>
+      t('msg.undoIt', {
+        message: [t('msg.pasted', { n: r.ids.length }), toTop && t('msg.pastedToOverview', { n: toTop })]
+          .filter(Boolean)
+          .join(' '),
+      }),
     );
   });
   Object.assign(editor, { copiedMessage });
@@ -8350,12 +9287,13 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
     toggleTypes,
     withoutAccents,
     toggleMenu,
+    t,
   } = editor;
   let results = [],
     resultIndex = 0;
   const pathOf = id =>
     [
-      'Overview',
+      t('bar.overview'),
       ...parentId(id)
         .split('.')
         .filter(Boolean)
@@ -8368,12 +9306,12 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
   const listResults = () => {
     const q = withoutAccents($('search-input').value.trim()),
       points = n => {
-        const t = withoutAccents(n.title);
-        return t === q
+        const title = withoutAccents(n.title);
+        return title === q
           ? 0
-          : t.startsWith(q)
+          : title.startsWith(q)
             ? 1
-            : t.includes(q)
+            : title.includes(q)
               ? 2
               : withoutAccents(n.id + ' ' + n.description + ' ' + n.tech).includes(q)
                 ? 3
@@ -8392,7 +9330,7 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
           (n, i) =>
             `<button type="button" role="option" tabindex="-1" data-i="${i}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}<small>${escapeXml(pathOf(n.id))}</small></span></button>`,
         )
-        .join('') || '<p>No box with that name.</p>';
+        .join('') || `<p>${t('search.none')}</p>`;
     markResult();
   };
   const openSearch = () => {
@@ -8814,66 +9752,70 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
   }
   const button = document.getElementById('menu-excalidraw').cloneNode();
   button.id = 'menu-drawio';
-  button.textContent = 'Copy to draw.io (experiment)';
-  button.onclick = () => editor.copyText(drawioXml(), 'Level copied. Paste it into draw.io.');
+  button.dataset.i18n = 'menu.drawio';
+  button.textContent = editor.t('menu.drawio');
+  button.onclick = () => editor.copyText(drawioXml(), () => editor.t('msg.levelCopiedDrawio'));
   document.getElementById('menu-excalidraw').after(button);
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor } = Arc23;
-  const { $, keysHtml, toggleTypes, toggleMenu } = editor;
+  const { $, t, onLanguage, keysHtml, toggleTypes, toggleMenu } = editor;
   const SHORTCUTS = [
     [
-      'Tools',
+      'keys.tools',
       [
-        ['V', 'Select on or off'],
-        ['L', 'Connect two boxes'],
-        ['Space', 'Hold for the hand, release to go back'],
-        ['Esc', 'Clear the selection, then back to the hand'],
-        ['?', 'Open or close this list'],
+        ['V', 'keys.select'],
+        ['L', 'keys.connect'],
+        ['keys.space', 'keys.hand'],
+        ['Esc', 'keys.clear'],
+        ['?', 'keys.list'],
       ],
     ],
     [
-      'Editing',
+      'keys.editing',
       [
-        ['Enter', 'Open the panel of the focused box'],
-        ['Shift+Click', 'Add or remove a box from the selection'],
-        ['Ctrl+C', 'Copy the selected boxes'],
-        ['Ctrl+V', 'Paste boxes in this level'],
-        ['Delete', 'Delete the selected boxes or arrow'],
-        ['Ctrl+Z', 'Undo'],
-        ['Ctrl+Shift+Z', 'Redo'],
+        ['Enter', 'keys.panel'],
+        ['keys.shiftClick', 'keys.addRemove'],
+        ['Ctrl+C', 'keys.copy'],
+        ['Ctrl+V', 'keys.paste'],
+        ['Delete', 'keys.delete'],
+        ['Ctrl+Z', 'keys.undo'],
+        ['Ctrl+Shift+Z', 'keys.redo'],
       ],
     ],
     [
-      'Navigation',
+      'keys.navigation',
       [
-        ['Double-click', 'Open a box'],
-        ['Tab', 'Go through the boxes'],
-        ['Arrow keys', 'From the focused box, go to a linked one'],
-        ['Esc', 'With nothing selected, go up a level'],
-        ['Drag', 'Move the screen, or select boxes with Select'],
-        ['Scroll', 'Zoom'],
-        ['Ctrl++', 'Zoom in'],
-        ['Ctrl+-', 'Zoom out'],
-        ['Ctrl+0', 'Reset the zoom to 100%'],
-        ['Shift+1', 'Fit to screen'],
-        ['Shift+2', 'Zoom to the selection'],
-        ['Ctrl+K', 'Find a box'],
-        ['Ctrl+B', 'Hide or show the code'],
+        ['keys.doubleClick', 'keys.open'],
+        ['Tab', 'keys.tab'],
+        ['keys.arrows', 'keys.linked'],
+        ['Esc', 'keys.up'],
+        ['keys.drag', 'keys.move'],
+        ['keys.scroll', 'keys.zoom'],
+        ['Ctrl++', 'keys.zoomIn'],
+        ['Ctrl+-', 'keys.zoomOut'],
+        ['Ctrl+0', 'keys.zoomReset'],
+        ['Shift+1', 'keys.fit'],
+        ['Shift+2', 'keys.zoomSelection'],
+        ['Ctrl+K', 'keys.find'],
+        ['Ctrl+B', 'keys.code'],
       ],
     ],
     [
-      'File',
+      'keys.file',
       [
-        ['Ctrl+O', 'Open a file'],
-        ['Ctrl+S', 'Save the model'],
+        ['Ctrl+O', 'keys.openFile'],
+        ['Ctrl+S', 'keys.save'],
       ],
     ],
   ];
-  $('shortcuts-list').innerHTML = SHORTCUTS.map(
-    ([g, l]) =>
-      `<section><h3>${g}</h3>${l.map(([k, d]) => `<p>${d}<span>${keysHtml(k)}</span></p>`).join('')}</section>`,
-  ).join('');
+  const listShortcuts = () =>
+    ($('shortcuts-list').innerHTML = SHORTCUTS.map(
+      ([g, l]) =>
+        `<section><h3>${t(g)}</h3>${l.map(([k, d]) => `<p>${t(d)}<span>${keysHtml(k.startsWith('keys.') ? t(k) : k)}</span></p>`).join('')}</section>`,
+    ).join(''));
+  listShortcuts();
+  onLanguage(listShortcuts);
   const openShortcuts = () => {
     toggleMenu(false);
     toggleTypes(false);

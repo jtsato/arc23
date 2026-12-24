@@ -12,6 +12,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - No change goes in without the tests passing.
 - Every fixed defect gets a test that failed before.
 - Every new shortcut goes in the list of shortcuts of the editor.
+- Every text of the screen is in `texts-en.js` and in `texts-pt.js`, with the same key. A new error of the core has a key too, besides the message in English. A test checks both.
 - An idea that may not stay comes in as an experiment: off, isolated and with its own tests. The rule is in decision 21.
 - Code, comments, tests and documentation are in English.
 - Each version updates the CHANGELOG, the ROADMAP and the `gas/` folder, and the zip has the number in its name.
@@ -54,6 +55,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | File | What it does |
 | --- | --- |
 | `state` | What changes while the editor is in use |
+| `texts-en`, `texts-pt`, `i18n` | The texts of the screen in each language, and the choice of the language |
 | `page`, `view`, `levels`, `selection` | Screen, zoom, levels and what is selected |
 | `code`, `edit`, `connections`, `positions`, `drop` | Writes in the text what is done in the diagram |
 | `panel`, `toolbar`, `menu`, `zoom`, `search`, `shortcuts` | Each part of the interface |

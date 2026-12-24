@@ -84,6 +84,7 @@ Write the sentence to be read with the two boxes: "API **reads and writes orders
 | Change the zoom | Click the percentage |
 | Go back to another drawing | **Menu > Open recent** keeps the last ten |
 | Say what a box is made of | Select it and choose **Details** |
+| Use it in Portuguese | It follows the browser. To change it, **Menu > Preferences > Language** |
 | Download an image | **Menu > Export > PNG image** |
 | Take it to Excalidraw | **Menu > Export > Copy to Excalidraw**, and paste it there |
 

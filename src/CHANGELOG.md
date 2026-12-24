@@ -2,6 +2,14 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 34
+
+- The editor is also in Portuguese. The first time, it follows the language of the browser: Portuguese if the browser is in Portuguese, and English in all the other cases. **Menu > Preferences > Language** changes it at once, and the browser keeps the choice
+- With the editor in Portuguese, the search in **More types** finds a type by its name in Portuguese, in English or in the code
+- In the list of shortcuts, the keys no longer leave their column when the text takes two lines
+
+Only the screen changes. The language of the model, the command line and the images, with their legend, stay in English.
+
 ## 33
 
 - Dropping a box in a large level is fast. With 60 boxes in the level it took up to half a minute, and now takes less than half a second. With 100, it takes up to about 2 seconds
