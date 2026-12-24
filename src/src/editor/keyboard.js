@@ -217,11 +217,11 @@
       if (state.mode === 'connect') return setMode('hand');
       if (state.selection) return clearSelection();
       if (e.target === source) return;
-      if (state.mode === 'select') return setMode('hand');
+      // up a level with any tool, which stays; only on the Overview does it go back to the hand
       if (state.level) {
         setLevelByKeys(true);
         goUp();
-      }
+      } else if (state.mode === 'select') setMode('hand');
       return;
     }
     if (e.key === '?' && !c) {

@@ -225,7 +225,7 @@
     'keys.select': 'Ligar ou desligar a seleção',
     'keys.connect': 'Conectar duas caixas',
     'keys.hand': 'Segure para usar a mão, solte para voltar',
-    'keys.clear': 'Limpar a seleção e depois voltar à mão',
+    'keys.clear': 'Limpar a seleção; na Visão geral, voltar à mão',
     'keys.list': 'Abrir ou fechar esta lista',
     'keys.properties': 'Abrir as propriedades da caixa em foco',
     'keys.addRemove': 'Incluir ou tirar da seleção',

@@ -50,7 +50,9 @@ test('Select turns on and off, with the button and with V, and clears the select
   }
 });
 
-test('Esc: clears the selection, goes back to the hand and only then goes up a level', async ({ editor }) => {
+test('Esc: clears the selection and then goes up a level with Select on, and on the Overview goes back to the hand', async ({
+  editor,
+}) => {
   await editor.open(S);
   await editor.enter('Shop');
   await editor.select('Site');
@@ -60,8 +62,41 @@ test('Esc: clears the selection, goes back to the hand and only then goes up a l
   await expect(editor.panel).toBeHidden();
   await expect(b).toHaveAttribute('aria-pressed', 'true');
   await escape();
+  await expect.poll(() => editor.level()).toBe('Overview');
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
+  await escape();
   await expect(b).toHaveAttribute('aria-pressed', 'false');
-  expect(await editor.level()).toBe('Overview > Shop');
+  expect(await editor.level()).toBe('Overview');
+});
+
+// what is open closes first, and so does Connect; the code field and Backspace do not go up
+test('Esc inside a level: Connect, the menus, the dialogs and the code field come before going up', async ({ editor }) => {
+  await editor.open(S);
+  await editor.enter('Shop');
+  await editor.useSelect();
+  const page = editor.page,
+    escape = () => page.keyboard.press('Escape'),
+    stays = async () => expect(await editor.level()).toBe('Overview > Shop');
+  await page.locator('#toolbar [data-tool=connect]').click();
+  await escape();
+  await expect(editor.button('Connect')).toHaveAttribute('aria-pressed', 'false');
+  await stays();
+  await editor.useSelect();
+  await editor.button('Menu').click();
+  await escape();
+  await expect(editor.button('Menu')).toHaveAttribute('aria-expanded', 'false');
+  await stays();
+  await page.keyboard.press('?');
+  await escape();
+  await expect(page.locator('#shortcuts')).toBeHidden();
+  await stays();
+  await editor.code.focus();
+  await escape();
+  await stays();
+  await editor.code.blur();
+  await page.keyboard.press('Backspace');
+  await stays();
+  await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'true');
   await escape();
   await expect.poll(() => editor.level()).toBe('Overview');
 });

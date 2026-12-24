@@ -133,8 +133,8 @@ test('the focus follows the levels: into the box, and back to it', async ({ edit
   await press(editor, 'Enter');
   await expect.poll(() => editor.level()).toBe('Overview > Digital bank');
   await expect(ring(editor)).toHaveCount(1);
-  // Ctrl+Enter turned Select on: Esc goes back to the hand first
-  await press(editor, 'Escape', 'Escape');
+  // Ctrl+Enter turned Select on, which does not keep Esc from going up
+  await press(editor, 'Escape');
   await expect.poll(() => editor.level()).toBe('Overview');
   expect(await focused(editor)).toBe('Digital bank');
 });
@@ -163,10 +163,10 @@ for (const tool of ['the hand', 'Select'])
       await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'false');
       await expect(editor.button('Connect')).toHaveAttribute('aria-pressed', 'false');
     }
-    // Esc goes back to the hand first, and only then up, to the box that was left
-    if (tool === 'Select') await press(editor, 'Escape');
+    // one Esc goes up, to the box that was left, and the tool stays
     await press(editor, 'Escape');
     await at(editor, 'Overview', 'Digital bank');
+    await expect(editor.button('Select')).toHaveAttribute('aria-pressed', String(tool === 'Select'));
   });
 
 test('several levels down and up with the keyboard only', async ({ editor }) => {
@@ -278,8 +278,8 @@ for (const [what, text, title] of [
     await expect.poll(() => editor.level()).toBe('Overview > Middle');
     if (title) await expect(editor.box(title)).toBeFocused();
     else await expect(editor.drawing).toBeFocused();
-    // Esc goes back to the hand, and then up
-    await press(editor, 'Escape', 'Escape');
+    // one Esc goes up
+    await press(editor, 'Escape');
     await at(editor, 'Overview', 'Middle');
   });
 

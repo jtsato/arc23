@@ -225,7 +225,7 @@
     'keys.select': 'Select on or off',
     'keys.connect': 'Connect two boxes',
     'keys.hand': 'Hold for the hand, release to go back',
-    'keys.clear': 'Clear the selection, then back to the hand',
+    'keys.clear': 'Clear the selection; on the Overview, back to the hand',
     'keys.list': 'Open or close this list',
     'keys.properties': 'Open the properties of the focused box',
     'keys.addRemove': 'Add or remove a box from the selection',
