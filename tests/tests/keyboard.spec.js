@@ -199,8 +199,8 @@ test('Esc after entering with the mouse focuses the box left, and the double-cli
   await at(editor, 'Overview', 'Digital bank');
 });
 
-test('Enter on a box with nothing inside only says so', async ({ editor }) => {
-  await editor.open(S);
+test('Enter on a person with nothing inside only says so', async ({ editor }) => {
+  await editor.open(S.replace('service "Middle"', 'person "Middle"'));
   await enterDiagram(editor);
   for (const tool of ['hand', 'Select']) {
     if (tool === 'Select') await press(editor, 'v');

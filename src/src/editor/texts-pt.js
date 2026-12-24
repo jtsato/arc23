@@ -235,7 +235,7 @@
     'keys.undo': 'Desfazer',
     'keys.redo': 'Refazer',
     'keys.openHand': 'Abrir uma caixa, com a mão',
-    'keys.openSelect': 'Abrir uma caixa, com Selecionar',
+    'keys.openSelect': 'Abrir uma caixa, mesmo vazia',
     'keys.enter': 'Abrir a caixa em foco',
     'keys.tab': 'Percorrer as caixas',
     'keys.closest': 'Ir para a caixa mais próxima nessa direção',

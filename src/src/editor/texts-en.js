@@ -235,7 +235,7 @@
     'keys.undo': 'Undo',
     'keys.redo': 'Redo',
     'keys.openHand': 'Open a box, with the hand',
-    'keys.openSelect': 'Open a box, with Select',
+    'keys.openSelect': 'Open a box, even empty',
     'keys.enter': 'Open the focused box',
     'keys.tab': 'Go through the boxes',
     'keys.closest': 'Go to the closest box in that direction',

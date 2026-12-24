@@ -15,6 +15,7 @@
     nearestBox,
     goUp,
     goTo,
+    canOpen,
     setLevelByKeys,
     toast,
     t,
@@ -70,7 +71,7 @@
           state.panelFromKeyboard = true;
           $('panel').querySelector('input')?.focus();
         }
-      } else if (state.model.nodes.get(id).kids) {
+      } else if (canOpen(state.model.nodes.get(id))) {
         setLevelByKeys(true);
         goTo(id);
       } else toast(() => t('msg.nothingInside'));

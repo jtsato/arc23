@@ -41,16 +41,17 @@ for (const style of STYLES)
     await levelIs(editor, 'Overview > A');
   });
 
-test('a box with nothing inside stays as it was', async ({ editor }) => {
+test('one click on a box with nothing inside does nothing, and two enter it', async ({ editor }) => {
   await editor.open(SIDE);
   const page = editor.page,
     p = await at(editor, 'Empty'),
     before = await view(editor);
   await page.mouse.click(...p);
-  await page.mouse.dblclick(...p);
   expect(await editor.level()).toBe('Overview');
   expect(await view(editor)).toBe(before);
   await expect(editor.panel).toBeHidden();
+  await page.mouse.dblclick(...p);
+  await levelIs(editor, 'Overview > Empty');
 });
 
 test('dragging from a box moves the screen with the grabbing cursor, and does not open it', async ({ editor }) => {

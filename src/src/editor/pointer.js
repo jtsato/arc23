@@ -15,6 +15,8 @@
     selectedArrow,
     drawOverlay,
     goTo,
+    canOpen,
+    boxElement,
     canEdit,
     endProblem,
     moveEnd,
@@ -107,21 +109,50 @@
   drawing.addEventListener('auxclick', e => e.preventDefault());
 
   // With the hand, one click opens a box. Another one this soon after it and this close to it is the second of a double
-  // click: it does nothing, so only one level is entered, and it does not cut the animation short
+  // click: it does nothing, so only one level is entered, and it does not cut the animation short. The same goes for a
+  // click after the double click that opened a box with nothing inside, with Select too
   const DOUBLE_MS = 500,
     DOUBLE_PX = 30,
     // two taps of a finger are never so close
-    DOUBLE_TOUCH_PX = 60;
-  // when and where the last click of that run was
+    DOUBLE_TOUCH_PX = 60,
+    // two clicks on the same box this close in time are a double click
+    TWICE_MS = 380;
+  // when and where the last click of that run was, and whether it holds with any tool
   let opened = null;
 
+  const near = (e, at) =>
+    Math.hypot(e.clientX - at[0], e.clientY - at[1]) < (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
+
   const secondClick = e =>
-    state.mode === 'hand' &&
-    e.button === 0 &&
     !!opened &&
+    (state.mode === 'hand' || opened.anyTool) &&
+    e.button === 0 &&
     performance.now() - opened.time < DOUBLE_MS &&
-    Math.hypot(e.clientX - opened.at[0], e.clientY - opened.at[1]) <
-      (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
+    near(e, opened.at);
+
+  // whether the pointer is inside a place of the screen
+  const within = (place, e) =>
+    !!place &&
+    e.clientX >= place.left &&
+    e.clientX <= place.right &&
+    e.clientY >= place.top &&
+    e.clientY <= place.bottom;
+
+  // With Select, the first click of a double click opens the panel, which may move the drawing or come over the spot:
+  // the second one is still for the box of the first, if it is where that box was. Gives that box
+  const clickedBefore = e => {
+    const [time, id, at, , box] = state.lastTap;
+    return state.mode === 'select' &&
+      e.button === 0 &&
+      !e.shiftKey &&
+      at &&
+      performance.now() - time < TWICE_MS &&
+      near(e, at) &&
+      within(box, e) &&
+      canOpen(state.model.nodes.get(id))
+      ? id
+      : undefined;
+  };
 
   // the frame on screen follows the slot while the box is in the air
   function growFrame(slot) {
@@ -193,6 +224,8 @@
       state.press.shift = e.shiftKey;
       state.press.button = e.button;
       state.press.again = again;
+      // only if the drawing moved since the first click: else, what is under the pointer is what the person clicked
+      state.press.twin = state.lastTap[3] !== state.view.join() ? clickedBefore(e) : undefined;
       // the space bar holds the hand for another tool: a click opens nothing. With the hand, neither does the click that
       // closes a menu
       state.press.held =
@@ -438,12 +471,27 @@
         k = state.model.nodes.get(hit.box)?.kids;
       // the left button, a finger or a pen; the other buttons still need "Open" or two clicks
       const oneClick = state.mode === 'hand' && hit.button === 0,
-        twice = state.lastTap[1] === hit.box && now - state.lastTap[0] < 380;
-      if (k && !hit.held && (oneClick || hit.opener || direct || twice)) {
-        if (oneClick) opened = { time: now, at: hit.start };
+        twice = state.lastTap[1] === hit.box && now - state.lastTap[0] < TWICE_MS;
+      // one click opens only what has something inside; two open any box that "Details" would
+      const opens = k ? oneClick || hit.opener || direct || twice : twice && canOpen(state.model.nodes.get(hit.box));
+      if (opens && !hit.held) {
+        if (!k) {
+          state.lastTap = [0, ''];
+          if (hit.start) opened = { time: now, at: hit.start, anyTool: true };
+        } else if (oneClick) opened = { time: now, at: hit.start };
         return goTo(hit.box);
       }
-      state.lastTap = hit.held ? [0, ''] : [now, hit.box];
+      // with where the box and the panel are at this click, before the panel of Select moves or covers anything
+      state.lastTap = hit.held
+        ? [0, '']
+        : [
+            now,
+            hit.box,
+            hit.start,
+            state.view.join(),
+            boxElement(hit.box)?.getBoundingClientRect(),
+            $('panel').hidden ? null : $('panel').getBoundingClientRect(),
+          ];
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();
       select({ type: 'box', id: hit.box });
@@ -471,7 +519,10 @@
           askForTarget();
         } else if (state.press.again) opened.time = performance.now();
         // two fingers that did not move are not a click that opens, and nor are two buttons with any tool
-        else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) tap(state.press);
+        else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) {
+          const box = state.press.twin;
+          tap(box ? { ...state.press, box, arrow: undefined } : state.press);
+        }
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
         if (n && n !== state.linkFrom) connect(state.linkFrom, n);
@@ -497,6 +548,24 @@
       drawing.classList.remove('panning', 'grabbed');
     }
   };
+
+  // the panel that the first click opened may be where the second one falls: it still opens the box, and nothing of the
+  // panel is pressed. Not so where the panel already was at the first click
+  $('panel').addEventListener(
+    'pointerdown',
+    e => {
+      const box = clickedBefore(e);
+      if (!box || within(state.lastTap[5], e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      // the click that follows is then of the drawing: on the panel, it would cut the animation short (levels.js)
+      try {
+        drawing.setPointerCapture(e.pointerId);
+      } catch {}
+      tap({ box, start: [e.clientX, e.clientY], button: 0 });
+    },
+    true,
+  );
 
   addEventListener('pointerup', release);
 
