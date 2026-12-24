@@ -9104,6 +9104,9 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     DOUBLE_TOUCH_PX = 60,
     TWICE_MS = 380;
   let opened = null;
+  let presses = 0;
+  addEventListener('pointerdown', () => presses++, true);
+  const twiceInTime = () => presses === state.lastTap[6] + 1 && performance.now() - state.lastTap[0] < TWICE_MS;
   const near = (e, at) =>
     Math.hypot(e.clientX - at[0], e.clientY - at[1]) < (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
   const secondClick = e =>
@@ -9119,12 +9122,12 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     e.clientY >= place.top &&
     e.clientY <= place.bottom;
   const clickedBefore = e => {
-    const [time, id, at, , box] = state.lastTap;
+    const [, id, at, , box] = state.lastTap;
     return state.mode === 'select' &&
       e.button === 0 &&
       !e.shiftKey &&
       at &&
-      performance.now() - time < TWICE_MS &&
+      twiceInTime() &&
       near(e, at) &&
       within(box, e) &&
       canOpen(state.model.nodes.get(id))
@@ -9424,7 +9427,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       const now = performance.now(),
         k = state.model.nodes.get(hit.box)?.kids;
       const oneClick = state.mode === 'hand' && hit.button === 0,
-        twice = state.lastTap[1] === hit.box && now - state.lastTap[0] < TWICE_MS;
+        twice = state.lastTap[1] === hit.box && twiceInTime();
       const opens = k ? oneClick || hit.opener || direct || twice : twice && canOpen(state.model.nodes.get(hit.box));
       if (opens && !hit.held) {
         if (!k) {
@@ -9442,6 +9445,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
             state.view.join(),
             boxElement(hit.box)?.getBoundingClientRect(),
             $('panel').hidden ? null : $('panel').getBoundingClientRect(),
+            presses,
           ];
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();

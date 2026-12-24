@@ -148,6 +148,21 @@ for (const [width, code, title, what] of [
     expect(await editor.text()).toBe(ROW);
   });
 
+// Defect found in the CI, fast enough to do all of it in less than the time of a double click
+for (const tool of ['the hand', 'Select'])
+  test(`with ${tool}, two fast clicks on a box with one somewhere else between them are not a double click`, async ({
+    editor,
+  }) => {
+    const frames = await open(editor);
+    if (tool === 'Select') await editor.useSelect();
+    const p = await at(editor, 'Empty', 0.2);
+    await editor.page.mouse.click(...p);
+    await editor.page.getByRole('heading', { name: 'Untitled diagram' }).click();
+    await editor.page.mouse.click(...p);
+    await arrive(frames);
+    expect(await editor.level()).toBe('Overview');
+  });
+
 test('with Select, the entering that a click on the panel asked for plays whole', async ({ editor }) => {
   await editor.page.setViewportSize({ width: 1000, height: 720 });
   const frames = await open(editor, ROW);

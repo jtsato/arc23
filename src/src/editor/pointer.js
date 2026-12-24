@@ -120,6 +120,13 @@
   // when and where the last click of that run was, and whether it holds with any tool
   let opened = null;
 
+  // how many times the pointer went down, anywhere on the page: a press on something else between two clicks on a box
+  // makes them separate, however fast
+  let presses = 0;
+  addEventListener('pointerdown', () => presses++, true);
+  // whether the press of now comes right after the last click on a box, and soon
+  const twiceInTime = () => presses === state.lastTap[6] + 1 && performance.now() - state.lastTap[0] < TWICE_MS;
+
   const near = (e, at) =>
     Math.hypot(e.clientX - at[0], e.clientY - at[1]) < (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
 
@@ -141,12 +148,12 @@
   // With Select, the first click of a double click opens the panel, which may move the drawing or come over the spot:
   // the second one is still for the box of the first, if it is where that box was. Gives that box
   const clickedBefore = e => {
-    const [time, id, at, , box] = state.lastTap;
+    const [, id, at, , box] = state.lastTap;
     return state.mode === 'select' &&
       e.button === 0 &&
       !e.shiftKey &&
       at &&
-      performance.now() - time < TWICE_MS &&
+      twiceInTime() &&
       near(e, at) &&
       within(box, e) &&
       canOpen(state.model.nodes.get(id))
@@ -471,7 +478,7 @@
         k = state.model.nodes.get(hit.box)?.kids;
       // the left button, a finger or a pen; the other buttons still need "Open" or two clicks
       const oneClick = state.mode === 'hand' && hit.button === 0,
-        twice = state.lastTap[1] === hit.box && now - state.lastTap[0] < TWICE_MS;
+        twice = state.lastTap[1] === hit.box && twiceInTime();
       // one click opens only what has something inside; two open any box that "Details" would
       const opens = k ? oneClick || hit.opener || direct || twice : twice && canOpen(state.model.nodes.get(hit.box));
       if (opens && !hit.held) {
@@ -491,6 +498,7 @@
             state.view.join(),
             boxElement(hit.box)?.getBoundingClientRect(),
             $('panel').hidden ? null : $('panel').getBoundingClientRect(),
+            presses,
           ];
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();
