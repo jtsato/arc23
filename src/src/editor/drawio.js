@@ -14,6 +14,8 @@
     c4TextLines,
     c4Type,
     shapeOf,
+    densify,
+    roundCorners,
   } = Arc23;
 
   const { state } = editor;
@@ -61,6 +63,121 @@
       btoa(
         `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${iconSvg(kind, 0, 0, 1)}</svg>`,
       );
+
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+    isStraight = p => {
+      const [a, b] = [p[0], p[p.length - 1]],
+        length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return p.every(q => Math.abs((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / length < 1);
+    },
+    // around a box, a Sketch arrow is not a curve: it goes in right angles with round corners
+    goesAround = e => {
+      if (!e.long) return false;
+      const p = densify(roundCorners(e.elbow, 30));
+      return p.length === e.pts.length && p.every((q, i) => Math.hypot(q[0] - e.pts[i][0], q[1] - e.pts[i][1]) < 0.5);
+    };
+
+  // A curve of Sketch is made of S shaped bends, which leave and arrive along the main direction, and of straight
+  // stretches between them. With curved=1, draw.io goes through the middle of every two points and bends towards each one,
+  // so a bend takes a point at a quarter of its way from each end. Returns the main direction (0 across, 1 down), whether
+  // the curve is a single bend and the points
+  function curveOf(p, long) {
+    // some points come twice, where two parts of the line join
+    const same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6,
+      next = p.find(q => !same(q, p[0])),
+      main = Math.abs(next[0] - p[0][0]) >= Math.abs(next[1] - p[0][1]) ? 0 : 1,
+      // the straight stretch of a long arrow may be tilted by a little
+      tilt = long ? 0.01 : 0,
+      level = (a, b) => Math.abs(a[1 - main] - b[1 - main]) <= tilt * Math.abs(a[main] - b[main]) + 1e-6,
+      ends = p
+        .filter((q, i) => !i || i === p.length - 1 || level(p[i - 1], q) !== level(q, p[i + 1]))
+        .filter((q, i, all) => !i || !same(q, all[i - 1])),
+      quarter = ends.slice(1).map((q, i) => (level(ends[i], q) ? 0 : (q[main] - ends[i][main]) / 4)),
+      along = (q, d) => (main ? [q[0], q[1] + d] : [q[0] + d, q[1]]);
+    const points = quarter.flatMap((d, i) => {
+      const [a, b] = [ends[i], ends[i + 1]];
+      if (d) return [along(a, d), along(b, -d)];
+      // a long straight stretch needs a point after the bend before it and one before the next bend, or it is cut short
+      const [before = 0, after = 0] = [quarter[i - 1], quarter[i + 1]];
+      if (Math.abs(b[main] - a[main]) < Math.abs(before + after)) return [];
+      return [...(before ? [along(a, before)] : []), ...(after ? [along(b, -after)] : [])];
+    });
+    return { main, single: ends.length === 2, points };
+  }
+
+  // A single bend is left to a router of draw.io, which draws it again when a box is dragged, while given points stay
+  // behind. Across, entityRelation takes the same two points as curveOf. It does not go down: there the orthogonal one
+  // puts both in the middle, a sharper bend. Returns the style and the points the router will find
+  function routed(main, [x0, y0], [x1, y1]) {
+    if (main) {
+      const y = (y0 + y1) / 2;
+      return [
+        'edgeStyle=orthogonalEdgeStyle;curved=1',
+        [
+          [x0, y],
+          [x1, y],
+        ],
+      ];
+    }
+    const segment = round(Math.abs(x1 - x0) / 4),
+      d = Math.sign(x1 - x0) * segment;
+    return [
+      `edgeStyle=entityRelationEdgeStyle;segment=${segment};curved=1`,
+      [
+        [x0 + d, y0],
+        [x1 - d, y1],
+      ],
+    ];
+  }
+
+  // the line that draw.io draws with curved=1 through these points
+  const curvedLine = p =>
+    p.slice(1, -1).reduce(
+      (line, c, i) => {
+        const a = line[line.length - 1],
+          b = i === p.length - 3 ? p[p.length - 1] : mid(c, p[i + 2]);
+        for (let j = 1; j <= 8; j++) {
+          const t = j / 8,
+            u = 1 - t;
+          line.push([0, 1].map(k => u * u * a[k] + 2 * u * t * c[k] + t * t * b[k]));
+        }
+        return line;
+      },
+      [p[0]],
+    );
+
+  // the length of each step of a line, and of the whole line
+  const measure = p => {
+    const steps = p.slice(1).map((q, k) => Math.hypot(q[0] - p[k][0], q[1] - p[k][1]));
+    return [steps, steps.reduce((s, v) => s + v, 0)];
+  };
+
+  // the point of a line closest to another one, and how far along the line it is, from 0 to 1
+  function closest(p, [x, y]) {
+    const [steps, length] = measure(p),
+      total = length || 1;
+    let best = [1e9, 0.5, p[0]],
+      done = 0;
+    steps.forEach((length, k) => {
+      for (let t = 0; t <= 1; t += 0.05) {
+        const q = [p[k][0] + (p[k + 1][0] - p[k][0]) * t, p[k][1] + (p[k + 1][1] - p[k][1]) * t],
+          d = Math.hypot(q[0] - x, q[1] - y);
+        if (d < best[0] - 0.01) best = [d, (done + length * t) / total, q];
+      }
+      done += length;
+    });
+    return { at: best[1], point: best[2] };
+  }
+
+  // the point at a fraction of the length of a line
+  function pointAt(p, at) {
+    const [steps, length] = measure(p);
+    let left = at * length,
+      k = 0;
+    while (k < steps.length - 1 && left > steps[k]) left -= steps[k++];
+    const t = left / (steps[k] || 1);
+    return [p[k][0] + (p[k + 1][0] - p[k][0]) * t, p[k][1] + (p[k + 1][1] - p[k][1]) * t];
+  }
 
   function drawioXml() {
     const { scene, model, level } = state,
@@ -142,7 +259,10 @@
     }
 
     scene.edges.forEach((e, i) => {
-      const p = e.elbow,
+      const around = !isC4 && goesAround(e),
+        // in Sketch, what is a curve on the screen is a curve in draw.io too; the rest goes in straight stretches
+        curved = !isC4 && !around && !isStraight(e.pts),
+        p = curved ? e.pts : e.elbow,
         color = isC4 ? '#4a4a4a' : e.dash ? MESSAGE_COLORS[2] : '#4a4a52',
         // where the arrow touches a shape, from 0 to 1
         touch = (id, [x, y]) => {
@@ -153,31 +273,36 @@
         },
         [exitX, exitY] = touch(e.a, p[0]),
         [entryX, entryY] = touch(e.b, p[p.length - 1]),
-        steps = p.slice(1).map((q, k) => Math.hypot(q[0] - p[k][0], q[1] - p[k][1])),
-        total = steps.reduce((s, v) => s + v, 0) || 1;
-      // the text goes on the line, at the point closest to where it is on the screen
-      let best = [1e9, 0.5],
-        done = 0;
-      steps.forEach((length, k) => {
-        for (let t = 0; t <= 1; t += 0.05) {
-          const d = Math.hypot(
-            p[k][0] + (p[k + 1][0] - p[k][0]) * t - e.labelAt[0],
-            p[k][1] + (p[k + 1][1] - p[k][1]) * t - e.labelAt[1],
-          );
-          if (d < best[0] - 0.01) best = [d, (done + length * t) / total];
-        }
-        done += length;
-      });
+        end = (id, x, y) => {
+          const [bx, by, w, h] = place.get(cellId(id));
+          return [bx + x * w, by + y * h];
+        },
+        ends = [end(e.a, exitX, exitY), end(e.b, entryX, entryY)],
+        curve = curved && curveOf(p, e.long),
+        router = curve.single && routed(curve.main, ...ends),
+        // the points between the ends: the router finds its own, which are not written
+        points = router ? router[1] : curved ? curve.points : p.slice(1, -1),
+        written = router ? [] : points,
+        // draw.io places the text along the points, which a curve does not go through: then it also needs an offset
+        line = curved ? [ends[0], ...points, ends[1]] : p,
+        // the text goes on the line, at the point closest to where it is on the screen
+        label = closest(curved ? curvedLine(line) : line, e.labelAt),
+        x = curved
+          ? Math.round((closest(line, label.point).at * 2 - 1) * 1000) / 1000
+          : round((label.at * 2 - 1) * 10) / 10,
+        offset = curved && pointAt(line, (x + 1) / 2).map((v, k) => round(label.point[k] - v)),
+        shape = router
+          ? router[0]
+          : `edgeStyle=none;${curved ? 'curved=1' : around ? 'rounded=1;arcSize=60' : 'rounded=1'}`;
       const lines = e.text.map((t, j) => [t, j >= e.text.length - e.techLines ? 12 : isC4 ? 13.5 : 15, color]);
       cells.push(
-        `<mxCell id="arrow-${i + 1}" value="${escapeXml(html(lines))}" style="html=1;edgeStyle=none;rounded=1;endArrow=${isC4 ? 'block;endFill=1' : 'open'};endSize=10;strokeColor=${color};strokeWidth=${isC4 ? 1.7 : 2};${e.dash || isC4 ? 'dashed=1;dashPattern=7 6;' : ''}labelBackgroundColor=#ffffff;fontFamily=${font};exitX=${exitX};exitY=${exitY};exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=${entryY};entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="${cellId(e.a)}" target="${cellId(e.b)}"><mxGeometry x="${round((best[1] * 2 - 1) * 10) / 10}" relative="1" as="geometry">${
-          p.length > 2
-            ? `<Array as="points">${p
-                .slice(1, -1)
+        `<mxCell id="arrow-${i + 1}" value="${escapeXml(html(lines))}" style="html=1;${shape};endArrow=${isC4 ? 'block;endFill=1' : 'open'};endSize=10;strokeColor=${color};strokeWidth=${isC4 ? 1.7 : 2};${e.dash || isC4 ? 'dashed=1;dashPattern=7 6;' : ''}labelBackgroundColor=#ffffff;fontFamily=${font};exitX=${exitX};exitY=${exitY};exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=${entryY};entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="${cellId(e.a)}" target="${cellId(e.b)}"><mxGeometry x="${x}" relative="1" as="geometry">${
+          written.length
+            ? `<Array as="points">${written
                 .map(([x, y]) => `<mxPoint x="${round(x)}" y="${round(y)}"/>`)
                 .join('')}</Array>`
             : ''
-        }</mxGeometry></mxCell>`,
+        }${offset && offset.some(v => Math.abs(v) >= 1) ? `<mxPoint x="${offset[0]}" y="${offset[1]}" as="offset"/>` : ''}</mxGeometry></mxCell>`,
       );
     });
 
