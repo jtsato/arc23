@@ -36,6 +36,15 @@ async function expectNames(page, names) {
   }
 }
 
+test('C4 Model Classic has the icon of C4 Model with the boxes filled', async ({ page }) => {
+  await open(page, SHORT);
+  const fills = style =>
+    page.locator(`#styles [data-style="${style}"] rect`).evaluateAll(l => l.map(r => getComputedStyle(r).fill));
+  expect(await fills('c4')).toEqual(Array(3).fill('none'));
+  const color = await page.locator('#styles [data-style="c4-classic"]').evaluate(b => getComputedStyle(b).color);
+  expect(await fills('c4-classic')).toEqual(Array(3).fill(color));
+});
+
 // how the bar is, and whether the names of the styles would cost it a line, or a cut of the name or of the path
 const bar = page =>
   page.evaluate(() => {
