@@ -57,9 +57,9 @@
       field = (i, l, v, ph = '') =>
         `<label>${l}<input id="${i}" value="${escapeXml(v)}" placeholder="${escapeXml(ph)}" maxlength="140" autocomplete="off"></label>`,
       closeButton = `<button type="button" data-action="close" aria-label="${t('panel.close')}">✕</button>`,
-      // the title is always the same, and below it what is selected
-      head = what =>
-        `<div class="head"><div><h2>${t('panel.label')}</h2><p class="what">${what}</p></div>${closeButton}</div>`,
+      // the title is always the same, and below it what is selected. One box needs no word on screen, only for who listens
+      head = (what, className = 'what') =>
+        `<div class="head"><div><h2>${t('panel.label')}</h2><p class="${className}">${what}</p></div>${closeButton}</div>`,
       action = (name, key, className = 'outline') =>
         `<button type="button" class="${className}" data-action="${name}">${t(key)}</button>`;
     panel.hidden = false;
@@ -70,7 +70,7 @@
     }
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
-      panel.innerHTML = `${head(t('panel.box'))}${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, GCP[n.kind] ? t('panel.included', { name: GCP[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
+      panel.innerHTML = `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, GCP[n.kind] ? t('panel.included', { name: GCP[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
           list = x ? referencesFor(x) : [],
           hint = hintOf(n.id);

@@ -52,9 +52,12 @@ test('Shift and click adds and removes', async ({ editor }) => {
   await expect(outlined(editor)).toHaveCount(2);
   await click(editor, 'Other', ['Shift']);
   await expect(editor.panel.locator('.what')).toHaveText('3 boxes');
+  expect((await editor.panel.locator('.what').boundingBox()).height).toBeGreaterThan(10);
   await click(editor, 'Shop', ['Shift']);
   await click(editor, 'Other', ['Shift']);
+  // one box: the word is only for screen readers
   await expect(editor.panel.locator('.what')).toHaveText('Box');
+  expect((await editor.panel.locator('.what').boundingBox()).height).toBeLessThanOrEqual(1);
   // the title is the same for a box, a connection and several boxes
   await expect(editor.panel.getByRole('heading')).toHaveText('Properties');
   await expect(editor.panel.getByLabel('Title')).toHaveValue('Customer');
