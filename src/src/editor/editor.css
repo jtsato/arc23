@@ -599,7 +599,6 @@ dialog button {
   padding: 0 16px;
 }
 .dragging {
-  cursor: var(--cursor-grabbing);
   opacity: 0.85;
 }
 .n,
@@ -616,9 +615,12 @@ dialog button {
 .hand #drawing:active {
   cursor: var(--cursor-grabbing);
 }
-/* while the right or the middle button moves the screen, whatever the tool and what is under the pointer */
+/* while the right or the middle button moves the screen, whatever the tool and what is under the pointer, and while Select
+   drags a box */
 #canvas #drawing.grabbed,
-#canvas #drawing.grabbed * {
+#canvas #drawing.grabbed *,
+#canvas #drawing:has(.dragging),
+#canvas #drawing:has(.dragging) * {
   cursor: var(--cursor-grabbing) !important;
 }
 #canvas .opener {

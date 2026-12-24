@@ -97,6 +97,22 @@ test('with Select, the arrow, and the pointer of the system over boxes', async (
   expect(await cursorAt(page, await at(editor.drawing.locator('.handle').first()))).toEqual(own('grab'));
 });
 
+test('with Select, the hand closes when the drag of a box starts, and not on the press', async ({ editor }) => {
+  await editor.open(MODEL);
+  await editor.useSelect();
+  const { page } = editor,
+    [x, y] = await at(editor.box('C'), 0.2);
+  expect(await cursorAt(page, [x, y])).toBe('pointer');
+  await page.mouse.down();
+  expect(await cursorAt(page, [x, y])).toBe('pointer');
+  // over the box, and over the background when the box is left behind
+  expect(await cursorAt(page, [x + 40, y + 30])).toEqual(own('grabbing'));
+  expect(await editor.drawing.evaluate(d => getComputedStyle(d).cursor)).toMatch(/grabbing$/);
+  await page.keyboard.press('Escape');
+  expect(await cursorAt(page, [x, y])).toBe('pointer');
+  await page.mouse.up();
+});
+
 test('Connect, the buttons and what is outside the drawing keep the cursors of the system', async ({ editor }) => {
   await editor.open(MODEL);
   const { page } = editor;
