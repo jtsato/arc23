@@ -135,15 +135,58 @@ test('C4 Classic is copied in the colors of the C4 library of draw.io, at every 
   expect(await onScreen('Ledger')).toBe('#85bbf0');
 });
 
+test('C4 Classic gives a browser and the frames of a component and of an external system the border of their type', async ({
+  editor,
+}) => {
+  await editor.open(
+    `w = web "Portal"
+s = system "Shop" {
+  c = service "Orders" {
+    p = web "Page"
+    k = component "Cart" {
+      x = component "Item"
+    }
+  }
+}
+e = external "Bank" {
+  y = service "Ledger"
+}
+`,
+    { style: 'c4' },
+  );
+  await editor.page.locator('[data-style="c4-classic"]').click();
+  let cells = await copy(editor);
+  expect(cells['box-w'].style.strokeColor2).toBe(DRAWIO.system[1]);
+  await editor.enter('Bank');
+  cells = await copy(editor);
+  expect([cells['box-e'].style.strokeColor, ...cells.title.colors]).toEqual([DRAWIO.external[1], DRAWIO.external[1]]);
+  await editor.button('Overview').click();
+  await editor.enter('Shop');
+  await editor.enter('Orders');
+  cells = await copy(editor);
+  expect(cells['box-s-c-p'].style.strokeColor2).toBe(DRAWIO.component[1]);
+  await editor.enter('Cart');
+  cells = await copy(editor);
+  expect([cells['box-s-c-k'].style.strokeColor, ...cells.title.colors]).toEqual([
+    DRAWIO.component[1],
+    DRAWIO.component[1],
+  ]);
+});
+
 // the colors of the tool, which the other copies and styles keep
 test('the other styles and the copy to Excalidraw keep the colors of the tool', async ({ editor }) => {
   await editor.open(model('digital-bank'), { style: 'c4' });
   let cells = await copy(editor);
   expect(cells['box-bank'].style.fillColor).toBe('#ffffff');
-  expect(cells['box-bank'].style.strokeColor).not.toBe(DRAWIO.system[1]);
+  expect(cells['box-bank'].style.strokeColor).toBe('#0e67f6');
+  // the browser of C4 keeps the outer line of draw.io
+  await editor.enter('Digital Bank');
+  cells = await copy(editor);
+  expect(cells['box-bank-backoffice'].style.shape).toContain('webBrowser');
+  expect(cells['box-bank-backoffice'].style.strokeColor2).toBeUndefined();
   await editor.button('Sketch').click();
   cells = await copy(editor);
-  expect(cells['box-bank'].style.fillColor).toBe('#fafafa');
+  expect(cells['box-bank-accounts'].style.fillColor).toBe('#fafafa');
   await editor.page.locator('[data-style="c4-classic"]').click();
   await editor.menu('Export', 'Copy to Excalidraw');
   await expect(editor.toast).toContainText('Excalidraw');

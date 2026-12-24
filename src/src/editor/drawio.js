@@ -236,10 +236,13 @@
       if (isC4) {
         const colors = paintOf(n.id),
           [shape, [dx, dy] = [0, 0]] = SHAPES[shapeOf(n.kind)] || [BLOCK];
+        // the browser of draw.io takes the color of its outer line apart, and it stays the one of a container
+        const outer =
+          scene.variant === 'c4-classic' && shapeOf(n.kind) === 'web' ? `;strokeColor2=${colors.stroke}` : '';
         vertex(
           cellId(n.id),
           html(c4TextLines(model, n, '').map(([t, , size, bold]) => [t, size, colors.text, bold])),
-          `${shape};whiteSpace=wrap;fillColor=${colors.fill};strokeColor=${colors.stroke};strokeWidth=2;align=center;verticalAlign=middle${n.kind === 'person' ? ';spacingTop=28' : ''}`,
+          `${shape}${outer};whiteSpace=wrap;fillColor=${colors.fill};strokeColor=${colors.stroke};strokeWidth=2;align=center;verticalAlign=middle${n.kind === 'person' ? ';spacingTop=28' : ''}`,
           [n.x + dx, n.y + dy, BOX_WIDTH - 2 * dx, BOX_HEIGHT - 2 * dy],
           parent,
         );
