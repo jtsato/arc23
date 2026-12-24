@@ -2,6 +2,19 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 37
+
+- The focus on a box, which fades the rest and runs the pulse on its arrows, waits until the mouse stays half a second on it. Crossing a box changes nothing. With the keyboard it waits too, and the ring still shows at once
+- Moving the screen, zooming, dragging a box, connecting, changing the text or changing level ends the focus. It only comes back after the mouse moves again
+- Holding the right or the middle button and dragging moves the screen with any tool, and changes neither the tool nor the selection. A click with them does nothing
+
+If you already use it:
+
+- **The menu of the browser** no longer opens with the right button over the drawing. In the code and in the fields, it is as before
+- **`Ctrl` and click** is the right button only on a Mac. On Windows and Linux, it is a normal click
+
+The images do not change.
+
 ## 36
 
 - A pulse of light runs along the arrows of the box under the mouse or in focus, from the origin to the tip, in place of the dots

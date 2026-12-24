@@ -603,6 +603,11 @@ dialog button {
 .hand #drawing:active {
   cursor: grabbing;
 }
+/* while the right or the middle button moves the screen, whatever the tool and what is under the pointer */
+#canvas #drawing.grabbed,
+#canvas #drawing.grabbed * {
+  cursor: grabbing !important;
+}
 #canvas .opener {
   cursor: zoom-in;
 }
@@ -5314,7 +5319,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   } = Arc23;
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '36, 2026-12-24';
+  const VERSION = '37, 2026-12-24';
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
   function viewOf(model, level, style) {
@@ -5647,6 +5652,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.doubleClick': 'Double-click',
     'keys.arrows': 'Arrow keys',
     'keys.drag': 'Drag',
+    'keys.rightButton': 'Right button',
     'keys.scroll': 'Scroll',
     'keys.select': 'Select on or off',
     'keys.connect': 'Connect two boxes',
@@ -5668,6 +5674,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.linked': 'Go to a connected box',
     'keys.up': 'With nothing selected, go up a level',
     'keys.move': 'Move the screen, or select boxes with Select',
+    'keys.moveAny': 'Drag to move the screen with any tool, as with the middle button',
     'keys.zoom': 'Zoom',
     'keys.zoomIn': 'Zoom in',
     'keys.zoomOut': 'Zoom out',
@@ -6017,6 +6024,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.doubleClick': 'Clique duplo',
     'keys.arrows': 'Setas',
     'keys.drag': 'Arrastar',
+    'keys.rightButton': 'Botão direito',
     'keys.scroll': 'Rolagem',
     'keys.select': 'Ligar ou desligar a seleção',
     'keys.connect': 'Conectar duas caixas',
@@ -6038,6 +6046,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.linked': 'Ir para uma caixa conectada',
     'keys.up': 'Sem nada selecionado, subir um nível',
     'keys.move': 'Mover a tela, ou selecionar caixas com Selecionar',
+    'keys.moveAny': 'Arrastar para mover a tela com qualquer ferramenta, como o botão do meio',
     'keys.zoom': 'Zoom',
     'keys.zoomIn': 'Ampliar zoom',
     'keys.zoomOut': 'Reduzir zoom',
@@ -6527,6 +6536,7 @@ user -> main.site "Uses the system through" "HTTPS"
     toast,
     textOf,
     isNarrow,
+    isMac,
     THEME_ICONS,
     keysHtml,
     DIRECTIONS,
@@ -6583,7 +6593,9 @@ user -> main.site "Uses the system through" "HTTPS"
     editor;
   const setView = v => {
     state.view = v;
-    drawing.setAttribute('viewBox', v.join(' '));
+    const box = v.join(' ');
+    if (box !== drawing.getAttribute('viewBox')) editor.dropMouseFocus?.();
+    drawing.setAttribute('viewBox', box);
     $('zoom-level').textContent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
   };
   const stopAnimation = () => {
@@ -6771,6 +6783,7 @@ user -> main.site "Uses the system through" "HTTPS"
     return [p.x, p.y];
   };
   const zoomBy = (k, cx, cy) => {
+    editor.focusBox();
     const spot = new DOMPoint(cx, cy).matrixTransform(drawing.getScreenCTM());
     if (stopAnimation()) [cx, cy] = toScene(spot.x, spot.y);
     const w = Math.min(state.scene.bounds[2] * 6, Math.max(160, state.view[2] * k));
@@ -6842,7 +6855,7 @@ user -> main.site "Uses the system through" "HTTPS"
       () => {
         const [from, to] = change();
         setView(from);
-        after ? after(ms2, second) : animateTo(to, ms2, () => {}, second);
+        after ? after(ms2, second) : animateTo(to, ms2, () => editor.countAgain(), second);
       },
       zooming(zoom, curves.first),
     );
@@ -6857,6 +6870,7 @@ user -> main.site "Uses the system through" "HTTPS"
     }
     state.found = '';
     state.goingTo = target;
+    editor.focusBox();
     editor.clearSelection();
     const from = state.level,
       box = state.scene.nodes.find(n => n.id === target || target.startsWith(n.id + '.')),
@@ -6964,10 +6978,17 @@ user -> main.site "Uses the system through" "HTTPS"
     light.innerHTML = GLOW.map(layer('glow')).join('') + LAYERS.map(layer('core')).join('');
     g.insertBefore(light, g.querySelector('text'));
   };
+  const LEAVE = 150,
+    reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const putOut = c => {
+    if (reducedMotion.matches) return c.remove();
+    c.classList.add('out');
+    c.animate({ opacity: [1, 0] }, { duration: LEAVE, fill: 'forwards' }).onfinish = () => c.remove();
+  };
   const drawPulses = id => {
-    const old = drawing.querySelectorAll('.comet');
+    const old = drawing.querySelectorAll('.comet:not(.out)');
     if (old.length && old[0].dataset.of === id) return;
-    old.forEach(c => c.remove());
+    old.forEach(putOut);
     if (!id) return;
     for (const g of drawing.querySelectorAll('.g')) if (g.dataset.a === id || g.dataset.b === id) comet(g, id);
   };
@@ -7028,6 +7049,10 @@ user -> main.site "Uses the system through" "HTTPS"
       : null;
   let drawnLink = null,
     focusedBox,
+    waitedBox,
+    waiting,
+    byMouse = false,
+    quiet = false,
     ringedBox;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let animateChoice = '';
@@ -7042,8 +7067,10 @@ user -> main.site "Uses the system through" "HTTPS"
     } catch {}
     runPulses();
   };
+  const FOCUS_WAIT = 500;
   const runPulses = () => editor.drawPulses(state.drag || state.selection || !animatesArrows() ? null : focusedBox);
   function drawOverlay(extra = '') {
+    if ((state.selection || state.linkFrom) && waitedBox) focusBox();
     const overlay = $('overlay');
     if (!overlay) return;
     runPulses();
@@ -7123,10 +7150,7 @@ user -> main.site "Uses the system through" "HTTPS"
       i?.select();
     }
   }
-  const focusBox = id => {
-    if (state.linked) id = state.linked.from;
-    if (state.selection || state.linkFrom) id = undefined;
-    if (focusedBox === id) return;
+  const showFocus = id => {
     focusedBox = id;
     const near = new Set([id]);
     drawing.querySelectorAll('.g').forEach(g => {
@@ -7140,11 +7164,38 @@ user -> main.site "Uses the system through" "HTTPS"
     drawing.querySelectorAll('.n').forEach(n => n.classList.toggle('faded', !!id && !near.has(n.dataset.id)));
     runPulses();
   };
+  const focusBox = (id, mouse = false) => {
+    const listed = !!state.linked;
+    if (listed) id = state.linked.from;
+    if (state.selection || state.linkFrom) id = undefined;
+    byMouse = mouse && !listed;
+    if (id === waitedBox && (!listed || focusedBox === id)) return;
+    waitedBox = id;
+    clearTimeout(waiting);
+    if (listed) return showFocus(id);
+    if (focusedBox && focusedBox !== id) showFocus();
+    if (id)
+      waiting = setTimeout(() => {
+        if (state.press || state.drag || state.selection || state.linkFrom || !boxElement(id)) waitedBox = undefined;
+        else showFocus(id);
+      }, FOCUS_WAIT);
+  };
+  const dropMouseFocus = () => byMouse && focusBox();
+  const hushFocus = () => {
+    quiet = true;
+    focusBox();
+  };
+  const countAgain = () => {
+    const id = waitedBox;
+    if (!id || focusedBox) return;
+    waitedBox = undefined;
+    focusBox(id);
+  };
   reducedMotion.addEventListener('change', runPulses);
   drawing.addEventListener('pointerleave', () => focusBox());
-  const holdBox = id => {
+  const holdBox = (id, ringOnly) => {
     ringedBox = id;
-    focusBox(id);
+    if (!ringOnly) focusBox(id);
     drawOverlay();
   };
   const leaveBox = () => {
@@ -7154,7 +7205,8 @@ user -> main.site "Uses the system through" "HTTPS"
   };
   drawing.addEventListener('focusin', e => {
     if (!e.target.matches('.n:focus-visible')) return;
-    holdBox(e.target.dataset.id);
+    if (!state.rebuilding) quiet = false;
+    holdBox(e.target.dataset.id, quiet);
     if (!state.rebuilding) showBox(ringedBox);
   });
   drawing.addEventListener('focusout', e => {
@@ -7199,10 +7251,20 @@ user -> main.site "Uses the system through" "HTTPS"
       moved = from !== state.level,
       kept = old || (moved && (levelByKeys || (active === drawing && drawing.matches(':focus-visible'))));
     drawnLevel = state.level;
+    if (moved && levelByKeys) quiet = false;
     if (moved) levelByKeys = false;
-    if (old) focusBox();
+    dropMouseFocus();
+    const lit = focusedBox;
     change();
-    if (!kept) return;
+    if (kept) giveFocus(old, from, moved);
+    if (!lit) return;
+    if (ringedBox === lit && boxElement(lit)) {
+      clearTimeout(waiting);
+      waitedBox = lit;
+      showFocus(lit);
+    } else if (waitedBox === lit) focusBox();
+  };
+  const giveFocus = (old, from, moved) => {
     const holds = id => n => n.id === id || id.startsWith(n.id + '.'),
       up = moved && (!state.level || from.startsWith(state.level + '.')),
       same = up ? state.scene.nodes.find(holds(from)) : !moved && state.scene.nodes.find(holds(old)),
@@ -7228,6 +7290,9 @@ user -> main.site "Uses the system through" "HTTPS"
     clearSelection,
     select,
     focusBox,
+    countAgain,
+    dropMouseFocus,
+    hushFocus,
     showBox,
     holdBox,
     leaveBox,
@@ -8892,6 +8957,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     describeSlot,
     findOwner,
     focusBox,
+    isMac,
   } = editor;
   const hitTest = el => ({
     box: el?.closest?.('.n')?.dataset.id,
@@ -8901,6 +8967,51 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   const pointers = new Map();
   let moved = 0;
   let draggingLink = false;
+  let seen = '',
+    still = false;
+  for (const type of ['pointermove', 'pointerdown'])
+    addEventListener(
+      type,
+      e => {
+        const at = e.clientX + ' ' + e.clientY;
+        still = at === seen;
+        seen = at;
+      },
+      true,
+    );
+  const isCtrlClick = e => isMac && e.button === 0 && e.ctrlKey;
+  const grabButton = e =>
+    e.pointerType === 'touch' ? 0 : e.button === 2 ? 2 : e.button === 1 ? 4 : isCtrlClick(e) ? 1 : 0;
+  let menuPress = '',
+    middle = false;
+  addEventListener(
+    'mousedown',
+    e => {
+      if (e.button === 2 || isCtrlClick(e)) menuPress = drawing.contains(e.target) ? 'drawing' : 'outside';
+      middle = e.button === 1 && drawing.contains(e.target);
+    },
+    true,
+  );
+  addEventListener('mouseup', e => e.button === 1 && setTimeout(() => (middle = false), 50), true);
+  addEventListener(
+    'keydown',
+    e => {
+      if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) menuPress = '';
+      middle = false;
+    },
+    true,
+  );
+  addEventListener('pointerdown', e => e.pointerType === 'touch' && (menuPress = ''), true);
+  addEventListener(
+    'contextmenu',
+    e => (menuPress === 'drawing' || (menuPress && drawing.contains(e.target))) && e.preventDefault(),
+    true,
+  );
+  const middlePressed = () => middle;
+  drawing.addEventListener('mousedown', e => {
+    if (e.button === 1 || e.button === 2 || isCtrlClick(e)) e.preventDefault();
+  });
+  drawing.addEventListener('auxclick', e => e.preventDefault());
   const DOUBLE_MS = 500,
     DOUBLE_PX = 30,
     DOUBLE_TOUCH_PX = 60;
@@ -8959,7 +9070,14 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     );
   };
   drawing.addEventListener('pointerdown', e => {
-    if (!pointers.size) {
+    const grab = !pointers.size && grabButton(e);
+    if (grab) {
+      moved = 0;
+      state.press = { grab, id: e.pointerId, start: [e.clientX, e.clientY] };
+      try {
+        drawing.setPointerCapture(e.pointerId);
+      } catch {}
+    } else if (!pointers.size) {
       moved = 0;
       const again = secondClick(e),
         arrived = !again && stopAnimation();
@@ -8967,7 +9085,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       state.press.end = state.mode === 'select' ? e.target.dataset?.end : undefined;
       state.press.start = [e.clientX, e.clientY];
       state.press.shift = e.shiftKey;
-      state.press.button = e.ctrlKey && state.mode === 'hand' ? 2 : e.button;
+      state.press.button = e.button;
       state.press.again = again;
       state.press.held =
         !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
@@ -8986,19 +9104,37 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     } else if (state.press) state.press.multi = true;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
   });
+  const moveScreen = (from, to) => {
+    stopAnimation();
+    const a = toScene(...from),
+      b = toScene(...to);
+    setView([state.view[0] - b[0] + a[0], state.view[1] - b[1] + a[1], state.view[2], state.view[3]]);
+  };
   drawing.addEventListener('pointermove', e => {
     const q = [e.clientX, e.clientY],
       p = pointers.get(e.pointerId);
+    if (p && state.press && e.pointerType !== 'touch') {
+      const began = state.press.grab || [1, 4, 2, 8, 16, 32][state.press.button];
+      if (!(e.buttons & began)) return release(e, e.buttons ? 'pointerup' : 'pointercancel');
+      if (e.buttons & ~began) state.press.chord = true;
+    }
     if (state.linkFrom && (e.pointerType !== 'touch' || p)) drawRubberBand(...q);
     if (!p) {
-      if (e.pointerType !== 'touch') focusBox(hitTest(e.target).box);
+      if (e.pointerType !== 'touch' && !still) focusBox(hitTest(e.target).box, true);
       return;
     }
     moved += Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (moved < 6) return;
+    focusBox();
     try {
       drawing.setPointerCapture(e.pointerId);
     } catch {}
+    if (state.press?.grab) {
+      drawing.classList.add('panning', 'grabbed');
+      if (e.pointerId === state.press.id) moveScreen(p, q);
+      pointers.set(e.pointerId, q);
+      return;
+    }
     if (draggingLink) {
       pointers.set(e.pointerId, q);
       return;
@@ -9072,7 +9208,6 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       };
       state.drag.element.classList.add('dragging');
       state.drag.element.parentNode.insertBefore(state.drag.element, $('overlay'));
-      focusBox();
     }
     if (state.drag && pointers.size > 1) (cancelDrag(), (state.press.pan = true));
     if (state.drag) {
@@ -9141,10 +9276,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     drawing.classList.add('panning');
     if (pointers.size === 1) {
       if (state.heldMode) state.press.pan = true;
-      stopAnimation();
-      const a = toScene(...p),
-        b = toScene(...q);
-      setView([state.view[0] - b[0] + a[0], state.view[1] - b[1] + a[1], state.view[2], state.view[3]]);
+      moveScreen(p, q);
     } else {
       const o = [...pointers].find(([k]) => k !== e.pointerId)[1],
         d = a => Math.hypot(a[0] - o[0], a[1] - o[1]) || 1;
@@ -9198,23 +9330,23 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       select({ type: 'arrow', line: state.scene.edges[hit.arrow].rels[0].line });
     } else clearSelection();
   };
-  const release = e => {
+  const release = (e, type = e.type) => {
     const had = pointers.delete(e.pointerId);
-    if (had && state.press?.done) {
+    if (had && (state.press?.done || state.press?.grab)) {
     } else if (had && state.press?.lasso && moved >= 6) {
-      if (e.type === 'pointerup' && !(state.errorLine && !canEdit()))
+      if (type === 'pointerup' && !(state.errorLine && !canEdit()))
         selectIds([...new Set([...(state.press.shift ? selectedIds() : []), ...(state.press.picked || [])])]);
       else drawOverlay();
     } else if (had && state.press?.end) {
       $('toast').hidden = true;
-      if (e.type === 'pointerup' && moved >= 6 && state.press.over) moveEnd(state.press.end, state.press.over.id);
+      if (type === 'pointerup' && moved >= 6 && state.press.over) moveEnd(state.press.end, state.press.over.id);
       else drawOverlay();
-    } else if (had && e.type === 'pointerup' && state.press) {
+    } else if (had && type === 'pointerup' && state.press) {
       if (moved < 6) {
         if (state.press.first) {
           askForTarget();
         } else if (state.press.again) opened.time = performance.now();
-        else if (!(state.press.multi && state.mode === 'hand')) tap(state.press);
+        else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) tap(state.press);
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
         if (n && n !== state.linkFrom) connect(state.linkFrom, n);
@@ -9226,9 +9358,9 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     }
     if (state.drag) {
       const { box: x, slot: m, owner: d } = state.drag,
-        ok = e.type === 'pointerup' && m;
+        ok = type === 'pointerup' && m;
       cancelDrag();
-      if (e.type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
+      if (type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
       else if (ok) {
         clearSelection();
         if (dropInto(x, m)) toast(() => t('msg.placed', { box: x.title, place: describeSlot(m) }));
@@ -9237,7 +9369,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (!pointers.size) {
       state.press = null;
       draggingLink = false;
-      drawing.classList.remove('panning');
+      drawing.classList.remove('panning', 'grabbed');
     }
   };
   addEventListener('pointerup', release);
@@ -9250,7 +9382,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     },
     { passive: false },
   );
-  Object.assign(editor, { pointers, cancelDrag, tap });
+  Object.assign(editor, { pointers, cancelDrag, tap, middlePressed });
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
@@ -9293,7 +9425,14 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   const ZOOM_ACTIONS = [
     ['zoom.in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
     ['zoom.out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
-    ['zoom.fit', 'Shift+1', () => animateTo(fitView(), 200)],
+    [
+      'zoom.fit',
+      'Shift+1',
+      () => {
+        editor.focusBox();
+        animateTo(fitView(), 200);
+      },
+    ],
     [
       'zoom.selection',
       'Shift+2',
@@ -9678,6 +9817,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     toast(copiedMessage());
   });
   document.addEventListener('paste', e => {
+    if (editor.middlePressed()) return e.preventDefault();
     if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
     const text = e.clipboardData.getData('text/plain');
     e.preventDefault();
@@ -9789,6 +9929,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (!box) return;
     $('search').close();
     clearSelection();
+    editor.hushFocus();
     goTo(parentId(box.id), true, (ms = 240, ease) => {
       const q = sceneBox(box.id);
       if (!q) return;
@@ -9990,7 +10131,15 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   drawing.addEventListener('pointerdown', () => {
     if (closing && state.press) state.press.held = true;
   });
-  drawing.addEventListener('wheel', () => closeLinked(true), { passive: true });
+  drawing.addEventListener(
+    'wheel',
+    () => {
+      if (!state.linked) return;
+      closeLinked(true);
+      editor.focusBox();
+    },
+    { passive: true },
+  );
   Object.assign(editor, { openLinked, closeLinked });
 })(globalThis.Arc23);
 (Arc23 => {
@@ -10410,6 +10559,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         ['G', 'keys.linked'],
         ['Esc', 'keys.up'],
         ['keys.drag', 'keys.move'],
+        ['keys.rightButton', 'keys.moveAny'],
         ['keys.scroll', 'keys.zoom'],
         ['Ctrl++', 'keys.zoomIn'],
         ['Ctrl+-', 'keys.zoomOut'],

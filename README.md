@@ -70,7 +70,7 @@ Write the sentence to be read with the two boxes: "API **reads and writes orders
 | --- | --- |
 | Move around | Drag the screen. The editor opens with the hand, which never changes the drawing |
 | Select or move | Turn **Select** on. Click it again to go back to the hand |
-| Move the screen for a moment | Hold the space bar |
+| Move the screen with any tool | Drag with the right or the middle button, or hold the space bar |
 | Select several | `Shift` and click, or drag the background with **Select** on |
 | Copy boxes | `Ctrl+C` and `Ctrl+V`, also between diagrams |
 | Edit | With **Select**, click the box or the arrow and use the panel |
