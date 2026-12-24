@@ -15,7 +15,7 @@
     'menu.bank': 'Digital bank',
     'menu.png': 'PNG image',
     'menu.excalidraw': 'Copy to Excalidraw',
-    'menu.drawio': 'Copy to draw.io (experiment)',
+    'menu.drawio': 'Copy to draw.io',
     'menu.copy': 'Copy model code',
     'menu.animate': 'Animate arrows',
     'menu.language': 'Language',

@@ -496,6 +496,7 @@ test('an old colors.js, with the experiments, gives no warning', () => {
   for (const [experiments, count] of [
     ['{ classic: false, darkC4: true }', 0],
     ['{ centerArrows: true, drawio: true }', 0],
+    ['{ drawio: false }', 0],
     ['{ other: true }', 1],
   ])
     assert.equal(withColors(`{ c4: {}, experiments: ${experiments} }`).r.status, count);

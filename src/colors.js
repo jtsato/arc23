@@ -28,7 +28,6 @@ const COLORS = {
   // Experiments: they may leave in a future version. Change to true to turn one on
   experiments: {
     centerArrows: false, // every arrow of a side leaves and arrives at its middle
-    drawio: false, // the Menu copies the level to draw.io
   },
 };
 

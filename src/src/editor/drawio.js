@@ -1,9 +1,7 @@
-// >>> experiment drawio: the whole file. To remove it, delete this file and everything that mentions drawio in the project.
 // Exports the level to draw.io, with editable shapes and attached arrows. It is one way: there is no reading back.
 (Arc23 => {
   const {
     editor,
-    EXPERIMENTS,
     KIND_COLORS,
     MESSAGE_COLORS,
     BOX_WIDTH,
@@ -19,8 +17,6 @@
   } = Arc23;
 
   const { state } = editor;
-
-  if (!EXPERIMENTS.drawio) return;
 
   // shapes of draw.io that match the ones of C4, and how much smaller than the box they are, at the sides and at the top and bottom
   const SHAPES = {
@@ -173,11 +169,6 @@
     return `<mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>`;
   }
 
-  const button = document.getElementById('menu-excalidraw').cloneNode();
-  button.id = 'menu-drawio';
-  button.dataset.i18n = 'menu.drawio';
-  button.textContent = editor.t('menu.drawio');
-  button.onclick = () => editor.copyText(drawioXml(), () => editor.t('msg.levelCopiedDrawio'));
-  document.getElementById('menu-excalidraw').after(button);
+  document.getElementById('menu-drawio').onclick = () =>
+    editor.copyText(drawioXml(), () => editor.t('msg.levelCopiedDrawio'));
 })(globalThis.Arc23);
-// <<< experiment drawio

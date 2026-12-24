@@ -33,7 +33,12 @@ test('the items, in order, and nothing else', async ({ editor }) => {
   expect(await shown(menu(editor, 'Examples'))).toEqual(['E-commerce', 'Digital bank']);
   await editor.menuItem('Export').click();
   await expect(menu(editor, 'Examples')).toBeHidden();
-  expect(await shown(menu(editor, 'Export'))).toEqual(['PNG image', 'Copy to Excalidraw', 'Copy model code']);
+  expect(await shown(menu(editor, 'Export'))).toEqual([
+    'PNG image',
+    'Copy to Excalidraw',
+    'Copy to draw.io',
+    'Copy model code',
+  ]);
   await editor.menuItem('Copy model code').click();
   await expect(menu(editor, 'Menu')).toBeHidden();
   expect((await editor.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')).toBe(S);

@@ -110,10 +110,10 @@
       warn('warning.unknownKey', `colors.js: unknown "${k}" in ${where}. Use ${list}`, { name: k, where, known: list });
     });
 
-  // classic and darkC4 are now part of the product; an old colors.js that has them is still valid
+  // classic, darkC4 and drawio are now part of the product; an old colors.js that has them is still valid
   warnUnknownKeys(CONFIG, ['sketch', 'c4', 'roles', 'experiments'], 'COLORS');
 
-  warnUnknownKeys(CONFIG.experiments, ['centerArrows', 'drawio', 'classic', 'darkC4'], 'experiments');
+  warnUnknownKeys(CONFIG.experiments, ['centerArrows', 'classic', 'darkC4', 'drawio'], 'experiments');
 
   warnUnknownKeys(CONFIG.sketch, Object.keys(DEFAULTS.sketch), 'sketch');
 

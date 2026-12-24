@@ -1,27 +1,10 @@
-// Experiment drawio. To remove it: delete this file and what mentions drawio in the tool.
-// Pasting in draw.io itself is checked by hand.
-import { test, expect, model, newFolder, TOOL, STYLES } from '../helpers.js';
-import fs from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+// The copy to draw.io. Pasting in draw.io itself is checked by hand.
+import { test, expect, model, STYLES } from '../helpers.js';
 
-// a copy of the tool with the experiment on
-const ON = path.join(newFolder(), 'arc23'),
-  url = pathToFileURL(path.join(ON, 'editor.html')).href;
-test.beforeAll(() => {
-  fs.cpSync(TOOL, ON, { recursive: true });
-  const f = path.join(ON, 'colors.js'),
-    text = fs.readFileSync(f, 'utf8'),
-    on = text.replace(/(\bdrawio: *)false/, '$1true');
-  expect(on, 'drawio is off in colors.js').not.toBe(text);
-  fs.writeFileSync(f, on);
-});
-
-test('off, the Menu does not show it', async ({ editor }) => {
+test('the Menu shows it with nothing to turn on', async ({ editor }) => {
   await editor.open();
   await editor.menu('Export');
-  await expect(editor.menuItem('PNG image')).toBeVisible();
-  await expect(editor.menuItem(/draw\.io/)).toHaveCount(0);
+  await expect(editor.menuItem('Copy to draw.io')).toBeVisible();
 });
 
 for (const style of STYLES)
@@ -33,7 +16,7 @@ for (const style of STYLES)
     ['cycle', null],
   ])
     test(`copy of ${name} in ${style}: whole, attached and in the same places`, async ({ editor }) => {
-      await editor.open(model(name), { style, url });
+      await editor.open(model(name), { style });
       if (levelTitle) await editor.enter(levelTitle);
       const drawn = await editor.drawing.locator('.g').count(),
         titles = await editor.titles();
@@ -84,7 +67,7 @@ for (const style of STYLES)
     });
 
 test('text of the model does not become markup in draw.io', async ({ editor }) => {
-  await editor.open('a = web "<img src=x onerror=alert(1)> & \'more\'"\n', { url });
+  await editor.open('a = web "<img src=x onerror=alert(1)> & \'more\'"\n');
   await editor.menu('Export', /draw\.io/);
   const t = await editor.page.evaluate(async () => {
     const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml'),
