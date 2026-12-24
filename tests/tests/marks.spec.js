@@ -129,7 +129,7 @@ for (const scheme of ['light', 'dark']) {
 
     test('a box found and then selected with the keyboard shows only that it is selected', async ({ editor }) => {
       await findWithKeyboard(editor);
-      await editor.page.keyboard.press('Enter');
+      await editor.page.keyboard.press('Control+Enter');
       await expect(editor.panel).toBeVisible();
       expect(await counts(editor)).toEqual({ selected: 1, found: 0, link: 0 });
     });
@@ -143,7 +143,7 @@ for (const scheme of ['light', 'dark']) {
 
     test('the mark of the search ends when another box is selected with the keyboard', async ({ editor }) => {
       await findWithKeyboard(editor, 'Alpha');
-      await editor.page.keyboard.press('Enter');
+      await editor.page.keyboard.press('Control+Enter');
       await expect(editor.panel).toBeVisible();
       expect(await counts(editor)).toEqual({ selected: 1, found: 0, link: 0 });
     });

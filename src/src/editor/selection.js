@@ -203,16 +203,37 @@
       .sort((a, b) => a.diagonal - b.diagonal || a.far - b.far || a.top - b.top || a.left - b.left)[0]?.n.id;
   };
 
-  // drawing again puts new boxes in the place of the old ones: the focus goes to the same box. In another level, it goes
-  // to the box that has it inside, or to the first one
+  // drawing again puts new boxes in the place of the old ones: the focus goes to the same box. Going into a level by the
+  // keyboard, it goes to the first box of the level; going up, to the box that was left
+  let drawnLevel = '',
+    levelByKeys = false;
+  // a key asked for the change of level that is coming, which may take a while to be drawn
+  const setLevelByKeys = on => (levelByKeys = on);
+
   const keepFocus = change => {
-    const old = document.activeElement?.closest?.('#drawing .n:focus-visible')?.dataset.id;
+    const active = document.activeElement,
+      old = active?.closest?.('#drawing .n:focus-visible')?.dataset.id,
+      from = drawnLevel,
+      moved = from !== state.level,
+      // a level with no boxes leaves the focus on the diagram
+      kept = old || (moved && (levelByKeys || (active === drawing && drawing.matches(':focus-visible'))));
+    drawnLevel = state.level;
+    if (moved) levelByKeys = false;
     if (old) focusBox();
     change();
-    if (!old) return;
-    const n = sceneBox(old) || state.scene.nodes.find(n => old.startsWith(n.id + '.')) || state.scene.nodes[0];
+    if (!kept) return;
+    const holds = id => n => n.id === id || id.startsWith(n.id + '.'),
+      up = moved && (!state.level || from.startsWith(state.level + '.')),
+      same = up ? state.scene.nodes.find(holds(from)) : !moved && state.scene.nodes.find(holds(old)),
+      // the first box, in the order of Tab
+      box = same ? boxElement(same.id) : drawing.querySelector('.n');
     state.rebuilding = true;
-    if (n) boxElement(n.id).focus({ preventScroll: true });
+    if (box) box.focus({ preventScroll: true });
+    else {
+      // inside, where the edge of the canvas would not cut the outline
+      drawing.style.outlineOffset = '-2px';
+      drawing.focus({ preventScroll: true });
+    }
     state.rebuilding = false;
   };
 
@@ -221,6 +242,7 @@
     boxElement,
     nearestBox,
     keepFocus,
+    setLevelByKeys,
     selectedIds,
     selectIds,
     selectedArrow,

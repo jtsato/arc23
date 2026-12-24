@@ -1,5 +1,5 @@
 // The diagram with the keyboard, and the focus, which always shows.
-import { test, expect, model } from '../helpers.js';
+import { test, expect, model, handFrames } from '../helpers.js';
 
 // a in the middle, linked to the four around it. "far" is on the right too, with no link
 const S = `a = service "Middle"
@@ -97,11 +97,11 @@ test('the arrow keys reach boxes that are not linked, in line before diagonal', 
   await showsRing(editor, 'A');
 });
 
-test('Enter opens the panel, and Esc goes back to the box', async ({ editor }) => {
+test('Ctrl+Enter opens the panel, and Esc goes back to the box', async ({ editor }) => {
   await editor.open(S);
   await enterDiagram(editor);
   await editor.box('Middle').focus();
-  await press(editor, 'ArrowRight', 'Enter');
+  await press(editor, 'ArrowRight', 'Control+Enter');
   await expect(editor.panel.getByLabel('Title')).toBeFocused();
   await expect(editor.panel.getByLabel('Title')).toHaveValue('Right');
   // in a field, the arrow keys are those of the text
@@ -128,14 +128,227 @@ test('the focus follows the levels: into the box, and back to it', async ({ edit
   await editor.open(model('three-levels'));
   await enterDiagram(editor);
   await editor.box('Digital bank').focus();
-  await press(editor, 'Enter');
+  await press(editor, 'Control+Enter');
   await editor.panel.getByRole('button', { name: 'Open', exact: true }).focus();
   await press(editor, 'Enter');
   await expect.poll(() => editor.level()).toBe('Overview > Digital bank');
   await expect(ring(editor)).toHaveCount(1);
+  // Ctrl+Enter turned Select on: Esc goes back to the hand first
   await press(editor, 'Escape', 'Escape');
   await expect.poll(() => editor.level()).toBe('Overview');
   expect(await focused(editor)).toBe('Digital bank');
+});
+
+// the box in focus, and its level
+const at = async (e, level, title) => {
+  await expect.poll(() => e.level()).toBe(level);
+  await expect.poll(() => focused(e)).toBe(title);
+  await showsRing(e, title);
+};
+// the first box of the level, in the order of Tab
+const firstBox = e => e.drawing.locator('.n').first().getAttribute('aria-label');
+const pressed = (e, name) => expect(e.button(name)).toHaveAttribute('aria-pressed', 'true');
+
+for (const tool of ['the hand', 'Select'])
+  test(`Enter opens a box with contents with ${tool}, which stays, and focuses its first box`, async ({ editor }) => {
+    await editor.open(model('three-levels'));
+    if (tool === 'Select') await editor.useSelect();
+    await enterDiagram(editor);
+    await editor.box('Digital bank').focus();
+    await press(editor, 'Enter');
+    await at(editor, 'Overview > Digital bank', await firstBox(editor));
+    await expect(editor.panel).toBeHidden();
+    if (tool === 'Select') await pressed(editor, 'Select');
+    else {
+      await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'false');
+      await expect(editor.button('Connect')).toHaveAttribute('aria-pressed', 'false');
+    }
+    // Esc goes back to the hand first, and only then up, to the box that was left
+    if (tool === 'Select') await press(editor, 'Escape');
+    await press(editor, 'Escape');
+    await at(editor, 'Overview', 'Digital bank');
+  });
+
+test('several levels down and up with the keyboard only', async ({ editor }) => {
+  await editor.open(
+    'a = service "A" {\n b = service "B"\n c = service "C" {\n  d = service "D" {\n   e = service "E"\n  }\n }\n}\n',
+  );
+  await enterDiagram(editor);
+  const trail = [];
+  // down, by the first box of each level, or the one after it
+  let level = 'Overview';
+  for (const title of ['A', 'C', 'D']) {
+    if (title === 'C') await press(editor, 'Tab');
+    await expect(editor.box(title)).toBeFocused();
+    await press(editor, 'Enter');
+    trail.push([level, title]);
+    level += ' > ' + title;
+    await at(editor, level, await firstBox(editor));
+  }
+  for (const [above, title] of trail.reverse()) {
+    await press(editor, 'Escape');
+    await at(editor, above, title);
+  }
+});
+
+test('Esc after entering with the mouse focuses the box left, and the double-click shows no ring', async ({ editor }) => {
+  await editor.open(model('three-levels'));
+  await editor.enter('Digital bank');
+  await expect(ring(editor)).toHaveCount(0);
+  await press(editor, 'Escape');
+  await at(editor, 'Overview', 'Digital bank');
+});
+
+test('Enter on a box with nothing inside only says so', async ({ editor }) => {
+  await editor.open(S);
+  await enterDiagram(editor);
+  for (const tool of ['hand', 'Select']) {
+    if (tool === 'Select') await press(editor, 'v');
+    await editor.box('Middle').focus();
+    await press(editor, 'Enter', 'Enter');
+    await expect(editor.toast).toHaveText('Nothing inside');
+    await expect(editor.toast).toHaveAttribute('role', 'status');
+    await expect(editor.panel).toBeHidden();
+    await expect(editor.drawing.locator('.mark-selected')).toHaveCount(0);
+    expect(await focused(editor)).toBe('Middle');
+    await expect(editor.button('Select')).toHaveAttribute('aria-pressed', String(tool === 'Select'));
+  }
+});
+
+for (const key of ['Control+Enter', 'Meta+Enter'])
+  test(`${key} opens the properties, with or without contents, and closing goes back to the box`, async ({ editor }) => {
+    await editor.open(model('three-levels'));
+    await enterDiagram(editor);
+    const titles = await editor.titles();
+    expect(titles.length).toBeGreaterThan(1);
+    for (const title of titles) {
+      await editor.box(title).focus();
+      await press(editor, key);
+      await expect(editor.panel.getByLabel('Title')).toBeFocused();
+      await expect(editor.panel.getByLabel('Title')).toHaveValue(title);
+      await press(editor, 'Escape');
+      await expect(editor.panel).toBeHidden();
+      await at(editor, 'Overview', title);
+    }
+  });
+
+test('the space bar on a focused box does as Enter, and held after a click gives the hand', async ({ editor }) => {
+  await editor.open(model('three-levels'));
+  await enterDiagram(editor);
+  await editor.box('Digital bank').focus();
+  await press(editor, 'Space');
+  await at(editor, 'Overview > Digital bank', await firstBox(editor));
+  await press(editor, 'Escape');
+  await at(editor, 'Overview', 'Digital bank');
+  // after the mouse, the space bar is for the hand
+  await editor.useSelect();
+  await editor.box('Digital bank').click(await editor.point('Digital bank'));
+  await editor.page.keyboard.down('Space');
+  await expect(editor.page.locator('#canvas')).toHaveClass(/\bhand\b/);
+  await editor.page.keyboard.up('Space');
+  await expect(editor.page.locator('#canvas')).toHaveClass(/\bselect\b/);
+  expect(await editor.level()).toBe('Overview');
+});
+
+test('with Connect, Enter chooses the origin and then the target', async ({ editor }) => {
+  await editor.open('a = web "A" {\n  x = service "X"\n}\nb = service "B"\n');
+  await editor.page.locator('#toolbar [data-tool=connect]').click();
+  await enterDiagram(editor);
+  await editor.box('A').focus();
+  await press(editor, 'Enter');
+  await expect(editor.drawing.locator('.mark-link')).toHaveCount(1);
+  expect(await editor.level()).toBe('Overview');
+  await editor.box('B').focus();
+  await press(editor, 'Enter');
+  await expect.poll(() => editor.lines(/->/)).toEqual([expect.stringContaining('a -> b')]);
+});
+
+// after Details, with only the boxes from outside that are linked to it, or with no box at all
+for (const [what, text, title] of [
+  ['the focus goes to a box from outside', 'a = web "Middle"\nb = service "Other"\na -> b "Calls"\n', 'Other'],
+  ['with no box, the focus stays on the diagram', 'a = web "Middle"\n', null],
+])
+  test(`a level still empty: ${what}, and Esc goes back to the box`, async ({ editor }) => {
+    await editor.open(text);
+    await enterDiagram(editor);
+    await editor.box('Middle').focus();
+    await press(editor, 'Control+Enter');
+    await editor.panel.getByRole('button', { name: 'Details', exact: true }).focus();
+    await press(editor, 'Enter');
+    await expect.poll(() => editor.level()).toBe('Overview > Middle');
+    if (title) await expect(editor.box(title)).toBeFocused();
+    else await expect(editor.drawing).toBeFocused();
+    // Esc goes back to the hand, and then up
+    await press(editor, 'Escape', 'Escape');
+    await at(editor, 'Overview', 'Middle');
+  });
+
+// the panel opened with the mouse, and its button pressed with the keyboard
+test('the Open button of the panel, by the keyboard, focuses the first box of the level', async ({ editor }) => {
+  await editor.open(model('three-levels'));
+  await editor.select('Digital bank');
+  await editor.panel.getByRole('button', { name: 'Open', exact: true }).press('Enter');
+  await at(editor, 'Overview > Digital bank', await firstBox(editor));
+});
+
+// A with C, which has D inside, which has E; beside C, B
+const NESTED =
+  'a = service "A" {\n b = service "B"\n c = service "C" {\n  d = service "D" {\n   e = service "E"\n  }\n }\n c right-of b\n}\n';
+// into A, with the frames taken by hand: what is pressed next, before running them, is pressed on the way
+const onTheWay = async e => {
+  await e.open(NESTED);
+  const frames = await handFrames(e.page);
+  await enterDiagram(e);
+  await e.box('A').focus();
+  return frames;
+};
+const run = async (e, frames) => {
+  await expect.poll(() => frames.pending()).toBeGreaterThan(0);
+  await frames.run();
+};
+
+test('an arrow key pressed on the way into a level moves from the box that has the focus there', async ({ editor }) => {
+  const frames = await onTheWay(editor);
+  await press(editor, 'Enter', 'ArrowRight');
+  await frames.run();
+  await at(editor, 'Overview > A', 'C');
+});
+
+test('Enter pressed on the way out of a level opens the box that has the focus there', async ({ editor }) => {
+  const frames = await onTheWay(editor);
+  await press(editor, 'Enter');
+  await run(editor, frames);
+  await press(editor, 'ArrowRight', 'Enter');
+  await run(editor, frames);
+  await at(editor, 'Overview > A > C', 'D');
+  // out of D again: Enter is for D, which has something inside, and not for E, which has nothing
+  await press(editor, 'Enter');
+  await run(editor, frames);
+  await at(editor, 'Overview > A > C > D', 'E');
+  await press(editor, 'Escape', 'Enter');
+  await frames.run();
+  await at(editor, 'Overview > A > C > D', 'E');
+  await expect(editor.toast).toBeHidden();
+});
+
+test('Ctrl+Enter pressed on the way into a level opens the box that has the focus there', async ({ editor }) => {
+  const frames = await onTheWay(editor);
+  await press(editor, 'Enter', 'Control+Enter');
+  await frames.run();
+  await expect(editor.panel.getByLabel('Title')).toHaveValue('B');
+  await expect(editor.panel.getByLabel('Title')).toBeFocused();
+  expect(await editor.level()).toBe('Overview > A');
+});
+
+// the repeated keys of a key held down, which also arrive at once on the way
+test('a held Enter goes down one level only', async ({ editor }) => {
+  // every level has one box, with something inside, so each repeat could go on
+  await editor.open('a = service "A" {\n b = service "B" {\n  c = service "C" {\n   d = service "D"\n  }\n }\n}\n');
+  await enterDiagram(editor);
+  await editor.box('A').focus();
+  for (let i = 0; i < 4; i++) await editor.page.keyboard.down('Enter');
+  await editor.page.keyboard.up('Enter');
+  await at(editor, 'Overview > A', 'B');
 });
 
 test('a box out of the screen comes into view when it gets the focus', async ({ editor }) => {
@@ -221,7 +434,7 @@ for (const theme of ['light', 'dark'])
     await editor.button('Menu').focus();
     await walk('page', 45);
     await editor.box('Middle').focus();
-    await press(editor, 'Enter');
+    await press(editor, 'Control+Enter');
     await walk('panel', 10);
     await press(editor, 'Escape');
     await editor.page.locator('#toolbar button').last().focus();

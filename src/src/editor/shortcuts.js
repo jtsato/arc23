@@ -18,7 +18,7 @@
     [
       'keys.editing',
       [
-        ['Enter', 'keys.panel'],
+        ['Ctrl+Enter', 'keys.properties'],
         ['keys.shiftClick', 'keys.addRemove'],
         ['Ctrl+C', 'keys.copy'],
         ['Ctrl+V', 'keys.paste'],
@@ -31,6 +31,7 @@
       'keys.navigation',
       [
         ['keys.doubleClick', 'keys.open'],
+        ['Enter', 'keys.enter'],
         ['Tab', 'keys.tab'],
         ['keys.arrows', 'keys.closest'],
         ['Esc', 'keys.up'],

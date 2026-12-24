@@ -44,7 +44,6 @@ test('every way of entering takes the same two stages', async ({ editor }) => {
     'the keyboard': async () => {
       await editor.box(STORE).focus();
       await page.keyboard.press('Enter');
-      await editor.panel.getByRole('button', { name: 'Open', exact: true }).press('Enter');
     },
     'the address': () => page.evaluate(() => (location.hash = '#n-store')),
     'the search': async () => {

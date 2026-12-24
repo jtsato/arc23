@@ -150,7 +150,7 @@ test('adding turns Select on, and the keyboard selects a box from the hand', asy
   await editor.page.keyboard.press('Escape');
   await editor.page.keyboard.press('Escape');
   await editor.box('Customer').focus();
-  await editor.page.keyboard.press('Enter');
+  await editor.page.keyboard.press('Control+Enter');
   await expect(editor.panel.getByLabel('Title')).toHaveValue('Customer');
 });
 
@@ -319,6 +319,11 @@ const PROOFS = {
   Enter: async e => {
     await e.box('Shop').focus();
     await e.page.keyboard.press('Enter');
+    await expect.poll(() => e.level()).toBe('Overview > Shop');
+  },
+  'Ctrl+Enter': async e => {
+    await e.box('Shop').focus();
+    await e.page.keyboard.press('Control+Enter');
     await expect(e.panel).toBeVisible();
   },
   'Shift+Click': async e => {

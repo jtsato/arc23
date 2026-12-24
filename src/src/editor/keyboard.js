@@ -14,6 +14,10 @@
     boxElement,
     nearestBox,
     goUp,
+    goTo,
+    setLevelByKeys,
+    toast,
+    t,
     deleteSelection,
     clearSelection,
     moreButton,
@@ -34,7 +38,10 @@
   } = editor;
 
   drawing.addEventListener('keydown', e => {
-    const n = e.target.closest?.('.n'),
+    const pressed = e.target.closest?.('.n'),
+      // a key on the way to another level arrives first (levels.js): its box has left the drawing, and the key is for
+      // the box that has the focus now, if any has it
+      n = pressed && !pressed.isConnected ? document.activeElement.closest('#drawing .n') : pressed,
       side = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (n && side && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       e.preventDefault();
@@ -44,15 +51,34 @@
     }
     if (n && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      const id = n.dataset.id;
-      if (state.mode === 'hand') setMode('select');
-      tap({ box: id });
-      if (state.selection) {
-        state.panelFromKeyboard = true;
-        $('panel').querySelector('input')?.focus();
-      }
+      // a key held down would go on into the boxes of the next level
+      if (e.repeat) return;
+      const id = n.dataset.id,
+        properties = e.key === 'Enter' && (e.ctrlKey || e.metaKey);
+      if (properties || state.mode === 'connect') {
+        if (properties && state.mode !== 'select') setMode('select');
+        // not the second click of a double click, which would open the box
+        state.lastTap = [0, ''];
+        tap({ box: id });
+        if (state.selection) {
+          state.panelFromKeyboard = true;
+          $('panel').querySelector('input')?.focus();
+        }
+      } else if (state.model.nodes.get(id).kids) {
+        setLevelByKeys(true);
+        goTo(id);
+      } else toast(() => t('msg.nothingInside'));
     }
   });
+
+  // the button of the panel that opens a box, pressed with the keyboard: a click that no pointer made
+  $('panel').addEventListener(
+    'click',
+    e => {
+      if (!e.detail && e.target.closest('[data-action="open"]')) setLevelByKeys(true);
+    },
+    true,
+  );
 
   // holding the space bar gives the hand, and releasing it goes back to the previous tool, with the same selection.
   // Whoever reached a button with Tab can still press it with the space bar
@@ -73,7 +99,14 @@
       !e.target.closest?.('[role="menu"]') &&
       !(fromTab && e.target.closest?.('button,[tabindex]'));
 
-  addEventListener('pointerdown', () => (fromTab = false), true);
+  addEventListener(
+    'pointerdown',
+    () => {
+      fromTab = false;
+      setLevelByKeys(false);
+    },
+    true,
+  );
 
   addEventListener('blur', releaseSpace);
 
@@ -178,7 +211,10 @@
       if (state.selection) return clearSelection();
       if (e.target === source) return;
       if (state.mode === 'select') return setMode('hand');
-      if (state.level) goUp();
+      if (state.level) {
+        setLevelByKeys(true);
+        goUp();
+      }
       return;
     }
     if (e.key === '?' && !c) {
