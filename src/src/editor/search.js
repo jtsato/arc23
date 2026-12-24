@@ -82,7 +82,7 @@
     if (!box) return;
     $('search').close();
     clearSelection();
-    goTo(parentId(box.id), true, () => {
+    goTo(parentId(box.id), true, (ms = 240, ease) => {
       const q = sceneBox(box.id);
       if (!q) return;
       state.found = box.id;
@@ -90,7 +90,7 @@
       // close enough to read, with the box in the middle
       const w = Math.min(state.scene.bounds[2], BOX_WIDTH * 6),
         h = (w * drawing.clientHeight) / drawing.clientWidth;
-      animateTo([q.x + BOX_WIDTH / 2 - w / 2, q.y + BOX_HEIGHT / 2 - h / 2, w, h], 240);
+      animateTo([q.x + BOX_WIDTH / 2 - w / 2, q.y + BOX_HEIGHT / 2 - h / 2, w, h], ms, () => {}, ease); // the end callback lets a click or a key arrive at once
     });
   };
 

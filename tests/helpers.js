@@ -186,6 +186,52 @@ export class Editor {
   }
 }
 
+// The animations of the page move only when the test says, so it sees what they ask for, whatever the clock.
+// run() goes to the end, one ms at a time, and tells how the drawing was at each of them
+export async function handFrames(page) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => {
+    let now = 0,
+      id = 0;
+    const queue = new Map(),
+      drawing = document.querySelector('#drawing');
+    performance.now = () => now;
+    window.requestAnimationFrame = f => (queue.set(++id, f), id);
+    window.cancelAnimationFrame = i => queue.delete(i);
+    const look = ms => ({
+      ms,
+      level: document.querySelector('#levels [aria-current]').textContent,
+      view: drawing.getAttribute('viewBox').split(' ').map(Number),
+      width: drawing.clientWidth,
+      height: drawing.clientHeight,
+    });
+    window.frames_ = {
+      pending: () => queue.size,
+      look: () => look(0),
+      run(until = 5000) {
+        const t0 = now,
+          seen = [look(0)];
+        while (queue.size && now - t0 < until) {
+          now++;
+          for (const [i, f] of [...queue]) {
+            queue.delete(i);
+            f(now);
+          }
+          seen.push(look(now - t0));
+        }
+        // a later click is not the second of a double click
+        if (!queue.size) now += 1000;
+        return seen;
+      },
+    };
+  });
+  return {
+    pending: () => page.evaluate(() => window.frames_.pending()),
+    look: () => page.evaluate(() => window.frames_.look()),
+    run: until => page.evaluate(u => window.frames_.run(u), until),
+  };
+}
+
 // every screen test fails if the page has an error
 export const test = base.extend({
   editor: async ({ page }, use) => {

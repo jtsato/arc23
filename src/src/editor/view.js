@@ -10,19 +10,24 @@
     $('zoom-level').textContent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
   };
 
-  // Stops the animation. If it was on its way to another level, arrives there at once
+  // Stops the animation. If it has an end callback, as on the way to another level, arrives at its end at once, and
+  // at the end of the one that the callback starts
   const stopAnimation = () => {
+    let arrived = false;
     cancelAnimationFrame(state.frameRequest);
-    const arrive = state.arrive;
-    state.arrive = null;
-    if (!arrive) return false;
-    arrive();
-    cancelAnimationFrame(state.frameRequest);
-    setView(state.scene.bounds);
-    return true;
+    while (state.arrive) {
+      const arrive = state.arrive;
+      state.arrive = null;
+      arrive();
+      cancelAnimationFrame(state.frameRequest);
+      arrived = true;
+    }
+    return arrived;
   };
 
-  const animateTo = (to, ms, done) => {
+  // ease says how much of the way, from one view to the other, is done at each fraction of the time; by default, it
+  // starts fast and slows down
+  const animateTo = (to, ms, done, ease = k => k * (2 - k)) => {
     cancelAnimationFrame(state.frameRequest);
     state.arrive = null;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches || !ms) {
@@ -34,7 +39,7 @@
       t0 = performance.now(),
       f = t => {
         const k = Math.min(1, Math.max(0, (t - t0) / ms)),
-          e = k * (2 - k);
+          e = ease(k, a, to);
         setView(a.map((v, i) => v + (to[i] - v) * e));
         if (k < 1) state.frameRequest = requestAnimationFrame(f);
         else {
@@ -42,7 +47,12 @@
           done && done();
         }
       };
-    state.arrive = done;
+    state.arrive =
+      done &&
+      (() => {
+        setView(to);
+        done();
+      });
     state.frameRequest = requestAnimationFrame(f);
   };
 
@@ -213,7 +223,9 @@
   };
 
   const zoomBy = (k, cx, cy) => {
-    stopAnimation();
+    // the zoom is about a spot of the screen: arriving at once changes what is under it
+    const spot = new DOMPoint(cx, cy).matrixTransform(drawing.getScreenCTM());
+    if (stopAnimation()) [cx, cy] = toScene(spot.x, spot.y);
     const w = Math.min(state.scene.bounds[2] * 6, Math.max(160, state.view[2] * k));
     k = w / state.view[2];
     setView([cx - (cx - state.view[0]) * k, cy - (cy - state.view[1]) * k, w, state.view[3] * k]);

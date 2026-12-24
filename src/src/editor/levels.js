@@ -1,31 +1,103 @@
 // Levels: opening a box, going back and the address of each level.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
-  const { state, setView, animateTo, stopAnimation, build } = editor;
+  const { editor, buildView, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { state, drawing, setView, animateTo, stopAnimation, build } = editor;
 
   const levelHash = l => (l ? 'n-' + l.replace(/\./g, '-') : '');
 
   // a box can be open with nothing inside yet; people and external systems, only if the text puts something in them
   const canOpen = n => !!n && (n.kids > 0 || !['person', 'external'].includes(n.kind));
 
+  // The two stages of entering and of leaving a level, in ms: up to the change of level, and after it
+  const STAGES = [335, 365];
+  // how much farther than the whole level the screen is, inside, at the change of level
+  const FAR = 2.5;
+  // The speed of a stage is measured against its average: at the start of the first one; at the change, how much
+  // above the geometric mean of the two averages; and the most that each stage takes of it there
+  const START = 0.3,
+    BOOST = 1.7,
+    MOST = [2.4, 2.5],
+    RISING = 1.35; // from this on, the first stage does not slow down before the change
+
+  // how large the drawing shows with this view
+  const scale = v => Math.min(drawing.clientWidth / v[2], drawing.clientHeight / v[3]) || 1;
+  const around = ([x, y, w, h], k) => [x - (w * (k - 1)) / 2, y - (h * (k - 1)) / 2, w * k, h * k];
+  const zoomBetween = (a, b) => Math.log(scale(b) / scale(a));
+  const distance = zoom => Math.max(0.05, Math.abs(zoom));
+
+  // from 0 to 1, with the speeds given at both ends
+  const hermite = (k, start, end) => k * k * (3 - 2 * k) + start * k * (1 - k) ** 2 + end * k * k * (k - 1);
+
+  // The curves of the two stages, for how much each one zooms, so that together the zoom, as it is seen, speeds up
+  // and then slows down, with the same speed on both sides of the change. The second one is only known after the
+  // change: the first is made for what is expected of it, and the second adapts to what it is
+  function levelCurves(zoom1, expected) {
+    const [ms1, ms2] = STAGES,
+      d1 = distance(zoom1),
+      ratio = distance(expected) / ms2 / (d1 / ms1),
+      most = MOST[1] * ratio,
+      end = Math.max(Math.min(BOOST * Math.sqrt(ratio), MOST[0], most), Math.min(RISING, most));
+    return {
+      first: k => hermite(k, START, end),
+      second: zoom2 => {
+        const start = Math.min(MOST[1], (end * d1 * ms2) / (ms1 * distance(zoom2)));
+        return k => hermite(k, start, 0);
+      },
+    };
+  }
+
+  // The curve for animateTo in which the zoom, as it is seen, follows progress: a small view would otherwise
+  // make the zoom explode at the end of the way
+  const zooming = (zoom, progress) => k =>
+    Math.abs(zoom) < 0.01 ? progress(k) : Math.expm1(-zoom * progress(k)) / Math.expm1(-zoom);
+
+  // Goes to a view of this level, changes the level, and goes from the first view of the other one to its last.
+  // expected is how much the second stage should zoom
+  function twoStages(near, expected, change, after) {
+    const zoom = zoomBetween(state.view, near),
+      curves = levelCurves(zoom, expected),
+      [ms1, ms2] = STAGES;
+    // the second stage may end somewhere else, as in the search: the curve is made for where it goes
+    const second = (k, from, to) => {
+      const zoom = zoomBetween(from, to);
+      return zooming(zoom, curves.second(zoom))(k);
+    };
+    animateTo(
+      near,
+      ms1,
+      () => {
+        const [from, to] = change();
+        setView(from);
+        // the end callback, even empty, lets a click or a key arrive at once
+        after ? after(ms2, second) : animateTo(to, ms2, () => {}, second);
+      },
+      zooming(zoom, curves.first),
+    );
+  }
+
+  // how large each level showed, to know how far the way out goes
+  const shown = new Map();
+
   function goTo(target, push = true, after) {
     if (state.arrive && target === state.goingTo) return;
     stopAnimation();
-    if (target === state.level || (target && !canOpen(state.model.nodes.get(target)))) return after?.();
+    if (target === state.level || (target && !canOpen(state.model.nodes.get(target)))) {
+      state.goingTo = state.level;
+      return after?.();
+    }
     state.found = '';
     state.goingTo = target;
     editor.clearSelection();
-    const box = state.scene.nodes.find(n => n.id === target),
-      from = state.level,
-      done = () => {
+    const from = state.level,
+      // entering: the box on screen that is the target, or that holds it
+      box = state.scene.nodes.find(n => n.id === target || target.startsWith(n.id + '.')),
+      holds = n => n.id === from || from.startsWith(n.id + '.'),
+      // leaving: the level we go to shows a box with the one we are in
+      out = !box && buildView(state.model, target).nodes.some(holds),
+      change = () => {
+        shown.set(from, scale(state.scene.bounds));
         state.level = target;
         build();
-        const t = state.scene.bounds,
-          c = state.scene.nodes.find(n => n.id === from || from.startsWith(n.id + '.'));
-        if (box) setView([t[0] - t[2] * 0.25, t[1] - t[3] * 0.25, t[2] * 1.5, t[3] * 1.5]);
-        else if (c) setView([c.x, c.y, BOX_WIDTH, BOX_HEIGHT]);
-        else setView(t);
-        after ? after() : animateTo(t, 240);
       };
     if (push)
       try {
@@ -33,8 +105,55 @@
       } catch {
         location.hash = levelHash(target);
       }
-    box ? animateTo([box.x, box.y, BOX_WIDTH, BOX_HEIGHT], 220, done) : done();
+    if (box)
+      // into the box; inside, from a little farther to the whole level
+      twoStages(
+        [box.x, box.y, BOX_WIDTH, BOX_HEIGHT],
+        Math.log(FAR),
+        () => {
+          change();
+          const t = state.scene.bounds;
+          return [around(t, FAR), t];
+        },
+        after,
+      );
+    else if (out) {
+      // the inverse: back to a little farther; outside, from the box to the whole level
+      const t = state.scene.bounds,
+        far = around(t, FAR);
+      twoStages(
+        // already almost that far away: farther still, to move back anyway
+        scale(state.view) < 2 * scale(far) ? around(state.view, FAR) : far,
+        Math.log(scale([0, 0, BOX_WIDTH, BOX_HEIGHT]) / (shown.get(target) || scale(t))),
+        () => {
+          change();
+          const c = state.scene.nodes.find(holds);
+          return [c ? [c.x, c.y, BOX_WIDTH, BOX_HEIGHT] : state.scene.bounds, state.scene.bounds];
+        },
+        after,
+      );
+    } else {
+      change();
+      setView(state.scene.bounds);
+      after?.();
+    }
   }
+
+  // A click outside the diagram or a key in the middle of the way arrives first, and then does its job at the
+  // other level. The diagram has its own, in pointer.js
+  const arriveNow = () => {
+    if (state.arrive) stopAnimation();
+  };
+  addEventListener('click', e => drawing.contains(e.target) || arriveNow(), true);
+  addEventListener('keydown', e => ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || arriveNow(), true);
+
+  // the screen changed size on the way: arrives, before the drawing is made again for the new size
+  let size;
+  new ResizeObserver(() => {
+    const now = drawing.clientWidth + 'x' + drawing.clientHeight;
+    if (size && now !== size) arriveNow();
+    size = now;
+  }).observe(drawing);
 
   const levelFromHash = () =>
     [...state.model.nodes.values()].find(n => canOpen(n) && '#' + levelHash(n.id) === location.hash)?.id || '';
@@ -47,5 +166,5 @@
 
   const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '');
 
-  Object.assign(editor, { levelHash, canOpen, goTo, levelFromHash, goUp, parentId });
+  Object.assign(editor, { levelCurves, levelHash, canOpen, goTo, levelFromHash, goUp, parentId });
 })(globalThis.Arc23);
