@@ -64,12 +64,11 @@
 
     'tool.select': 'Select',
     'tool.selectTitle':
-      'Select and move boxes; drag the background to select several. Click again for the hand, that moves the screen and opens a box with one click (V)',
+      'Select and move boxes; drag the background to select several. Click again for the hand, that moves the screen and opens a box with one click',
     'tool.connect': 'Connect',
-    'tool.connectTitle': 'Connect two boxes (L)',
+    'tool.connectTitle': 'Connect two boxes',
     'tool.more': 'More types',
     'tool.moreTitle': 'All types, including GCP',
-    'tool.add': 'Add {name}',
     'tool.person': 'Person',
     'tool.system': 'System',
     'tool.web': 'Web',

@@ -15,6 +15,7 @@
     drawOverlay,
     addBox,
     clearSelection,
+    isNarrow,
     withoutAccents,
     markedList,
   } = editor;
@@ -36,16 +37,112 @@
       .join('') +
     toolButton('more');
 
-  // the name of each button, after its icon, is read and not shown
+  // the name of each button, after its icon, is read and not shown: the eye sees it in the tip
+  const SHORTCUTS = { select: 'V', connect: 'L' };
   const labelToolbar = () =>
     $('toolbar')
       .querySelectorAll('button')
       .forEach(b => {
         const { tool, kind } = b.dataset;
-        b.title = tool ? t('tool.' + tool + 'Title') : t('tool.add', { name: kindLabel(kind).toLowerCase() });
         b.lastChild.textContent = t('tool.' + (tool || kind));
+        if (tool) b.setAttribute('aria-description', t('tool.' + tool + 'Title'));
+        if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
       });
   labelToolbar();
+
+  // The tip of a button, at once: under the mouse, with the focus of the keyboard, and while a finger is held on it, which
+  // then adds nothing. Esc and the shortcuts close it, and the pointer can go over it
+  const HOLD_MS = 500;
+  let tipOf = null,
+    holding,
+    held = false;
+
+  const hideTip = () => {
+    clearTimeout(holding);
+    tipOf = null;
+    $('tip').hidden = true;
+  };
+
+  const showTip = b => {
+    const tip = $('tip');
+    // the list of types opens where the tip of its button would be
+    if (b.getAttribute('aria-expanded') === 'true') return hideTip();
+    const key = b.getAttribute('aria-keyshortcuts');
+    tipOf = b;
+    tip.innerHTML = escapeXml(b.textContent) + (key ? `<kbd>${key}</kbd>` : '');
+    tip.hidden = false;
+    // beside the button, or under it where the toolbar lies down, and never past the edge
+    const lying = isNarrow(),
+      origin = $('canvas').getBoundingClientRect(),
+      r = b.getBoundingClientRect(),
+      inside = (v, room) => Math.max(4, Math.min(v, room - 4));
+    tip.classList.toggle('under', lying);
+    tip.style.left =
+      inside(lying ? r.x + r.width / 2 - origin.x - tip.offsetWidth / 2 : r.right - origin.x + 8, origin.width - tip.offsetWidth) + 'px';
+    tip.style.top =
+      inside(lying ? r.bottom - origin.y + 8 : r.y + r.height / 2 - origin.y - tip.offsetHeight / 2, origin.height - tip.offsetHeight) + 'px';
+  };
+
+  // puts the tip beside its button again, when the toolbar moved under it
+  const placeTip = () => {
+    if (tipOf) tipOf.checkVisibility() ? showTip(tipOf) : hideTip();
+  };
+
+  const toolbar = $('toolbar');
+  new ResizeObserver(placeTip).observe($('canvas'));
+  toolbar.addEventListener('pointerover', e => {
+    const b = e.target.closest('button');
+    if (b && e.pointerType !== 'touch') showTip(b);
+  });
+  const leave = e => {
+    if (e.pointerType === 'touch' || tipOf?.contains(e.relatedTarget) || $('tip').contains(e.relatedTarget)) return;
+    // back to the button that has the focus of the keyboard
+    const focused = toolbar.querySelector(':focus-visible');
+    focused ? showTip(focused) : hideTip();
+  };
+  toolbar.addEventListener('pointerout', leave);
+  $('tip').addEventListener('pointerout', leave);
+  toolbar.addEventListener('focusin', e => {
+    if (e.target.matches(':focus-visible')) showTip(e.target);
+  });
+  toolbar.addEventListener('focusout', hideTip);
+  // Tab scrolls the focused button into view after it got the focus
+  toolbar.addEventListener('scroll', () => (tipOf === document.activeElement ? placeTip() : hideTip()));
+  toolbar.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button');
+    hideTip();
+    held = false;
+    if (b && e.pointerType === 'touch')
+      holding = setTimeout(() => {
+        showTip(b);
+        // with no tip, as on More types with its list open, the click stays
+        held = tipOf === b;
+      }, HOLD_MS);
+  });
+  for (const type of ['pointerup', 'pointercancel'])
+    toolbar.addEventListener(type, e => {
+      if (e.pointerType === 'touch') hideTip();
+    });
+  // holding a finger would open the menu of the browser
+  toolbar.addEventListener('contextmenu', e => e.preventDefault());
+  toolbar.addEventListener(
+    'click',
+    e => {
+      // the click that ends a hold; the one of a key has no count
+      if (held && e.detail) e.stopImmediatePropagation();
+      held = false;
+    },
+    true,
+  );
+  // the keys go on to the editor, which does with them what it always did
+  document.addEventListener(
+    'keydown',
+    e => {
+      const shortcut = !e.ctrlKey && !e.metaKey && !e.altKey && Object.values(SHORTCUTS).includes(e.key.toUpperCase());
+      if (e.key === 'Escape' || shortcut) hideTip();
+    },
+    true,
+  );
 
   const moreButton = $('toolbar').querySelector('[data-tool=more]');
 
@@ -130,6 +227,7 @@
   $('types-list').addEventListener('click', useTool);
 
   onLanguage(() => {
+    hideTip();
     labelToolbar();
     if (!$('types').hidden) listTypes();
   });

@@ -64,12 +64,11 @@
 
     'tool.select': 'Selecionar',
     'tool.selectTitle':
-      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que move a tela e abre uma caixa com um clique (V)',
+      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que move a tela e abre uma caixa com um clique',
     'tool.connect': 'Conectar',
-    'tool.connectTitle': 'Conectar duas caixas (L)',
+    'tool.connectTitle': 'Conectar duas caixas',
     'tool.more': 'Mais tipos',
     'tool.moreTitle': 'Todos os tipos, inclusive os do GCP',
-    'tool.add': 'Adicionar {name}',
     'tool.person': 'Pessoa',
     'tool.system': 'Sistema',
     'tool.web': 'Web',

@@ -732,6 +732,51 @@ dialog button {
   overflow: auto;
   scrollbar-width: none;
 }
+/* the name of a tool, beside its button, above all that is over the drawing */
+#tip {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  width: max-content;
+  padding: var(--pad) var(--gap);
+  border-radius: 8px;
+  /* apart from a drawing of the same color */
+  outline: 1px solid var(--dim);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  line-height: 20px;
+}
+#tip kbd {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+/* the way from the button to the tip, so that the pointer can go over it */
+#tip::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+}
+#tip.under::before {
+  right: 0;
+  left: 0;
+  top: auto;
+  bottom: 100%;
+  width: auto;
+  height: 8px;
+}
+#toolbar button {
+  /* holding a finger shows the name, and selects nothing */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 #toolbar button,
 #history button {
   position: relative;
