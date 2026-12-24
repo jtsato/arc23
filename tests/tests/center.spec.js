@@ -62,6 +62,7 @@ for (const style of STYLES)
     editor,
   }) => {
     await editor.open(model('store'), { style });
+    await editor.generic();
     await editor.enter('Store on GCP');
     await editor.button('Web').click();
     await isCentered(editor, 'add');

@@ -45,6 +45,7 @@ test('the floating groups have the same padding, corner and shadow; the ones at 
 
 test('the toolbar shows only icons, and each button keeps its name', async ({ editor }) => {
   await editor.open('');
+  await editor.generic();
   const { page } = editor;
   expect((await box(page.locator('#toolbar'))).width).toBe(48);
   for (const name of ['Select', 'Connect', 'Person', 'Database', 'More types'])

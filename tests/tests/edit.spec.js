@@ -15,6 +15,7 @@ user -> shop.api "Uses the"
 
 test('adding from the toolbar writes in the code and asks for the name', async ({ editor }) => {
   await editor.open('');
+  await editor.generic();
   await editor.button('Service').click();
   await editor.page.keyboard.type('Shipping cost');
   await editor.page.keyboard.press('Enter');
@@ -74,6 +75,7 @@ test('deleting a box takes its contents, arrows and hints', async ({ editor }) =
 
 test('undo and redo go back letter by letter', async ({ editor }) => {
   await editor.open(BASE);
+  await editor.generic();
   const steps = [await editor.text()];
   await editor.enter('Shop');
   const keep = async () => steps.push(await editor.text());
@@ -107,7 +109,8 @@ test('code with an error shows the line, keeps the drawing and protects the text
   await editor.page.waitForTimeout(200);
   await expect(editor.status).toContainText('Line 9: unknown type "robot"');
   await expect(editor.box('Shop')).toBeVisible();
-  await editor.button('Service').click();
+  // a type that stays in the toolbar at this height
+  await editor.button('Person').click();
   await expect(editor.toast).toContainText('Fix line 9');
   expect(await editor.text()).toBe(broken);
   await editor.write(BASE);

@@ -19,6 +19,8 @@
   --edge: 12px;
   /* a floating group of one row or column of buttons, and the strip of the code panel */
   --group: calc(var(--button) + 2 * var(--pad));
+  /* an item of a list with two lines */
+  --row2: calc(var(--button) + var(--gap));
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -398,8 +400,9 @@ main.code-hidden #code-panel {
 }
 /* closed, it is the border of the panel, at the right, that takes the 1 px */
 main.code-hidden #code-head {
-  border-color: transparent;
-  padding-right: calc(var(--pad) - 1px);
+  /* no line: forced colors would paint even a transparent one */
+  border-bottom: 0;
+  padding: var(--pad) calc(var(--pad) - 1px) var(--pad) var(--pad);
 }
 #divider {
   cursor: col-resize;
@@ -723,9 +726,62 @@ dialog button {
   padding: var(--pad);
   pointer-events: auto;
 }
-/* where it lies in the row of the legend, on a narrow screen */
+/* its bottom counts where it lies in the row of the legend, on a narrow screen */
 #history {
+  flex: none;
   bottom: var(--edge);
+}
+/* the selector of the cloud, with the mark of a list in the corner */
+#cloud {
+  border-color: var(--rule);
+  font-size: 13px;
+  font-weight: 600;
+}
+#cloud::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  /* a corner: not made of borders, as forced colors paint the transparent ones too */
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  opacity: 0.6;
+}
+@media (forced-colors: active) {
+  #cloud::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+}
+#clouds {
+  display: grid;
+  padding: var(--pad);
+  width: max-content;
+  z-index: 5;
+}
+#clouds button {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  text-align: left;
+}
+#clouds button::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-left: auto;
+  border: solid var(--ac);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  visibility: hidden;
+}
+#clouds [aria-checked="true"] {
+  background: var(--sel);
+}
+#clouds [aria-checked="true"]::after {
+  visibility: visible;
 }
 #toolbar {
   min-height: 0;
@@ -953,7 +1009,7 @@ dialog button {
   width: 100%;
   text-align: left;
   padding: 0 8px;
-  min-height: 48px;
+  min-height: var(--row2);
 }
 #search-list span {
   overflow: hidden;
@@ -1003,7 +1059,7 @@ dialog button {
   overflow-wrap: anywhere;
 }
 #linked button:has(small) {
-  min-height: 48px;
+  min-height: var(--row2);
 }
 #linked .icon {
   flex: none;

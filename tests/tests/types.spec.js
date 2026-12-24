@@ -21,6 +21,7 @@ const shows = editor =>
 
 async function openTypes(editor) {
   await editor.open(model('one-box'));
+  await editor.generic();
   await editor.button('More types').click();
   await expect(field(editor)).toBeFocused();
 }

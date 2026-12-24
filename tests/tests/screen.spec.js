@@ -180,6 +180,7 @@ test('the space bar still writes in the fields and presses the button for whoeve
 
 test('adding turns Select on, and the keyboard selects a box from the hand', async ({ editor }) => {
   await editor.open(S);
+  await editor.generic();
   await editor.button('Service').click();
   await expect(editor.panel).toBeVisible();
   await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'true');
@@ -256,24 +257,29 @@ for (const [w, h] of [
     const box = i => editor.page.locator(i).boundingBox();
     for (const style of STYLES) {
       await editor.button(style === 'c4' ? 'C4 Model' : 'Sketch').click();
-      const [b, l, z] = await Promise.all(['#toolbar', '#legend', '#controls'].map(box));
+      const [b, u, l, z] = await Promise.all(['#toolbar', '#history', '#legend', '#controls'].map(box));
       expect(l.x).toBe(b.x);
-      expect(l.y).toBeGreaterThanOrEqual(b.y + b.height);
+      // undo and redo are on the screen, between the toolbar and the legend
+      expect(u.x).toBe(b.x);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(u.y).toBeGreaterThanOrEqual(b.y + b.height);
+      expect(l.y).toBeGreaterThanOrEqual(u.y + u.height);
+      expect(l.y + l.height).toBeLessThanOrEqual(h);
       expect(l.x + l.width <= z.x || l.y + l.height <= z.y, 'does not cover the zoom').toBe(true);
     }
     // defect of version 24: with the colors in two lines, the name shrank and touched the first one
     expect(await editor.page.locator('#legend b').evaluate(b => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
     await expect(editor.page.locator('#legend')).toContainText('Legend');
     await expect(editor.page.locator('#legend summary, #legend button')).toHaveCount(0);
-    // until the types that do not fit leave the toolbar for More types, a low window scrolls it
     expect(
       await editor.page.locator('#toolbar').evaluate(e => e.scrollHeight - e.clientHeight),
-      'how much of the toolbar is out of sight',
-    ).toBeLessThanOrEqual(h > 700 ? 0 : 120);
+      'the whole toolbar shows',
+    ).toBeLessThanOrEqual(0);
   });
 
 test('the toolbar has eight kinds, with Mobile', async ({ editor }) => {
   await editor.open(S);
+  await editor.generic();
   await expect(editor.page.locator('#toolbar [data-kind]')).toHaveText([
     'Person',
     'System',

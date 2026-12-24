@@ -158,9 +158,12 @@
     updateLegend(); // the height of the legend counts in the free space
     const width = drawing.clientWidth || 600,
       height = drawing.clientHeight || 400,
-      bottom = legendSpace(),
-      // the room the toolbar takes, at the side or, lying down, at the top
-      bar = $('toolbar').getBoundingClientRect(),
+      bottom = legendSpace();
+    // the toolbar takes the room that the legend leaves
+    editor.showCloud?.();
+    editor.fitToolbar();
+    // the room the toolbar takes, at the side or, lying down, at the top
+    const bar = $('toolbar').getBoundingClientRect(),
       canvas = $('canvas').getBoundingClientRect(),
       [left, top] = isNarrow() ? [8, bar.bottom - canvas.top + 6] : [bar.right - canvas.left + 4, 10],
       freeWidth = Math.max(80, width - left - 10),

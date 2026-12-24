@@ -28,27 +28,53 @@
     toolButton = id =>
       `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg><span class="only-read"></span></button>`;
 
-  $('toolbar').innerHTML =
-    toolButton('select') +
-    toolButton('connect') +
-    '<hr>' +
-    ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external']
-      .map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`)
-      .join('') +
-    toolButton('more');
+  const GENERIC_TYPES = ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external'];
+
+  $('toolbar').innerHTML = toolButton('select') + toolButton('connect') + '<hr>' + toolButton('more');
+
+  const moreButton = $('toolbar').querySelector('[data-tool=more]');
+
+  moreButton.setAttribute('aria-expanded', false);
 
   // the name of each button, after its icon, is read and not shown: the eye sees it in the tip
   const SHORTCUTS = { select: 'V', connect: 'L' };
   const labelToolbar = () =>
     $('toolbar')
-      .querySelectorAll('button')
+      .querySelectorAll('[data-tool],[data-kind]')
       .forEach(b => {
         const { tool, kind } = b.dataset;
-        b.lastChild.textContent = t('tool.' + (tool || kind));
+        // the products keep their names
+        b.lastChild.textContent = GCP[kind] ? kindLabel(kind) : t('tool.' + (tool || kind));
         if (tool) b.setAttribute('aria-description', t('tool.' + tool + 'Title'));
         if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
       });
-  labelToolbar();
+
+  // takes from the toolbar, one by one, the last types before External that do not fit in its room. It starts from all of
+  // them, so that the same size always gives the same toolbar. They are all in More types
+  const fitToolbar = () => {
+    const bar = $('toolbar'),
+      types = [...bar.querySelectorAll('[data-kind]')];
+    types.forEach(b => (b.hidden = false));
+    const spills = () => bar.scrollHeight > bar.clientHeight || bar.scrollWidth > bar.clientWidth;
+    types
+      .filter(b => b.dataset.kind !== 'external')
+      .reverse()
+      .every(b => spills() && (b.hidden = true));
+  };
+
+  const showTypes = kinds => {
+    $('toolbar')
+      .querySelectorAll('[data-kind]')
+      .forEach(b => b.remove());
+    moreButton.insertAdjacentHTML(
+      'beforebegin',
+      kinds.map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`).join(''),
+    );
+    labelToolbar();
+    fitToolbar();
+  };
+  showTypes(GENERIC_TYPES);
+  new ResizeObserver(fitToolbar).observe($('canvas'));
 
   // The tip of a button, at once: under the mouse, with the focus of the keyboard, and while a finger is held on it, which
   // then adds nothing. Esc and the shortcuts close it, and the pointer can go over it
@@ -69,7 +95,7 @@
     if (b.getAttribute('aria-expanded') === 'true') return hideTip();
     const key = b.getAttribute('aria-keyshortcuts');
     tipOf = b;
-    tip.innerHTML = escapeXml(b.textContent) + (key ? `<kbd>${key}</kbd>` : '');
+    tip.innerHTML = escapeXml(b.getAttribute('aria-label') || b.textContent) + (key ? `<kbd>${key}</kbd>` : '');
     tip.hidden = false;
     // beside the button, or under it where the toolbar lies down, and never past the edge
     const lying = isNarrow(),
@@ -144,10 +170,6 @@
     true,
   );
 
-  const moreButton = $('toolbar').querySelector('[data-tool=more]');
-
-  moreButton.setAttribute('aria-expanded', false);
-
   // hand: moves the screen and opens boxes; select: chooses and moves boxes; connect: creates arrows
   function setMode(m) {
     state.mode = m;
@@ -177,10 +199,8 @@
     const q = withoutAccents($('types-search').value.trim()),
       // by the name in the code, or by the name in either language
       names = k => [k, ...['en', 'pt'].map(l => GCP[k]?.[0] || translate(l, 'kind.' + k))].join(' '),
-      g = [
-        [t('types.generic'), Object.keys(KIND_NAMES)],
-        [t('types.gcp'), Object.keys(GCP)],
-      ]
+      generic = [t('types.generic'), Object.keys(KIND_NAMES)],
+      g = (editor.typeGroups?.(generic) || [generic, [t('types.gcp'), Object.keys(GCP)]])
         .map(([title, l]) => [title, l.filter(k => withoutAccents(names(k)).includes(q))])
         .filter(x => x[1].length);
     $('types-list').innerHTML =
@@ -214,6 +234,8 @@
     const b = e.target.closest('button');
     if (!b) return;
     const { tool: m, kind: k } = b.dataset;
+    // the selector of the cloud
+    if (!m && !k) return;
     if (m === 'more') return toggleTypes($('types').hidden);
     toggleTypes(false);
     if (k) {
@@ -232,5 +254,5 @@
     if (!$('types').hidden) listTypes();
   });
 
-  Object.assign(editor, { moreButton, setMode, toggleTypes, toggleTool });
+  Object.assign(editor, { GENERIC_TYPES, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar });
 })(globalThis.Arc23);

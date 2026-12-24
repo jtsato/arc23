@@ -65,6 +65,12 @@ export class Editor {
     if (text !== undefined) await this.write(text);
     return this;
   }
+  // the example that opens first is of GCP: back to the generic types in the toolbar
+  async generic() {
+    await this.page.locator('#cloud').click();
+    await this.page.locator('#clouds [data-cloud=""]').click();
+    await this.page.mouse.move(0, 0);
+  }
   button(name) {
     return this.page.getByRole('button', { name: name, exact: true });
   }

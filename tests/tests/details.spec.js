@@ -44,6 +44,7 @@ for (const style of ['sketch', 'c4'])
 // Defect of version 30: opening the inside created a component, and it came back every time after being deleted
 test('what is deleted does not come back, and the level stays open', async ({ editor }) => {
   await editor.open(BASE);
+  await editor.generic();
   await editor.enter('Shop');
   await editor.select('API');
   await details(editor);
@@ -92,6 +93,7 @@ test('a box dragged to the middle of an empty level goes into it', async ({ edit
 
 test('a system alone in the drawing can be detailed; people and external systems cannot', async ({ editor }) => {
   await editor.open('s = system "Alone"\np = person "Person"\ne = external "Outside"\n');
+  await editor.generic();
   for (const title of ['Person', 'Outside']) {
     await editor.select(title);
     await expect(editor.panel.getByRole('button', { name: 'Details' })).toHaveCount(0);
@@ -107,6 +109,7 @@ test('a system alone in the drawing can be detailed; people and external systems
 
 test('undoing the first box leaves the level empty and open', async ({ editor }) => {
   await editor.open(model('store'));
+  await editor.generic();
   await editor.enter('Store on GCP');
   await editor.select('Order topic');
   await details(editor);
@@ -123,6 +126,7 @@ shop -> pay "Charges with" "REST"
 for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
   test(`the empty frame repeats the box until something is inside, in ${style}`, async ({ editor }) => {
     await editor.open(ABOUT, { style: style === 'Sketch' ? 'sketch' : 'c4' });
+    await editor.generic();
     await editor.button(style).click();
     await editor.select('Shop');
     await details(editor);

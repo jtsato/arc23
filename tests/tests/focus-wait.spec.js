@@ -502,6 +502,7 @@ test('nothing gets the focus after a selection or the start of a connection', as
 
 test('a box added and chosen while another has the focus ends it', async ({ editor }) => {
   await open(editor);
+  await editor.generic();
   await lightB(editor);
   // pressed without the mouse leaving the box
   await editor.button('Database').evaluate(b => b.click());

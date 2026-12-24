@@ -97,6 +97,8 @@
     source.value = state.savedText = drawing.t;
     source.scrollTop = 0;
     editor.update();
+    // with an error in the text, nothing was built
+    editor.showCloud?.();
     updateUndoButtons();
     toast(message);
   }

@@ -52,10 +52,13 @@ test('beside its button, over no other one, and it stays while the pointer goes 
 test('it shows with the focus of the keyboard, and Esc closes it and still goes up a level', async ({ editor }) => {
   await editor.open('a = system "A" {\n  b = web "B"\n}\n');
   await editor.enter('A');
+  await editor.generic();
   await button(editor, 'Select').focus();
   await editor.page.keyboard.press('Tab');
   await expect(button(editor, 'Connect')).toBeFocused();
   await expect(tip(editor)).toHaveText('ConnectL');
+  await editor.page.keyboard.press('Tab');
+  await expect(tip(editor)).toHaveText('Cloud: Generic');
   await editor.page.keyboard.press('Tab');
   await expect(tip(editor)).toHaveText('Person');
   await editor.page.keyboard.press('Escape');
@@ -152,8 +155,8 @@ test.describe('in Portuguese', () => {
   test.use({ locale: 'pt-BR' });
   test('the names of the tools', async ({ page }) => {
     await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
-    await page.getByRole('button', { name: 'Banco de dados', exact: true }).hover();
-    await expect(page.locator('#tip')).toHaveText('Banco de dados');
+    await page.getByRole('button', { name: 'Pessoa', exact: true }).hover();
+    await expect(page.locator('#tip')).toHaveText('Pessoa');
     await page.getByRole('button', { name: 'Selecionar', exact: true }).hover();
     await expect(page.locator('#tip')).toHaveText('SelecionarV');
   });
