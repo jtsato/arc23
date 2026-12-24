@@ -2,6 +2,26 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 35
+
+What the color says now also shows as a word, an icon or a line.
+
+In the images:
+
+- In C4 and C4 Classic, an external system says `[External System]` instead of `[Software System]`
+- In Sketch, the legend shows the icons of each color, up to three
+- In Sketch, the legend has a dashed line, **Asynchronous**, when the drawing has an asynchronous arrow. **Messaging** only shows when there are boxes of that kind
+
+In the editor:
+
+- In the code, a line with an error has a `!` beside its number, and the selected line has a bar at the left. The message below has an icon when it is an error or a warning
+- The tool in use has a bar at the left, or below it on narrow screens. So does the marked result of the search
+- Around a box, a solid outline means selected, a double one means found by the search, and a dashed one is where the new connection starts
+
+If you already use it:
+
+- **Images in every style:** the texts above change, and the boxes and arrows stay where they were. Generate all the images again and commit them. Until then, a pipeline that runs with `--check` fails
+
 ## 34
 
 - The editor is also in Portuguese. The first time, it follows the language of the browser: Portuguese if the browser is in Portuguese, and English in all the other cases. **Menu > Preferences > Language** changes it at once, and the browser keeps the choice

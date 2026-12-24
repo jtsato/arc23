@@ -13,10 +13,6 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 - [ ] **Publishing the Google copy from the pipeline.** With `clasp`, the command line tool of Google, only in the pipeline. It comes after publishing once by hand. To get the credential: turn on the Google Apps Script API in the settings of script.google.com, run `clasp login` on your computer, and save the contents of `.clasprc.json` as a secret on GitHub
 - [ ] **Smaller layout file.** Split `src/layout.js`, which decides where the boxes, arrows and texts go, into smaller parts. Nothing changes in the drawings
 
-### Accessibility
-
-- [ ] **Not relying only on color.** Check every place where the color says something, and add an icon, a pattern or a word where it is missing
-
 ## Outside the code
 
 What depends on testing somewhere else.

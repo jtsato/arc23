@@ -67,17 +67,20 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Hin
 | Where | Label |
 | --- | --- |
 | Top of the model | `[Software System]` |
+| External system, anywhere | `[External System]` |
 | Inside a system | `[Container: technology]` |
 | Inside a container | `[Component: technology]` |
 | Person, anywhere | `[Person]` |
 
-**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. The box shows up to two lines below the title. If the description takes both, the technology does not show.
+**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. The box shows up to two lines below the title. If the description takes both, the technology does not show. The legend has, for each role in the drawing, its color and the icons of its kinds, up to three. It also has a dashed line, **Asynchronous**, when there is an asynchronous arrow.
 
 **C4 Classic:** to match older diagrams. The shapes are those of C4, filled, with blue by level (person, system, container and component) and gray for what is external.
 
 **Theme:** the three styles have light and dark. Sketch starts dark, and the others start light. Changing the theme only changes colors, and positions stay the same. The sun or the moon in the editor switches it, and the choice stays in the browser. The copy to Excalidraw is the same in both.
 
 The labels, titles and legends that the tool writes in the drawing are in English in every style, whatever the language of the editor. The texts of the model stay as you wrote them.
+
+No information depends only on color, in the drawing or in the editor: it also has a word, an icon or a kind of line.
 
 ## Editor
 
@@ -89,6 +92,8 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Several boxes:** `Shift` and click adds or removes. With **Select**, dragging the background draws a rectangle, and the boxes whose center is inside it are selected. `Delete` deletes all of them. Dragging only moves the box under the pointer.
 - **Copy and paste:** `Ctrl+C` copies the selected boxes as text of the model, with their contents and only the connections between them. `Ctrl+V` pastes them in the open level, of this or another diagram. Repeated names get a number. People and external systems go to the Overview. Position hints between the copied boxes are left out. In the code, copy and paste are those of the text.
 - **Search:** `Ctrl+K`, or the magnifier in the top bar, looks in every level by title, name, description and technology, ignoring accents. Choosing a result opens the level and highlights the box in the middle.
+- **Outlines:** solid for a selected box, double for the one found by the search, and dashed for the one where the new connection starts. The search mark ends when something is selected, a connection starts or the drawing is clicked.
+- **Active tool:** has a bar at the left, or below it on narrow screens.
 - **Esc:** clears the selection, then goes back to the hand, and only then goes up a level.
 
 - **Details:** in the panel of a box with nothing inside, opens its level, still empty. Nothing is written until you add something, and the level stays open after its last box is deleted.
@@ -105,7 +110,7 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Zoom:** the percentage opens the options: zoom in, zoom out, fit to screen, zoom to the selection and back to 100%, each one with its shortcut.
 - **Direction:** a button switches the open level between horizontal and vertical. It writes the `direction` line.
 - **Auto-arrange:** removes the hints and the direction of the open level. It asks first, and says what will be removed.
-- **Code:** the icon at the top of the panel, or `Ctrl+B`, folds the code into a strip on the left, or opens it. The editor always starts with it folded. If the text has an error, the code opens by itself, because that is where the message is.
+- **Code:** the icon at the top of the panel, or `Ctrl+B`, folds the code into a strip on the left, or opens it. The editor always starts with it folded. If the text has an error, the code opens by itself, because that is where the message is. The line has a `!` beside its number, and the message has an icon. The line of the selected box or connection has a bar at the left.
 - **Menu:** **Open recent**, **Examples**, **Export** and **Preferences** open a submenu to the side. On narrow or touch screens, it opens in the same place, with a button to go back. The arrow keys, `Home`, `End` and `Esc` work in it.
 - **Language:** the interface is in English or in Portuguese of Brazil. The first time, it follows the browser: any Portuguese gives Portuguese, and the rest gives English. **Menu > Preferences > Language** changes it at once, without losing the drawing or the undo history, and the choice stays in the browser. It covers the buttons, menus, messages, tips, shortcuts, the legend on the screen and the errors of the code. The drawing, the images, the exports, the language of the model and the command line stay in English.
 - **Shortcuts:** the help icon, or the `?` key, shows the list. Every new shortcut goes in it.

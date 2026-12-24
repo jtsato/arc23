@@ -458,6 +458,29 @@ main.code-hidden #code-head {
 .code pre .error {
   background: light-dark(#ffe1e1, #55262a);
 }
+/* marks that do not depend on color, in the room left of the text. Borders, which forced colors keep */
+.code pre .current::after {
+  content: "";
+  position: absolute;
+  left: -50px;
+  top: 0;
+  bottom: 0;
+  border-left: 3px solid var(--ac);
+}
+.code pre .error::after {
+  content: "!";
+  position: absolute;
+  box-sizing: border-box;
+  left: -11px;
+  top: 5px;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--bad);
+  border-radius: 50%;
+  color: var(--bad);
+  font: bold 9px/9px system-ui, sans-serif;
+  text-align: center;
+}
 .code textarea {
   width: 100%;
   height: 100%;
@@ -488,6 +511,24 @@ main.code-hidden #code-head {
 }
 #status.error {
   color: var(--bad);
+}
+/* an alert triangle: a mask, which has no text for a screen reader to say */
+#status.error::before {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M12 0L24 22H0zM10.5 7v8h3V7zM10.5 17v3h3v-3z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  #status.error::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 #canvas {
   position: relative;
@@ -609,6 +650,7 @@ dialog button {
   scrollbar-width: none;
 }
 #toolbar button {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 1px;
@@ -627,6 +669,17 @@ html[lang="pt-BR"] #toolbar button {
 #toolbar [aria-expanded="true"] {
   background: var(--sel);
   color: var(--ac);
+}
+/* a bar at the left of the active tool; where the toolbar lies down, under it */
+#toolbar [aria-pressed="true"]::before,
+#toolbar [aria-expanded="true"]::before,
+#search-list button[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  border-left: 3px solid var(--ac);
 }
 #toolbar hr {
   border: 0;
@@ -655,7 +708,7 @@ html[lang="pt-BR"] #toolbar button {
   flex-wrap: wrap;
   gap: 4px 14px;
 }
-#legend-items span {
+#legend-items > span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -665,6 +718,21 @@ html[lang="pt-BR"] #toolbar button {
   height: 12px;
   border-radius: 4px;
   flex: none;
+}
+/* the sample of the dashed line of an asynchronous arrow */
+#legend-items i.dashed {
+  width: 22px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed;
+}
+#legend-items .kinds {
+  display: flex;
+  gap: 3px;
+}
+#legend-items svg {
+  width: 15px;
+  height: 15px;
 }
 #controls {
   right: 12px;
@@ -756,6 +824,7 @@ html[lang="pt-BR"] #toolbar button {
   margin-top: 8px;
 }
 #search-list button {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -973,6 +1042,15 @@ main:has(#panel:not([hidden])) #toast {
     border-left: 1px solid var(--rule);
     margin: 6px 2px;
   }
+  #toolbar [aria-pressed="true"]::before,
+  #toolbar [aria-expanded="true"]::before {
+    top: auto;
+    bottom: 0;
+    left: 12px;
+    right: 12px;
+    border-left: 0;
+    border-bottom: 3px solid var(--ac);
+  }
   #types {
     left: 12px;
     top: 78px;
@@ -983,7 +1061,7 @@ main:has(#panel:not([hidden])) #toast {
     overflow: auto;
     scrollbar-width: none;
   }
-  #legend-items span {
+  #legend-items > span {
     flex: none;
   }
   #panel {
@@ -4868,11 +4946,13 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     const p = parentNode(model, n);
     return n.kind === 'person'
       ? 'Person'
-      : n.kind === 'system' || n.kind === 'external' || !p
-        ? 'Software System'
-        : p.kind === 'system'
-          ? 'Container'
-          : 'Component';
+      : n.kind === 'external'
+        ? 'External System'
+        : n.kind === 'system' || !p
+          ? 'Software System'
+          : p.kind === 'system'
+            ? 'Container'
+            : 'Component';
   };
   const c4Title = (model, level) =>
     level
@@ -5029,6 +5109,9 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     escapeXml,
     KIND_ROLES,
     ROLE_COLORS,
+    MESSAGE_COLORS,
+    ICONS,
+    iconSvg,
     themeColors,
     ROLE_NAMES,
     SHAPE_NAMES,
@@ -5040,6 +5123,13 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     c4Title,
     classicLegend,
   } = Arc23;
+  function roleKinds(scene, role) {
+    const present = new Set(scene.nodes.map(n => n.kind)),
+      icons = new Map();
+    for (const k of Object.keys(KIND_ROLES))
+      if (KIND_ROLES[k] === role && present.has(k) && !icons.has(ICONS[k])) icons.set(ICONS[k], k);
+    return [...icons.values()].slice(0, 3);
+  }
   function legendItems(scene, model) {
     if (scene.variant === 'c4-classic') return classicLegend(scene, model);
     if (scene.style === 'c4') {
@@ -5052,23 +5142,34 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       return [...m].map(([name, colorOf]) => ({ name, color: colorOf }));
     }
     const present = new Set(scene.nodes.map(n => KIND_ROLES[n.kind]));
-    if (scene.edges.some(e => e.dash)) present.add('messaging');
-    return Object.keys(ROLE_NAMES)
-      .filter(p => present.has(p))
-      .map(p => ({ name: ROLE_NAMES[p], color: ROLE_COLORS[p][themeColors(scene).tone] }));
+    const { tone } = themeColors(scene),
+      items = Object.keys(ROLE_NAMES)
+        .filter(p => present.has(p))
+        .map(p => ({ name: ROLE_NAMES[p], color: ROLE_COLORS[p][tone], icons: roleKinds(scene, p) }));
+    if (scene.edges.some(e => e.dash)) items.push({ name: 'Asynchronous', color: MESSAGE_COLORS[tone], dashed: true });
+    return items;
   }
   function sketchLegend(scene, model, x, y, w) {
     let a = x + 22,
       b = y + 6;
     const o = [];
-    for (const { name, color: colorOf } of legendItems(scene, model)) {
-      const l = 44 + name.length * 8.6;
+    for (const { name, color: colorOf, icons = [], dashed } of legendItems(scene, model)) {
+      const start = dashed ? 38 : 25,
+        end = start + name.length * 8.6,
+        l = end + 19 + icons.length * 21;
       if (a + l > x + w - 8 && a > x + 22) {
         a = x + 22;
         b += 28;
       }
       o.push(
-        `<rect x="${a}" y="${b}" width="17" height="17" rx="5" fill="none" stroke="${colorOf}" stroke-width="2.4"/><text x="${a + 25}" y="${b + 14}" font-size="15" fill="${themeColors(scene).label}">${escapeXml(name)}</text>`,
+        dashed
+          ? `<path d="M${a} ${b + 9}H${a + 30}" stroke="${colorOf}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="7 8"/>`
+          : `<rect x="${a}" y="${b}" width="17" height="17" rx="5" fill="none" stroke="${colorOf}" stroke-width="2.4"/>`,
+        `<text x="${a + start}" y="${b + 14}" font-size="15" fill="${themeColors(scene).label}">${escapeXml(name)}</text>`,
+        ...icons.map(
+          (k, i) =>
+            `<g class="legend-icon" data-kind="${k}" fill="none" stroke="${colorOf}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${iconSvg(k, a + end + 4 + i * 21, b - 0.5, 0.75)}</g>`,
+        ),
       );
       a += l;
     }
@@ -5091,7 +5192,9 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       o.push(g(a, b));
       a += l;
     };
-    const onlySystems = scene.nodes.every(n => shapeOf(n.kind) !== 'box' || c4Type(model, n) === 'Software System');
+    const onlySystems = scene.nodes.every(
+      n => shapeOf(n.kind) !== 'box' || ['Software System', 'External System'].includes(c4Type(model, n)),
+    );
     for (const [t0, k] of ns) {
       const t = k === 'box' ? (onlySystems ? 'Software system' : 'System or service') : t0;
       add(
@@ -5137,7 +5240,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   } = Arc23;
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '34, 2026-12-24';
+  const VERSION = '35, 2026-12-24';
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
   function viewOf(model, level, style) {
@@ -5366,6 +5469,7 @@ ${paint(scene, model, level, false)}${legend}
     'legend.container': 'Container',
     'legend.component': 'Component',
     'legend.externalSystem': 'External system',
+    'legend.async': 'Asynchronous',
     'role.entry': 'Entry',
     'role.compute': 'Compute',
     'role.data': 'Data',
@@ -5725,6 +5829,7 @@ ${paint(scene, model, level, false)}${legend}
     'legend.container': 'Contêiner',
     'legend.component': 'Componente',
     'legend.externalSystem': 'Sistema externo',
+    'legend.async': 'Assíncrona',
     'role.entry': 'Entrada',
     'role.compute': 'Computação',
     'role.data': 'Dados',
@@ -6380,7 +6485,8 @@ user -> main.site "Uses the system through" "HTTPS"
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
-  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, t, coreText, onLanguage } = editor;
+  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage } =
+    editor;
   const setView = v => {
     state.view = v;
     drawing.setAttribute('viewBox', v.join(' '));
@@ -6542,11 +6648,20 @@ user -> main.site "Uses the system through" "HTTPS"
       return name === 'People' && state.scene.nodes.some(n => state.model.nodes.get(n.id.split('.')[0]).kind === 'person')
         ? t('legend.people')
         : name;
+    if (name === 'Asynchronous') return t('legend.async');
     return t('role.' + Object.keys(ROLE_NAMES).find(role => ROLE_NAMES[role] === name));
   };
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
-      h = l.map(x => `<span><i style="background:${x.color}"></i>${escapeXml(legendName(x.name))}</span>`).join('');
+      icons = ({ icons: kinds }) =>
+        kinds?.length
+          ? `<span class="kinds" role="img" aria-label="${escapeXml(kinds.map(kindLabel).join(', '))}">${kinds.map(k => kindIcon(k)).join('')}</span>`
+          : '',
+      sample = x =>
+        x.dashed
+          ? '<i class="dashed" aria-hidden="true"></i>'
+          : `<i style="background:${x.color}"></i>`,
+      h = l.map(x => `<span>${sample(x)}${escapeXml(legendName(x.name))}${icons(x)}</span>`).join('');
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };
@@ -6636,7 +6751,8 @@ user -> main.site "Uses the system through" "HTTPS"
     state.selection?.type === 'arrow'
       ? state.scene.edges.find(e => e.rels.some(r => r.line === state.selection.line))
       : null;
-  let focusedBox,
+  let drawnLink = null,
+    focusedBox,
     ringedBox;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let animateChoice = '';
@@ -6671,15 +6787,19 @@ user -> main.site "Uses the system through" "HTTPS"
     const overlay = $('overlay');
     if (!overlay) return;
     runDots();
+    if (state.linkFrom && state.linkFrom !== drawnLink) state.found = '';
+    drawnLink = state.linkFrom;
     let html = '';
-    const outline = (id, c) => {
-      const n = sceneBox(id);
-      return n
-        ? `<rect x="${n.x - 9}" y="${n.y - 9}" width="${BOX_WIDTH + 18}" height="${BOX_HEIGHT + 18}" rx="16" fill="none" stroke="${c}" stroke-width="2.5"/>`
-        : '';
-    };
-    for (const i of selectedIds()) html += outline(i, '#4a9ae0');
-    if (state.found) html += outline(state.found, '#e8590c');
+    const ring = (n, mark, gap, c, width, dash = '') =>
+        `<rect class="${mark}" x="${n.x - gap}" y="${n.y - gap}" width="${BOX_WIDTH + 2 * gap}" height="${BOX_HEIGHT + 2 * gap}" rx="${gap + 7}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
+      outline = (id, draw) => {
+        const n = sceneBox(id);
+        return n ? draw(n) : '';
+      };
+    for (const i of selectedIds())
+      if (i !== state.linkFrom) html += outline(i, n => ring(n, 'mark-selected', 9, '#4a9ae0', 2.5));
+    if (state.found && state.found !== state.linkFrom && !selectedIds().includes(state.found))
+      html += outline(state.found, n => ring(n, 'mark-found', 9, '#e8590c', 2.5) + ring(n, 'mark-found', 17, '#e8590c', 2.5));
     const ringed = ringedBox && sceneBox(ringedBox);
     if (ringed)
       html += `<rect class="focus-ring" x="${ringed.x - 15}" y="${ringed.y - 15}" width="${BOX_WIDTH + 30}" height="${BOX_HEIGHT + 30}" rx="20"/>`;
@@ -6698,7 +6818,7 @@ user -> main.site "Uses the system through" "HTTPS"
                   `<circle class="handle" data-end="${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(8 * Math.max(0.9, state.view[2] / (drawing.clientWidth || 1))).toFixed(1)}" fill="#ffffff" stroke="#4a9ae0" stroke-width="3"><title>${t('drop.handle')}</title></circle>`,
               )
               .join(''));
-    if (state.linkFrom) html += outline(state.linkFrom, '#e8590c');
+    if (state.linkFrom) html += outline(state.linkFrom, n => ring(n, 'mark-link', 9, '#e8590c', 3, '16 10'));
     overlay.innerHTML = html + extra;
   }
   function clearSelection() {
@@ -6713,6 +6833,7 @@ user -> main.site "Uses the system through" "HTTPS"
   }
   function select(s, focusField) {
     state.selection = s;
+    state.found = '';
     if (s.id !== state.newBox) state.newBox = '';
     editor.renderPanel();
     drawOverlay();
