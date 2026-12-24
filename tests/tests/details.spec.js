@@ -100,7 +100,7 @@ test('a system alone in the drawing can be detailed; people and external systems
   await details(editor);
   expect(await editor.level()).toBe('Overview > Alone');
   expect(await editor.titles()).toEqual([]);
-  await editor.button('C4').click();
+  await editor.button('C4 Model').click();
   await editor.button('Web').click();
   expect(await editor.titles()).toEqual(['Web app']);
 });
@@ -120,7 +120,7 @@ const ABOUT = `shop = system "Shop" "Sells to people all over the country and sh
 pay = external "Payments"
 shop -> pay "Charges with" "REST"
 `;
-for (const style of ['Sketch', 'C4', 'C4 Classic'])
+for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
   test(`the empty frame repeats the box until something is inside, in ${style}`, async ({ editor }) => {
     await editor.open(ABOUT, { style: style === 'Sketch' ? 'sketch' : 'c4' });
     await editor.button(style).click();

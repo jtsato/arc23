@@ -131,6 +131,7 @@ h1 {
   font-size: 16px;
   margin: 0;
   font-weight: 650;
+  overflow-wrap: anywhere;
 }
 nav {
   display: flex;
@@ -150,9 +151,24 @@ nav b {
   padding: 0 6px;
   font-weight: 650;
 }
+/* a step of the path wraps only where it is wider than the window, so that none goes past its edge */
+nav button,
+nav b {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
 nav i {
   color: var(--dim);
   font-style: normal;
+}
+#look {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
 }
 #styles {
   display: flex;
@@ -166,6 +182,7 @@ nav i {
   display: flex;
   align-items: center;
   gap: 6px;
+  position: relative;
 }
 #styles svg {
   width: 18px;
@@ -894,7 +911,9 @@ html[lang="pt-BR"] #toolbar button {
   color: var(--dim);
   font-size: 13px;
 }
-.only-read {
+/* the names of the styles, where the bar has no room for them, are only for screen readers and the tooltip */
+.only-read,
+#styles.icons span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1055,6 +1074,12 @@ main:has(#panel:not([hidden])) #toast {
 .danger {
   color: var(--bad);
 }
+/* the path of levels is never narrower than its longest step, which would go under the buttons */
+@media (min-width: 861px) {
+  nav {
+    min-width: min-content;
+  }
+}
 @media (max-width: 860px) {
   main {
     grid-template-columns: minmax(0, 1fr);
@@ -1081,8 +1106,10 @@ main:has(#panel:not([hidden])) #toast {
     order: 3;
     flex-basis: 100%;
   }
+  /* the name of the drawing does not get too narrow to read: the buttons go to another line */
   h1 {
     flex: 1;
+    min-width: 8em;
   }
   #toolbar {
     flex-direction: row;

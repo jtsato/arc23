@@ -57,7 +57,7 @@ export class Editor {
   }
   async open(text, { style = 'sketch', url } = {}) {
     await this.page.goto(url || pathToFileURL(path.join(TOOL, 'editor.html')).href);
-    await this.button(style === 'c4' ? 'C4' : 'Sketch').click();
+    await this.button(style === 'c4' ? 'C4 Model' : 'Sketch').click();
     await this.showCode();
     if (text !== undefined) await this.write(text);
     return this;

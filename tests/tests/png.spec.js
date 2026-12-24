@@ -43,7 +43,7 @@ test('downloads the open level, with the style, the theme and the direction of t
     shape = i => (i.width > i.height ? 'wide' : 'tall'),
     before = await onScreen();
   expect(shape(sketch)).toBe(before);
-  await editor.button('C4').click();
+  await editor.button('C4 Model').click();
   await direction.click();
   expect(await onScreen()).not.toBe(before);
   const c4 = await read(editor.page, await (await download(editor)).path());

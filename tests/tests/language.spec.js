@@ -317,7 +317,7 @@ test('no text of the screen is left in English', async ({ editor: { page } }) =>
   await page.locator('#help').click();
   await scan('shortcuts');
   await page.locator('#shortcuts-close').click();
-  for (const style of ['C4', 'C4 Classic']) {
+  for (const style of ['Modelo C4', 'Modelo C4 clássico']) {
     await button(page, style).click();
     await scan(style);
   }

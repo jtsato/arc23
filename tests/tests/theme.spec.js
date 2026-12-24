@@ -29,13 +29,13 @@ test('changing the theme of Sketch does not touch the code, the positions or the
 
 test('the three styles have both themes; C4 and C4 Classic start light', async ({ editor }) => {
   await editor.open(model('store'));
-  for (const e of ['C4', 'C4 Classic']) {
+  for (const e of ['C4 Model', 'C4 Model Classic']) {
     await editor.button(e).click();
     expect(await background(editor), e).toBe(WHITE);
   }
   await button(editor).click();
   expect(await background(editor)).toBe(BLACK);
-  await editor.button('C4').click();
+  await editor.button('C4 Model').click();
   expect(await background(editor)).toBe(BLACK);
   expect(await editor.text()).toBe(model('store'));
   await editor.menu('Export', 'Copy to Excalidraw');

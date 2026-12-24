@@ -29,7 +29,7 @@ test('opening a level and going back with the path, Esc and the browser', async 
 test('changing the style does not change the code', async ({ editor }) => {
   const t = model('round-trip');
   await editor.open(t);
-  await editor.button('C4').click();
+  await editor.button('C4 Model').click();
   await expect(editor.drawing).toContainText('[Software System]');
   await editor.button('Sketch').click();
   await expect(editor.drawing).not.toContainText('[Software System]');
@@ -100,7 +100,7 @@ test('the text and the style are kept after a reload', async ({ editor }) => {
   await editor.open(model('cycle'), { style: 'c4' });
   await editor.page.reload();
   expect(await editor.text()).toBe(model('cycle'));
-  await expect(editor.button('C4')).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.button('C4 Model')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('an empty model breaks nothing', async ({ editor }) => {
@@ -109,7 +109,7 @@ test('an empty model breaks nothing', async ({ editor }) => {
     await expect(editor.status).toHaveText('Pick a box from the toolbar to start.');
   }
   await editor.button('Zoom in').click();
-  await editor.button('C4').click();
+  await editor.button('C4 Model').click();
   await editor.menu('Export', 'Copy to Excalidraw');
 });
 

@@ -142,7 +142,7 @@ test('text of the model never becomes code of the page', async ({ editor }) => {
     'a = web "<img src=x onerror=document.title=1>" "<b>x</b>" "</text><script>document.title=2</script>"\nb = web "B"\na -> b "<i>y</i>"\n',
   );
   await editor.drawing.getByRole('button').first().click();
-  await editor.button('C4').click();
+  await editor.button('C4 Model').click();
   expect(await editor.page.title()).toBe('Arc23');
   await expect(editor.drawing.locator('img, script, b, i')).toHaveCount(0);
 });

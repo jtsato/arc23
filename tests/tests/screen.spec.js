@@ -236,7 +236,7 @@ test('menu on the left, before the title, and styles with icon and text', async 
   const m = await editor.page.getByRole('menu', { name: 'Menu' }).boundingBox();
   expect(m.x).toBeGreaterThanOrEqual(0);
   await expect(editor.menuItem(/^Save model/)).toBeVisible();
-  for (const e of ['Sketch', 'C4']) {
+  for (const e of ['Sketch', 'C4 Model']) {
     await expect(editor.button(e).locator('svg')).toBeVisible();
     await expect(editor.button(e)).toHaveText(e);
   }
@@ -255,7 +255,7 @@ for (const [w, h] of [
     await editor.enter('Store on GCP');
     const box = i => editor.page.locator(i).boundingBox();
     for (const style of STYLES) {
-      await editor.button(style === 'c4' ? 'C4' : 'Sketch').click();
+      await editor.button(style === 'c4' ? 'C4 Model' : 'Sketch').click();
       const [b, l, z] = await Promise.all(['#toolbar', '#legend', '#controls'].map(box));
       expect(l.x).toBe(b.x);
       expect(l.y).toBeGreaterThanOrEqual(b.y + b.height);

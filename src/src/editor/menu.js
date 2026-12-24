@@ -27,7 +27,9 @@
   {
     const b = $('styles').lastElementChild.cloneNode(true);
     b.dataset.style = 'c4-classic';
-    b.lastChild.textContent = 'C4 Classic';
+    const name = b.querySelector('span');
+    b.title = name.textContent = t('style.c4Classic');
+    b.dataset.i18nTitle = name.dataset.i18n = 'style.c4Classic';
     $('styles').append(b);
   }
 

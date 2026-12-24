@@ -119,24 +119,37 @@
       q.every((v, i) => Math.abs(v - state.view[i]) < 1),
     );
 
-  // The logo shows only if there is room for it beside the name of the drawing and the path of levels: it must not change
-  // the height of the bar, nor wrap or cut them. What there is without it is measured with it out of the flow, where it keeps
-  // the focus, and all before the screen is painted again
-  const fitLogo = () => {
+  // The name of the drawing and the path of levels come first in the bar, then the names of the styles, then the logo.
+  // The styles show their names, and the logo shows, only if that does not change the height of the bar, nor wrap or cut
+  // the name and the path. It starts from the icons alone and no logo, so the result depends only on what there is now,
+  // and all is measured before the screen is painted again
+  const fitBar = () => {
     const logo = $('logo'),
+      styles = $('styles'),
       measure = () => [
         document.querySelector('header').offsetHeight,
         ...[$('title'), $('levels')].flatMap(e => [e.offsetHeight, e.scrollWidth - e.clientWidth]),
         document.documentElement.scrollWidth,
-      ];
+      ],
+      // the first measure is the height of the bar, which stays; the others may not grow
+      worseThan = least => measure().some((v, i) => (i ? v > least[i] : v !== least[i])),
+      // what goes past the window has no way to be reached, and another part as wide would hide it from the measure
+      past = () =>
+        [...document.querySelectorAll('header button, header h1')].some(
+          e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1,
+        );
+    // the logo out of the flow, where it keeps the focus
     logo.hidden = false;
     logo.style.position = 'absolute';
+    styles.classList.add('icons');
+    const icons = measure();
+    styles.classList.remove('icons');
+    styles.classList.toggle('icons', worseThan(icons) || past());
     const without = measure();
     logo.style.position = '';
-    // the first measure is the height of the bar, which stays; the others are of the name and the path, which may not grow
-    logo.hidden = measure().some((v, i) => (i ? v > without[i] : v !== without[i]));
+    logo.hidden = worseThan(without) || past();
   };
-  addEventListener('resize', fitLogo);
+  addEventListener('resize', fitBar);
 
   function build() {
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
@@ -181,7 +194,7 @@
           : `<button type="button" data-level="${p}">${n}</button>`;
       })
       .join('<i aria-hidden="true">/</i>');
-    fitLogo();
+    fitBar();
     // drawing again, as when the screen changes size, does not erase the message of an error in the text
     if (!state.errorLine) {
       $('status').className = warningDetails.length ? 'error' : '';
