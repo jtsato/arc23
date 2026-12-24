@@ -9,18 +9,18 @@
     toast,
     smoothly,
     DIRECTIONS,
+    t,
     update,
     canEdit,
     sourceLines,
     writeLines,
     trailingComment,
-    levelName,
-    plural,
     clearSelection,
     ask,
   } = editor;
 
-  const SIDE_LABELS = { below: 'Below', above: 'Above', right: 'Right of', left: 'Left of' };
+  // the sides, in the order of the panel
+  const SIDES = ['below', 'above', 'right', 'left'];
 
   const hintOf = id => state.model.hints.find(d => d.scope === state.level && d.x === id);
 
@@ -58,19 +58,15 @@
   // removes the hints of a level: the boxes arrange themselves again
   async function autoArrange(target = state.level) {
     if (!canEdit()) return;
-    if (!hasHints(target)) return toast('This level is already arranged automatically.');
+    if (!hasHints(target)) return toast(() => t('msg.alreadyArranged'));
     const count = state.model.hints.filter(d => d.scope === target).length,
-      removes = [
-        count ? plural(count, 'position you chose', 'positions you chose') : '',
-        state.model.directions.has(target) ? 'the direction' : '',
-      ]
-        .filter(Boolean)
-        .join(' and ');
+      level = target && state.model.nodes.get(target).title,
+      removes = !count ? 'Direction' : state.model.directions.has(target) ? 'Both' : 'Positions';
     if (
       !(await ask(
-        'Rearrange the diagram?',
-        `The boxes in ${levelName(target)} will go back to the automatic layout. This removes ${removes}. You can undo it.`,
-        'Rearrange',
+        t('dialog.rearrange'),
+        t('dialog.rearrange' + (target ? '' : 'Overview') + removes, { level, n: count }),
+        t('dialog.rearrangeOk'),
       )) ||
       !canEdit()
     )
@@ -90,11 +86,7 @@
     clearSelection();
     state.keptDirection = null;
     smoothly(() => writeLines(out));
-    toast(
-      `${target ? `“${state.model.nodes.get(target).title}”` : 'The Overview'} is back to the automatic layout. Ctrl+Z brings yours back.`,
-      false,
-      7000,
-    );
+    toast(() => t(target ? 'msg.arranged' : 'msg.arrangedOverview', { title: level }), false, 7000);
   }
 
   // switches the open level between horizontal and vertical, by writing the direction line
@@ -116,7 +108,11 @@
     clearSelection();
     state.keptDirection = null;
     smoothly(() => writeLines(lines));
-    toast(`${state.level ? `“${box.title}”` : 'The Overview'} is now ${direction}. Ctrl+Z undoes it.`);
+    const key = state.level
+        ? { vertical: 'msg.nowVertical', horizontal: 'msg.nowHorizontal' }[direction]
+        : { vertical: 'msg.overviewVertical', horizontal: 'msg.overviewHorizontal' }[direction],
+      title = box?.title;
+    toast(() => t(key, { title }));
   }
 
   const hintText = (lines, box, side, to, others, own) =>
@@ -142,7 +138,7 @@
         candidates = z ? state.scene.nodes.filter(n => n.id !== box && !no.has(n.id) && (z.ext || !n.ext)) : [];
       let best = 1e9,
         m = null;
-      for (const l in SIDE_LABELS)
+      for (const l of SIDES)
         for (const y of candidates)
           for (const q of [null, ...(z.ext ? [] : candidates)]) {
             if (q === y) continue;
@@ -216,7 +212,7 @@
   $('direction').onclick = flipDirection;
 
   Object.assign(editor, {
-    SIDE_LABELS,
+    SIDES,
     hintOf,
     referencesFor,
     hasHints,

@@ -1,7 +1,7 @@
 // What is selected, and the outlines drawn over the diagram.
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
-  const { state, $, drawing, animateTo, isNarrow, fitView, isFitted } = editor;
+  const { state, $, drawing, animateTo, isNarrow, fitView, isFitted, t } = editor;
 
   const sceneBox = id => state.scene.nodes.find(n => n.id === id),
     boxElement = id => drawing.querySelector(`.n[data-id="${id}"]`);
@@ -90,7 +90,7 @@
             ]
               .map(
                 ([k, p]) =>
-                  `<circle class="handle" data-end="${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(8 * Math.max(0.9, state.view[2] / (drawing.clientWidth || 1))).toFixed(1)}" fill="#ffffff" stroke="#4a9ae0" stroke-width="3"><title>Drag to another box</title></circle>`,
+                  `<circle class="handle" data-end="${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(8 * Math.max(0.9, state.view[2] / (drawing.clientWidth || 1))).toFixed(1)}" fill="#ffffff" stroke="#4a9ae0" stroke-width="3"><title>${t('drop.handle')}</title></circle>`,
               )
               .join(''));
     if (state.linkFrom) html += outline(state.linkFrom, '#e8590c');

@@ -47,7 +47,5 @@
 
   const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '');
 
-  const levelName = p => (p ? `“${state.model.nodes.get(p).title}”` : 'the Overview');
-
-  Object.assign(editor, { levelHash, canOpen, goTo, levelFromHash, goUp, parentId, levelName });
+  Object.assign(editor, { levelHash, canOpen, goTo, levelFromHash, goUp, parentId });
 })(globalThis.Arc23);

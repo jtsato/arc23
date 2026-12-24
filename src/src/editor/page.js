@@ -1,13 +1,17 @@
 // The page: its parts, names of the kinds, messages and questions.
 (Arc23 => {
   const { editor, GCP, iconSvg, FONT_CSS, VERSION } = Arc23;
+  const { t, onLanguage } = editor;
 
   const $ = i => document.getElementById(i);
 
   document.head.appendChild(document.createElement('style')).textContent = FONT_CSS;
 
-  $('version').textContent = 'Arc23, version ' + VERSION;
+  const showVersion = () => ($('version').textContent = t('menu.version', { version: VERSION }));
+  showVersion();
+  onLanguage(showVersion);
 
+  // the names that go into the model, when a box is added; kindLabel gives the ones of the screen
   const KIND_NAMES = {
     person: 'Person',
     system: 'System',
@@ -34,6 +38,8 @@
   };
 
   const kindName = k => GCP[k]?.[0] || KIND_NAMES[k],
+    // the generic types are translated, the names of products are not
+    kindLabel = k => GCP[k]?.[0] || t('kind.' + k),
     kindIcon = (k, c = 'currentColor') =>
       `<svg viewBox="-1 -1 26 26" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconSvg(k, 0, 0, 1)}</svg>`;
 
@@ -41,14 +47,22 @@
     source = $('source'),
     main = document.querySelector('main');
 
-  let toastTimer;
+  let toastTimer, toastMessage;
+
+  // the message is a function, when it has to be written again in another language
+  const textOf = m => (typeof m === 'function' ? m() : m);
 
   const toast = (message, keep, ms = 4500) => {
     clearTimeout(toastTimer);
-    $('toast').textContent = message;
+    toastMessage = message;
+    $('toast').textContent = textOf(message);
     $('toast').hidden = !message;
     if (message && !keep) toastTimer = setTimeout(() => ($('toast').hidden = true), ms);
   };
+
+  onLanguage(() => {
+    if (!$('toast').hidden) $('toast').textContent = textOf(toastMessage);
+  });
 
   const isNarrow = () => main.clientWidth <= 860;
 
@@ -74,18 +88,16 @@
         `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`,
     );
 
-  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
-
   const withoutAccents = s =>
     s
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
 
-  const ask = (t, m, ok) =>
+  const ask = (title, m, ok) =>
     new Promise(r => {
       const d = $('confirm');
-      $('confirm-title').textContent = t;
+      $('confirm-title').textContent = title;
       $('confirm-text').textContent = m;
       $('confirm-ok').textContent = ok;
       d.returnValue = '';
@@ -97,17 +109,18 @@
     $,
     KIND_NAMES,
     kindName,
+    kindLabel,
     kindIcon,
     drawing,
     source,
     main,
     toast,
+    textOf,
     isNarrow,
     THEME_ICONS,
     keysHtml,
     DIRECTIONS,
     DIRECTION_ICONS,
-    plural,
     withoutAccents,
     ask,
   });

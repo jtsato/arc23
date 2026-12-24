@@ -20,8 +20,7 @@
     moveEnd,
     connect,
     dropInto,
-    levelName,
-    plural,
+    t,
     changeOwner,
     clearSelection,
     select,
@@ -190,13 +189,8 @@
             ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${BOX_WIDTH + 16}" height="${BOX_HEIGHT + 16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
             : ''),
       );
-      toast(
-        m ||
-          (n
-            ? `Drop: the arrow ${state.press.end === 'a' ? 'starts at' : 'points to'} “${n.title}”`
-            : 'Drag the end onto another box'),
-        true,
-      );
+      const key = !n ? 'drop.dragEnd' : state.press.end === 'a' ? 'drop.arrowStarts' : 'drop.arrowPoints';
+      toast(m || (() => t(key, { title: n?.title })), true);
       pointers.set(e.pointerId, q);
       return;
     }
@@ -242,7 +236,7 @@
         const z = d.target,
           f = z ? [z.x - 3, z.y - 3, z.x + BOX_WIDTH + 3, z.y + BOX_HEIGHT + 3] : state.scene.frame,
           x = state.drag.box,
-          T = levelName(z ? d.to : state.level),
+          titleOf = id => state.model.nodes.get(id).title,
           k = state.model.rels.filter(
             r => [r.a, r.b].filter(i => i === x.id || i.startsWith(x.id + '.')).length === 1,
           ).length;
@@ -251,12 +245,19 @@
             ? ''
             : `<rect x="${f[0] - 6}" y="${f[1] - 6}" width="${f[2] - f[0] + 12}" height="${f[3] - f[1] + 12}" rx="24" fill="${d.leaves ? 'none' : '#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`,
         );
+        // it leaves the open level, or enters a box of it
+        const key = d.refused
+            ? 'drop.peopleOutside'
+            : !d.leaves
+              ? 'drop.enters'
+              : d.to
+                ? 'drop.leavesInto'
+                : 'drop.leaves',
+          values = d.refused
+            ? {}
+            : { box: x.title, from: d.leaves && titleOf(state.level), to: d.to && titleOf(d.to) };
         toast(
-          d.refused
-            ? 'People always stay outside systems'
-            : `Drop: “${x.title}” ${d.leaves ? 'leaves' : 'enters'} ${T}` +
-                (d.leaves && d.to ? `, into ${levelName(d.to)}` : '') +
-                (k ? `. ${plural(k, 'connection moves with it', 'connections move with it')}` : ''),
+          () => (k && !d.refused ? t('drop.withLinks', { message: t(key, values), n: k }) : t(key, values)),
           true,
         );
         pointers.set(e.pointerId, q);
@@ -270,7 +271,7 @@
                 : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
           : '',
       );
-      toast(m ? `Drop: ${describeSlot(m)}` : 'Dropping here leaves the box where it was', true);
+      toast(() => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), true);
       pointers.set(e.pointerId, q);
       return;
     }
@@ -288,6 +289,12 @@
     pointers.set(e.pointerId, q);
   });
 
+  // while drawing a connection with clicks, the source is chosen and the target is next
+  const askForTarget = () => {
+    const { title } = state.model.nodes.get(state.linkFrom);
+    toast(() => t('msg.nowClickUsed', { title }), true);
+  };
+
   const tap = (hit, direct) => {
     focusBox();
     toggleTypes(false);
@@ -301,7 +308,7 @@
         state.linkFrom = hit.box;
         drawOverlay();
       } else if (state.linkFrom !== hit.box) return connect(state.linkFrom, hit.box);
-      toast(`Now click the box that “${state.model.nodes.get(state.linkFrom).title}” uses.`, true);
+      askForTarget();
       return;
     }
     if (hit.shift && state.mode === 'select') {
@@ -341,7 +348,7 @@
     } else if (had && e.type === 'pointerup' && state.press) {
       if (moved < 6) {
         if (state.press.first) {
-          toast(`Now click the box that “${state.model.nodes.get(state.linkFrom).title}” uses.`, true);
+          askForTarget();
         } else tap(state.press);
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
@@ -359,7 +366,7 @@
       if (e.type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
       else if (ok) {
         clearSelection();
-        if (dropInto(x, m)) toast(`“${x.title}” is now ${describeSlot(m)}. Ctrl+Z undoes it.`);
+        if (dropInto(x, m)) toast(() => t('msg.placed', { box: x.title, place: describeSlot(m) }));
       } else $('toast').hidden = true;
     }
     if (!pointers.size) {

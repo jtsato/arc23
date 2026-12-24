@@ -38,14 +38,14 @@
     let title = '';
     src.split('\n').forEach((full, i) => {
       const s = full.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim(),
-        fail = m => {
-          throw { line: i + 1, m };
+        fail = (key, m, values) => {
+          throw { line: i + 1, m, key, values };
         };
       let m;
       if (!s) return;
       const scope = stack.length ? stack[stack.length - 1] : '';
       if (s === '}') {
-        if (!stack.length) fail('there is an extra }');
+        if (!stack.length) fail('error.extraBrace', 'there is an extra }');
         nodes.get(stack.pop()).endIndex = i;
         return;
       }
@@ -61,8 +61,8 @@
             .replace(/[-_/]/g, ''),
           kind = Object.hasOwn(KIND_ALIASES, k0) ? KIND_ALIASES[k0] : k0,
           id = (scope ? scope + '.' : '') + m[1];
-        if (!Object.hasOwn(ICONS, kind)) fail(`unknown type "${m[2]}". See the names under More types, in the editor`);
-        if (nodes.has(id)) fail(`"${m[1]}" already exists at this level`);
+        if (!Object.hasOwn(ICONS, kind)) fail('error.unknownType', `unknown type "${m[2]}". See the names under More types, in the editor`, { type: m[2] });
+        if (nodes.has(id)) fail('error.duplicateName', `"${m[1]}" already exists at this level`, { name: m[1] });
         nodes.set(id, {
           id,
           kind,
@@ -89,8 +89,10 @@
       ) {
         const [y, ...ys] = m[3].split(/\s*,\s*/),
           vertical = /^(ab|ac|be)/i.test(m[2]);
-        if (m[4] && vertical !== /column/i.test(m[4]))
-          fail(vertical ? 'with above and below, use own-column' : 'with right-of and left-of, use own-row');
+        if (m[4] && vertical !== /column/i.test(m[4])) {
+          if (vertical) fail('error.ownColumn', 'with above and below, use own-column');
+          fail('error.ownRow', 'with right-of and left-of, use own-row');
+        }
         rawHints.push({
           own: !!m[4],
           x: m[1],
@@ -106,9 +108,17 @@
         raw.push({ a: m[1], b: m[3], dash: m[2] === '-->', label: m[4] || '', tech: m[5] || '', scope, line: i + 1 });
         return;
       }
-      fail('could not read this line. Names take no accents or spaces; text goes in quotes');
+      fail('error.unreadable', 'could not read this line. Names take no accents or spaces; text goes in quotes');
     });
-    if (stack.length) throw { line: src.split('\n').length, m: `"${stack.pop()}" is missing its closing }` };
+    if (stack.length) {
+      const name = stack.pop();
+      throw {
+        line: src.split('\n').length,
+        m: `"${name}" is missing its closing }`,
+        key: 'error.missingBrace',
+        values: { name },
+      };
+    }
     const find = (refTo, scope, line) => {
       for (let s = scope; ; s = s.includes('.') ? s.slice(0, s.lastIndexOf('.')) : '') {
         const f = (s ? s + '.' : '') + refTo;
@@ -117,12 +127,14 @@
       }
       const c = [...nodes.keys()].filter(k => k.endsWith('.' + refTo));
       if (c.length === 1) return c[0];
-      throw {
-        line,
-        m: c.length
-          ? `"${refTo}" exists in more than one place. Write the path, like ${c[0]}`
-          : `"${refTo}" is not defined`,
-      };
+      if (c.length)
+        throw {
+          line,
+          m: `"${refTo}" exists in more than one place. Write the path, like ${c[0]}`,
+          key: 'error.ambiguous',
+          values: { name: refTo, path: c[0] },
+        };
+      throw { line, m: `"${refTo}" is not defined`, key: 'error.undefined', values: { name: refTo } };
     };
     // position hints: they belong to the level where they are written
     const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : ''),
@@ -132,17 +144,20 @@
       const x = find(d.x, d.scope, d.line),
         y = find(d.y, d.scope, d.line),
         ys = [...new Set(d.ys.map(q => find(q, d.scope, d.line)))].filter(q => q !== y),
-        fail = m => {
-          throw { line: d.line, m };
+        fail = (key, m, values) => {
+          throw { line: d.line, m, key, values };
         },
         outer = i => parentId(i) !== d.scope;
-      if (x === y || ys.includes(x)) fail('a box cannot be placed relative to itself');
+      if (x === y || ys.includes(x)) fail('error.relativeSelf', 'a box cannot be placed relative to itself');
       for (const i of [x, y, ...ys])
         if (outer(i) && (!d.scope || i === d.scope || i.startsWith(d.scope + '.') || d.scope.startsWith(i + '.')))
-          fail(`"${i}" is not shown at this level. Write the hint at its own level`);
-      if (!outer(x) && [y, ...ys].some(outer)) fail('an inner box cannot be placed relative to an outer one');
+          fail('error.hintLevel', `"${i}" is not shown at this level. Write the hint at its own level`, { name: i });
+      if (!outer(x) && [y, ...ys].some(outer)) fail('error.innerOuter', 'an inner box cannot be placed relative to an outer one');
       const k = d.scope + '>' + x;
-      if (hintsByBox.has(k)) fail(`"${d.x}" already has a hint on line ${hintsByBox.get(k).line}`);
+      if (hintsByBox.has(k)) {
+        const first = hintsByBox.get(k).line;
+        fail('error.hintTwice', `"${d.x}" already has a hint on line ${first}`, { name: d.x, line: first });
+      }
       const c = { x, y, ys, own: d.own, side: d.side, scope: d.scope, line: d.line };
       hintsByBox.set(k, c);
       hints.push(c);
@@ -152,7 +167,10 @@
           seen.add(q);
           v = [...v, q.line];
           for (const i of [q.y, ...q.ys]) {
-            if (i === x) fail(`the hints on lines ${v.sort((a, b) => a - b).join(' and ')} contradict each other`);
+            if (i === x) {
+              const lines = v.sort((a, b) => a - b);
+              fail('error.hintLoop', `the hints on lines ${lines.join(' and ')} contradict each other`, { lines });
+            }
             walkBack(hintsByBox.get(d.scope + '>' + i), v);
           }
         };

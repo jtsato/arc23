@@ -12,14 +12,14 @@
     canEdit,
     sourceLines,
     parentId,
-    SIDE_LABELS,
+    SIDES,
+    t,
+    coreText,
     hintOf,
     referencesFor,
     hintText,
     releaseFollowers,
     placedText,
-    levelName,
-    plural,
     clearSelection,
     AXIS,
   } = editor;
@@ -121,7 +121,7 @@
   // box beside and box aligned with. What was already compared stays, and only what the new box brings is evaluated
   function nearestSpots(pending) {
     const placed = [],
-      sides = Object.keys(SIDE_LABELS),
+      sides = SIDES,
       tries = new Map(
         pending.map(z => {
           const scene = { ...state.scene, edges: state.scene.edges.filter(e => e.a === z.id || e.b === z.id) };
@@ -275,7 +275,7 @@
       }
       if (better) bestText = dropExtraHints(better, q => attempt(q, r => r <= best + 8) !== null);
     }
-    if (bestText === null) return toast('Could not place the box there.');
+    if (bestText === null) return toast(() => t('msg.cannotPlace'));
     if (state.selection?.type === 'arrow') state.selection = null;
     smoothly(() => {
       source.value = bestText;
@@ -299,11 +299,14 @@
     try {
       moved = moveBox(lines.filter(l => l !== null).join('\n'), id, to);
     } catch (e) {
-      toast(e.m ? e.m[0].toUpperCase() + e.m.slice(1) + '.' : 'Could not move this box.');
+      toast(() => {
+        const m = e.m && coreText(e);
+        return m ? m[0].toUpperCase() + m.slice(1) + '.' : t('msg.cannotMove');
+      });
       return;
     }
     if (moved.src === source.value) return;
-    const place = levelName(to),
+    const level = to && state.model.nodes.get(to).title,
       newName = moved.id.split('.').pop(),
       oldName = id.split('.').pop();
     clearSelection();
@@ -341,20 +344,23 @@
       state.level === levelBefore
         ? [...shown]
             .filter(([i]) => i !== id && !i.startsWith(id + '.') && !state.scene.nodes.some(x => x.id === i))
-            .map(([, t]) => `“${t}”`)
+            .map(([, title]) => `“${title}”`)
         : [];
     const visible = state.scene.nodes.some(x => x.id === moved.id || x.id === to);
+    const message = () =>
+      [
+        t(to ? 'msg.nowIn' : 'msg.nowInOverview', { box: box.title, level }),
+        moved.links && t('msg.movedLinks', { n: moved.links }),
+        !visible && t('msg.notShown'),
+        gone.length && t('msg.gone', { n: gone.length, titles: gone.join(', ') }),
+        stayedExternal && t('msg.stayedExternal'),
+        newName !== oldName && t('msg.renamed', { name: newName, old: oldName }),
+        moved.hints && t('msg.hintsRemoved', { n: moved.hints }),
+      ]
+        .filter(Boolean)
+        .join(' ');
     toast(
-      `“${box.title}” is now in ${place}.` +
-        (moved.links ? ` ${plural(moved.links, 'connection moved with it', 'connections moved with it')}.` : '') +
-        (visible ? '' : ' It is not shown at this level because nothing here connects to it.') +
-        (gone.length
-          ? ` ${gone.join(', ')} ${gone.length > 1 ? 'are' : 'is'} no longer shown at this level, because nothing here connects to ${gone.length > 1 ? 'them' : 'it'}.`
-          : '') +
-        (stayedExternal ? ' Its type is still External system; change it in the panel if it is yours.' : '') +
-        (newName !== oldName ? ` In the code it became ${newName}, because ${oldName} already existed.` : '') +
-        (moved.hints ? ` ${plural(moved.hints, 'position hint was removed', 'position hints were removed')}.` : '') +
-        ' Ctrl+Z undoes it.',
+      () => t('msg.undoIt', { message: message() }),
       false,
       8000,
     );
@@ -389,7 +395,7 @@
               .filter(l => beyond[l] > 0)
               .sort((a, b) => beyond[b] - beyond[a])[0]
           : null;
-    for (const l of edge ? [edge] : Object.keys(SIDE_LABELS)) {
+    for (const l of edge ? [edge] : SIDES) {
       const [vertical, sign] = AXIS[l],
         axis = vertical ? 'y' : 'x',
         cross = vertical ? 'x' : 'y',
@@ -488,13 +494,14 @@
     return best;
   }
 
-  const describeSlot = slot =>
-    slot.gap
-      ? `in the empty spot in the ${AXIS[slot.side][0] ? 'column' : 'row'} of “${slot.reference.title}”`
-      : slot.onEdge || slot.own || slot.others.length
-        ? `in a new ${AXIS[slot.side][0] ? 'row' : 'column'}` +
-          (slot.own ? '' : `, in the ${AXIS[slot.side][0] ? 'column' : 'row'} of “${slot.reference.title}”`)
-        : `${SIDE_LABELS[slot.side].toLowerCase()} “${slot.reference.title}”`;
+  const describeSlot = slot => {
+    const vertical = AXIS[slot.side][0],
+      { title } = slot.reference;
+    if (slot.gap) return t(vertical ? 'drop.gapColumn' : 'drop.gapRow', { title });
+    if (!(slot.onEdge || slot.own || slot.others.length)) return t('drop.' + slot.side, { title });
+    if (slot.own) return t(vertical ? 'drop.newRow' : 'drop.newColumn');
+    return t(vertical ? 'drop.newRowInColumn' : 'drop.newColumnInRow', { title });
+  };
 
   // dropped well outside the frame: leaves its owner. An outer box with its center inside the frame: enters
   // In the middle of a closed system, or of a box with something inside: enters it

@@ -1,62 +1,66 @@
 // The list of shortcuts.
 (Arc23 => {
   const { editor } = Arc23;
-  const { $, keysHtml, toggleTypes, toggleMenu } = editor;
+  const { $, t, onLanguage, keysHtml, toggleTypes, toggleMenu } = editor;
 
+  // groups of [keys, what they do]. A key is written as it is; the space bar and the actions of the mouse are texts
   const SHORTCUTS = [
     [
-      'Tools',
+      'keys.tools',
       [
-        ['V', 'Select on or off'],
-        ['L', 'Connect two boxes'],
-        ['Space', 'Hold for the hand, release to go back'],
-        ['Esc', 'Clear the selection, then back to the hand'],
-        ['?', 'Open or close this list'],
+        ['V', 'keys.select'],
+        ['L', 'keys.connect'],
+        ['keys.space', 'keys.hand'],
+        ['Esc', 'keys.clear'],
+        ['?', 'keys.list'],
       ],
     ],
     [
-      'Editing',
+      'keys.editing',
       [
-        ['Enter', 'Open the panel of the focused box'],
-        ['Shift+Click', 'Add or remove a box from the selection'],
-        ['Ctrl+C', 'Copy the selected boxes'],
-        ['Ctrl+V', 'Paste boxes in this level'],
-        ['Delete', 'Delete the selected boxes or arrow'],
-        ['Ctrl+Z', 'Undo'],
-        ['Ctrl+Shift+Z', 'Redo'],
+        ['Enter', 'keys.panel'],
+        ['keys.shiftClick', 'keys.addRemove'],
+        ['Ctrl+C', 'keys.copy'],
+        ['Ctrl+V', 'keys.paste'],
+        ['Delete', 'keys.delete'],
+        ['Ctrl+Z', 'keys.undo'],
+        ['Ctrl+Shift+Z', 'keys.redo'],
       ],
     ],
     [
-      'Navigation',
+      'keys.navigation',
       [
-        ['Double-click', 'Open a box'],
-        ['Tab', 'Go through the boxes'],
-        ['Arrow keys', 'From the focused box, go to a linked one'],
-        ['Esc', 'With nothing selected, go up a level'],
-        ['Drag', 'Move the screen, or select boxes with Select'],
-        ['Scroll', 'Zoom'],
-        ['Ctrl++', 'Zoom in'],
-        ['Ctrl+-', 'Zoom out'],
-        ['Ctrl+0', 'Reset the zoom to 100%'],
-        ['Shift+1', 'Fit to screen'],
-        ['Shift+2', 'Zoom to the selection'],
-        ['Ctrl+K', 'Find a box'],
-        ['Ctrl+B', 'Hide or show the code'],
+        ['keys.doubleClick', 'keys.open'],
+        ['Tab', 'keys.tab'],
+        ['keys.arrows', 'keys.linked'],
+        ['Esc', 'keys.up'],
+        ['keys.drag', 'keys.move'],
+        ['keys.scroll', 'keys.zoom'],
+        ['Ctrl++', 'keys.zoomIn'],
+        ['Ctrl+-', 'keys.zoomOut'],
+        ['Ctrl+0', 'keys.zoomReset'],
+        ['Shift+1', 'keys.fit'],
+        ['Shift+2', 'keys.zoomSelection'],
+        ['Ctrl+K', 'keys.find'],
+        ['Ctrl+B', 'keys.code'],
       ],
     ],
     [
-      'File',
+      'keys.file',
       [
-        ['Ctrl+O', 'Open a file'],
-        ['Ctrl+S', 'Save the model'],
+        ['Ctrl+O', 'keys.openFile'],
+        ['Ctrl+S', 'keys.save'],
       ],
     ],
   ];
 
-  $('shortcuts-list').innerHTML = SHORTCUTS.map(
-    ([g, l]) =>
-      `<section><h3>${g}</h3>${l.map(([k, d]) => `<p>${d}<span>${keysHtml(k)}</span></p>`).join('')}</section>`,
-  ).join('');
+  const listShortcuts = () =>
+    ($('shortcuts-list').innerHTML = SHORTCUTS.map(
+      ([g, l]) =>
+        `<section><h3>${t(g)}</h3>${l.map(([k, d]) => `<p>${t(d)}<span>${keysHtml(k.startsWith('keys.') ? t(k) : k)}</span></p>`).join('')}</section>`,
+    ).join(''));
+  listShortcuts();
+  onLanguage(listShortcuts);
 
   const openShortcuts = () => {
     toggleMenu(false);

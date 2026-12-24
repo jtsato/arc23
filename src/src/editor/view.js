@@ -1,7 +1,7 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
-  const { editor, warnings, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
-  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTIONS, DIRECTION_ICONS } = editor;
+  const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
+  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, t, coreText, onLanguage } = editor;
 
   const setView = v => {
     state.view = v;
@@ -130,17 +130,19 @@
     $('theme').hidden = !otherTheme;
     if (otherTheme) {
       $('theme').innerHTML = THEME_ICONS[state.scene.theme];
-      $('theme').title = `Diagram in ${state.scene.theme} theme. Switch to ${otherTheme}`;
+      $('theme').title = t(otherTheme === 'light' ? 'theme.toLight' : 'theme.toDark');
       $('theme').ariaLabel = $('theme').title;
     }
     document
       .querySelectorAll('#styles button')
       .forEach(b => b.setAttribute('aria-pressed', b.dataset.style === state.style));
     const path = state.level ? state.level.split('.') : [];
-    $('title').textContent = state.model.title || 'Untitled diagram';
+    // from here on the model says what the title is: translating the page does not write over it
+    delete $('title').dataset.i18n;
+    $('title').textContent = state.model.title || t('bar.untitled');
     $('levels').innerHTML = ['', ...path.map((_, i) => path.slice(0, i + 1).join('.'))]
       .map(p => {
-        const n = escapeXml(p ? state.model.nodes.get(p).title : 'Overview');
+        const n = escapeXml(p ? state.model.nodes.get(p).title : t('bar.overview'));
         return p === state.level
           ? `<b aria-current="page">${n}</b>`
           : `<button type="button" data-level="${p}">${n}</button>`;
@@ -148,29 +150,47 @@
       .join('<i aria-hidden="true">/</i>');
     // drawing again, as when the screen changes size, does not erase the message of an error in the text
     if (!state.errorLine) {
-      $('status').className = warnings.length ? 'error' : '';
-      $('status').textContent = warnings.length
-        ? warnings[0] + '.'
+      $('status').className = warningDetails.length ? 'error' : '';
+      $('status').textContent = warningDetails.length
+        ? coreText(warningDetails[0]) + '.'
         : state.scene.lost
-          ? `${state.scene.lost} ${state.scene.lost > 1 ? 'connections link boxes to the system they are in, so they are' : 'connection links a box to the system it is in, so it is'} not shown.`
+          ? t('status.lost', { n: state.scene.lost })
           : state.level && !state.model.nodes.get(state.level).kids
-            ? 'Nothing here yet. Pick a box from the toolbar.'
+            ? t('status.emptyLevel')
             : state.model.nodes.size
-              ? 'Code and diagram change together.'
-              : 'Pick a box from the toolbar to start.';
+              ? t('status.together')
+              : t('status.start');
     }
     $('auto-arrange').disabled = !editor.hasHints(state.level);
     $('direction').disabled = state.scene.nodes.length < 2;
     $('direction').innerHTML = DIRECTION_ICONS[+state.scene.horizontal];
-    $('direction').title =
-      `Direction: ${DIRECTIONS[+state.scene.horizontal]}. Switch to ${DIRECTIONS[+!state.scene.horizontal]}`;
+    $('direction').title = t(state.scene.horizontal ? 'dir.toVertical' : 'dir.toHorizontal');
     $('direction').ariaLabel = $('direction').title;
     editor.drawOverlay();
   }
 
+  // the names of the legend beside the drawing; the one in the images stays in English
+  const CLASSIC_NAMES = {
+    Person: 'legend.person',
+    'Software System': 'legend.system',
+    Container: 'legend.container',
+    Component: 'legend.component',
+    'External system': 'legend.externalSystem',
+  };
+
+  const legendName = name => {
+    if (state.scene.variant === 'c4-classic') return t(CLASSIC_NAMES[name]);
+    // in C4, the names are the titles of the systems, and one word for the people
+    if (state.scene.style === 'c4')
+      return name === 'People' && state.scene.nodes.some(n => state.model.nodes.get(n.id.split('.')[0]).kind === 'person')
+        ? t('legend.people')
+        : name;
+    return t('role.' + Object.keys(ROLE_NAMES).find(role => ROLE_NAMES[role] === name));
+  };
+
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
-      h = l.map(x => `<span><i style="background:${x.color}"></i>${escapeXml(x.name)}</span>`).join('');
+      h = l.map(x => `<span><i style="background:${x.color}"></i>${escapeXml(legendName(x.name))}</span>`).join('');
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };
@@ -188,6 +208,10 @@
   };
 
   const viewCenter = () => [state.view[0] + state.view[2] / 2, state.view[1] + state.view[3] / 2];
+
+  onLanguage(() => {
+    if (state.scene) build();
+  });
 
   Object.assign(editor, {
     setView,

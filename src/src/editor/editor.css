@@ -238,13 +238,15 @@ nav i {
 #menu .beside .back {
   display: none;
 }
-#menu [role="menuitemcheckbox"] {
+#menu [role="menuitemcheckbox"],
+#menu [role="menuitemradio"] {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
 }
-#menu [role="menuitemcheckbox"]::before {
+#menu [role="menuitemcheckbox"]::before,
+#menu [role="menuitemradio"]::before {
   content: "";
   flex: none;
   width: 18px;
@@ -252,11 +254,11 @@ nav i {
   border: 1.5px solid var(--dim);
   border-radius: 5px;
 }
-#menu [aria-checked="true"]::before {
+#menu [role="menuitemcheckbox"][aria-checked="true"]::before {
   border-color: var(--ac);
   background: var(--ac);
 }
-#menu [aria-checked="true"]::after {
+#menu [role="menuitemcheckbox"][aria-checked="true"]::after {
   content: "";
   position: absolute;
   left: 18px;
@@ -266,6 +268,21 @@ nav i {
   border: solid var(--on);
   border-width: 0 2px 2px 0;
   transform: translateY(-60%) rotate(45deg);
+}
+/* one choice of a group: a ring, with a dot inside the chosen one, so that it does not depend on the color */
+#menu [role="menuitemradio"]::before {
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 50%;
+}
+#menu [role="menuitemradio"][aria-checked="true"]::before {
+  border-color: var(--ac);
+  background: var(--ac) content-box;
+}
+#language-label {
+  padding: 4px 10px;
+  color: var(--dim);
+  font-size: 13px;
 }
 #menu hr {
   width: 100%;
@@ -578,6 +595,11 @@ dialog button {
   font-size: 12px;
   line-height: 1.15;
 }
+/* the longer names in Portuguese take two lines */
+html[lang="pt-BR"] #toolbar button {
+  white-space: normal;
+  text-align: center;
+}
 #toolbar [aria-pressed="true"],
 #toolbar [aria-expanded="true"] {
   background: var(--sel);
@@ -755,7 +777,9 @@ dialog button {
   padding: 6px 0;
   border-top: 1px solid var(--rule);
 }
+/* the keys keep their width: it is the description that takes two lines */
 #shortcuts-list span {
+  flex: none;
   white-space: nowrap;
 }
 kbd {
@@ -960,4 +984,8 @@ main:has(#panel:not([hidden])) #toast {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* in Portuguese, the page stays hidden until its texts are translated */
+html.translating body {
+  visibility: hidden;
 }

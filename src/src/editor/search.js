@@ -17,6 +17,7 @@
     toggleTypes,
     withoutAccents,
     toggleMenu,
+    t,
   } = editor;
 
   let results = [],
@@ -24,7 +25,7 @@
 
   const pathOf = id =>
     [
-      'Overview',
+      t('bar.overview'),
       ...parentId(id)
         .split('.')
         .filter(Boolean)
@@ -39,12 +40,12 @@
   const listResults = () => {
     const q = withoutAccents($('search-input').value.trim()),
       points = n => {
-        const t = withoutAccents(n.title);
-        return t === q
+        const title = withoutAccents(n.title);
+        return title === q
           ? 0
-          : t.startsWith(q)
+          : title.startsWith(q)
             ? 1
-            : t.includes(q)
+            : title.includes(q)
               ? 2
               : withoutAccents(n.id + ' ' + n.description + ' ' + n.tech).includes(q)
                 ? 3
@@ -63,7 +64,7 @@
           (n, i) =>
             `<button type="button" role="option" tabindex="-1" data-i="${i}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}<small>${escapeXml(pathOf(n.id))}</small></span></button>`,
         )
-        .join('') || '<p>No box with that name.</p>';
+        .join('') || `<p>${t('search.none')}</p>`;
     markResult();
   };
 

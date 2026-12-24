@@ -7,14 +7,14 @@
     const model = parse(src),
       n = model.nodes.get(id),
       parentId = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : ''),
-      fail = m => {
-        throw { line: n ? n.lineIndex + 1 : 1, m };
+      fail = (key, m, values) => {
+        throw { line: n ? n.lineIndex + 1 : 1, m, key, values };
       },
       inside = i => i === id || i.startsWith(id + '.');
-    if (!n) fail(`"${id}" is not defined`);
-    if (to && !model.nodes.has(to)) fail(`"${to}" is not defined`);
-    if (inside(to)) fail('a box cannot go inside itself');
-    if (to && n.kind === 'person') fail('people always stay in the Overview');
+    if (!n) fail('error.undefined', `"${id}" is not defined`, { name: id });
+    if (to && !model.nodes.has(to)) fail('error.undefined', `"${to}" is not defined`, { name: to });
+    if (inside(to)) fail('error.insideItself', 'a box cannot go inside itself');
+    if (to && n.kind === 'person') fail('error.peopleOverview', 'people always stay in the Overview');
     const links = model.rels.filter(r => inside(r.a) !== inside(r.b)).length;
     if (parentId(id) === to) return { src, id, links, hints: 0 };
     const baseName = id.split('.').pop(),
@@ -133,7 +133,7 @@
       )
         return { src: text, id: newId, links, hints: model.hints.length - kept.length };
     }
-    fail('could not move this box without changing its connections. Move it in the code');
+    fail('error.moveChangesLinks', 'could not move this box without changing its connections. Move it in the code');
   }
 
   // ---------- copying and pasting boxes, as text of the model itself
@@ -256,11 +256,11 @@
   function pasteBoxes(src, clip, to) {
     const pasted = parse(clip.replace(/\r\n?/g, '\n')),
       model = parse(src),
-      fail = m => {
-        throw { line: 1, m };
+      fail = (key, m) => {
+        throw { line: 1, m, key };
       },
       tops = [...pasted.nodes.values()].filter(n => !parentOf(n.id));
-    if (!tops.length) fail('there are no boxes to paste');
+    if (!tops.length) fail('error.nothingToPaste', 'there are no boxes to paste');
     const targetOf = n => (n.kind === 'person' || n.kind === 'external' || !model.nodes.has(to) ? '' : to),
       names = new Map(),
       used = new Set(model.nodes.keys()),
@@ -354,7 +354,7 @@
         signature([...model.rels.map(indent => e(indent, same)), ...pasted.rels.map(indent => e(indent, renamed))]) ||
       result.hints.length !== model.hints.length + pasted.hints.filter(to => renamed(to.scope)).length
     )
-      fail('could not paste these boxes here');
+      fail('error.pasteHere', 'could not paste these boxes here');
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
 

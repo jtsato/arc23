@@ -175,8 +175,9 @@
 
   const button = document.getElementById('menu-excalidraw').cloneNode();
   button.id = 'menu-drawio';
-  button.textContent = 'Copy to draw.io (experiment)';
-  button.onclick = () => editor.copyText(drawioXml(), 'Level copied. Paste it into draw.io.');
+  button.dataset.i18n = 'menu.drawio';
+  button.textContent = editor.t('menu.drawio');
+  button.onclick = () => editor.copyText(drawioXml(), () => editor.t('msg.levelCopiedDrawio'));
   document.getElementById('menu-excalidraw').after(button);
 })(globalThis.Arc23);
 // <<< experiment drawio

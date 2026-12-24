@@ -1,0 +1,69 @@
+// The language of the screen: chooses it, gives the text of a key and translates the page. The drawing, the images,
+// the .arc text and the command line stay in English.
+(Arc23 => {
+  const { texts } = Arc23;
+
+  // a list, as the numbers of some lines, reads as "2 and 5"
+  function translate(language, key, values = {}) {
+    let text = texts[language][key] ?? texts.en[key] ?? key;
+    if (Array.isArray(text)) text = text[values.n === 1 ? 0 : 1];
+    return text.replace(/\{(\w+)\}/g, (all, name) => {
+      const v = values[name];
+      return v === undefined ? all : Array.isArray(v) ? v.join(translate(language, 'list.and')) : v;
+    });
+  }
+
+  Arc23.translate = translate;
+  if (typeof document === 'undefined') return;
+
+  const { editor } = Arc23,
+    LOCALES = { en: 'en', pt: 'pt-BR' };
+
+  let language = '';
+  try {
+    language = localStorage.getItem('language-v1');
+  } catch {}
+  // until the person chooses, the language of the browser
+  if (!Object.hasOwn(LOCALES, language)) language = /^pt\b/i.test(navigator.language) ? 'pt' : 'en';
+
+  const t = (key, values) => translate(language, key, values);
+
+  // an error of the core, or a warning about colors.js, in the language of the screen
+  const coreText = e => (e.key ? t(e.key, e.values) : e.m);
+
+  // what the page has written in it, marked with data-i18n and the like
+  const ATTRIBUTES = { 'data-i18n-title': 'title', 'data-i18n-label': 'aria-label', 'data-i18n-placeholder': 'placeholder' };
+
+  function translatePage() {
+    document.documentElement.lang = LOCALES[language];
+    document.querySelectorAll('[data-i18n]').forEach(e => (e.textContent = t(e.dataset.i18n)));
+    for (const [data, name] of Object.entries(ATTRIBUTES))
+      document.querySelectorAll(`[${data}]`).forEach(e => e.setAttribute(name, t(e.getAttribute(data))));
+  }
+
+  // each part of the editor that writes texts says how to write them again
+  const listeners = [],
+    onLanguage = f => listeners.push(f);
+
+  function setLanguage(chosen) {
+    language = chosen;
+    try {
+      localStorage.setItem('language-v1', chosen);
+    } catch {}
+    translatePage();
+    listeners.forEach(f => f());
+  }
+
+  translatePage();
+  // the page was hidden so that English would not show first
+  document.documentElement.classList.remove('translating');
+
+  Object.assign(editor, {
+    t,
+    coreText,
+    onLanguage,
+    setLanguage,
+    currentLanguage: () => language,
+    locale: () => LOCALES[language],
+  });
+})(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

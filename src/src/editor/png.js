@@ -1,7 +1,7 @@
 // Downloads the open level as a PNG. The browser itself turns the SVG into an image.
 (Arc23 => {
   const { editor, renderSvg, themeColors } = Arc23;
-  const { state, $, toast, saveFile } = editor;
+  const { state, $, toast, t, saveFile } = editor;
 
   // twice the size, so that it stays sharp in a document; browsers refuse very large images
   const SCALE = 2,
@@ -36,15 +36,15 @@
 
   async function downloadPng() {
     editor.toggleMenu(false);
-    if (!state.scene.nodes.length && !state.level) return toast('There is nothing to save yet.');
+    if (!state.scene.nodes.length && !state.level) return toast(() => t('msg.nothingToSave'));
     let blob;
     try {
       blob = await pngBlob();
     } catch {
-      return toast('This browser could not make the image.');
+      return toast(() => t('msg.imageFailed'));
     }
     const name = levelFileName('.png');
-    if (await saveFile(name, blob)) toast(`Image downloaded as ${name}.`);
+    if (await saveFile(name, blob)) toast(() => t('msg.imageDownloaded', { name }));
   }
 
   $('menu-png').onclick = downloadPng;

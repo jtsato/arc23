@@ -5,6 +5,7 @@ const test = require('node:test'),
   os = require('node:os'),
   path = require('node:path'),
   { spawnSync } = require('node:child_process'),
+  vm = require('node:vm'),
   Arc23 = require('./src/index.js');
 const EXAMPLE = path.join(__dirname, 'example/ecommerce.arc'),
   newFolder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arc23-'));
@@ -1203,4 +1204,172 @@ test('changing the owner of a box composes no arrows for the attempts', () => {
     after.text,
     's = system "S" {\n  a = service "A" {\n    z = service "Z"\n    e = service "E"\n  }\n  b = service "B"\n  c = service "C"\n  d = service "D"\n  a -> b\n  b -> c\n  c -> d\n  c -> a.e\n\n  direction vertical\n  b below a\n}\n',
   );
+});
+
+for (const f of ['texts-en', 'texts-pt', 'i18n']) require(`./src/editor/${f}.js`);
+const { texts: TEXTS, translate } = Arc23;
+const placeholders = text => (text.match(/\{\w+\}/g) || []).sort().join();
+
+test('both languages have the same texts, none empty, with the same placeholders', () => {
+  const { en, pt } = TEXTS;
+  assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
+  for (const key in en) {
+    const [a, b] = [en, pt].map(t => [t[key]].flat());
+    assert.equal(Array.isArray(pt[key]), Array.isArray(en[key]), key + ': one text or two forms');
+    assert.equal(b.length, a.length, key);
+    a.forEach((text, i) => {
+      assert.ok(text.trim() && b[i].trim(), key + ' is empty');
+      assert.equal(placeholders(b[i]), placeholders(text), key);
+    });
+  }
+});
+
+test('every text the screen uses exists, and every text is used', () => {
+  const { en } = TEXTS,
+    prefixes = [...new Set(Object.keys(en).map(k => k.split('.')[0]))].join('|'),
+    html = read('editor.html'),
+    sources = [
+      ...fs.readdirSync(path.join(__dirname, 'src/editor')).filter(f => f.endsWith('.js') && !f.startsWith('texts-')),
+    ].map(f => read('src/editor/' + f)),
+    used = new Set(
+      [...sources, read('src/language.js'), read('src/edit-model.js'), read('src/palette.js')].flatMap(s =>
+        [...s.matchAll(new RegExp(`'((?:${prefixes})\\.\\w+)'`, 'g'))].map(m => m[1]),
+      ),
+    );
+  for (const m of html.matchAll(/data-i18n(?:-\w+)?="([^"]+)"/g)) used.add(m[1]);
+  // the keys made from a name
+  const names = (file, block, name) => [...read(file).match(block)[1].matchAll(name)].map(m => m[1]),
+    kinds = names('src/editor/page.js', /KIND_NAMES = \{([^}]+)\}/, /^\s*(\w+):/gm),
+    toolbar = names('src/editor/toolbar.js', /\[('person'[^\]]+)\]/, /'(\w+)'/g);
+  assert.equal(kinds.length, Object.keys(en).filter(k => k.startsWith('kind.')).length);
+  for (const k of kinds) used.add('kind.' + k);
+  for (const k of ['select', 'connect', 'more', ...toolbar]) used.add('tool.' + k);
+  for (const k of ['select', 'connect', 'more']) used.add(`tool.${k}Title`);
+  for (const k of ['below', 'above', 'right', 'left']) ['side.', 'drop.'].forEach(p => used.add(p + k));
+  for (const k of Object.keys(Arc23.ROLE_NAMES)) used.add('role.' + k);
+  for (const level of ['', 'Overview'])
+    for (const k of ['Positions', 'Direction', 'Both']) used.add('dialog.rearrange' + level + k);
+  assert.deepEqual(
+    [...used].filter(k => !(k in en)),
+    [],
+    'used and not written',
+  );
+  assert.deepEqual(
+    Object.keys(en).filter(k => !used.has(k)),
+    [],
+    'written and not used',
+  );
+});
+
+test('in English, the page says what its texts say', () => {
+  for (const [tag] of read('editor.html').matchAll(/<[a-z][^<>]*data-i18n-[^<>]*>/g))
+    for (const [data, name] of [
+      ['title', 'title'],
+      ['label', 'aria-label'],
+      ['placeholder', 'placeholder'],
+    ]) {
+      const key = tag.match(new RegExp(`data-i18n-${data}="([^"]+)"`))?.[1];
+      if (key) assert.equal(tag.match(new RegExp(`\\s${name}="([^"]*)"`))[1], TEXTS.en[key], key);
+    }
+  for (const [, key, text] of read('editor.html').matchAll(/data-i18n="([^"]+)"[^<>]*>([^<]*)</g))
+    assert.equal(text.trim(), TEXTS.en[key], key);
+});
+
+test('every error of the core has a key, in both languages, with the English message of the command line', () => {
+  const sources = ['src/language.js', 'src/edit-model.js', 'src/palette.js'].map(read),
+    keys = new Set();
+  for (const s of sources) {
+    // nothing fails or warns without a key
+    assert.doesNotMatch(s, /\bfail\((?!\s*'error\.)/);
+    assert.doesNotMatch(s, /\bwarn\((?!\s*'warning\.)(?!key)/);
+    assert.equal(s.match(/warnings\.push/g)?.length || 0, s.includes('warnings.push(m)') ? 1 : 0);
+    for (const [block] of s.matchAll(/throw \{[\s\S]{0,200}?\};/g)) assert.match(block, /\bkey\b/, block);
+    for (const [, key] of s.matchAll(/'((?:error|warning)\.\w+)'/g)) keys.add(key);
+    // a message written as it is
+    for (const [, key, quote, m] of s.matchAll(/(?:fail|warn)\(\s*'([\w.]+)',\s*(['"])((?:(?!\2)[^\\])*)\2/g))
+      assert.equal(translate('en', key), m, `${key} ${quote}`);
+  }
+  const seen = new Set();
+  const check = e => {
+    assert.ok(e.key, e.m);
+    assert.equal(translate('en', e.key, e.values), e.m);
+    const pt = translate('pt', e.key, e.values);
+    assert.notEqual(pt, e.m);
+    assert.doesNotMatch(pt, /\{\w+\}/, e.key);
+    seen.add(e.key);
+  };
+  const fails = f => {
+    try {
+      f();
+    } catch (e) {
+      return check(e);
+    }
+    assert.fail('no error: ' + f);
+  };
+  const boxes = 'a = web "A"\nb = web "B"\nc = web "C"\n';
+  for (const text of [
+    '}',
+    'a = blah "A"',
+    'a = web "A"\na = web "B"',
+    boxes + 'b below a own-row',
+    boxes + 'b right-of a own-column',
+    '???',
+    's = system "S" {',
+    's = system "S" {\n x = web "X"\n}\nt = system "T" {\n x = web "X"\n}\na = web "A"\na -> x',
+    'a -> b',
+    boxes + 'a below a',
+    's = system "S" {\n x = web "X"\n x below s\n}',
+    boxes + 's = system "S" {\n x = web "X"\n x below a\n}',
+    boxes + 'a below b\na above c',
+    boxes + 'a below b\nb below a',
+  ])
+    fails(() => Arc23.parse(text));
+  fails(() => Arc23.moveBox('s = system "S"', 's', 's'));
+  fails(() => Arc23.moveBox('p = person "P"\ns = system "S"', 'p', 's'));
+  fails(() => Arc23.pasteBoxes(boxes, '', ''));
+  // the warnings about colors.js, which is read when the core loads
+  const core = { COLORS: {} };
+  Object.assign(core.COLORS, {
+    typo: 1,
+    roles: { nothing: 'data', web: 'nothing' },
+    sketch: { entry: 'nothing' },
+    c4: { externals: 'red' },
+  });
+  vm.createContext(core);
+  for (const f of ['text', 'icons', 'kinds', 'palette']) vm.runInContext(read(`src/${f}.js`), core);
+  const warnings = vm.runInContext('Arc23.warningDetails.map((w, i) => ({ ...w, printed: Arc23.warnings[i] }))', core);
+  for (const w of warnings) {
+    assert.equal(w.printed, w.m);
+    check(w);
+  }
+  // the two that need a model the editor does not make are written as they are, and were compared above
+  for (const key of ['error.moveChangesLinks', 'error.pasteHere']) seen.add(key);
+  assert.deepEqual([...seen].sort(), [...keys].sort());
+});
+
+test('the script that hides the page before the translation is safe for Apps Script too', () => {
+  const guard = require('./gas.js')
+    .build()
+    ['index.html'].match(/<script data-guard="language">([\s\S]*?)<\/script>/)[1];
+  assert.doesNotMatch(guard, /\/\//);
+});
+
+test('the names written in two places agree: the types, the roles and the legend of C4 Classic', () => {
+  const block = (file, name) => read(file)
+      .replace(/\r\n/g, '\n')
+      .match(new RegExp(`const ${name} = \\{\n([\\s\\S]*?)\n  \\};`))[1],
+    entries = text => [...text.matchAll(/^\s*'?([\w ]+?)'?: '([^']*)',$/gm)].map(m => [m[1], m[2]]),
+    kinds = entries(block('src/editor/page.js', 'KIND_NAMES')),
+    classic = entries(block('src/editor/view.js', 'CLASSIC_NAMES')),
+    colors = [...block('src/style-c4-classic.js', 'CLASSIC_COLORS').matchAll(/^\s*'?([\w ]+?)'?: \[/gm)].map(m => m[1]);
+  const written = prefix => Object.entries(TEXTS.en).filter(([k]) => k.startsWith(prefix));
+  assert.deepEqual(written('kind.').sort(), kinds.map(([k, name]) => ['kind.' + k, name]).sort());
+  assert.deepEqual(
+    written('role.').sort(),
+    Object.entries(Arc23.ROLE_NAMES)
+      .map(([k, name]) => ['role.' + k, name])
+      .sort(),
+  );
+  assert.deepEqual(classic.map(([name]) => name).sort(), colors.sort());
+  for (const [name, key] of classic) assert.equal(TEXTS.en[key], name, key);
 });

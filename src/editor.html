@@ -3,6 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <title>Arc23</title>
+    <!-- in Portuguese, the page stays hidden until its texts are translated, so that English does not show first -->
+    <script data-guard="language">
+      try {
+        var chosen = localStorage.getItem('language-v1');
+        if (chosen !== 'en' && (chosen === 'pt' || /^pt\b/i.test(navigator.language)))
+          document.documentElement.className = 'translating';
+      } catch (e) {}
+      addEventListener('load', function () {
+        document.documentElement.className = '';
+      });
+    </script>
     <meta
       name="claude:search"
       content="Editor of software architecture diagrams in levels, in the style of the C4 model. People build the diagram with a toolbar of boxes and arrows or by writing in a simple text language; each side updates the other. Opening a box shows the level inside it. Hand-drawn look, in light or dark theme, or colored C4. Similar to LikeC4, Structurizr, IcePanel and Miro."
@@ -18,6 +29,8 @@
           type="button"
           aria-label="Menu"
           title="Menu"
+          data-i18n-label="menu.label"
+          data-i18n-title="menu.label"
           aria-haspopup="menu"
           aria-expanded="false"
           aria-controls="menu-main"
@@ -25,17 +38,17 @@
           <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
         </button>
         <div id="menu" hidden>
-          <div id="menu-main" class="float" role="menu" aria-label="Menu">
-            <button id="menu-new" type="button" role="menuitem" tabindex="-1">New</button>
-            <button id="menu-open" type="button" role="menuitem" tabindex="-1">Open file… (Ctrl+O)</button>
-            <button id="menu-recent" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="recent-menu">Open recent</button>
-            <button id="menu-examples" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="examples">Examples</button>
+          <div id="menu-main" class="float" role="menu" aria-label="Menu" data-i18n-label="menu.label">
+            <button id="menu-new" type="button" role="menuitem" tabindex="-1" data-i18n="menu.new">New</button>
+            <button id="menu-open" type="button" role="menuitem" tabindex="-1" data-i18n="menu.open">Open file… (Ctrl+O)</button>
+            <button id="menu-recent" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="recent-menu" data-i18n="menu.recent">Open recent</button>
+            <button id="menu-examples" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="examples" data-i18n="menu.examples">Examples</button>
             <hr />
-            <button id="menu-download" type="button" role="menuitem" tabindex="-1">Save model (Ctrl+S)</button>
-            <button id="menu-export" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="export">Export</button>
-            <button id="menu-english" type="button" role="menuitem" tabindex="-1" hidden>Convert keywords to English</button>
+            <button id="menu-download" type="button" role="menuitem" tabindex="-1" data-i18n="menu.download">Save model (Ctrl+S)</button>
+            <button id="menu-export" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="export" data-i18n="menu.export">Export</button>
+            <button id="menu-english" type="button" role="menuitem" tabindex="-1" hidden data-i18n="menu.english">Convert keywords to English</button>
             <hr />
-            <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences">Preferences</button>
+            <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences" data-i18n="menu.preferences">Preferences</button>
             <hr />
             <div id="version" role="menuitem" aria-disabled="true" tabindex="-1"></div>
           </div>
@@ -43,25 +56,31 @@
             <div id="recent" role="group" aria-labelledby="menu-recent"></div>
           </div>
           <div id="examples" class="float" role="menu" aria-labelledby="menu-examples" hidden>
-            <button id="menu-example" type="button" role="menuitem" tabindex="-1">E-commerce</button>
-            <button id="menu-bank" type="button" role="menuitem" tabindex="-1">Digital bank</button>
+            <button id="menu-example" type="button" role="menuitem" tabindex="-1" data-i18n="menu.example">E-commerce</button>
+            <button id="menu-bank" type="button" role="menuitem" tabindex="-1" data-i18n="menu.bank">Digital bank</button>
           </div>
           <div id="export" class="float" role="menu" aria-labelledby="menu-export" hidden>
-            <button id="menu-png" type="button" role="menuitem" tabindex="-1">PNG image</button>
-            <button id="menu-excalidraw" type="button" role="menuitem" tabindex="-1">Copy to Excalidraw</button>
-            <button id="menu-copy" type="button" role="menuitem" tabindex="-1">Copy model code</button>
+            <button id="menu-png" type="button" role="menuitem" tabindex="-1" data-i18n="menu.png">PNG image</button>
+            <button id="menu-excalidraw" type="button" role="menuitem" tabindex="-1" data-i18n="menu.excalidraw">Copy to Excalidraw</button>
+            <button id="menu-copy" type="button" role="menuitem" tabindex="-1" data-i18n="menu.copy">Copy model code</button>
           </div>
           <div id="preferences" class="float" role="menu" aria-labelledby="menu-preferences" hidden>
-            <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1">Animate arrows</button>
+            <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1" data-i18n="menu.animate">Animate arrows</button>
+            <hr />
+            <div id="language-label" data-i18n="menu.language">Language</div>
+            <div role="group" aria-labelledby="language-label">
+              <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-language="en" lang="en">English</button>
+              <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-language="pt" lang="pt-BR">Português</button>
+            </div>
           </div>
         </div>
       </div>
-      <h1 id="title">Untitled diagram</h1>
-      <nav id="levels" aria-label="Levels"></nav>
-      <button id="find" type="button" aria-label="Find a box" title="Find a box (Ctrl+K)">
+      <h1 id="title" data-i18n="bar.untitled">Untitled diagram</h1>
+      <nav id="levels" aria-label="Levels" data-i18n-label="bar.levels"></nav>
+      <button id="find" type="button" aria-label="Find a box" title="Find a box (Ctrl+K)" data-i18n-label="bar.find" data-i18n-title="bar.findTitle">
         <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
       </button>
-      <div id="styles" role="group" aria-label="Drawing style">
+      <div id="styles" role="group" aria-label="Drawing style" data-i18n-label="bar.styles">
         <button type="button" data-style="sketch">
           <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
             <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 3L8 18.5zM14 6.5l3.5 3.5" /></svg
@@ -78,14 +97,14 @@
       <button id="theme" type="button"></button>
     </header>
     <main>
-      <section id="code-panel" aria-label="Model code">
+      <section id="code-panel" aria-label="Model code" data-i18n-label="code.panel">
         <div id="code-head">
-          <button id="code-toggle" type="button" title="Code (Ctrl+B)" aria-expanded="true">
+          <button id="code-toggle" type="button" title="Code (Ctrl+B)" data-i18n-title="code.title" aria-expanded="true">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <rect x="3" y="4" width="18" height="16" rx="2.5" />
               <path d="M9.5 4v16M5.7 8h.9M5.7 11.5h.9" />
             </svg></button
-          ><b>Code</b>
+          ><b data-i18n="code.heading">Code</b>
         </div>
         <div class="code">
           <pre id="highlight" aria-hidden="true"></pre>
@@ -95,6 +114,7 @@
             autocapitalize="off"
             autocomplete="off"
             aria-label="Model code"
+            data-i18n-label="code.panel"
           ></textarea>
         </div>
         <p id="status" role="status"></p>
@@ -105,30 +125,31 @@
         tabindex="0"
         aria-orientation="vertical"
         aria-label="Code panel width"
+        data-i18n-label="code.width"
         aria-valuemin="20"
         aria-valuemax="75"
         aria-valuenow="38"
       ></div>
-      <section id="canvas" aria-label="Diagram">
+      <section id="canvas" aria-label="Diagram" data-i18n-label="bar.diagram">
         <svg id="drawing" tabindex="-1" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div id="toolbar" class="float" role="toolbar" aria-label="Tools"></div>
+        <div id="toolbar" class="float" role="toolbar" aria-label="Tools" data-i18n-label="bar.tools"></div>
         <div id="types" class="float" hidden>
-          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" />
+          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" />
           <div id="types-list"></div>
         </div>
-        <form id="panel" class="float" hidden aria-label="Properties"></form>
+        <form id="panel" class="float" hidden aria-label="Properties" data-i18n-label="panel.label"></form>
         <div id="toast" class="float" role="status" hidden></div>
         <div id="legend" class="float">
-          <b>Legend</b>
+          <b data-i18n="legend.title">Legend</b>
           <div id="legend-items"></div>
         </div>
-        <div id="zoom-menu" class="float" role="menu" aria-label="Zoom" hidden></div>
+        <div id="zoom-menu" class="float" role="menu" aria-label="Zoom" data-i18n-label="bar.zoom" hidden></div>
         <div id="controls" class="float">
-          <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">
+          <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" data-i18n-label="bar.undo" data-i18n-title="bar.undoTitle">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" />
             </svg></button
-          ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+          ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-i18n-label="bar.redo" data-i18n-title="bar.redoTitle">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" />
             </svg></button
@@ -136,22 +157,26 @@
             id="auto-arrange"
             type="button"
             title="Return this level to the automatic layout. The direction and the positions you chose are removed."
+            data-i18n-title="bar.arrangeTitle"
+            data-i18n="bar.arrange"
           >
             Auto-arrange</button
           ><button id="direction" type="button"></button><span></span
-          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)">−</button
+          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" data-i18n-label="bar.zoomOut" data-i18n-title="bar.zoomOutTitle">−</button
           ><button
             id="zoom-level"
             type="button"
             title="Zoom options"
             aria-label="Zoom options"
+            data-i18n-title="bar.zoomOptions"
+            data-i18n-label="bar.zoomOptions"
             aria-haspopup="menu"
             aria-expanded="false"
             aria-controls="zoom-menu"
           >
             100%</button
-          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)">+</button><span></span
-          ><button id="help" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)" data-i18n-label="bar.zoomIn" data-i18n-title="bar.zoomInTitle">+</button><span></span
+          ><button id="help" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-i18n-label="bar.help" data-i18n-title="bar.helpTitle">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M9.6 9.4a2.5 2.5 0 114 2.3c-1 .7-1.6 1.2-1.6 2.3M12 17h.01" />
@@ -160,31 +185,33 @@
         </div>
       </section>
     </main>
-    <input id="file" type="file" accept=".arc,.txt,text/plain" hidden aria-label="Open a model file" />
+    <input id="file" type="file" accept=".arc,.txt,text/plain" hidden aria-label="Open a model file" data-i18n-label="bar.openFile" />
     <dialog id="confirm" aria-labelledby="confirm-title">
       <h2 id="confirm-title"></h2>
       <p id="confirm-text"></p>
       <form method="dialog">
-        <button class="outline" value="">Cancel</button><button class="primary" value="ok" id="confirm-ok"></button>
+        <button class="outline" value="" data-i18n="dialog.cancel">Cancel</button><button class="primary" value="ok" id="confirm-ok"></button>
       </form>
     </dialog>
-    <dialog id="search" aria-label="Find a box">
+    <dialog id="search" aria-label="Find a box" data-i18n-label="search.title">
       <input
         id="search-input"
         type="search"
         placeholder="Find a box in any level"
         aria-label="Find a box in any level"
+        data-i18n-placeholder="search.field"
+        data-i18n-label="search.field"
         role="combobox"
         aria-expanded="true"
         aria-controls="search-list"
         autocomplete="off"
       />
-      <div id="search-list" role="listbox" aria-label="Boxes found"></div>
+      <div id="search-list" role="listbox" aria-label="Boxes found" data-i18n-label="search.found"></div>
     </dialog>
     <dialog id="shortcuts" aria-labelledby="shortcuts-title">
       <div class="head">
-        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
-        <button type="button" id="shortcuts-close" aria-label="Close shortcuts">✕</button>
+        <h2 id="shortcuts-title" data-i18n="keys.title">Keyboard shortcuts</h2>
+        <button type="button" id="shortcuts-close" aria-label="Close shortcuts" data-i18n-label="keys.close">✕</button>
       </div>
       <div id="shortcuts-list"></div>
     </dialog>
@@ -207,6 +234,9 @@
     <script src="src/legend.js"></script>
     <script src="src/compose.js"></script>
     <script src="src/editor/state.js"></script>
+    <script src="src/editor/texts-en.js"></script>
+    <script src="src/editor/texts-pt.js"></script>
+    <script src="src/editor/i18n.js"></script>
     <script src="src/editor/examples.js"></script>
     <script src="src/editor/page.js"></script>
     <script src="src/editor/history.js"></script>

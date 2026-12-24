@@ -160,7 +160,8 @@ test('the interface is in English', async ({ editor }) => {
   t += await collect();
   await editor.button('More types').click();
   t += await collect();
-  expect(t).not.toMatch(/[ãõáéíóúâêôç]/i);
+  // the list of languages says each one in its own
+  expect(t.replaceAll('Português', '')).not.toMatch(/[ãõáéíóúâêôç]/i);
   expect(t).not.toMatch(/\b(caixa|seta|abrir|excluir|ligar|nível|texto|cores)\b/i);
 });
 

@@ -7,6 +7,9 @@
     $,
     KIND_NAMES,
     kindName,
+    kindLabel,
+    t,
+    onLanguage,
     source,
     animateTo,
     toast,
@@ -26,7 +29,7 @@
     endProblem,
     moveEnd,
     deleteSelection,
-    SIDE_LABELS,
+    SIDES,
     hintOf,
     referencesFor,
     hasHints,
@@ -40,12 +43,12 @@
 
   const kindOptions = k =>
     [
-      ['Generic', Object.keys(KIND_NAMES)],
-      ['GCP', Object.keys(GCP)],
+      [t('panel.generic'), Object.keys(KIND_NAMES)],
+      [t('panel.gcp'), Object.keys(GCP)],
     ]
       .map(
         ([g, l]) =>
-          `<optgroup label="${g}">${l.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${escapeXml(kindName(x))}</option>`).join('')}</optgroup>`,
+          `<optgroup label="${g}">${l.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${escapeXml(kindLabel(x))}</option>`).join('')}</optgroup>`,
       )
       .join('');
 
@@ -53,62 +56,63 @@
     const panel = $('panel'),
       field = (i, l, v, ph = '') =>
         `<label>${l}<input id="${i}" value="${escapeXml(v)}" placeholder="${escapeXml(ph)}" maxlength="140" autocomplete="off"></label>`,
-      closeButton = '<button type="button" data-action="close" aria-label="Close panel">✕</button>';
+      closeButton = `<button type="button" data-action="close" aria-label="${t('panel.close')}">✕</button>`,
+      action = (name, key, className = 'outline') =>
+        `<button type="button" class="${className}" data-action="${name}">${t(key)}</button>`;
     panel.hidden = false;
     panel.scrollTop = 0;
     if (state.selection.type === 'boxes') {
-      panel.innerHTML = `<div class="head"><h2>${state.selection.ids.length} boxes</h2>${closeButton}</div><p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons"><button type="button" class="outline" data-action="copy">Copy</button><button type="button" class="outline danger" data-action="delete">Delete</button></div>`;
+      panel.innerHTML = `<div class="head"><h2>${t('panel.boxes', { n: state.selection.ids.length })}</h2>${closeButton}</div><p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons">${action('copy', 'panel.copy')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
       return;
     }
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
-      panel.innerHTML = `<div class="head"><h2>Box</h2>${closeButton}</div>${field('box-title', 'Title', n.title)}${field('box-description', 'Description', n.description, 'What it does')}${field('box-technology', 'Technology', n.ownTech, GCP[n.kind] ? `${GCP[n.kind][0]} is already included` : 'E.g. PostgreSQL')}<label>Type<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
+      panel.innerHTML = `<div class="head"><h2>${t('panel.box')}</h2>${closeButton}</div>${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, GCP[n.kind] ? t('panel.included', { name: GCP[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
           list = x ? referencesFor(x) : [],
           hint = hintOf(n.id);
         return list.length
-          ? `<label>Position<select id="box-side"><option value="">Automatic</option>${Object.entries(SIDE_LABELS)
-              .map(([k, t]) => `<option value="${k}"${hint?.side === k ? ' selected' : ''}>${t}</option>`)
+          ? `<label>${t('panel.position')}<select id="box-side"><option value="">${t('panel.automatic')}</option>${SIDES.map(k => `<option value="${k}"${hint?.side === k ? ' selected' : ''}>${t('side.' + k)}</option>`)
               .join(
                 '',
-              )}</select></label><label id="box-reference-label"${hint ? '' : ' hidden'}><select id="box-reference" aria-label="Position reference">${hint ? '' : '<option value="">Choose the box</option>'}${list.map(y => `<option value="${y.id}"${hint?.y === y.id ? ' selected' : ''}>${escapeXml(y.title)}</option>`).join('')}</select></label>`
+              )}</select></label><label id="box-reference-label"${hint ? '' : ' hidden'}><select id="box-reference" aria-label="${t('panel.reference')}">${hint ? '' : `<option value="">${t('panel.chooseBox')}</option>`}${list.map(y => `<option value="${y.id}"${hint?.y === y.id ? ' selected' : ''}>${escapeXml(y.title)}</option>`).join('')}</select></label>`
           : '';
       })()}
 ${(() => {
   const q = state.scene.wholeOnly.find(q => q.id === n.id);
   return q
-    ? `<label>Connected to<select id="box-inside"><option value="">${escapeXml(state.model.nodes.get(state.level).title)} (whole)</option>${state.scene.nodes
+    ? `<label>${t('panel.connectedTo')}<select id="box-inside"><option value="">${t('panel.whole', { title: escapeXml(state.model.nodes.get(state.level).title) })}</option>${state.scene.nodes
         .filter(y => !y.ext)
         .map(y => `<option value="${y.id}">${escapeXml(y.title)}</option>`)
         .join('')}</select></label>`
     : '';
 })()}
-<div class="buttons"><button type="button" class="outline" data-action="connect">Connect</button><button type="button" class="outline danger" data-action="delete">Delete</button>${n.kids ? '<button type="button" class="primary wide" data-action="open">Open</button>' + (hasHints(n.id) ? '<button type="button" class="outline wide" data-action="arrange">Auto-arrange its contents</button>' : '') : editor.canOpen(n) ? '<button type="button" class="outline wide" data-action="open" title="Opens the inside of this box, to say what it is made of">Details</button>' : ''}</div>`;
+<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') + (hasHints(n.id) ? action('arrange', 'panel.arrangeContents', 'outline wide') : '') : editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>`;
     } else {
       const e = selectedArrow(),
         r = state.model.rels.find(r => r.line === state.selection.line),
         T = i => escapeXml(state.model.nodes.get(i).title),
-        endField = (k, t) => {
+        endField = (k, name) => {
           const v = r[k],
             a = e && (k === 'a' ? e.a : e.b),
             o = e && state.scene.nodes.find(n => n.id === (k === 'a' ? e.b : e.a)),
             whole =
               state.level && (a === state.level || o?.ext)
-                ? `<option value="${state.level}"${a === state.level ? ' selected' : ''}>${T(state.level)} (whole)</option>`
+                ? `<option value="${state.level}"${a === state.level ? ' selected' : ''}>${t('panel.whole', { title: T(state.level) })}</option>`
                 : '';
           return e
-            ? `<label>${t}<select id="link-${k}">${whole}${state.scene.nodes
+            ? `<label>${name}<select id="link-${k}">${whole}${state.scene.nodes
                 .filter(n => n.id === a || !endProblem(k, n.id))
                 .map(
                   n =>
                     `<option value="${n.id}"${n.id === a ? ' selected' : ''}>${escapeXml(n.title)}${n.id === a && v !== a ? ' › ' + T(v) : ''}</option>`,
                 )
                 .join('')}</select></label>`
-            : `<p>${t}: <b>${T(v)}</b></p>`;
+            : `<p>${name}: <b>${T(v)}</b></p>`;
         };
-      panel.innerHTML = `<div class="head"><h2>Connection</h2>${closeButton}</div>${e && e.rels.length > 1 ? `<label>This arrow groups ${e.rels.length} connections<select id="link-group">${e.rels.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
-${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Reads and writes orders in')}${endField('b', 'To')}${field('link-protocol', 'Protocol', r.tech, 'E.g. JSON/HTTPS')}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>Asynchronous message</label>
-<div class="buttons"><button type="button" class="outline" data-action="reverse">Reverse</button><button type="button" class="outline danger" data-action="delete">Delete</button></div>`;
+      panel.innerHTML = `<div class="head"><h2>${t('panel.connection')}</h2>${closeButton}</div>${e && e.rels.length > 1 ? `<label>${t('panel.group', { n: e.rels.length })}<select id="link-group">${e.rels.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
+${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r.label, t('panel.sentenceHint'))}${endField('b', t('panel.to'))}${field('link-protocol', t('panel.protocol'), r.tech, t('panel.protocolHint'))}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>${t('panel.async')}</label>
+<div class="buttons">${action('reverse', 'panel.reverse')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
     }
   }
 
@@ -196,7 +200,8 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
       editor.setMode('connect');
       state.linkFrom = id;
       drawOverlay();
-      toast(`Click the box that “${state.model.nodes.get(id).title}” uses.`, true);
+      const title = state.model.nodes.get(id).title;
+      toast(() => t('msg.clickUsed', { title }), true);
     }
     if (a === 'reverse' && canEdit()) {
       state.undoTime = -1e9;
@@ -205,6 +210,10 @@ ${endField('a', 'From')}${field('link-sentence', 'Sentence', r.label, 'E.g. Read
       renderPanel();
       if (isFitted()) animateTo(fitView(), 160);
     }
+  });
+
+  onLanguage(() => {
+    if (state.selection) renderPanel();
   });
 
   Object.assign(editor, { renderPanel });

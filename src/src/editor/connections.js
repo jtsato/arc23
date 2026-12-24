@@ -17,6 +17,7 @@
     quoted,
     clearSelection,
     select,
+    t,
   } = editor;
 
   // a connection that went to the whole system now goes to an inner box; sentence, protocol and direction stay
@@ -38,22 +39,22 @@
     clearSelection();
     smoothly(() => writeLines(lines));
     select({ type: 'arrow', line: links[0].line }, incomplete);
-    toast(
-      `“${title}” is now connected to “${n.title}”.${incomplete ? ' Complete the sentence.' : ''} Ctrl+Z undoes it.`,
-    );
+    toast(() => t(incomplete ? 'msg.nowConnectedIncomplete' : 'msg.nowConnected', { from: title, to: n.title }));
   }
 
   // moves one end of the chosen arrow; the sentence, the protocol and the other end stay
+  // why the end cannot go there, or ''. The text is a function, for the toast
   const endProblem = (end, id) => {
     const arrow = selectedArrow(),
       box = state.scene.nodes.find(n => n.id === id);
     if (!arrow || !box) return '';
     const other = state.scene.nodes.find(q => q.id === (end === 'a' ? arrow.b : arrow.a));
-    if (!other) return box.ext ? '' : `“${box.title}” is already inside “${state.model.nodes.get(state.level).title}”.`;
+    const level = state.model.nodes.get(state.level)?.title;
+    if (!other) return box.ext ? '' : () => t('msg.alreadyInside', { box: box.title, level });
     return other.id === id
-      ? 'An arrow needs two different boxes.'
+      ? () => t('msg.twoBoxes')
       : state.level && box.ext && other.ext
-        ? `One end must stay inside “${state.model.nodes.get(state.level).title}”.`
+        ? () => t('msg.stayInside', { level })
         : '';
   };
 
@@ -78,9 +79,8 @@
     if (!state.selection) state.selection = { type: 'arrow', line: link.line };
     editor.renderPanel();
     drawOverlay();
-    toast(
-      `The arrow now ${end === 'a' ? 'starts at' : 'points to'} “${state.model.nodes.get(id).title}”. Ctrl+Z undoes it.`,
-    );
+    const title = state.model.nodes.get(id).title;
+    toast(() => t(end === 'a' ? 'msg.nowStarts' : 'msg.nowPoints', { title }));
   }
 
   // 1: x is y or is inside it; -1: y is inside x; 0: unrelated
@@ -102,18 +102,16 @@
         lines = sourceLines(),
         l = lines[existing.line - 1],
         c = trailingComment(l),
-        titleOf = i => `“${state.model.nodes.get(i).title}”`,
-        before = `${titleOf(existing.a)} → ${titleOf(existing.b)}`;
+        titleOf = i => state.model.nodes.get(i).title,
+        a = titleOf(existing.a),
+        b = titleOf(existing.b);
       lines[existing.line - 1] =
         `${l.match(/^\s*/)[0]}${state.model.shortName(newFrom, existing.scope)} ${existing.dash ? '-->' : '->'} ${state.model.shortName(newTo, existing.scope)}${quoted(existing.label, existing.tech)}${c ? '  ' + c : ''}`;
       state.selection = null;
       smoothly(() => writeLines(lines));
       select({ type: 'arrow', line: existing.line }, !existing.label);
-      return toast(
-        `The connection ${before} is now ${titleOf(newFrom)} → ${titleOf(newTo)}. Ctrl+Z undoes it.`,
-        false,
-        7000,
-      );
+      const names = { a, b, c: titleOf(newFrom), d: titleOf(newTo) };
+      return toast(() => t('msg.nowDetailed', names), false, 7000);
     }
     const pa = from.split('.'),
       pb = to.split('.');
@@ -142,7 +140,7 @@
     source.value = lines.join('\n');
     update();
     select({ type: 'arrow', line: at + 1 }, true);
-    toast('Complete the sentence that links the two boxes.');
+    toast(() => t('msg.completeSentence'));
   }
 
   Object.assign(editor, { refineLink, endProblem, moveEnd, connect });

@@ -15,6 +15,7 @@
     parentId,
     clearSelection,
     select,
+    t,
   } = editor;
 
   const canEdit = () => {
@@ -23,7 +24,7 @@
       parse(source.value);
     } catch (e) {
       update(true);
-      toast(`Fix line ${e.line} of the code before changing the diagram.`);
+      toast(() => t('msg.fixLine', { line: e.line }));
       return false;
     }
     state.model = parse(source.value);
@@ -115,11 +116,7 @@
     }
     state.newBox = path;
     select({ type: 'box', id: path }, true);
-    toast(
-      changes
-        ? 'People and external systems live in the Overview.'
-        : 'Name the box. To link it to another, use Connect.',
-    );
+    toast(() => t(changes ? 'msg.inOverview' : 'msg.nameBox'));
   }
 
   function deleteSelection() {
@@ -137,14 +134,15 @@
           if ([d.x, d.y, ...d.ys].some(v => v === n.id || v.startsWith(n.id + '.'))) removed.add(d.line - 1);
       }
     const message =
-      state.selection.type === 'arrow'
-        ? 'Connection deleted.'
-        : state.selection.type === 'boxes'
-          ? `${state.selection.ids.length} boxes deleted, with their contents and connections.`
-          : 'Box deleted, with its contents and connections.';
+        state.selection.type === 'arrow'
+          ? 'msg.connectionDeleted'
+          : state.selection.type === 'boxes'
+            ? 'msg.boxesDeleted'
+            : 'msg.boxDeleted',
+      n = selectedIds().length;
     clearSelection();
     writeLines(lines.filter((_, i) => !removed.has(i)));
-    toast(message + ' Ctrl+Z undoes it.');
+    toast(() => t(message, { n }));
   }
 
   const rewriteLine = (i, f) => {

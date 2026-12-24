@@ -3,6 +3,7 @@
   const { editor, escapeXml } = Arc23;
   const { state, EXAMPLE, BANK_EXAMPLE, BLANK, $, source, undoStack, updateUndoButtons, toast, clearSelection, ask } =
     editor;
+  const { t } = editor;
 
   const MAX_RECENT = 10;
 
@@ -49,17 +50,17 @@
 
   const recentTitle = d =>
     d.t.match(/^\s*(?:title|t[ií]tulo)\s+"([^"]+)"/im)?.[1] ||
-    (d.n !== 'architecture.arc' ? d.n.replace(/\.arc$/, '') : 'Untitled diagram');
+    (d.n !== 'architecture.arc' ? d.n.replace(/\.arc$/, '') : t('recent.untitled'));
 
   const timeAgo = q => {
     const s = (Date.now() - q) / 1000;
     return s < 60
-      ? 'now'
+      ? t('recent.now')
       : s < 3600
-        ? Math.floor(s / 60) + ' min ago'
+        ? t('recent.minutes', { n: Math.floor(s / 60) })
         : s < 86400
-          ? Math.floor(s / 3600) + ' h ago'
-          : new Date(q).toLocaleDateString('en', { day: 'numeric', month: 'short' });
+          ? t('recent.hours', { n: Math.floor(s / 3600) })
+          : new Date(q).toLocaleDateString(editor.locale(), { day: 'numeric', month: 'short' });
   };
 
   const listRecent = () => {
@@ -70,7 +71,7 @@
     $('recent').innerHTML = ordered
       .map(
         d =>
-          `<button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${d.i === state.currentId ? ' aria-current="true"' : ''}><span>${escapeXml(recentTitle(d))}</span><small>${d.i === state.currentId ? 'open' : timeAgo(d.q)}</small></button>`,
+          `<button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${d.i === state.currentId ? ' aria-current="true"' : ''}><span>${escapeXml(recentTitle(d))}</span><small>${d.i === state.currentId ? t('recent.open') : timeAgo(d.q)}</small></button>`,
       )
       .join('');
     // with only the open one, there is no other to go to
@@ -108,7 +109,7 @@
     if (!drawing || id === state.currentId) return editor.toggleMenu(false);
     list = list.filter(q => q.i === id || q.i !== state.currentId || !isReadyMade(q.t));
     writeRecent([drawing, ...list.filter(q => q !== drawing)]);
-    showDrawing(drawing, `Opened “${recentTitle(drawing)}”.`);
+    showDrawing(drawing, () => t('msg.opened', { title: recentTitle(drawing) }));
   }
 
   async function newDrawing(text, name, message) {
@@ -124,9 +125,9 @@
       const oldest = list[list.length - 1];
       if (
         !(await ask(
-          'Remove the oldest drawing?',
-          `The list keeps ${MAX_RECENT} drawings. “${recentTitle(oldest)}” will be removed from this browser, and there is no undo.`,
-          'Remove and continue',
+          t('dialog.removeOldest'),
+          t('dialog.removeOldestText', { max: MAX_RECENT, title: recentTitle(oldest) }),
+          t('dialog.removeOldestOk'),
         ))
       )
         return;
@@ -143,9 +144,11 @@
       kept = list.some(q => q !== drawing && q.i === state.currentId);
     showDrawing(
       drawing,
-      ok
-        ? message + (kept ? ' The previous one is in Menu, Open recent.' : '')
-        : 'This browser could not save the drawing. Download it so you do not lose it.',
+      !ok
+        ? () => t('msg.notSaved')
+        : kept
+          ? () => t('msg.previousKept', { message: editor.textOf(message) })
+          : message,
     );
   }
 

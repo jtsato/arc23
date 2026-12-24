@@ -18,6 +18,10 @@
     update,
     clearSelection,
     copyText,
+    t,
+    onLanguage,
+    setLanguage,
+    currentLanguage,
   } = editor;
 
   {
@@ -68,7 +72,8 @@
     back.className = 'back';
     back.tabIndex = -1;
     back.setAttribute('role', 'menuitem');
-    back.textContent = 'Back';
+    back.dataset.i18n = 'menu.back';
+    back.textContent = t('menu.back');
     back.onclick = () => closeSubmenu(true);
     submenuOf(item).prepend(back);
     submenuOf(item).addEventListener('pointerenter', () => clearTimeout(hoverTimer));
@@ -106,7 +111,12 @@
     if (focusFirst) itemsOf(menu)[0]?.focus();
   };
 
-  const showPreferences = () => $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
+  const showPreferences = () => {
+    $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
+    $('preferences')
+      .querySelectorAll('[data-language]')
+      .forEach(b => b.setAttribute('aria-checked', b.dataset.language === currentLanguage()));
+  };
 
   const toggleMenu = on => {
     // whoever uses the keyboard goes back to the button
@@ -176,7 +186,7 @@
     if (!$('menu-area').contains(e.target)) toggleMenu(false);
   });
 
-  $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), 'Level copied. Paste it into Excalidraw.');
+  $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), () => t('msg.levelCopiedExcalidraw'));
 
   // the Menu stays open, to show the choice
   $('menu-animate').onclick = () => {
@@ -184,7 +194,7 @@
     showPreferences();
   };
 
-  $('menu-copy').onclick = () => copyText(source.value, 'Code copied.');
+  $('menu-copy').onclick = () => copyText(source.value, () => t('msg.codeCopied'));
 
   $('menu-english').onclick = () => {
     toggleMenu(false);
@@ -192,14 +202,27 @@
     clearSelection();
     source.value = toEnglish(source.value);
     update();
-    toast('Keywords are now in English. Titles and names stayed the same. Ctrl+Z undoes it.');
+    toast(() => t('msg.keywordsEnglish'));
   };
 
-  $('menu-new').onclick = () => newDrawing(BLANK, 'architecture.arc', 'New model.');
+  $('menu-new').onclick = () => newDrawing(BLANK, 'architecture.arc', () => t('msg.newModel'));
 
-  $('menu-example').onclick = () => newDrawing(EXAMPLE, 'architecture.arc', 'E-commerce example opened.');
+  $('menu-example').onclick = () => newDrawing(EXAMPLE, 'architecture.arc', () => t('msg.exampleOpened'));
 
-  $('menu-bank').onclick = () => newDrawing(BANK_EXAMPLE, 'architecture.arc', 'Digital bank example opened.');
+  $('menu-bank').onclick = () => newDrawing(BANK_EXAMPLE, 'architecture.arc', () => t('msg.bankOpened'));
+
+  // as the other Preferences, the choice shows and the Menu stays open
+  $('preferences').addEventListener('click', e => {
+    const b = e.target.closest('[data-language]');
+    if (!b) return;
+    setLanguage(b.dataset.language);
+    showPreferences();
+  });
+
+  // the list of recent drawings is written when the Menu opens
+  onLanguage(() => {
+    if (!$('menu').hidden) listRecent();
+  });
 
   Object.assign(editor, { toggleMenu, menuBack });
 })(globalThis.Arc23);

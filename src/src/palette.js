@@ -36,7 +36,13 @@
     gray: ['#bec4cb', '#64717e', '#64717e'],
   };
 
+  // the message in English, for the command line, and its key and values, for the screen
   const warnings = [],
+    warningDetails = [],
+    warn = (key, m, values) => {
+      warnings.push(m);
+      warningDetails.push({ key, values, m });
+    },
     DEFAULTS = {
       sketch: {
         entry: 'blue',
@@ -82,18 +88,26 @@
       if (Object.hasOwn(PALETTE, k)) return PALETTE[k];
       if (/^#[0-9a-f]{6}$/.test(k)) return [makeReadable(k, true), makeReadable(k, false), makeReadable(k, false)];
     }
-    warnings.push(
-      `colors.js: "${v}" in ${where} is not a color. Use ${Object.keys(PALETTE).join(', ')} or a code like #0a7d5c`,
-    );
+    const colors = Object.keys(PALETTE).join(', ');
+    warn('warning.notColor', `colors.js: "${v}" in ${where} is not a color. Use ${colors} or a code like #0a7d5c`, {
+      value: v,
+      where,
+      colors,
+    });
     return PALETTE[fallback];
   };
 
   const warnUnknownKeys = (o, known, where) =>
     Object.keys(o || {}).forEach(k => {
-      if (!known.includes(k))
-        warnings.push(
-          `colors.js: unknown "${k}" in ${where}. Use ${known.length > 12 ? 'a type from the editor list' : known.join(', ')}`,
-        );
+      if (known.includes(k)) return;
+      // a long list is the one of the types
+      if (known.length > 12)
+        return warn('warning.unknownType', `colors.js: unknown "${k}" in ${where}. Use a type from the editor list`, {
+          name: k,
+          where,
+        });
+      const list = known.join(', ');
+      warn('warning.unknownKey', `colors.js: unknown "${k}" in ${where}. Use ${list}`, { name: k, where, known: list });
     });
 
   // classic and darkC4 are now part of the product; an old colors.js that has them is still valid
@@ -112,7 +126,10 @@
   for (const [k, p] of Object.entries(CONFIG.roles || {}))
     if (Object.hasOwn(ICONS, k)) {
       if (Object.hasOwn(DEFAULTS.sketch, p)) KIND_ROLES[k] = p;
-      else warnings.push(`colors.js: "${p}" is not a role. Use ${Object.keys(DEFAULTS.sketch).join(', ')}`);
+      else {
+        const roles = Object.keys(DEFAULTS.sketch).join(', ');
+        warn('warning.notRole', `colors.js: "${p}" is not a role. Use ${roles}`, { value: p, roles });
+      }
     }
 
   const ROLE_COLORS = Object.fromEntries(
@@ -132,7 +149,7 @@
     C4_SYSTEM_COLORS = resolveColor(CONFIG.c4?.system ?? 'blue', 'c4.system', 'blue');
 
   if (c4Externals !== undefined && !(Array.isArray(c4Externals) && c4Externals.length))
-    warnings.push("colors.js: c4.externals must be a list, like ['red', 'purple']");
+    warn('warning.externalsList', "colors.js: c4.externals must be a list, like ['red', 'purple']");
 
   // ---------- themes: what changes from one background to the other. tone is the position in PALETTE; the first theme is the default of the style
   const SKETCH_THEMES = {
@@ -186,5 +203,6 @@
     themeColors,
     ROLE_NAMES,
     warnings,
+    warningDetails,
   });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

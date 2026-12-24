@@ -16,6 +16,9 @@
     build,
     saveRecent,
     clearSelection,
+    t,
+    coreText,
+    onLanguage,
   } = editor;
 
   function highlight() {
@@ -56,6 +59,11 @@
     }
   };
 
+  // the error in the text, to write it again in another language
+  let lastError;
+  const showError = () =>
+    ($('status').textContent = t('status.error', { line: lastError.line, message: coreText(lastError) }));
+
   function update(join) {
     stopAnimation();
     state.errorLine = 0;
@@ -95,7 +103,8 @@
       if (!e.line) throw e;
       state.errorLine = e.line;
       $('status').className = 'error';
-      $('status').textContent = `Line ${e.line}: ${e.m}.`;
+      lastError = e;
+      showError();
       clearSelection();
       // the message is in the code panel: without it, nothing would say that the text has an error
       if (main.classList.contains('code-hidden')) toggleCode(true);
@@ -159,11 +168,18 @@
     }
   });
 
+  const labelCodeToggle = on => ($('code-toggle').ariaLabel = t(on ? 'code.hide' : 'code.show'));
+
+  onLanguage(() => {
+    labelCodeToggle(!main.classList.contains('code-hidden'));
+    if (state.errorLine) showError();
+  });
+
   const toggleCode = on => {
     const hadFocus = $('code-panel').contains(document.activeElement);
     main.classList.toggle('code-hidden', !on);
     $('code-toggle').setAttribute('aria-expanded', on);
-    $('code-toggle').ariaLabel = on ? 'Hide code' : 'Show code';
+    labelCodeToggle(on);
     if (hadFocus && !on) $('code-toggle').focus();
   };
 

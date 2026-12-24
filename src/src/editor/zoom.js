@@ -17,6 +17,8 @@
     selectedArrow,
     zoomBy,
     viewCenter,
+    t,
+    onLanguage,
   } = editor;
 
   // the area of the chosen boxes, or of the arrow
@@ -40,31 +42,33 @@
   };
 
   const ZOOM_ACTIONS = [
-    ['Zoom in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
-    ['Zoom out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
-    ['Fit to screen', 'Shift+1', () => animateTo(fitView(), 200)],
+    ['zoom.in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
+    ['zoom.out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
+    ['zoom.fit', 'Shift+1', () => animateTo(fitView(), 200)],
     [
-      'Zoom to selection',
+      'zoom.selection',
       'Shift+2',
       () => {
         const b = selectionArea();
         b
           ? animateTo(frameView(b, !$('panel').hidden && !isNarrow(), 2), 200)
-          : toast('Select a box or an arrow first.');
+          : toast(() => t('msg.selectFirst'));
       },
     ],
-    ['Reset to 100%', 'Ctrl+0', () => zoomBy(drawing.clientWidth / state.view[2], ...viewCenter())],
+    ['zoom.reset', 'Ctrl+0', () => zoomBy(drawing.clientWidth / state.view[2], ...viewCenter())],
   ];
 
   const toggleZoomMenu = on => {
     if (on)
       $('zoom-menu').innerHTML = ZOOM_ACTIONS.map(
         ([n, k], i) =>
-          `<button type="button" role="menuitem" data-zoom="${i}"${i === 3 && !selectionArea() ? ' disabled' : ''}>${n}<span>${keysHtml(k)}</span></button>`,
+          `<button type="button" role="menuitem" data-zoom="${i}"${i === 3 && !selectionArea() ? ' disabled' : ''}>${t(n)}<span>${keysHtml(k)}</span></button>`,
       ).join('');
     $('zoom-menu').hidden = !on;
     $('zoom-level').setAttribute('aria-expanded', on);
   };
+
+  onLanguage(() => toggleZoomMenu(false));
 
   $('zoom-level').onclick = () => toggleZoomMenu($('zoom-menu').hidden);
 
