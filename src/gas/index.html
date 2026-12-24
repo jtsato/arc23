@@ -4715,7 +4715,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   } = Arc23;
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '31, 2026-12-23';
+  const VERSION = '31.2, 2026-12-24';
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
   function compose(model, level, w = 1200, h = 750, direction = 'auto', style = 'sketch', theme) {
@@ -5008,7 +5008,10 @@ main = system "My system" "What it solves" {
 
 user -> main.site "Uses the system through" "HTTPS"
 `;
-  const OLD_EXAMPLES = [338760633, 1689661152, 2311437794, 2889264069, 3166757009, 3446662939, 1592277281, 3496154807],
+  const OLD_EXAMPLES = [
+      338760633, 1689661152, 2311437794, 2889264069, 3166757009, 3446662939, 1592277281, 3496154807, 3791782426,
+      3036728503,
+    ],
     textHash = t => {
       let h = 7;
       for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) >>> 0;

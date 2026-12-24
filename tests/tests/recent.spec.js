@@ -122,10 +122,12 @@ test('the title of the drawing never becomes code of the page', async ({ editor 
   expect(await editor.page.title()).toBe('Arc23');
 });
 
-// the examples of versions 27 and 28
+// the examples of versions 27, 28 and 31
 for (const [version, old] of [
   [27, readFileSync(new URL('./old-example.arc', import.meta.url), 'utf8')],
   [28, model('store')],
+  [31, readFileSync(new URL('./old-example-31.arc', import.meta.url), 'utf8')],
+  ['31, the digital bank,', readFileSync(new URL('./old-bank-31.arc', import.meta.url), 'utf8')],
 ])
   test(`the example of version ${version} that nobody changed gives way to the current one`, async ({ page }) => {
     await page.addInitScript(t => {

@@ -188,7 +188,10 @@ main = system "My system" "What it solves" {
 user -> main.site "Uses the system through" "HTTPS"
 `;
 
-  const OLD_EXAMPLES = [338760633, 1689661152, 2311437794, 2889264069, 3166757009, 3446662939, 1592277281, 3496154807],
+  const OLD_EXAMPLES = [
+      338760633, 1689661152, 2311437794, 2889264069, 3166757009, 3446662939, 1592277281, 3496154807, 3791782426,
+      3036728503,
+    ],
     textHash = t => {
       let h = 7;
       for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) >>> 0;

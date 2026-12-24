@@ -2,6 +2,16 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 31.2
+
+- The two examples of the Menu have new positions for the boxes
+- Whoever had opened one of the examples of version 31 and changed nothing no longer keeps the old one in **Recent**
+- The README is at the root of the repository, with the link to the editor
+
+If you already use it:
+
+- **Pipelines on GitHub:** `ci/github-actions.yml` has each step pinned to an exact version. The one you already copied still works. To have the new one, copy it again
+
 ## 31.1
 
 - The pipeline of the repository runs with the folders as they are there, `src` and `tests`. Nothing changes in the editor or in the images

@@ -1,6 +1,6 @@
 # Developing Arc23
 
-For whoever is going to change the tool. To use it, see the [README](README.md).
+For whoever is going to change the tool. To use it, see the [README](https://github.com/jtsato/arc23#readme).
 
 ## Before changing
 

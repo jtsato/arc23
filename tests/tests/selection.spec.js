@@ -21,7 +21,8 @@ other = system "Other"
 user -> shop.site "Uses the"
 `;
 const press = (e, t) => e.page.keyboard.press(t),
-  clipboard = e => e.page.evaluate(() => navigator.clipboard.readText()),
+  // Windows gives the text back with its own line breaks
+  clipboard = async e => (await e.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'),
   setClipboard = (e, t) => e.page.evaluate(t => navigator.clipboard.writeText(t), t);
 const click = async (e, title, modifiers) => e.box(title).click({ ...(await e.point(title)), modifiers }),
   outlined = e => e.drawing.locator('#overlay rect[stroke="#4a9ae0"]');

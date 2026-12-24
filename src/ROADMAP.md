@@ -26,4 +26,4 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 What depends on testing somewhere else.
 
 - [ ] **Check the `gas/` folder inside Google.** Saving in the browser, copying, downloading, opening a file and going back a level
-- [ ] **Run the pipeline** of `.github/` on GitHub: **Actions > Arc23 > Run workflow**. What has to be fixed there is also fixed in the ready-made files, for GitHub and GitLab. To publish the editor too, turn on **Settings > Pages > Source > GitHub Actions**
+- [ ] **Run the ready-made pipelines** of `ci/` in a real repository, on GitHub and on GitLab. The pipeline of this repository already runs on GitHub
