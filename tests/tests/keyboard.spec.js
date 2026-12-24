@@ -351,6 +351,33 @@ test('a held Enter goes down one level only', async ({ editor }) => {
   await at(editor, 'Overview > A', 'B');
 });
 
+test('a held Escape goes up one level only, and does not leave Select on the Overview', async ({ editor }) => {
+  const hold = async () => {
+      for (let i = 0; i < 4; i++) await editor.page.keyboard.down('Escape');
+      await editor.page.keyboard.up('Escape');
+    },
+    select = editor.button('Select');
+  await editor.open('a = service "A" {\n b = service "B" {\n  c = service "C" {\n   d = service "D"\n  }\n }\n}\n');
+  await enterDiagram(editor);
+  await editor.box('A').focus();
+  for (const [path, title] of [
+    ['Overview > A', 'B'],
+    ['Overview > A > B', 'C'],
+    ['Overview > A > B > C', 'D'],
+  ]) {
+    await press(editor, 'Enter');
+    await at(editor, path, title);
+  }
+  await select.click();
+  for (const path of ['Overview > A > B', 'Overview > A', 'Overview']) {
+    await hold();
+    await expect.poll(() => editor.level()).toBe(path);
+    await expect(select).toHaveAttribute('aria-pressed', 'true');
+  }
+  await hold();
+  await expect(select).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('a box out of the screen comes into view when it gets the focus', async ({ editor }) => {
   await editor.open(S);
   for (let i = 0; i < 5; i++) await press(editor, 'Control+=');

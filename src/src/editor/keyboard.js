@@ -216,7 +216,8 @@
       }
       if (state.mode === 'connect') return setMode('hand');
       if (state.selection) return clearSelection();
-      if (e.target === source) return;
+      // held down, it goes up one level only and does not leave Select
+      if (e.target === source || e.repeat) return;
       // up a level with any tool, which stays; only on the Overview does it go back to the hand
       if (state.level) {
         setLevelByKeys(true);
