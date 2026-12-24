@@ -1,0 +1,942 @@
+// node --test test.js
+const test = require('node:test'),
+  assert = require('node:assert'),
+  fs = require('node:fs'),
+  os = require('node:os'),
+  path = require('node:path'),
+  { spawnSync } = require('node:child_process'),
+  Arc23 = require('./src/index.js');
+const EXAMPLE = path.join(__dirname, 'example/ecommerce.arc'),
+  newFolder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arc23-'));
+const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+// files that the page loads, in order
+const PAGE_FILES = [...read('editor.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+const cli = (...a) => spawnSync('node', [path.join(__dirname, 'cli.js'), ...a], { encoding: 'utf8' });
+
+test('the page and Node load the same core files, in the same order, and no file is left out', () => {
+  const core = read('src/index.js')
+      .match(/'[\w-]+',/g)
+      .map(x => `src/${x.slice(1, -2)}.js`),
+    editor = fs.readdirSync(path.join(__dirname, 'src/editor')).filter(f => f.endsWith('.js'));
+  assert.deepEqual(PAGE_FILES.slice(0, core.length + 1), ['colors.js', ...core]);
+  assert.deepEqual(PAGE_FILES.slice(core.length + 1).sort(), editor.map(f => `src/editor/${f}`).sort());
+  const all = fs.readdirSync(path.join(__dirname, 'src')).filter(f => f.endsWith('.js'));
+  assert.deepEqual(all.sort(), [...core.map(f => f.slice(4)), 'index.js', 'namespace.js'].sort());
+});
+
+test('the examples of the editor are the ones in the example folder', () => {
+  for (const [name, file] of [
+    ['EXAMPLE', 'ecommerce'],
+    ['BANK_EXAMPLE', 'digital-bank'],
+  ]) {
+    const code = read('src/editor/examples.js').match(new RegExp(`const ${name} = (\`[\\s\\S]*?\`);`))[1];
+    assert.equal(new Function('return ' + code)(), read(`example/${file}.arc`));
+  }
+});
+
+test('one image per level, always the same', () => {
+  const d = newFolder();
+  assert.equal(cli(EXAMPLE, d).status, 0);
+  assert.deepEqual(fs.readdirSync(d).sort(), ['ecommerce-orders.svg', 'ecommerce.svg', 'overview.svg']);
+  assert.match(cli(EXAMPLE, d).stdout, /unchanged .*ecommerce\.svg/);
+  assert.equal(cli(EXAMPLE, d, '--check').status, 0);
+});
+
+test('check points out outdated images, and a removed level goes away', () => {
+  const d = newFolder(),
+    m = path.join(d, 'm.arc'),
+    s = path.join(d, 's');
+  fs.writeFileSync(m, 'a = system "A" {\n b = database "B"\n}');
+  cli(m, s);
+  fs.writeFileSync(path.join(s, 'mine.svg'), '<svg/>');
+  fs.writeFileSync(m, 'a = system "A"');
+  assert.equal(cli(m, s, '--check').status, 1);
+  cli(m, s);
+  assert.deepEqual(fs.readdirSync(s).sort(), ['mine.svg', 'overview.svg']);
+});
+
+test('a folder of models gives a folder of images for each one, and an error in one writes nothing', () => {
+  const d = newFolder(),
+    models = path.join(d, 'models'),
+    out = path.join(d, 'out'),
+    list = f =>
+      fs
+        .readdirSync(f, { recursive: true })
+        .filter(x => x.endsWith('.svg'))
+        .map(x => x.split(path.sep).join('/'))
+        .sort();
+  fs.mkdirSync(path.join(models, 'team'), { recursive: true });
+  fs.writeFileSync(path.join(models, 'shop.arc'), 'a = system "A" {\n b = database "B"\n}');
+  fs.writeFileSync(path.join(models, 'team/pay.arc'), 'a = web "A"');
+  fs.writeFileSync(path.join(models, 'notes.txt'), 'not a model');
+  assert.equal(cli(models, out, '--style', 'c4').status, 0);
+  assert.deepEqual(list(out), ['shop/a.svg', 'shop/overview.svg', 'team/pay/overview.svg']);
+  // the same images as one by one
+  const alone = newFolder();
+  cli(path.join(models, 'shop.arc'), alone, '--style', 'c4');
+  assert.equal(
+    fs.readFileSync(path.join(out, 'shop/a.svg'), 'utf8'),
+    fs.readFileSync(path.join(alone, 'a.svg'), 'utf8'),
+  );
+  assert.equal(cli(models, out, '--style', 'c4', '--check').status, 0);
+  // two wrong models: both are pointed out, and nothing changes in the images
+  fs.writeFileSync(path.join(models, 'shop.arc'), 'a = system "New title"');
+  fs.writeFileSync(path.join(models, 'team/pay.arc'), 'a = web "A"\na -> x');
+  fs.writeFileSync(path.join(models, 'zoo.arc'), 'a = lion "A"');
+  const r = cli(models, out, '--style', 'c4');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /pay\.arc:2: "x" is not defined\n.*zoo\.arc:1: unknown type "lion"/);
+  assert.deepEqual(list(out), ['shop/a.svg', 'shop/overview.svg', 'team/pay/overview.svg']);
+  // a model that is gone: its images stay, with a note
+  fs.rmSync(path.join(models, 'team'), { recursive: true });
+  fs.rmSync(path.join(models, 'zoo.arc'));
+  const outdated = cli(models, out, '--style', 'c4', '--check');
+  assert.equal(outdated.status, 1);
+  assert.match(outdated.stderr, /shop.overview\.svg, .*shop.a\.svg/);
+  const s = cli(models, out, '--style', 'c4');
+  assert.equal(s.status, 0);
+  assert.match(s.stderr, /Note: .*pay has images, but its model is not in/);
+  assert.deepEqual(list(out), ['shop/overview.svg', 'team/pay/overview.svg']);
+  const empty = cli(newFolder(), out);
+  assert.equal(empty.status, 1);
+  assert.match(empty.stderr, /there are no \.arc files/);
+});
+
+test('an error points to the line and fails the pipeline', () => {
+  const m = path.join(newFolder(), 'm.arc');
+  fs.writeFileSync(m, 'a = web "A"\na -> missing');
+  const r = cli(m, newFolder());
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /:2: "missing" is not defined/);
+});
+
+test('a connection goes up to the visible box', () => {
+  const M = Arc23.parse('a = web "A"\ns = system "S" {\n b = service "B"\n}\na -> s.b "x"'),
+    S = Arc23.compose(M, '');
+  assert.deepEqual(
+    S.edges.map(e => [e.a, e.b]),
+    [['a', 's']],
+  );
+});
+
+test('text of the model does not become markup', () =>
+  assert.ok(!Arc23.renderSvg(Arc23.parse('a = web "<script>x</script>"'), '').includes('<script')));
+
+test('the C4 style shows the type, the technology and the owner by color', () => {
+  const M = Arc23.parse(
+      'u = person "U"\ns = system "S" {\n b = cloudsql "B" "Data"\n}\ne = external "E"\nu -> s.b "Reads" "SQL"\ns.b --> e "Notifies"',
+    ),
+    c = Arc23.ownerColors(M),
+    x = Arc23.renderSvg(M, 's', 'auto', 'c4');
+  for (const t of ['[Person]', '[Container: Cloud SQL]', '[Software System]', '[SQL]', '[async]', 'Containers: S'])
+    assert.ok(x.includes(t), t);
+  assert.equal(c('s.b'), c('s'));
+  assert.equal(new Set([c('u'), c('s'), c('e')]).size, 3);
+});
+const HINTED =
+  'u = person "U"\ns = system "S" {\n a = web "A"\n b = service "B"\n c = database "C"\n a -> b "x"\n b -> c "y"\n#\n}\ne = external "E"\nu -> s.a\ns.b -> e';
+const find = (S, i) => S.nodes.find(n => n.id === i);
+
+test('a hint puts the box in place and the arrow changes side', () => {
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical']) {
+      const S = Arc23.compose(
+          Arc23.parse(HINTED.replace('#', ' c below b\n b right-of a')),
+          's',
+          1200,
+          750,
+          direction,
+          style,
+        ),
+        b = find(S, 's.b'),
+        c = find(S, 's.c'),
+        a = find(S, 's.a');
+      assert.ok(
+        Math.abs(b.x - c.x) < 1 &&
+          c.y >= b.y + Arc23.BOX_HEIGHT + 100 &&
+          b.x >= a.x + Arc23.BOX_WIDTH + 150 &&
+          Math.abs(a.y - b.y) < 1,
+      );
+      const p = S.edges.find(e => e.a === 's.b' && e.b === 's.c').pts,
+        q = S.edges.find(e => e.a === 's.a').pts;
+      assert.ok(
+        p[0][1] > b.y + Arc23.BOX_HEIGHT - 20 && p.at(-1)[1] < c.y + 20,
+        'leaves from below, arrives from above',
+      );
+      assert.ok(
+        q[0][0] > a.x + Arc23.BOX_WIDTH - 30 && q.at(-1)[0] < b.x + 30,
+        'leaves from the right, arrives from the left',
+      );
+    }
+});
+
+test('an outer box stays outside the frame', () => {
+  for (const l of ['below', 'above', 'right-of', 'left-of']) {
+    const S = Arc23.compose(Arc23.parse(HINTED.replace('#', ` e ${l} b`)), 's'),
+      e = find(S, 'e'),
+      f = S.frame;
+    assert.ok(e.x > f[2] || e.x + Arc23.BOX_WIDTH < f[0] || e.y > f[3] || e.y + Arc23.BOX_HEIGHT < f[1], l);
+  }
+});
+
+test('wrong hints point to the line', () => {
+  const errorOf = t => {
+    try {
+      Arc23.parse(HINTED.replace('#', t));
+      return '';
+    } catch (e) {
+      return e.line + ': ' + e.m;
+    }
+  };
+  assert.match(errorOf(' a below b\n b below a'), /lines 8 and 9 contradict/);
+  assert.match(errorOf(' a below b\n a above c'), /^9: .*line 8/);
+  assert.match(errorOf(' a below e'), /outer one/);
+  assert.match(errorOf(' a below zz'), /is not defined/);
+});
+
+test('a direction written in the model wins over the size of the screen', () => {
+  const M = Arc23.parse(HINTED.replace('#', ' direction vertical'));
+  assert.equal(Arc23.compose(M, 's', 3000, 300).horizontal, false);
+  assert.equal(Arc23.compose(M, 's', 300, 3000).horizontal, false);
+});
+const withColors = c => {
+  const d = newFolder();
+  for (const f of ['cli.js', 'src']) fs.cpSync(path.join(__dirname, f), path.join(d, f), { recursive: true });
+  if (c !== null) fs.writeFileSync(path.join(d, 'colors.js'), `module.exports=${c}`);
+  fs.writeFileSync(path.join(d, 'm'), 'a = auth "A"\nb = database "B"\na --> b');
+  const r = spawnSync('node', [path.join(d, 'cli.js'), path.join(d, 'm'), path.join(d, 's')], { encoding: 'utf8' });
+  return { r, x: r.status ? '' : fs.readFileSync(path.join(d, 's/overview.svg'), 'utf8') };
+};
+
+test('colors.js changes color and role, and the legend follows', () => {
+  const p = withColors(null);
+  assert.equal(p.r.status, 0);
+  assert.ok(p.x.includes('Entry') && !p.x.includes('Support'));
+  const { x } = withColors("{sketch:{data:'#00ffcc',support:'yellow'},roles:{auth:'support'}}");
+  assert.ok(x.includes('#00ffcc') && x.includes('#ffec57') && x.includes('Support') && !x.includes('Entry'));
+});
+
+test('a wrong color stops the pipeline with a clear message', () => {
+  const { r } = withColors("{sketch:{data:'greenish',info:'blue'}}");
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /"greenish" in sketch\.data/);
+  assert.match(r.stderr, /"info" in sketch/);
+});
+
+test('Portuguese and English give the same diagram, and the conversion does not touch titles or names', () => {
+  const pt =
+      'título "Banco"  // titulo\nbanco = pessoa "pessoa = fila"\ns = sistema "S" {\n f = fila "F"\n g = serviço "G"\n f -> g "banco"\n direcao vertical\n g abaixo-de f\n}\nbanco -> s.f',
+    en = Arc23.toEnglish(pt);
+  assert.equal(
+    en,
+    'title "Banco"  // titulo\nbanco = person "pessoa = fila"\ns = system "S" {\n f = queue "F"\n g = service "G"\n f -> g "banco"\n direction vertical\n g below f\n}\nbanco -> s.f',
+  );
+  for (const e of Arc23.STYLES)
+    assert.equal(Arc23.renderSvg(Arc23.parse(pt), 's', 'auto', e), Arc23.renderSvg(Arc23.parse(en), 's', 'auto', e));
+  assert.equal(Arc23.toEnglish(en), en);
+  for (const [english, portuguese, side] of [
+    ['above', 'acima-de', 'above'],
+    ['below', 'abaixo-de', 'below'],
+    ['right-of', 'direita-de', 'right'],
+    ['left-of', 'esquerda-de', 'left'],
+  ])
+    for (const word of [english, portuguese])
+      assert.equal(Arc23.parse(`a = web "A"\nb = web "B"\na ${word} b`).hints[0].side, side);
+});
+
+test('the C4 image does not mix languages', () => {
+  const M = Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8'));
+  for (const level of Arc23.levelsOf(M))
+    assert.doesNotMatch(
+      Arc23.renderSvg(M, level, 'auto', 'c4'),
+      /Pessoas?[\]<]|Contêiner|Componente|Sistema de|Ligação|assíncrono|Contexto|Fila|Banco de dados</,
+    );
+});
+
+test('in the examples, arrow texts are not behind boxes or over other texts', () => {
+  for (const name of ['ecommerce', 'digital-bank', 'always-on-agent']) {
+    const M = Arc23.parse(fs.readFileSync(path.join(__dirname, 'example', name + '.arc'), 'utf8'));
+    for (const style of Arc23.STYLES)
+      for (const direction of ['horizontal', 'vertical'])
+        for (const level of Arc23.levelsOf(M)) {
+          const S = Arc23.compose(M, level, 1200, 750, direction, style);
+          for (const e of S.edges) {
+            const w = Math.max(...e.text.map((t, i) => t.length * (i >= e.text.length - e.techLines ? 3.1 : 3.6))),
+              h = e.text.length * 8;
+            for (const n of S.nodes)
+              assert.ok(
+                !(
+                  e.labelAt[0] + w > n.x &&
+                  e.labelAt[0] - w < n.x + Arc23.BOX_WIDTH &&
+                  e.labelAt[1] + h > n.y &&
+                  e.labelAt[1] - h < n.y + Arc23.BOX_HEIGHT
+                ),
+                `${style} ${direction} ${level}: ${e.text.join(' ')}`,
+              );
+            e.half = [w, h];
+          }
+          S.edges.forEach((a, i) =>
+            S.edges
+              .slice(i + 1)
+              .forEach(b =>
+                assert.ok(
+                  !(
+                    Math.abs(a.labelAt[0] - b.labelAt[0]) < a.half[0] + b.half[0] &&
+                    Math.abs(a.labelAt[1] - b.labelAt[1]) < a.half[1] + b.half[1]
+                  ),
+                  `${style} ${direction} ${level}: ${a.text.join(' ')} x ${b.text.join(' ')}`,
+                ),
+              ),
+          );
+        }
+  }
+});
+const OWNED =
+  'shop = system "Shop" {\n  api = service "API" { // door\n    r = rules "R"\n  }\n  db = database "Database" "B"\n  api.r -> db "Reads the" "SQL"\n  direction vertical\n  db below api\n}\npag = external "Pag"\nshop.db --> pag "Notifies"';
+
+test('changing owner takes the connections, keeps the kind and removes the old hint', () => {
+  const q = Arc23.moveBox(OWNED, 'shop.db', ''),
+    M = Arc23.parse(q.src);
+  assert.deepEqual([q.id, q.links, q.hints], ['db', 2, 1]);
+  assert.equal(M.nodes.get('db').kind, 'database');
+  assert.equal(Arc23.c4Type(M, M.nodes.get('db')), 'Software System');
+  assert.deepEqual(
+    M.rels.map(r => [r.a, r.b, r.dash, r.label]),
+    [
+      ['shop.api.r', 'db', false, 'Reads the'],
+      ['db', 'pag', true, 'Notifies'],
+    ],
+  );
+  const v = Arc23.parse(Arc23.moveBox(q.src, 'db', 'shop').src);
+  assert.deepEqual(
+    v.rels.map(r => [r.a, r.b]),
+    [
+      ['shop.api.r', 'shop.db'],
+      ['shop.db', 'pag'],
+    ],
+  );
+  const x = Arc23.moveBox(OWNED, 'shop.api', '');
+  assert.match(x.src, /^api = service "API" \{ \/\/ door\n  r = rules/m);
+  assert.ok(Arc23.parse(x.src).nodes.has('api.r'));
+  assert.ok(
+    Arc23.parse(Arc23.moveBox(OWNED, 'pag', 'shop.db').src).nodes.has('shop.db.pag'),
+    'opens a box that had nothing inside',
+  );
+});
+
+test('changing owner does not mix up boxes with the same name', () => {
+  const s = 'a = system "A" {\n  db = database "One"\n  x = service "X"\n  x -> db\n}\ndb = database "Two"\na.x -> db',
+    q = Arc23.moveBox(s, 'a.db', ''),
+    M = Arc23.parse(q.src);
+  assert.notEqual(q.id, 'db');
+  assert.equal(M.nodes.get(q.id).title, 'One');
+  assert.deepEqual(
+    M.rels.map(r => M.nodes.get(r.b).title),
+    ['One', 'One'].map((_, i) => ['One', Arc23.parse(s).nodes.get(Arc23.parse(s).rels[1].b).title][i]),
+  );
+  assert.throws(
+    () => Arc23.moveBox(s, 'a', 'a.x'),
+    e => /inside itself/.test(e.m),
+  );
+  assert.throws(
+    () => Arc23.moveBox('p = person "P"\ns = system "S"', 'p', 's'),
+    e => /people/.test(e.m),
+  );
+});
+
+test('a new row in its own column and below two boxes', () => {
+  const b =
+      's = system "S" {\n a = web "A"\n b = service "B"\n c = database "C"\n d = database "D"\n a -> b\n b -> c\n b -> d\n#}',
+    S0 = Arc23.compose(Arc23.parse(b.replace('#', '')), 's', 1200, 750, 'horizontal');
+  for (const style of Arc23.STYLES) {
+    const S = Arc23.compose(
+        Arc23.parse(b.replace('#', ' b below d own-column\n')),
+        's',
+        1200,
+        750,
+        'horizontal',
+        style,
+      ),
+      x = find(S, 's.b'),
+      d = find(S, 's.d');
+    assert.ok(
+      Math.abs(x.x - find(S0, 's.b').x) < 1 && x.y >= d.y + Arc23.BOX_HEIGHT + 50,
+      'goes down in the same column',
+    );
+    assert.ok(S.frame[3] > x.y + Arc23.BOX_HEIGHT, 'the frame grows');
+  }
+  const S = Arc23.compose(Arc23.parse(b.replace('#', ' b below a, c, d\n')), 's', 1200, 750, 'horizontal'),
+    x = find(S, 's.b');
+  assert.ok(
+    Math.abs(x.x - find(S, 's.a').x) < 1 &&
+      ['s.a', 's.c', 's.d'].every(i => x.y >= find(S, i).y + Arc23.BOX_HEIGHT + 50),
+  );
+  assert.throws(
+    () => Arc23.parse(b.replace('#', ' b below c own-row\n')),
+    e => /own-column/.test(e.m),
+  );
+  assert.throws(
+    () => Arc23.parse(b.replace('#', ' b below c, d\n d below b\n')),
+    e => /contradict/.test(e.m),
+  );
+});
+
+test('a loose box does not hide what is linked only to it', () => {
+  const s =
+      'app = system "App" {\n  run = service "Run"\n  proxy = auth "Proxy"\n  run -> proxy\n}\nout = external "Out"\nfar = external "Far"\napp.proxy -> out\nout -> far',
+    M = Arc23.parse(Arc23.moveBox(s, 'app.proxy', '').src);
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical']) {
+      const S = Arc23.compose(M, 'app', 1200, 750, direction, style),
+        ids = S.nodes.map(n => n.id).sort();
+      assert.deepEqual(ids, ['app.run', 'out', 'proxy']);
+      assert.ok(S.edges.some(e => e.a === 'proxy' && e.b === 'out'));
+      const p = find(S, 'proxy'),
+        o = find(S, 'out');
+      assert.ok(Math.abs(p.x - o.x) >= Arc23.BOX_WIDTH || Math.abs(p.y - o.y) >= Arc23.BOX_HEIGHT);
+    }
+});
+
+test('the Sketch title is centered, with no background in the frame', () => {
+  const x = Arc23.renderSvg(Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8')), 'ecommerce', 'horizontal', 'sketch');
+  assert.match(x, /rx="34" fill="none"/);
+  assert.match(x, /text-anchor="middle" font-size="22"[^>]*fill="#f2f2f2"[^>]*>E-commerce Platform</);
+});
+
+test('repeating the GCP product in the technology does not duplicate it', () => {
+  const t = x => Arc23.parse(`a = cloudrun "A" "" "${x}"`).nodes.get('a').tech;
+  assert.equal(t('Cloud Run'), 'Cloud Run');
+  assert.equal(t('Java'), 'Cloud Run, Java');
+});
+
+test('a connection to the whole system shows in the image, with the arrow outside the frame', () => {
+  const b =
+      's = system "S" {\n  a = web "A"\n}\nx = ai "Model X"\nu = person "U"\ns -> x "Asks"\nu -> s.a "Uses"\nu -> s "Knows"',
+    M = Arc23.parse(b);
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical']) {
+      const S = Arc23.compose(M, 's', 1200, 750, direction, style),
+        [x0, y0, x1, y1] = S.frame;
+      assert.deepEqual(S.nodes.map(n => n.id).sort(), ['s.a', 'u', 'x']);
+      assert.deepEqual(S.edges.map(e => `${e.a}>${e.b}`).sort(), ['s>x', 'u>s', 'u>s.a']);
+      for (const e of S.edges.filter(e => e.a === 's' || e.b === 's'))
+        assert.ok(
+          e.pts.every(([x, y]) => x < x0 || x > x1 || y < y0 || y > y1),
+          `${e.a} > ${e.b} outside the frame`,
+        );
+      const v = Arc23.renderSvg(M, 's', direction, style);
+      assert.ok(v.includes('Model X') && v.includes('Asks') && v.includes('Knows'));
+    }
+  assert.deepEqual(
+    Arc23.compose(M, 's').wholeOnly.map(p => [p.id, p.rels.length]),
+    [['x', 1]],
+  );
+  assert.equal(Arc23.compose(M, '').wholeOnly.length, 0);
+  assert.equal(Arc23.compose(Arc23.parse('s = system "S" {\n  a = web "A"\n  a -> s\n}'), 's').lost, 1);
+});
+
+test('copy and paste: names, references and what is left out', () => {
+  const s =
+    's = system "S" {\n  a = service "A" {\n    x = component "X"\n    y = component "Y"\n    x -> y\n    y -> b "leaves"\n    y below x\n  }\n  b = database "B"\n  a.y -> b "Reads"\n}\nu = person "U"\nu -> x "Uses"\n';
+  assert.equal(
+    Arc23.copyBoxes(s, ['s.a']),
+    'a = service "A" {\n  x = component "X"\n  y = component "Y"\n  x -> y\n  y below x\n}\n',
+  );
+  assert.equal(Arc23.copyBoxes(s, ['s.b', 's.a']).trim().split('\n').pop(), 'a.y -> b "Reads"');
+  // "x" was the only short name in the model and no longer is: the old connection now says the path
+  const r = Arc23.pasteBoxes(s, Arc23.copyBoxes(s, ['s.a']), 's'),
+    M = Arc23.parse(r.src);
+  assert.deepEqual(r.ids, ['s.a2']);
+  assert.ok(M.nodes.has('s.a2.x'));
+  assert.ok(M.rels.some(q => q.a === 'u' && q.b === 's.a.x'));
+  assert.equal(M.hints.length, 2);
+  // at the top, a name equal to that of an inner box would be mistaken for it
+  const q = 's = system "S" {\n  m = web "M"\n  k = web "K"\n}\n',
+    N = Arc23.parse(Arc23.pasteBoxes(q, 'j = web "J"\nm = external "Outside"\nj -> m\n', 's.k').src);
+  assert.ok(N.rels.some(z => z.a === 's.k.j' && N.nodes.get(z.b).title === 'Outside'));
+  assert.equal(Arc23.pasteBoxes('', 'a = web "A"\n', '').src, 'a = web "A"\n');
+  assert.throws(
+    () => Arc23.pasteBoxes(s, '// nothing', 's'),
+    e => /no boxes/.test(e.m),
+  );
+});
+
+test('a whole model copied and pasted into another one stays complete', () => {
+  const t = fs.readFileSync(EXAMPLE, 'utf8'),
+    M = Arc23.parse(t),
+    tops = [...M.nodes.keys()].filter(i => !i.includes('.')),
+    r = Arc23.pasteBoxes(t, Arc23.copyBoxes(t, tops), 'ecommerce'),
+    N = Arc23.parse(r.src);
+  assert.equal(N.nodes.size, 2 * M.nodes.size);
+  assert.equal(N.rels.length, 2 * M.rels.length);
+});
+
+test('light theme of Sketch: only the colors change, and every text is readable', () => {
+  const M = Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8')),
+    luminance = h =>
+      [1, 3, 5]
+        .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+        .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0),
+    withoutColors = s => s.replace(/#[0-9a-f]{6}/g, '#');
+  for (const level of Arc23.levelsOf(M)) {
+    const c = Arc23.renderSvg(M, level, 'auto', 'sketch', 'light');
+    assert.equal(withoutColors(c), withoutColors(Arc23.renderSvg(M, level, 'auto', 'sketch')));
+    assert.doesNotMatch(c, /#121212|#17171a/);
+    for (const m of c.matchAll(/<text[^>]*fill="(#[0-9a-f]{6})"/g))
+      assert.ok(1.05 / (luminance(m[1]) + 0.05) >= 4.5, m[1]);
+  }
+  assert.deepEqual(Arc23.themesOf('sketch'), ['dark', 'light']);
+  for (const e of ['c4', 'c4-classic']) assert.deepEqual(Arc23.themesOf(e), ['light', 'dark']);
+  assert.deepEqual(Arc23.STYLES, ['sketch', 'c4', 'c4-classic']);
+});
+
+test('an old colors.js, with the experiments, gives no warning', () => {
+  for (const [experiments, count] of [
+    ['{ classic: false, darkC4: true }', 0],
+    ['{ centerArrows: true, drawio: true }', 0],
+    ['{ other: true }', 1],
+  ])
+    assert.equal(withColors(`{ c4: {}, experiments: ${experiments} }`).r.status, count);
+});
+
+test('a box with no connection takes a free spot and does not move the others', () => {
+  const isInside = (n, f) =>
+    n.x >= f[0] && n.y >= f[1] && n.x + Arc23.BOX_WIDTH <= f[2] && n.y + Arc23.BOX_HEIGHT <= f[3];
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical'])
+      for (const level of ['ecommerce', 'ecommerce.orders'])
+        for (const atEnd of [true, false]) {
+          const s = fs.readFileSync(EXAMPLE, 'utf8'),
+            M = Arc23.parse(s),
+            A = Arc23.compose(M, level, 880, 780, direction, style),
+            L = s.split('\n'),
+            n = M.nodes.get(level);
+          L.splice(atEnd ? n.endIndex : n.lineIndex + 1, 0, '  extra = web "Extra"');
+          const B = Arc23.compose(Arc23.parse(L.join('\n')), level, 880, 780, direction, style),
+            x = B.nodes.find(q => q.id === level + '.extra');
+          for (const q of A.nodes) {
+            const r = B.nodes.find(z => z.id === q.id);
+            assert.ok(Math.abs(r.x - q.x) < 1 && Math.abs(r.y - q.y) < 1, q.id);
+          }
+          assert.ok(isInside(x, B.frame));
+          assert.ok(
+            !B.nodes.some(
+              q => q !== x && Math.abs(q.x - x.x) < Arc23.BOX_WIDTH + 30 && Math.abs(q.y - x.y) < Arc23.BOX_HEIGHT + 30,
+            ),
+          );
+          assert.ok(
+            !B.edges.some(e =>
+              e.pts.some(([u, v]) => u > x.x && u < x.x + Arc23.BOX_WIDTH && v > x.y && v < x.y + Arc23.BOX_HEIGHT),
+            ),
+            'no arrow goes over it',
+          );
+          if (level === 'ecommerce') assert.deepEqual(B.frame, A.frame, 'the frame does not grow when there is room');
+        }
+  // many loose boxes make a block, not a line
+  const S = Arc23.compose(
+      Arc23.parse(
+        's = system "S" {\n' + Array.from({ length: 9 }, (_, i) => `  c${i} = web "C${i}"`).join('\n') + '\n}',
+      ),
+      's',
+    ),
+    w = S.frame[2] - S.frame[0],
+    h = S.frame[3] - S.frame[1];
+  assert.ok(w / h < 3 && h / w < 3, `${w} x ${h}`);
+});
+
+test('in C4, the arrow between a person and another box in the same row is straight', () => {
+  for (const style of ['c4', 'c4-classic'])
+    for (const k of ['system', 'web', 'database', 'queue', 'storage', 'mobile', 'files', 'service'])
+      for (const [a, b] of [
+        ['u', 'x'],
+        ['x', 'u'],
+      ])
+        for (const hint of ['', 'x right-of u\n']) {
+          const S = Arc23.compose(
+              Arc23.parse(`u = person "U"\nx = ${k} "X"\n${a} -> ${b} "Uses"\n${hint}`),
+              '',
+              1200,
+              750,
+              'horizontal',
+              style,
+            ),
+            p = S.edges[0].pts;
+          assert.ok(
+            Math.abs(p[0][1] - p[p.length - 1][1]) < 0.6,
+            `${style} ${k} ${hint}: ${p[0][1]} ${p[p.length - 1][1]}`,
+          );
+        }
+});
+
+test('the copy for Apps Script is up to date and behaves the same', () => {
+  const G = require('./gas.js'),
+    r = spawnSync('node', [path.join(__dirname, 'gas.js'), '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const html = G.build()['index.html'],
+    scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  assert.equal(scripts.length, 1);
+  assert.doesNotMatch(scripts[0], /\/\//, 'Google takes // as a comment inside a text');
+  assert.doesNotMatch(html, /src="|<link/, 'everything is in a single file');
+  const page = PAGE_FILES.filter(f => !f.startsWith('src/editor/')),
+    copy = new Function(page.map(f => G.clean(read(f))).join('\n') + '\nreturn Arc23;')();
+  delete globalThis.Arc23;
+  const M = Arc23.parse(read('example/ecommerce.arc'));
+  for (const e of Arc23.STYLES)
+    for (const l of Arc23.levelsOf(M)) assert.equal(copy.renderSvg(M, l, 'auto', e), Arc23.renderSvg(M, l, 'auto', e));
+});
+
+test('images made with the old name are still updated', () => {
+  const d = newFolder();
+  fs.writeFileSync(path.join(d, 'overview.svg'), '<svg><!-- gerado por niveis: x --></svg>');
+  fs.writeFileSync(path.join(d, 'old.svg'), '<svg><!-- gerado por niveis: x --></svg>');
+  assert.equal(cli(EXAMPLE, d).status, 0);
+  assert.ok(!fs.existsSync(path.join(d, 'old.svg')));
+  assert.match(fs.readFileSync(path.join(d, 'overview.svg'), 'utf8'), /generated by arc23/);
+});
+
+test('changing owner in random models: the same boxes and connections, there and back', () => {
+  let s = 1,
+    n = 0;
+  const R = k => {
+      s = (s * 48271) % 2147483647;
+      return s % k;
+    },
+    parentOf = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : '');
+  for (let t = 0; t < 400; t++) {
+    const ids = [],
+      L = [],
+      generate = (p, d, r) => {
+        const u = [];
+        for (const c of 'abcde')
+          if (R(3)) {
+            const i = (p ? p + '.' : '') + c,
+              k = !d && !R(4) ? 'person' : ['service', 'database', 'system'][R(3)];
+            ids.push(i);
+            u.push(c);
+            if (k !== 'person' && d < 2 && R(2)) {
+              L.push(`${r}${c} = ${k} "T${i}" { // x`);
+              generate(i, d + 1, r + '  ');
+              L.push(r + '}');
+            } else L.push(`${r}${c} = ${k} "T${i}"`);
+          }
+        if (p && u.length > 1 && R(2)) L.push(`${r}${u[0]} below ${u[1]}`, `${r}${u[1]} --> ${u[0]} "l"`);
+      };
+    generate('', 0, '');
+    for (let i = 0; i < 6 && ids.length > 1; i++) {
+      const a = ids[R(ids.length)],
+        b = ids[R(ids.length)];
+      if (a !== b) L.push(`${a} -> ${b} "r${i}"`);
+    }
+    const src = L.join('\n'),
+      M = Arc23.parse(src),
+      allowed = [''].concat(ids.filter(i => M.nodes.get(i).kind !== 'person')),
+      x = ids[R(ids.length)];
+    if (!x || M.nodes.get(x).kind === 'person') continue;
+    const targets = allowed.filter(i => i !== x && !i.startsWith(x + '.')),
+      q = Arc23.moveBox(src, x, targets[R(targets.length)]),
+      N = Arc23.parse(q.src);
+    const links = K => K.rels.map(r => [K.nodes.get(r.a).title, K.nodes.get(r.b).title, r.label, r.dash] + '').sort();
+    assert.deepEqual(links(N), links(M));
+    assert.deepEqual(
+      [...N.nodes.values()].map(c => c.title + c.kind).sort(),
+      [...M.nodes.values()].map(c => c.title + c.kind).sort(),
+    );
+    assert.deepEqual(links(Arc23.parse(Arc23.moveBox(q.src, q.id, parentOf(x)).src)), links(M));
+    n++;
+  }
+  assert.ok(n > 200);
+});
+
+test('a very long arrow text does not touch boxes or leave the image', () => {
+  const M = Arc23.parse(
+    'a = web "A"\nb = web "B"\na -> b "Forwards each payment, already validated and with the exchange rate worked out, to the" "gRPC with mTLS, port 8443, 2 seconds at most"',
+  );
+  for (const e of Arc23.STYLES) {
+    const S = Arc23.compose(M, '', 1200, 750, 'vertical', e),
+      q = S.edges[0],
+      h = q.text.length * 8,
+      [a, b] = S.nodes;
+    assert.ok(q.labelAt[1] - h > a.y + Arc23.BOX_HEIGHT && q.labelAt[1] + h < b.y);
+  }
+});
+
+// Defect of version 27: an outer box beside another outer box pushed the inner ones out of the frame
+test('inner boxes stay inside the frame and outer boxes stay outside, wherever the hints put them', () => {
+  let seed = 5;
+  const random = n => (seed = (seed * 48271) % 2147483647) % n,
+    text = read('example/ecommerce.arc').replace(
+      /(topic = pubsub "[^"]*" "[^"]*")/,
+      '$1 {\n    part = component "Part"\n  }',
+    ),
+    model = Arc23.parse(text);
+  let count = 0;
+  for (let i = 0; i < 1200; i++) {
+    const level = ['ecommerce', 'ecommerce.orders', 'ecommerce.topic'][random(3)],
+      nodes = Arc23.compose(model, level).nodes,
+      hints = [],
+      used = new Set();
+    for (let q = 0; q < 1 + random(3); q++) {
+      const wantsOuter = random(3) > 0,
+        list = nodes.filter(n => !n.ext === !wantsOuter),
+        [a, b] = [list[random(list.length)], list[random(list.length)]];
+      if (!a || a === b || used.has(a.id)) continue;
+      used.add(a.id);
+      const side = ['below', 'above', 'right-of', 'left-of'][random(4)];
+      hints.push(`${model.shortName(a.id, level)} ${side} ${model.shortName(b.id, level)}`);
+    }
+    const lines = text.split('\n');
+    lines.splice(model.nodes.get(level).endIndex, 0, `direction ${['horizontal', 'vertical'][random(2)]}`, ...hints);
+    let hinted;
+    try {
+      hinted = Arc23.parse(lines.join('\n'));
+    } catch {
+      continue; // hints that contradict each other
+    }
+    for (const style of ['sketch', 'c4']) {
+      const scene = Arc23.compose(hinted, level, 900, 600, 'auto', style),
+        [x0, y0, x1, y1] = scene.frame,
+        { BOX_WIDTH: w, BOX_HEIGHT: h } = Arc23;
+      for (const n of scene.nodes) {
+        const inside = n.x >= x0 && n.y >= y0 && n.x + w <= x1 && n.y + h <= y1,
+          apart = n.x + w <= x0 || n.x >= x1 || n.y + h <= y0 || n.y >= y1;
+        assert.ok(n.ext ? apart : inside, `${style} ${level}, ${hints.join(' | ')}: ${n.id}`);
+      }
+      scene.nodes.forEach((a, k) =>
+        scene.nodes
+          .slice(0, k)
+          .forEach(b =>
+            assert.ok(
+              Math.abs(a.x - b.x) >= w || Math.abs(a.y - b.y) >= h,
+              `${style} ${level}, ${hints.join(' | ')}: ${a.id} over ${b.id}`,
+            ),
+          ),
+      );
+      count++;
+    }
+  }
+  assert.ok(count > 800);
+});
+
+test('the image says in words what it shows', () => {
+  const M = Arc23.parse(
+      'u = person "User"\ns = system "Shop" {\n a = web "Site <1>"\n b = service "API" {\n  x = component "X"\n  y = component "Y"\n }\n q = queue "Events"\n a -> b.x "Places orders using the" "JSON/HTTPS"\n a -> b.y "SQL goes to the"\n b --> q "Publishes" \n q -> a\n}\nu -> s.a "Shops on the"',
+    ),
+    text = level => {
+      const svg = Arc23.renderSvg(M, level);
+      const [, d] = svg.match(/<desc>([\s\S]*?)<\/desc>/);
+      assert.equal(svg.match(/aria-description="([^"]*)"/)[1], d);
+      return d.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
+    };
+  assert.equal(text(''), 'Shows: User, Shop. User shops on the Shop.');
+  assert.equal(
+    text('s'),
+    'Shop contains: Site <1>, API, Events. Site <1> places orders using the API (JSON/HTTPS). Site <1> SQL goes to the API. API publishes Events (asynchronous). Events connects to Site <1>. User shops on the Site <1>.',
+  );
+});
+
+test('colors that show side by side can be told apart, also with color blindness, and are readable', () => {
+  // what each kind of color blindness sees: Machado, Oliveira and Fernandes, 2009, at full strength
+  const SEEN = {
+      common: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      protanopia: [
+        [0.152286, 1.052583, -0.204868],
+        [0.114503, 0.786281, 0.099216],
+        [-0.003882, -0.048116, 1.051998],
+      ],
+      deuteranopia: [
+        [0.367322, 0.860646, -0.227968],
+        [0.280085, 0.672501, 0.047413],
+        [-0.01182, 0.04294, 0.968881],
+      ],
+      tritanopia: [
+        [1.255528, -0.076749, -0.178779],
+        [-0.078411, 0.930809, 0.147602],
+        [0.004733, 0.691367, 0.3039],
+      ],
+    },
+    linear = h =>
+      [1, 3, 5]
+        .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)),
+    // OKLab, where the distance follows what the eye sees
+    lab = ([r, g, b]) => {
+      const [l, m, s] = [
+        [0.4122214708, 0.5363325363, 0.0514459929],
+        [0.2119034982, 0.6806995451, 0.1073969566],
+        [0.0883024619, 0.2817188376, 0.6299787005],
+      ].map(([x, y, z]) => Math.cbrt(x * r + y * g + z * b));
+      return [
+        0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+      ];
+    },
+    seen = (h, matrix) =>
+      lab(
+        matrix.map(row =>
+          Math.max(
+            0,
+            Math.min(
+              1,
+              row.reduce((t, v, i) => t + v * linear(h)[i], 0),
+            ),
+          ),
+        ),
+      ),
+    contrast = (a, b) => {
+      const [x, y] = [a, b].map(h => linear(h).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0.05));
+      return Math.max(x, y) / Math.min(x, y);
+    },
+    groups = [
+      Object.values(Arc23.ROLE_COLORS),
+      [Arc23.C4_PERSON_COLORS, Arc23.C4_SYSTEM_COLORS, ...Arc23.C4_EXTERNAL_COLORS],
+    ];
+  for (const group of groups)
+    for (const [tone, background] of [
+      [0, '#17171a'],
+      [1, '#ffffff'],
+      [2, '#ffffff'],
+    ]) {
+      const colors = group.map(c => c[tone]);
+      for (const c of colors) assert.ok(contrast(c, background) >= 4.5, `${c} on ${background}`);
+      colors.forEach((a, i) =>
+        colors.slice(0, i).forEach(b => {
+          for (const [kind, matrix] of Object.entries(SEEN)) {
+            const [p, q] = [seen(a, matrix), seen(b, matrix)],
+              distance = 100 * Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+            assert.ok(distance >= 7, `${a} and ${b}, ${kind}: ${distance.toFixed(1)}`);
+          }
+        }),
+      );
+    }
+});
+
+// Defect of version 29: in the vertical direction, an arrow went over the title of the frame
+test('no arrow goes over the title of the frame, which stays inside it', () => {
+  let count = 0;
+  const check = (model, level, style, direction, width) => {
+    const S = Arc23.compose(model, level, width, 750, direction, style),
+      n = model.nodes.get(level),
+      [x0, y0, x1, y1] = S.frame,
+      w = n.title.length * (style === 'sketch' ? 11 : 10),
+      at =
+        style === 'sketch'
+          ? [S.titleAt - w / 2, y0 + 22, S.titleAt + w / 2, y0 + 44]
+          : [S.titleAt, y1 - 46, S.titleAt + w, y1 - 10],
+      name = `${level} ${style} ${direction}`;
+    for (const e of S.edges) assert.ok(!Arc23.crossesRect(e.pts, at), `${name}: ${e.a} > ${e.b}`);
+    assert.ok(at[0] >= x0 + 8 && at[2] <= x1 - 8, `${name}: title out of the frame`);
+    for (const q of S.nodes)
+      if (q.ext)
+        assert.ok(
+          q.x >= x1 || q.x + Arc23.BOX_WIDTH <= x0 || q.y >= y1 || q.y + Arc23.BOX_HEIGHT <= y0,
+          `${name}: ${q.id} in the frame`,
+        );
+    count++;
+  };
+  for (const name of ['ecommerce', 'digital-bank', 'always-on-agent']) {
+    const M = Arc23.parse(read(`example/${name}.arc`));
+    for (const level of Arc23.levelsOf(M).filter(Boolean))
+      for (const style of ['sketch', 'c4'])
+        for (const direction of ['horizontal', 'vertical']) check(M, level, style, direction, 1200);
+  }
+  // a frame with a single column: it grows to the side to fit the title beside the arrow
+  const narrow = Arc23.parse(
+    'u = person "U"\ns = system "A very long name of a system" {\n a = web "A"\n b = web "B"\n a -> b\n}\ne = external "E"\nu -> s.a\ns.b -> e',
+  );
+  for (const style of ['sketch', 'c4']) check(narrow, 's', style, 'vertical', 1200);
+  assert.ok(count > 25);
+  // with no arrow in the way, the title stays in its usual place
+  const S = Arc23.compose(Arc23.parse(read('example/ecommerce.arc')), 'ecommerce', 1200, 750, 'horizontal');
+  assert.equal(S.titleAt, (S.frame[0] + S.frame[2]) / 2);
+});
+
+test('a level with nothing inside has a frame, and who connects to it stays outside', () => {
+  const M = Arc23.parse(
+    'u = person "U"\ns = system "S"\ne = external "E"\nu -> s "Uses"\ns -> e "Calls"\nz = system "Alone"',
+  );
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical']) {
+      const S = Arc23.compose(M, 's', 1200, 750, direction, style),
+        [x0, y0, x1, y1] = S.frame;
+      assert.deepEqual(S.nodes.map(n => n.id).sort(), ['e', 'u']);
+      assert.equal(S.edges.length, 2);
+      assert.ok(x1 - x0 >= Arc23.BOX_WIDTH && y1 - y0 >= Arc23.BOX_HEIGHT);
+      for (const n of S.nodes)
+        assert.ok(n.x >= x1 || n.x + Arc23.BOX_WIDTH <= x0 || n.y >= y1 || n.y + Arc23.BOX_HEIGHT <= y0);
+      assert.ok(Arc23.compose(M, 'z', 1200, 750, direction, style).frame.every(Number.isFinite));
+    }
+  assert.deepEqual(Arc23.levelsOf(M), [''], 'and it does not become an image');
+});
+
+// >>> experiment centerArrows: delete up to the end of the block to remove it
+// the core of a copy of the tool with the experiment on
+const centered = () => {
+  const d = newFolder();
+  fs.cpSync(path.join(__dirname, 'src'), path.join(d, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'colors.js'), 'module.exports = { experiments: { centerArrows: true } }');
+  return require(path.join(d, 'src/index.js'));
+};
+
+test('experiment centerArrows: every arrow of a side uses its middle, except between the same two boxes', () => {
+  const Centered = centered(),
+    { BOX_WIDTH: w, BOX_HEIGHT: h } = Arc23;
+  let count = 0;
+  for (const name of ['ecommerce', 'always-on-agent']) {
+    const text = read(`example/${name}.arc`);
+    // with and without position hints, which are two different paths of the code
+    for (const src of [text, text.replace('  cache = ', '  cache above db\n  cache = ')]) {
+      const M = Centered.parse(src);
+      for (const style of Arc23.STYLES)
+        for (const direction of ['horizontal', 'vertical'])
+          for (const level of Centered.levelsOf(M)) {
+            const S = Centered.compose(M, level, 1200, 750, direction, style),
+              byId = new Map(S.nodes.map(n => [n.id, n]));
+            for (const e of S.edges) {
+              if (e.whole || S.edges.some(q => q !== e && [q.a, q.b].sort() + '' === [e.a, e.b].sort() + '')) continue;
+              const ends = [e.pts[0], e.pts[e.pts.length - 1]].map(([x, y]) => q => [x - q.x - w / 2, y - q.y - h / 2]);
+              const isMiddle = (end, id) => Math.min(...end(byId.get(id)).map(Math.abs)) < 1;
+              if ([e.a, e.b].some(i => byId.get(i).kind === 'person') && style !== 'sketch') continue;
+              assert.ok(
+                (isMiddle(ends[0], e.a) && isMiddle(ends[1], e.b)) ||
+                  (isMiddle(ends[1], e.a) && isMiddle(ends[0], e.b)),
+                `${name} ${style} ${direction} ${level}: ${e.a} ${e.b}`,
+              );
+              count++;
+            }
+          }
+    }
+  }
+  assert.ok(count > 150);
+});
+
+test('experiment centerArrows: the box right below gets a straight arrow, even with another one beside it', () => {
+  const Centered = centered(),
+    boxes = 'a = web "A"\nb = service "B"\nc = service "C"\na -> b "Uses"\na -> c "Uses"\n',
+    isStraight = (Core, src, style) => {
+      const S = Core.compose(Core.parse(src), '', 900, 900, 'vertical', style),
+        xs = S.edges.find(e => e.b === 'b').pts.map(p => p[0]);
+      return Math.max(...xs) - Math.min(...xs) < 1;
+    };
+  for (const style of Arc23.STYLES) {
+    assert.ok(isStraight(Centered, boxes + 'b below a\nc right-of b\n', style));
+    assert.ok(!isStraight(Arc23, boxes + 'b below a\nc right-of b\n', style), 'off, nothing changes');
+  }
+});
+
+test('experiment centerArrows: a call and its answer between the same two boxes stay apart', () => {
+  const Centered = centered(),
+    src = 'a = web "A"\nb = service "B"\na -> b "Asks"\nb --> a "Answers"\n';
+  for (const hint of ['', 'b below a\n'])
+    for (const style of Arc23.STYLES) {
+      const [p, q] = Centered.compose(Centered.parse(src + hint), '', 900, 900, 'vertical', style).edges;
+      const middle = e => e.pts[Math.floor(e.pts.length / 2)][0];
+      assert.ok(Math.abs(middle(p) - middle(q)) > 20);
+    }
+});
+// <<< experiment centerArrows

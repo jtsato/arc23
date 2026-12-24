@@ -1,514 +1,217 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Arc23</title>
-<meta name="claude:search" content="Editor de diagramas de arquitetura de software em níveis, no estilo do modelo C4. A pessoa monta o diagrama com uma barra de ferramentas de caixas e setas ou escrevendo em uma linguagem de texto simples; um lado atualiza o outro. Abrir uma caixa mostra o nível de dentro. Visual de esboço à mão em fundo escuro ou C4 colorido em fundo branco. Parecido com LikeC4, Structurizr, IcePanel e Miro.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1c1c1f);--soft:light-dark(#f3f3f5,#29292e);--ink:light-dark(#1b1b1f,#ededf0);--dim:light-dark(#5d5d68,#a5a5af);--rule:light-dark(#dcdce2,#3a3a42);--ac:light-dark(#1467b8,#6db3f2);--on:light-dark(#ffffff,#0d1a26);--sel:light-dark(#e2eefa,#203448);--bad:light-dark(#b3141f,#ff8f8f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-button{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
-button:hover{background:var(--soft)}button:disabled{opacity:.35;cursor:default}:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-.ln{border-color:var(--rule)}.pri{background:var(--ac);color:var(--on)}.pri:hover{background:var(--ac);filter:brightness(1.1)}
-.fl{position:absolute;background:var(--bg);border:1px solid var(--rule);border-radius:12px;box-shadow:0 4px 18px #0000002e;z-index:2}
-button svg{width:22px;height:22px;display:block;flex:none;pointer-events:none}
-input,select{width:100%;min-height:40px;padding:0 10px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid light-dark(#9a9aa6,#62626d);border-radius:8px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--rule)}
-h1{font-size:16px;margin:0;font-weight:650}
-nav{display:flex;flex-wrap:wrap;align-items:center;flex:1}nav button{padding:0 7px;color:var(--dim)}nav [aria-current]{color:var(--ink);font-weight:600}nav i{color:var(--dim);font-style:normal}
-#es{display:flex;background:var(--soft);border-radius:9px;padding:3px}#es button{min-height:34px;border-radius:7px}#es [aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px #0003;font-weight:600}
-#mw{position:relative}#mu{top:46px;right:0;display:grid;padding:6px;width:250px;z-index:5}#mu button{text-align:left}#mu p{margin:4px 0 2px;padding:8px 12px 2px;border-top:1px solid var(--rule);font-size:13px;color:var(--dim)}
-main{flex:1;min-height:0;display:grid;grid-template-columns:var(--ed,38%) 9px minmax(0,1fr)}main.so{grid-template-columns:minmax(0,1fr)}main.so #ed,main.so #dv{display:none}
-#dv{cursor:col-resize;background:var(--soft);border-inline:1px solid var(--rule);touch-action:none;position:relative}#dv::after{content:'';position:absolute;left:2px;top:50%;width:3px;height:36px;margin-top:-18px;border-radius:2px;background:var(--dim)}
-#ed{display:flex;flex-direction:column;min-height:0}
-.code{position:relative;flex:1;min-height:0}
-.code pre,.code textarea{position:absolute;inset:0;margin:0;padding:12px 12px 60px 50px;border:0;border-radius:0;font:14px/22px ui-monospace,Consolas,Menlo,monospace;white-space:pre-wrap;overflow-wrap:break-word;tab-size:2;letter-spacing:0;overflow-x:hidden;overflow-y:scroll}
-.code pre{pointer-events:none;counter-reset:l}.code pre div{position:relative;min-height:22px;counter-increment:l}.code pre div::before{content:counter(l);position:absolute;left:-46px;width:34px;text-align:right;color:var(--dim);font-size:12px}
-.code pre .cur{background:var(--sel)}.code pre .er{background:light-dark(#ffe1e1,#55262a)}
-.code textarea{width:100%;height:100%;resize:none;background:none;color:transparent;caret-color:var(--ink);outline-offset:-2px}
-.s{color:light-dark(#1f7a33,#8fd19e)}.k{color:light-dark(#8a2aa8,#e2a1f5)}.a{color:light-dark(#b34700,#ffa94d)}.c{color:var(--dim)}
-#st{margin:0;padding:8px 14px;border-top:1px solid var(--rule);font-size:14px;color:var(--dim)}#st.e{color:var(--bad)}
-#cv{position:relative;min-height:0;overflow:hidden;background:#121212}#cv.c4{background:#fff}
-#sv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;font-family:'Comic Relief','Comic Sans MS',sans-serif}
-#cv.c4 #sv{font-family:system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
-.pt{cursor:grab;pointer-events:all}dialog{border:1px solid var(--rule);border-radius:14px;padding:18px 20px;max-width:min(420px,calc(100% - 32px));color:inherit;background:#fff}dialog::backdrop{background:rgba(0,0,0,.35)}dialog h2{margin:0 0 6px;font-size:17px}dialog p{margin:0 0 14px;font-size:14px;line-height:1.45}dialog form{display:flex;gap:8px;justify-content:flex-end}dialog button{min-height:40px;padding:0 16px}.pend{opacity:.5}.pend:hover{opacity:.8}.pega{cursor:grabbing;opacity:.85}.n,.g{cursor:pointer;transition:opacity .15s}.ab{cursor:zoom-in}.n:focus{outline:none}.n:focus-visible{outline:3px solid #4a9ae0;outline-offset:4px}.off{opacity:.2}.liga .n{cursor:crosshair}
-#bar{left:12px;top:12px;display:flex;flex-direction:column;padding:5px;gap:2px;max-height:calc(100% - 24px);overflow:auto;scrollbar-width:none}
-#bar button{display:grid;justify-items:center;gap:1px;width:70px;min-height:47px;padding:4px 2px 3px;font-size:12px;line-height:1.15}#bar [aria-pressed=true],#bar [aria-expanded=true]{background:var(--sel);color:var(--ac)}#bar hr{border:0;border-top:1px solid var(--rule);margin:3px 6px}
-#lg{left:98px;bottom:12px;max-width:calc(100% - 474px);padding:7px 12px;font-size:13px}#lg summary{cursor:pointer;font-weight:600;min-height:24px;line-height:24px}#lc{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 0 2px}#lc span{display:flex;align-items:center;gap:6px}#lc i{width:12px;height:12px;border-radius:4px;flex:none}
-#zz{right:12px;bottom:12px;display:flex;padding:4px;align-items:center}#zz button{min-width:40px;padding:0 9px;display:grid;place-items:center}#zz span{width:1px;height:22px;background:var(--rule);margin:0 4px}#zp{min-width:58px!important;font-variant-numeric:tabular-nums}
-#tt{left:50%;top:14px;transform:translateX(-50%);padding:9px 14px;font-size:14px;width:max-content;max-width:min(430px,calc(100% - 200px));z-index:2;pointer-events:none}main:has(#pn:not([hidden])) #tt{left:calc(50% - 96px);max-width:min(430px,calc(100% - 400px))}
-#ty{left:98px;top:12px;bottom:12px;width:min(330px,calc(100% - 104px));display:flex;flex-direction:column;padding:12px;z-index:3}#ty div{overflow:auto;flex:1;margin-top:6px}#ty h3{font-size:13px;color:var(--dim);font-weight:600;margin:12px 4px 4px}
-#ty div button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:0 8px}#ty small{margin-left:auto;color:var(--dim);font-size:13px}
-#pn{right:12px;top:12px;width:272px;padding:12px;max-height:calc(100% - 82px);overflow:auto;z-index:3}#pn .cab{display:flex;align-items:center;justify-content:space-between;margin:-4px -4px 4px 0}#pn h2{font-size:15px;margin:0}
-#pn label{display:block;font-size:13px;color:var(--dim);margin-top:9px}#pn label>input,#pn label>select{margin-top:3px}#pn p{margin:6px 0 0;font-size:14px;color:var(--dim)}#pn .ck{display:flex;gap:9px;align-items:center;color:var(--ink);font-size:14px;min-height:40px}.ck input{width:18px;min-height:18px;margin:0!important}
-.bt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.bt button{padding:0 6px;white-space:normal;line-height:1.15}.bt .w{grid-column:1/-1}.del{color:var(--bad)}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}main.so{grid-template-rows:minmax(0,1fr)}#ed{order:2;border-top:1px solid var(--rule)}#dv{display:none}
-nav{order:3;flex-basis:100%}header{justify-content:space-between}#bar{flex-direction:row;right:12px;max-width:calc(100% - 24px)}#bar button{flex:none;width:70px}#bar hr{border:0;border-left:1px solid var(--rule);margin:6px 2px}#ty{left:12px;top:78px;width:calc(100% - 24px)}#lg{left:12px;bottom:70px;max-width:calc(100% - 24px)}#pn{top:auto;bottom:0;left:0;right:0;width:auto;max-height:62%;border-radius:14px 14px 0 0}#tt{top:80px;max-width:calc(100% - 24px)}}
-</style>
-<header><h1 id="ti">Untitled diagram</h1><nav id="nav" aria-label="Levels"></nav>
-<div id="es" role="group" aria-label="Drawing style"><button type="button" data-e="sketch">Sketch</button><button type="button" data-e="c4">C4</button></div>
-<button id="tx" class="ln" type="button" aria-pressed="true">Hide code</button>
-<div id="mw"><button id="mb" class="ln" type="button" aria-expanded="false" aria-controls="mu">Menu</button><div id="mu" class="fl" hidden><button id="cx" type="button">Copy to Excalidraw</button><button id="ab" type="button">Open a file… (Ctrl+O)</button><button id="sa" type="button">Download model (Ctrl+S)</button><button id="cm" type="button">Copy model code</button><button id="en" type="button" hidden>Convert keywords to English</button><button id="nv" type="button">Start a new one</button><button id="rs" type="button">Open the example</button><p id="vr"></p></div></div></header>
-<main>
-<section id="ed" aria-label="Model code"><div class="code"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Model code"></textarea></div><p id="st" role="status"></p></section>
-<div id="dv" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Code panel width" aria-valuemin="20" aria-valuemax="75" aria-valuenow="38"></div>
-<section id="cv" aria-label="Diagram"><svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
-<div id="bar" class="fl" role="toolbar" aria-label="Tools"></div>
-<div id="ty" class="fl" hidden><input id="tb" type="search" placeholder="Search types" aria-label="Search types"><div id="tl"></div></div>
-<form id="pn" class="fl" hidden aria-label="Properties"></form>
-<div id="tt" class="fl" role="status" hidden></div>
-<details id="lg" class="fl" open><summary>Colors</summary><div id="lc"></div></details>
-<div id="zz" class="fl"><button id="un" type="button" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/></svg></button><button id="re" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/></svg></button><button id="og" type="button" title="Return this level to the automatic layout">Auto-arrange</button><span></span><button id="zo" type="button" aria-label="Zoom out">−</button><button id="zp" type="button" title="Fit to screen" aria-label="Fit to screen">100%</button><button id="zi" type="button" aria-label="Zoom in">+</button></div></section>
-</main>
-<input id="fi" type="file" accept=".arc,.txt,.niveis,text/plain" hidden aria-label="Open a model file">
-<dialog id="dg" aria-labelledby="dt"><h2 id="dt">Replace the current model?</h2><p id="dp"></p><form method="dialog"><button class="ln" value="">Cancel</button><button class="pri" value="sim">Replace</button></form></dialog>
-<script src="colors.js"></script>
-<script src="desenho.js"></script>
-<script>
-{
-const EXEMPLO=`title "Loja na GCP"   // exemplo fictício
-
-// Caixa:   nome = tipo "Título" "Descrição" "Tecnologia"
-// Ligação: origem -> destino "Frase que liga as duas" "Protocolo"
-
-customer = person "Cliente" "Compra pelo site e pelo app"
-
-store = system "Loja na GCP" "Catálogo, pedidos e entrega" {
-  gateway = apigee "API pública" "Rotas e limite de uso"
-  login = identity "Login" "Contas e permissões"
-
-  orders = cloudrun "Serviço de pedidos" "Recebe e processa os pedidos" "Java" {
-    api = api "API REST" "Recebe os pedidos"
-    rules = rules "Motor de regras" "Preço, estoque e frete"
-    repo = repository "Repositório" "Acesso aos dados"
-    events = publisher "Publicador" "Avisa que o pedido mudou"
-
-    api -> rules "Pede a validação do pedido ao"
-    rules -> repo "Salva o pedido usando o"
-    rules -> events "Informa a mudança ao"
-  }
-
-  cache = memorystore "Cache" "Dados mais acessados"
-  db = cloudsql "Banco de pedidos" "Pedidos e clientes" "PostgreSQL"
-  topic = pubsub "Tópico de pedidos" "Mudanças nos pedidos"
-  worker = cloudrun "Worker" "Avisa o cliente" "Java"
-  reports = bigquery "Base de relatórios" "Histórico de vendas"
-
-  gateway -> login "Valida o token de acesso no" "JSON/HTTPS"
-  gateway -> orders.api "Encaminha os pedidos para" "JSON/HTTPS"
-  orders.repo -> cache "Consulta os dados recentes no" "RESP, porta 6379"
-  orders.repo -> db "Lê e grava os pedidos no" "JDBC, porta 5432"
-  orders.events --> topic "Publica as mudanças no" "gRPC, porta 443"
-  topic --> worker "Entrega as mudanças ao" "JSON/HTTPS"
-  topic --> reports "Exporta as mudanças para a" "Assinatura BigQuery"
-}
-
-payment = external "Pagamento" "Cartão e Pix"
-email = external "E-mail" "Envio de mensagens"
-
-customer -> store.gateway "Faz e acompanha pedidos usando a" "JSON/HTTPS"
-store.orders.rules -> payment "Cobra o pedido usando o" "JSON/HTTPS"
-store.worker -> email "Envia a confirmação usando o" "SMTP, porta 587"
-`;
-const NOVO=`title "My system"
-
-user = person "User" "Uses the system"
-
-main = system "My system" "What it solves" {
-  site = web "Website" "System screens"
-  db = database "Database" "What is stored"
-
-  site -> db "Reads and writes data in" "SQL"
-}
-
-user -> main.site "Uses the system through" "HTTPS"
-`;
-const $=i=>document.getElementById(i);
-const{emIngles,mover,LADO_EN,vaga,IC,COL,GCP,MSG,AVISOS,legenda,W,H,esc,parse,montar,pintar,icon,fit,FONTE,linhas,cores,forma,pecas,cantos,corpo,textoC4,tipoC4,VERSAO}=Desenho;
-document.head.appendChild(document.createElement('style')).textContent=FONTE;
-$('vr').textContent='Arc23, version '+VERSAO.replace(' de ',' ');
-const NOMES={person:'Person',system:'System',web:'Web app',mobile:'Mobile app',gateway:'API Gateway',service:'Service',component:'Component',api:'API',rules:'Business rules',repository:'Repository',publisher:'Publisher',integration:'Integration',function:'Function',worker:'Worker',auth:'Authentication',database:'Database',cache:'Cache',files:'Files',queue:'Queue',streaming:'Streaming',external:'External system',ai:'AI model'};
-const nome=k=>GCP[k]?.[0]||NOMES[k],desI=(k,c='currentColor')=>`<svg viewBox="-1 -1 26 26" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon(k,0,0,1)}</svg>`;
-// ---------- estado
-const sv=$('sv'),ta=$('src'),mn=document.querySelector('main');
-let M,S,lv='',est='sketch',vb=[0,0,100,100],raf,erro=0,sel=null,modo='sel',orig=null,novo='';
-const hist=[];let hp=-1,ht=0;
-const guarda=(j)=>{const t=ta.value;if(hist[hp]===t)return;const now=performance.now();if(j&&hp>0&&now-ht<900){hist.length=hp+1;hist[hp]=t}else{hist.length=++hp;hist.push(t);if(hist.length>200){hist.shift();hp--}}ht=now;bot()};
-const bot=()=>{$('un').disabled=hp<1;$('re').disabled=hp>=hist.length-1};
-const volta=d=>{clearTimeout(tm);if(d<0)guarda(true);if(!hist[hp+d]&&hist[hp+d]!=='')return;hp+=d;nomeEm(hp);ta.value=hist[hp];ht=0;novo='';solta();update(false);bot()};
-const setVb=v=>{vb=v;sv.setAttribute('viewBox',v.join(' '));$('zp').textContent=Math.round(sv.clientWidth/v[2]*100)+'%'};
-const anim=(to,ms,done)=>{cancelAnimationFrame(raf);if(matchMedia('(prefers-reduced-motion:reduce)').matches||!ms){setVb(to);done&&done();return}
-  const a=vb,t0=performance.now(),f=t=>{const k=Math.min(1,Math.max(0,(t-t0)/ms)),e=k*(2-k);setVb(a.map((v,i)=>v+(to[i]-v)*e));if(k<1)raf=requestAnimationFrame(f);else done&&done()};raf=requestAnimationFrame(f)};
-let tto;const diz=(m,fica,ms=4500)=>{clearTimeout(tto);$('tt').textContent=m;$('tt').hidden=!m;if(m&&!fica)tto=setTimeout(()=>$('tt').hidden=true,ms)};
-const estreito=()=>mn.clientWidth<=860;
-// depois de mudar uma caixa de dono, o nível mantém a direção em que estava
-let firme=null;
-// as caixas deslizam do lugar antigo para o novo, para dar para acompanhar o que mudou
-const suave=f=>{const pos=()=>new Map([...sv.querySelectorAll('.n')].map(g=>[g.dataset.id,g.getBoundingClientRect()])),a=pos(),lv0=lv,m=f();if(lv!==lv0||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const k=vb[2]/sv.clientWidth;
-  sv.querySelectorAll('.n').forEach(g=>{const r=a.get(g.dataset.id)||a.get(m?.[g.dataset.id]);if(!r)return g.animate([{opacity:0},{opacity:1}],{duration:380});const q=g.getBoundingClientRect(),x=(r.left-q.left)*k,y=(r.top-q.top)*k;if(Math.hypot(x,y)>1)g.animate([{transform:`translate(${x}px,${y}px)`},{transform:'translate(0,0)'}],{duration:380,easing:'cubic-bezier(.3,0,.2,1)'})});
-  sv.querySelectorAll('.g').forEach(g=>g.animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:480}))};
-// caixas ligadas ao sistema inteiro: ficam apagadas em uma faixa ao lado do desenho, até alguém dizer qual caixa de dentro as usa
-function faixa(){
-  const l=S.pend,f=S.fr,b=S.b;if(!l.length||!f)return;const n=l.length;
-  if(S.LR){const y=b[1]+b[3]+64,x0=(f[0]+f[2])/2-(n*W+(n-1)*50)/2;l.forEach((p,i)=>{p.x=x0+i*(W+50);p.y=y});S.tf=[(f[0]+f[2])/2,y-18]}
-  else{const x=b[0]+b[2]+50,y0=(f[1]+f[3])/2-(n*H+(n-1)*40)/2;l.forEach((p,i)=>{p.x=x;p.y=y0+i*(H+40)});S.tf=[x+W/2,y0-38]}
-  const q=[b[0],b[1],b[0]+b[2],b[1]+b[3]];l.forEach(p=>{q[0]=Math.min(q[0],p.x-20);q[1]=Math.min(q[1],p.y-64);q[2]=Math.max(q[2],p.x+W+20);q[3]=Math.max(q[3],p.y+H+20)});S.b=[q[0],q[1],q[2]-q[0],q[3]-q[1]]}
-const pintaFaixa=()=>{if(!S.pend.length||!S.tf)return'';const c=est==='c4'?'#5f6470':'#a9acb8',f=S.fr,t=S.LR?['Connected to the whole system. Drag onto the box that uses it']:['Connected to the whole system.','Drag onto the box that uses it'];
-  return S.pend.map(p=>`<path class="ligaf" d="${S.LR?`M${p.x+W/2} ${p.y-(Math.abs(p.x+W/2-S.tf[0])<240?40:8)}V${f[3]+6}`:`M${p.x-8} ${p.y+H/2}H${f[2]+6}`}" stroke="${c}" stroke-width="1.6" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/>`).join('')+t.map((x,i)=>`<text x="${S.tf[0]}" y="${S.tf[1]+i*18}" text-anchor="middle" font-size="14" fill="${c}">${x}</text>`).join('')+pintar({nodes:S.pend,edges:[],fr:null,est},M,lv,true).replace(/class="n/g,'class="n pend')};
-const qual=id=>S.nodes.find(n=>n.id===id)||S.pend.find(n=>n.id===id&&n.x!==undefined);
-function build(){
-  const dir=firme?.lv===lv?firme.d:'auto';S=montar(M,lv,600,500,dir,est);faixa();cor1();   // a altura da legenda entra na conta do espaço
-  const w=sv.clientWidth||600,h=sv.clientHeight||400,[pl,pt,pb]=estreito()?[8,76,62]:[98,10,$('lg').open?Math.max(62,$('lg').offsetHeight+18):62],aw=Math.max(80,w-pl-10),ah=Math.max(80,h-pt-pb);
-  S=montar(M,lv,aw,ah,dir,est);faixa();const B=S.b,k=Math.max(.05,Math.min(aw/B[2],ah/B[3],1.5));
-  S.b=[B[0]+B[2]/2-(pl+aw/2)/k,B[1]+B[3]/2-(pt+ah/2)/k,w/k,h/k];
-  sv.innerHTML=pintar(S,M,lv,true)+pintaFaixa()+'<g id="ov" pointer-events="none"></g>';$('cv').className=est+(modo==='liga'?' liga':'');
-  document.querySelectorAll('#es button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===est));
-  const ps=lv?lv.split('.'):[];$('ti').textContent=M.title||'Untitled diagram';
-  $('nav').innerHTML=['',...ps.map((_,i)=>ps.slice(0,i+1).join('.'))].map(p=>`<button type="button" data-l="${p}"${p===lv?' aria-current="page"':''}>${esc(p?M.nodes.get(p).title:'Overview')}</button>`).join('<i>›</i>');
-  $('st').className=AVISOS.length?'e':'';$('st').textContent=AVISOS.length?AVISOS[0]+'.':S.pend.length?`${S.pend.map(p=>`“${p.title}”`).join(', ')} ${S.pend.length>1?'connect':'connects'} to “${M.nodes.get(lv).title}” as a whole. Drag ${S.pend.length>1?'each one':'it'} onto the box that uses it.`:S.lost?`${S.lost} ${S.lost>1?'connections point':'connection points'} to the whole block. Point to a part inside it to see it at this level.`:M.nodes.size?'Code and diagram change together.':'Pick a box from the toolbar to start.';
-  $('og').disabled=!temDica(lv);marca();
-}
-const cor1=()=>{const l=legenda(S,M),h=l.map(x=>`<span><i style="background:${x.cor}"></i>${esc(x.nome)}</span>`).join('');$('lg').hidden=!l.length;if($('lc').innerHTML!==h)$('lc').innerHTML=h};
-$('lg').addEventListener('toggle',()=>{if(M&&!estreito()){build();anim(S.b,0)}});if(estreito())$('lg').open=false;
-const aresta=()=>sel?.t==='e'?S.edges.find(e=>e.rs.some(r=>r.line===sel.line)):null;
-function marca(extra=''){
-  const o=$('ov');if(!o)return;let h='';const cx=(id,c)=>{const n=qual(id);return n?`<rect x="${n.x-9}" y="${n.y-9}" width="${W+18}" height="${H+18}" rx="16" fill="none" stroke="${c}" stroke-width="2.5"/>`:''};
-  if(sel?.t==='n')h+=cx(sel.id,'#4a9ae0');const e=aresta();if(e)h+=`<path d="M${e.pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#4a9ae0" stroke-opacity=".45" stroke-width="9" stroke-linecap="round"/>`+(extra?'':[['a',e.pts[0]],['b',e.pts[e.pts.length-1]]].map(([k,p])=>`<circle class="pt" data-p="${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(8*Math.max(.9,vb[2]/(sv.clientWidth||1))).toFixed(1)}" fill="#ffffff" stroke="#4a9ae0" stroke-width="3"><title>Drag to another box</title></circle>`).join(''));
-  if(orig)h+=cx(orig,'#e8590c');o.innerHTML=h+extra}
-const key=l=>l?'n-'+l.replace(/\./g,'-'):'';
-function go(l,push=true){
-  if(l===lv||(l&&!M.nodes.get(l)?.kids))return;solta();const n=S.nodes.find(n=>n.id===l),old=lv,done=()=>{lv=l;build();
-    const t=S.b,c=S.nodes.find(n=>n.id===old||old.startsWith(n.id+'.'));
-    if(n)setVb([t[0]-t[2]*.25,t[1]-t[3]*.25,t[2]*1.5,t[3]*1.5]);else if(c)setVb([c.x,c.y,W,H]);else setVb(t);anim(t,240)};
-  if(push)try{history.pushState(null,'','#'+key(l))}catch{location.hash=key(l)}
-  n?anim([n.x,n.y,W,H],220,done):done();
-}
-const fromHash=()=>[...M.nodes.values()].find(n=>n.kids&&'#'+key(n.id)===location.hash)?.id||'';
-addEventListener('hashchange',()=>go(fromHash(),false));addEventListener('popstate',()=>go(fromHash(),false));
-const sobe=()=>go(lv.includes('.')?lv.slice(0,lv.lastIndexOf('.')):'');
-// ---------- texto
-function color(){
-  const cur=sel?.t==='n'?M?.nodes.get(sel.id)?.linha+1:sel?.line;
-  $('hl').innerHTML=ta.value.split('\n').map((l,i)=>`<div${i+1===erro?' class="er"':i+1===cur?' class="cur"':''}>`+l.replace(/("[^"]*"?)|(\/\/.*)|(--?>)|(=\s*)([^\s"]+)|([^"/=-]+|.)/g,(m,s,c,a,q,k)=>s?`<span class="s">${esc(s)}</span>`:c?`<span class="c">${esc(c)}</span>`:a?`<span class="a">${esc(a)}</span>`:k?q+`<span class="k">${esc(k)}</span>`:esc(m))+'</div>').join('');sync()}
-const sync=()=>$('hl').scrollTop=ta.scrollTop;
-const rola=()=>{const d=$('hl').querySelector('.cur');if(d&&(d.offsetTop<ta.scrollTop+20||d.offsetTop>ta.scrollTop+ta.clientHeight-60)){ta.scrollTop=d.offsetTop-ta.clientHeight/3;sync()}};
-function update(j){
-  erro=0;try{localStorage.setItem('modelo-v1',ta.value)}catch{}
-  if(j!==false)guarda(j);
-  try{const m=parse(ta.value);M=m;while(lv&&!M.nodes.get(lv)?.kids)lv=lv.includes('.')?lv.slice(0,lv.lastIndexOf('.')):'';if(sel?.t==='n'&&!M.nodes.has(sel.id)||sel?.t==='e'&&!M.rels.some(r=>r.line===sel.line))solta();const v=sel&&j===true?vb:0;build();anim(v||S.b,0)}
-  catch(e){if(!e.line)throw e;erro=e.line;$('st').className='e';$('st').textContent=`Line ${e.line}: ${e.m}.`;solta()}
-  color()}
-let tm;ta.addEventListener('input',()=>{erro=0;if(sel)solta();color();clearTimeout(tm);tm=setTimeout(()=>update(true),200)});ta.addEventListener('scroll',sync);
-ta.addEventListener('keydown',e=>{if(e.key==='Enter'){const l=ta.value.slice(0,ta.selectionStart).split('\n').pop(),i=l.match(/^\s*/)[0]+(/\{\s*$/.test(l)?'  ':'');if(i){e.preventDefault();ta.setRangeText('\n'+i,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}}});
-// ---------- mudanças feitas no diagrama viram texto
-const pode=()=>{clearTimeout(tm);try{parse(ta.value)}catch(e){update(true);diz(`Fix line ${e.line} of the code before changing the diagram.`);return false}M=parse(ta.value);return true};
-const linhasT=()=>ta.value.split('\n'),grava=(L,j)=>{ta.value=L.join('\n');update(j??undefined)};
-const limpa=s=>s.replace(/"/g,"'").replace(/\s+/g,' ').trim(),resto=l=>{const c=(l.match(/^(?:"[^"]*"|(?!\/\/)[^"])*/)||[l])[0];return l.slice(c.length)};
-const cauda=(...v)=>{while(v.length&&!v[v.length-1])v.pop();return v.map(x=>` "${x}"`).join('')};
-const paiId=id=>id.includes('.')?id.slice(0,id.lastIndexOf('.')):'',filhos=p=>[...M.nodes.values()].filter(n=>paiId(n.id)===p);
-const idDe=(t,p,k)=>{let b=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+(.)?/g,(_,c)=>(c||'').toUpperCase()).replace(/^[^a-zA-Z]+/,'')||k,id=b;b=id=b[0].toLowerCase()+b.slice(1);for(let i=2;M.nodes.has((p?p+'.':'')+id);i++)id=b+i;return id};
-function cria(k,p=lv){
-  if(!pode())return;if(k==='person'||k==='external')p='';if(p&&!M.nodes.has(p))p='';
-  const L=linhasT(),P=M.nodes.get(p),t=nome(k),id=idDe(t,p,k),irm=filhos(p),rec=P?L[P.linha].match(/^\s*/)[0]+'  ':'',nl=`${rec}${id} = ${k} "${t}"`;
-  if(P&&!P.abre){const l=L[P.linha],r=resto(l);L.splice(P.linha,1,l.slice(0,l.length-r.length).trimEnd()+' {'+(r?' '+r:''),nl,rec.slice(2)+'}')}
-  else{const u=irm.length?Math.max(...irm.map(n=>n.fim??n.linha)):P?P.linha:M.title?L.findIndex(l=>/^\s*(title|t[ií]tulo)\s/i.test(l)):-1;if(u<0&&!ta.value.trim())L.splice(0,L.length,nl,'');else L.splice(u+1,0,nl)}
-  const muda=lv!==p;if(muda){lv=p;try{history.pushState(null,'','#'+key(lv))}catch{}}
-  const full=(p?p+'.':'')+id;sel=null;ta.value=L.join('\n');update();if(lv!==p&&M.nodes.get(p)?.kids){lv=p;build();anim(S.b,0)}
-  novo=full;escolhe({t:'n',id:full},true);diz(muda?'People and external systems live in the Overview.':'Name the box. To link it to another, use Connect.')}
-// a ligação que ia para o sistema inteiro passa para uma caixa de dentro; frase, protocolo e sentido ficam
-function refina(p,dentro,rs){
-  if(!pode())return;const L=linhasT(),n=M.nodes.get(dentro),li=new Set(rs.map(r=>r.line)),t=M.nodes.get(p).title,sem=rs.some(r=>!r.label);
-  for(const r of M.rels)if(li.has(r.line)){const l=L[r.line-1],c=resto(l),x=M.curto(dentro,r.sc);L[r.line-1]=`${l.match(/^\s*/)[0]}${r.a===lv?x:r.ra} ${r.dash?'-->':'->'} ${r.b===lv?x:r.rb}${cauda(r.label,r.tech)}${c?'  '+c:''}`}
-  solta();suave(()=>grava(L));escolhe({t:'e',line:rs[0].line},sem);diz(`“${t}” is now connected to “${n.title}”.${sem?' Complete the sentence.':''} Ctrl+Z undoes it.`)}
-// troca uma ponta da seta escolhida; frase, protocolo e a outra ponta ficam
-const podePonta=(k,id)=>{const e=aresta(),n=S.nodes.find(n=>n.id===id);if(!e||!n)return'';const o=S.nodes.find(q=>q.id===(k==='a'?e.b:e.a));return o.id===id?'An arrow needs two different boxes.':lv&&n.ext&&o.ext?`One end must stay inside “${M.nodes.get(lv).title}”.`:''};
-function ponta(k,id){
-  const e=aresta();if(!e||(k==='a'?e.a:e.b)===id)return marca();const m=podePonta(k,id);if(m){marca();painel();return diz(m)}if(!pode())return;
-  const r=M.rels.find(r=>r.line===sel.line),L=linhasT(),l=L[r.line-1],c=resto(l),x=M.curto(id,r.sc);L[r.line-1]=`${l.match(/^\s*/)[0]}${k==='a'?x:r.ra} ${r.dash?'-->':'->'} ${k==='b'?x:r.rb}${cauda(r.label,r.tech)}${c?'  '+c:''}`;
-  suave(()=>grava(L));if(!sel)sel={t:'e',line:r.line};painel();marca();diz(`The arrow now ${k==='a'?'starts at':'points to'} “${M.nodes.get(id).title}”. Ctrl+Z undoes it.`)}
-function liga(a,b){
-  orig=null;ferr('sel');if(a===b||!pode())return;
-  const pd=S.pend.find(p=>p.id===a||p.id===b);if(pd){const o=pd.id===a?b:a;if(!S.nodes.some(n=>n.id===o&&!n.ext))return diz('Pick a box inside the system.');const rs=pd.rs.filter(r=>r.a===(pd.id===a?pd.id:lv)||(pd.id===a?r.b===lv:r.a===lv));if(rs.length)return refina(pd.id,o,rs)}
-  const pa=a.split('.'),pb=b.split('.');let i=0;while(i<pa.length-1&&i<pb.length-1&&pa[i]===pb[i])i++;
-  const c=pa.slice(0,i).join('.'),x=c?c.length+1:0,P=M.nodes.get(c),L=linhasT(),rs=M.rels.filter(r=>r.sc===c),nl=(P?L[P.linha].match(/^\s*/)[0]+'  ':'')+`${a.slice(x)} -> ${b.slice(x)}`;
-  let at;if(rs.length){at=Math.max(...rs.map(r=>r.line));L.splice(at,0,nl)}else if(P){at=P.fim;L.splice(at,0,'',nl);at++}else{while(L.length&&!L[L.length-1].trim())L.pop();at=L.length+1;L.push('',nl,'')}
-  sel=null;ta.value=L.join('\n');update();escolhe({t:'e',line:at+1},true);diz('Complete the sentence that links the two boxes.')}
-function apaga(){
-  if(!sel||!pode())return;const L=linhasT(),fora=new Set();
-  if(sel.t==='e')fora.add(sel.line-1);else{const n=M.nodes.get(sel.id);for(let i=n.linha;i<=(n.fim??n.linha);i++)fora.add(i);for(const r of M.rels)if([r.a,r.b].some(v=>v===n.id||v.startsWith(n.id+'.')))fora.add(r.line-1);for(const d of M.dicas)if([d.x,d.y,...d.ys].some(v=>v===n.id||v.startsWith(n.id+'.')))fora.add(d.line-1)}
-  const q=sel.t==='e'?'Connection deleted.':'Box deleted, with its contents and connections.';solta();grava(L.filter((_,i)=>!fora.has(i)));diz(q+' Ctrl+Z undoes it.')}
-const LADO={abaixo:'Below',acima:'Above',direita:'Right of',esquerda:'Left of'};
-const dicaDe=id=>M.dicas.find(d=>d.sc===lv&&d.x===id);
-// quem segue uma caixa por dicas não pode servir de referência para ela
-const seguem=(id,v=new Set())=>{M.dicas.forEach(d=>{if(d.sc===lv&&[d.y,...d.ys].includes(id)&&!v.has(d.x)){v.add(d.x);seguem(d.x,v)}});return v};
-const refs=x=>S.nodes.filter(y=>y.id!==x.id&&(x.ext||!y.ext));
-const dirL=(lv,L)=>{let k=-1;const sc=[];const src=L.map(l=>l.replace(/("[^"]*")|\/\/.*$/g,(m,q)=>q||'').trim());src.forEach((t,i)=>{if(t==='}'){sc.pop();return}if(/^(direction|dire[cç][aã]o)\s/i.test(t)&&(sc[sc.length-1]||'')===lv)k=i;const m=t.match(/^([A-Za-z]\w*)\s*=.*\{$/);if(m)sc.push((sc.length?sc[sc.length-1]+'.':'')+m[1])});return k};
-// tira as dicas de um nível: as caixas voltam a se arrumar sozinhas
-const temDica=l=>M.dicas.some(d=>d.sc===l)||M.dirs.has(l);
-function organiza(l=lv){
-  if(!pode())return;const ds=M.dicas.filter(d=>d.sc===l),L=linhasT();if(!temDica(l))return diz('This level is already arranged automatically.');
-  const tira=new Set(ds.map(d=>d.line-1));if(M.dirs.has(l))tira.add(dirL(l,L));
-  // a linha em branco que separava as dicas sai junto
-  const o=[];L.forEach((t,i)=>{if(tira.has(i))return;const v=o.length?o[o.length-1].trim():'';if(tira.has(i-1)&&!v&&(!t.trim()||t.trim()[0]==='}'))o.pop();o.push(t)});
-  solta();firme=null;suave(()=>grava(o));
-  diz(`${l?`“${M.nodes.get(l).title}”`:'The Overview'} is back to the automatic layout. Ctrl+Z brings yours back.`,false,7000)}
-// quem se guiava por uma caixa passa a se guiar por outra, para ela se mover sozinha
-const escD=(L,x,lado,y,mais,seu)=>`${lv?L[M.nodes.get(lv).linha].match(/^\s*/)[0]+'  ':''}${M.curto(x,lv)} ${LADO_EN[lado]} ${[y,...mais].map(i=>M.curto(i,lv)).join(', ')}${seu?EIXO[lado][0]?' own-column':' own-row':''}`;
-function solta1(L,x){
-  const dep=new Map(M.dicas.filter(d=>d.sc===lv).map(d=>[d.x,[d.y,...d.ys]])),segue=(id,v=new Set([id]))=>{dep.forEach((l,k)=>{if(l.includes(id)&&!v.has(k)){v.add(k);segue(k,v)}});return v};
-  for(const d of M.dicas){if(d.sc!==lv||![d.y,...d.ys].includes(x))continue;
-    // procura o vizinho, ou o par de vizinhos, que a deixa mais perto de onde ela já está
-    const z=S.nodes.find(n=>n.id===d.x),no=segue(d.x),R=z?S.nodes.filter(n=>n.id!==x&&!no.has(n.id)&&(z.ext||!n.ext)):[];let b=1e9,m=null;
-    for(const l in LADO)for(const y of R)for(const q of[null,...(z.ext?[]:R)]){if(q===y)continue;const[a,c]=vaga(z,y,l,S,q?[q]:[]),v=Math.hypot(a-z.x,c-z.y)+(q?6:0)+(l===d.lado?0:3);if(v<b){b=v;m={l,y,q}}}
-    const t=L[d.line-1],c=resto(t);if(m)dep.set(d.x,[m.y.id,...(m.q?[m.q.id]:[])]);else dep.delete(d.x);L[d.line-1]=m?escD(L,d.x,m.l,m.y.id,m.q?[m.q.id]:[],false)+(c?'  '+c:''):null}}
-function posiciona(x,lado,y,mais,seu){if(!pode())return;const t=textoPos(x,lado,y,mais,seu);if(t===null||t===ta.value)return;if(sel?.t==='e')sel=null;suave(()=>{ta.value=t;update()})}
-function textoPos(x,lado,y,mais=[],seu=false,ancora=true){
-  const L=linhasT();if(lado&&ancora)solta1(L,x);const d=dicaDe(x),minhas=M.dicas.filter(q=>q.sc===lv),rec=lv?L[M.nodes.get(lv).linha].match(/^\s*/)[0]+'  ':'',nd=()=>escD(L,x,lado,y,mais,seu);
-  const temDir=M.dirs.has(lv);
-  if(!lado){if(!d)return null;const tira=new Set([d.line-1]);if(minhas.length===1&&temDir)tira.add(dirL(lv,L));return L.filter((_,i)=>!tira.has(i)).join('\n')}
-  if(d){L[d.line-1]=nd()+(resto(L[d.line-1])?'  '+resto(L[d.line-1]):'')}
-  else if(minhas.length)L.splice(Math.max(...minhas.map(q=>q.line)),0,nd());
-  else{const novas=['',...(temDir?[]:[`${rec}direction ${S.LR?'horizontal':'vertical'}`]),nd()];if(lv)L.splice(M.nodes.get(lv).fim,0,...novas);else{while(L.length&&!L[L.length-1].trim())L.pop();L.push(...novas,'')}}
-  return L.filter(l=>l!==null).join('\n')}
-// ao soltar, testa os jeitos de escrever a mesma vaga e fica com o que põe a caixa mais perto do contorno, mexendo menos nas outras
-// onde cada caixa deve ficar quando x entra em m: quem estiver no caminho é empurrado para o lado da dica
-function lugares(x,m){
-  const l=S.nodes.filter(n=>!n.ext).map(n=>n.id===x.id?{id:n.id,x:m.a,y:m.c}:{id:n.id,x:n.x,y:n.y}),[e,s]=EIXO[m.l],fila=[l.find(n=>n.id===x.id)],fixo=new Set([x.id]);
-  for(let t=0;fila.length&&t<200;t++){const a=fila.shift();for(const z of l)if(!fixo.has(z.id)&&z!==a&&Math.abs(z.x-a.x)<W+40&&Math.abs(z.y-a.y)<H+40){if(e)z.y=a.y+s*(H+60);else z.x=a.x+s*(W+84);fila.push(z)}}
-  return new Map(l.map(n=>[n.id,[n.x,n.y]]))}
-// tira as dicas que não fazem falta: o texto fica com o mínimo que ainda dá o mesmo desenho
-function enxuga(t,ok){
-  const ds=parse(t).dicas.filter(d=>d.sc===lv);if(ds.length>24)return t;let L=t.split('\n');
-  for(const d of ds.reverse()){const c=L.map((l,i)=>i===d.line-1?null:l),q=c.filter(l=>l!==null).join('\n');let v=false;try{v=ok(q)}catch{}if(v)L=c}
-  return L.filter(l=>l!==null).join('\n')}
-// pares de caixas que trocaram de ordem em relação a onde estavam
-const trocas=(A,ns)=>{const l=ns.filter(n=>!n.ext&&A.has(n.id));let c=0;l.forEach((p,i)=>l.slice(0,i).forEach(q=>{const a=A.get(p.id),b=A.get(q.id);for(const[u,v]of[[a[0]-b[0],p.x-q.x],[a[1]-b[1],p.y-q.y]])if(Math.abs(u)>40&&Math.abs(v)>40&&u*v<0){c++;break}}));return c};
-const desenha=t=>montar(parse(t),lv,1200,750,S.LR?'horizontal':'vertical',est);
-function textoTudo(lugar,raiz){
-  const alvo=new Map(S.nodes.filter(n=>!n.ext&&lugar.has(n.id)).map(n=>{const[x,y]=lugar.get(n.id);return[n.id,{...n,x,y}]})),posto=[alvo.get(raiz)],falta=[...alvo.values()].filter(n=>n.id!==raiz),ls=[],L=linhasT();
-  while(falta.length){let b=1e9,k=null;for(const z of falta)for(const l in LADO)for(const y of posto)for(const q of[null,...posto]){if(q===y)continue;const[a,c]=vaga(z,y,l,S,q?[q]:[]),v=Math.hypot(a-z.x,c-z.y)+(q?6:0);if(v<b){b=v;k={z,l,y,q,a,c}}}
-    ls.push(escD(L,k.z.id,k.l,k.y.id,k.q?[k.q.id]:[],false));k.z.x=k.a;k.z.y=k.c;posto.push(k.z);falta.splice(falta.indexOf(k.z),1)}
-  const n=M.nodes.get(lv),minhas=M.dicas.filter(d=>d.sc===lv),tira=new Set(minhas.filter(d=>alvo.has(d.x)).map(d=>d.line-1)),rec=n?L[n.linha].match(/^\s*/)[0]+'  ':'',dir=M.dirs.has(lv)?[]:[`${rec}direction ${S.LR?'horizontal':'vertical'}`],o=[];
-  const onde=tira.size?Math.min(...tira):n?n.fim:L.length;L.forEach((t,i)=>{if(i===onde)o.push(...(tira.size?[]:['']),...dir,...ls);if(!tira.has(i))o.push(t)});if(onde>=L.length)o.push('',...dir,...ls);return o.join('\n')}
-// Um buraco que a caixa deixa pode se fechar. O que vale: ela fica onde o contorno mostrou em relação à vizinha, e ninguém troca de ordem
-function encaixa(x,m){
-  if(!pode())return;const p=x.ext?new Map(S.nodes.filter(n=>n.ext).map(n=>[n.id,n.id===x.id?[m.a,m.c]:[n.x,n.y]])):lugares(x,m),ref=p.get(m.y.id)||[m.y.x,m.y.y],e1=EIXO[m.l][0];let b=1e18,bt=null,bm=m;
-  const nota=t=>{let N;try{N=desenha(t)}catch{return 1e18}const n=N.nodes.find(n=>n.id===x.id),y=N.nodes.find(n=>n.id===m.y.id);if(!n||!y)return 1e18;
-    const d=[n.x-y.x-(m.a-ref[0]),n.y-y.y-(m.c-ref[1])],e=m.nova||m.mais.length?(m.seu?0:Math.abs(d[1-e1])):Math.hypot(...d);
-    const o=N.nodes.filter(n=>p.has(n.id)&&n.id!==x.id);return trocas(p,x.ext?N.nodes.filter(n=>n.ext).map(n=>({...n,ext:0})):N.nodes)*1000+(e>6?e:0)*4+o.reduce((s,q)=>s+Math.min(300,Math.hypot(q.x-y.x-(p.get(q.id)[0]-ref[0]),q.y-y.y-(p.get(q.id)[1]-ref[1]))),0)/(o.length||1)*.5};
-  for(const q of [m,...m.iguais].slice(0,9))for(const ancora of[true,false]){const t=textoPos(x.id,q.l,q.y.id,q.mais,q.seu,ancora),c=nota(t)+(q===m?0:2);if(c<b-1){b=c;bt=t}}
-  // se o jeito curto não basta, escreve a posição de todas as caixas e depois tira o que sobra
-  if(!x.ext&&b>150){let ach=null;for(const raiz of[...p.keys()].sort((a,b)=>(a===x.id)-(b===x.id)).slice(0,8)){const t=textoTudo(p,raiz),c=nota(t);if(c<b-1){b=c;ach=t}if(b<20)break}
-    if(ach)bt=enxuga(ach,q=>nota(q)<=b+8)}
-  if(bt===null)return diz('Could not place the box there.');if(sel?.t==='e')sel=null;suave(()=>{ta.value=bt;update()});return bm}
-// ---------- mudar de dono: a caixa vai para outro nível, com o que tem dentro e as ligações
-const onde=p=>p?`“${M.nodes.get(p).title}”`:'the Overview',plural=(n,a,b)=>`${n} ${n===1?a:b}`;
-function mudaDono(id,para){
-  if(!pode())return;const n=M.nodes.get(id),de=paiId(id),ext=n.kind==='external'&&para;let q;const L0=linhasT(),viam=new Map(S.nodes.map(x=>[x.id,x.title])),lv0=lv,LR0=S.LR,ant=new Map(S.nodes.filter(x=>!x.ext&&x.id!==id).map(x=>[x.id,[x.x,x.y]]));if(paiId(id)===lv)solta1(L0,id);try{q=mover(L0.filter(l=>l!==null).join('\n'),id,para)}catch(e){diz(e.m?e.m[0].toUpperCase()+e.m.slice(1)+'.':'Could not move this box.');return}
-  if(q.src===ta.value)return;const lugar=onde(para),nm=q.id.split('.').pop(),antes=id.split('.').pop();
-  solta();ta.value=q.src;if(lv===id||lv.startsWith(id+'.'))lv=q.id+lv.slice(id.length);firme={lv,d:LR0?'horizontal':'vertical'};suave(()=>{update();if(lv===lv0){const p=new Map([...ant].filter(([i])=>S.nodes.some(n=>n.id===i&&!n.ext)));if(p.size>1&&trocas(p,S.nodes)){let b=null,bv=1e9;for(const raiz of[...p.keys()].slice(0,8)){const t=textoTudo(p,raiz),v=trocas(p,desenha(t).nodes);if(v<bv){bv=v;b=t}if(!v)break}if(b&&bv<trocas(p,S.nodes)){ta.value=enxuga(b,t=>trocas(p,desenha(t).nodes)<=bv);hist.length=hp+1;hist[hp]=ta.value;update(false)}}}return{[q.id]:id}});
-  const sumiu=lv===lv0?[...viam].filter(([i])=>i!==id&&!i.startsWith(id+'.')&&!S.nodes.some(x=>x.id===i)).map(([,t])=>`“${t}”`):[];
-  const ve=S.nodes.some(x=>x.id===q.id);
-  diz(`“${n.title}” is now in ${lugar}.`+(q.setas?` ${plural(q.setas,'connection moved with it','connections moved with it')}.`:'')+(ve?'':' It is not shown at this level because nothing here connects to it.')+(sumiu.length?` ${sumiu.join(', ')} ${sumiu.length>1?'are':'is'} no longer shown at this level, because nothing here connects to ${sumiu.length>1?'them':'it'}.`:'')+(ext?' Its type is still External system; change it in the panel if it is yours.':'')+(nm!==antes?` In the code it became ${nm}, because ${antes} already existed.`:'')+(q.dicas?` ${plural(q.dicas,'position hint was removed','position hints were removed')}.`:'')+' Ctrl+Z undoes it.',false,8000)}
-const lin=(i,f)=>{const L=linhasT(),l=L[i],c=resto(l);L[i]=l.match(/^\s*/)[0]+f()+(c?'  '+c:'');grava(L,true)};
-const escN=(n,k,t,d,x)=>lin(n.linha,()=>`${n.id.split('.').pop()} = ${k}${cauda(t,d,x)||' ""'}${n.abre?' {':''}`);
-const escR=(r,a,op,b,l,t)=>lin(r.line-1,()=>`${a} ${op} ${b}${cauda(l,t)}`);
-// ---------- painel de propriedades
-function solta(){sel=null;novo='';$('pn').hidden=true;marca();if(M)color()}
-function escolhe(s,foco){sel=s;if(s.id!==novo)novo='';painel();marca();color();rola();
-  const n=s.t==='n'&&qual(s.id),dir=n?n.x+W+14:aresta()?Math.max(...aresta().pts.map(p=>p[0]),aresta().lp[0]+75):0;if(dir&&!estreito()){const k=vb[2]/sv.clientWidth,lim=vb[0]+(sv.clientWidth-300)*k,d=dir-lim;if(d>0)anim([vb[0]+d,...vb.slice(1)],160)}
-  if(foco){const i=$('pn').querySelector('input');i?.focus();i?.select()}}
-const opts=k=>[['Generic',Object.keys(NOMES)],['GCP',Object.keys(GCP)]].map(([g,l])=>`<optgroup label="${g}">${l.map(x=>`<option value="${x}"${x===k?' selected':''}>${esc(nome(x))}</option>`).join('')}</optgroup>`).join('');
-function painel(){
-  const p=$('pn'),campo=(i,l,v,ph='')=>`<label>${l}<input id="${i}" value="${esc(v)}" placeholder="${esc(ph)}" maxlength="140" autocomplete="off"></label>`,fecha='<button type="button" data-a="x" aria-label="Close panel">✕</button>';p.hidden=false;p.scrollTop=0;
-  if(sel.t==='n'){const n=M.nodes.get(sel.id);
-    p.innerHTML=`<div class="cab"><h2>Box</h2>${fecha}</div>${campo('p1','Title',n.title)}${campo('p2','Description',n.sub,'What it does')}${campo('p3','Technology',n.tec,GCP[n.kind]?`${GCP[n.kind][0]} is already included`:'E.g. PostgreSQL')}<label>Type<select id="p4">${opts(n.kind)}</select></label>${(()=>{const x=S.nodes.find(q=>q.id===n.id),l=x?refs(x):[],d=dicaDe(n.id);return l.length?`<label>Position<select id="p5"><option value="">Automatic</option>${Object.entries(LADO).map(([k,t])=>`<option value="${k}"${d?.lado===k?' selected':''}>${t}</option>`).join('')}</select></label><label id="l6"${d?'':' hidden'}><select id="p6" aria-label="Position reference">${d?'':'<option value="">Choose the box</option>'}${l.map(y=>`<option value="${y.id}"${d?.y===y.id?' selected':''}>${esc(y.title)}</option>`).join('')}</select></label>`:''})()}
-${(()=>{const q=S.pend.find(q=>q.id===n.id);return q?`<label>Connected to<select id="p8"><option value="">${esc(M.nodes.get(lv).title)} (whole)</option>${S.nodes.filter(y=>!y.ext).map(y=>`<option value="${y.id}">${esc(y.title)}</option>`).join('')}</select></label>`:''})()}
-<div class="bt"><button type="button" class="ln" data-a="liga">Connect</button><button type="button" class="ln del" data-a="del">Delete</button>${n.kids?'<button type="button" class="pri w" data-a="abre">Open</button>'+(temDica(n.id)?'<button type="button" class="ln w" data-a="org">Auto-arrange its contents</button>':''):n.kind!=='person'&&n.kind!=='external'?'<button type="button" class="ln w" data-a="det">Detail its contents</button>':''}</div>`}
-  else{const e=aresta(),r=M.rels.find(r=>r.line===sel.line),T=i=>esc(M.nodes.get(i).title),lado=(k,t)=>{const v=r[k],a=e&&(k==='a'?e.a:e.b);return e?`<label>${t}<select id="q${k}">${S.nodes.filter(n=>n.id===a||!podePonta(k,n.id)).map(n=>`<option value="${n.id}"${n.id===a?' selected':''}>${esc(n.title)}${n.id===a&&v!==a?' › '+T(v):''}</option>`).join('')}</select></label>`:`<p>${t}: <b>${T(v)}</b></p>`};
-    p.innerHTML=`<div class="cab"><h2>Connection</h2>${fecha}</div>${e&&e.rs.length>1?`<label>This arrow groups ${e.rs.length} connections<select id="q0">${e.rs.map(x=>`<option value="${x.line}"${x===r||x.line===r.line?' selected':''}>${T(x.a)} → ${T(x.b)}${x.label?': '+esc(x.label):''}</option>`).join('')}</select></label>`:''}
-${lado('a','From')}${campo('q1','Sentence',r.label,'E.g. Reads and writes orders in')}${lado('b','To')}${campo('q2','Protocol',r.tech,'E.g. JSON/HTTPS')}<label class="ck"><input type="checkbox" id="q3"${r.dash?' checked':''}>Asynchronous message</label>
-<div class="bt"><button type="button" class="ln" data-a="inv">Reverse</button><button type="button" class="ln del" data-a="del">Delete</button></div>`}}
-$('pn').addEventListener('submit',e=>{e.preventDefault();document.activeElement?.blur()});
-$('pn').addEventListener('input',e=>{if(!sel||/^(q0|qa|qb|p5|p6|p8)$/.test(e.target.id)||!pode())return;const v=i=>limpa($(i).value);
-  if(sel.t==='n'){const n=M.nodes.get(sel.id);escN(n,$('p4').value,v('p1')||nome(n.kind),v('p2'),v('p3'));if(e.target.id==='p4')painel()}
-  else{const r=M.rels.find(r=>r.line===sel.line);escR(r,r.ra,$('q3').checked?'-->':'->',r.rb,v('q1'),v('q2'))}});
-$('pn').addEventListener('change',e=>{if(e.target.id==='qa'||e.target.id==='qb')return ponta(e.target.id[1],e.target.value);
-  if(e.target.id==='p8'){const q=S.pend.find(q=>q.id===sel.id);if(q&&e.target.value)refina(q.id,e.target.value,q.rs);return}
-  if(e.target.id==='p5'||e.target.id==='p6'){const l=$('p5').value,y=$('p6').value,id=sel.id;$('l6').hidden=!l;if(!l){posiciona(id,'');painel()}else if(y){posiciona(id,l,y);painel()}else $('p6').focus();return}
-  if(e.target.id==='q0'){escolhe({t:'e',line:+e.target.value});return}
-  // caixa recém-criada ganha no texto um nome parecido com o título
-  if(e.target.id==='p1'&&sel?.id===novo&&pode()){const n=M.nodes.get(sel.id);if(!n||n.kids||M.rels.some(r=>r.a===n.id||r.b===n.id)||M.dicas.some(d=>[d.x,d.y,...d.ys].includes(n.id)))return;const p=paiId(n.id),L=linhasT(),id=idDe(n.title,p,n.kind);if(id.replace(/\d+$/,'')===n.id.split('.').pop())return;
-    L[n.linha]=L[n.linha].replace(/^(\s*)\w+/,'$1'+id);novo=(p?p+'.':'')+id;sel={t:'n',id:novo};grava(L,true)}});
-$('pn').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
-  if(a==='x')solta();if(a==='del')apaga();if(a==='abre')go(sel.id);if(a==='org')return organiza(sel.id);if(a==='liga'){const id=sel.id;solta();ferr('liga');orig=id;marca();diz(`Click the box that “${M.nodes.get(id).title}” uses.`,true)}
-  if(a==='det'){const n=M.nodes.get(sel.id);cria(n.kind==='system'?'service':'component',n.id)}
-  if(a==='inv'&&pode()){const r=M.rels.find(r=>r.line===sel.line);escR(r,r.rb,r.dash?'-->':'->',r.ra,r.label,r.tech);painel()}});
-// ---------- barra de ferramentas
-const I2={sel:'<path d="M5 3l14 8-6 1.6L9.6 19z"/>',liga:'<path d="M4 20L19 5M10 5h9v9"/>',mais:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'},b2=(id,l,t)=>`<button type="button" data-m="${id}" title="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I2[id]}</svg>${l}</button>`;
-$('bar').innerHTML=b2('sel','Select','Select; drag a box to move it or the background to pan (V)')+b2('liga','Connect','Connect two boxes (L)')+'<hr>'+[['person','Person'],['system','System'],['web','Web'],['service','Service'],['database','Database'],['queue','Queue'],['external','External']].map(([k,l])=>`<button type="button" data-k="${k}" title="Add ${nome(k).toLowerCase()}">${desI(k)}${l}</button>`).join('')+b2('mais','More types','All types, including GCP');
-const bm=$('bar').querySelector('[data-m=mais]');bm.setAttribute('aria-expanded',false);
-function ferr(m){modo=m;orig=null;$('cv').classList.toggle('liga',m==='liga');$('bar').querySelectorAll('[data-m=sel],[data-m=liga]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));marca();if(m==='sel')$('tt').hidden=true}
-const mais=on=>{$('ty').hidden=!on;bm.setAttribute('aria-expanded',on);if(on){$('tb').value='';lista();$('tb').focus()}};
-const sem=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const lista=()=>{const q=sem($('tb').value.trim()),g=[['Generic',Object.keys(NOMES)],['GCP services',Object.keys(GCP)]].map(([t,l])=>[t,l.filter(k=>sem(k+' '+nome(k)).includes(q))]).filter(x=>x[1].length);$('tl').innerHTML=g.map(([t,l])=>`<h3>${t}</h3>`+l.map(k=>`<button type="button" data-k="${k}">${desI(k)}<span>${esc(nome(k))}</span><small>${k}</small></button>`).join('')).join('')||'<p>No type with that name.</p>'};
-$('tb').addEventListener('input',lista);$('tb').addEventListener('keydown',e=>{if(e.key==='Enter')$('tl').querySelector('button')?.click()});
-const usa=e=>{const b=e.target.closest('button');if(!b)return;const{m,k}=b.dataset;if(m==='mais')return mais($('ty').hidden);mais(false);if(k){ferr('sel');cria(k)}else{solta();ferr(m);if(m==='liga')diz('Click the source box, then the target box.',true)}};
-$('bar').addEventListener('click',usa);$('tl').addEventListener('click',usa);
-// ---------- ponteiro: escolher, ligar, arrastar a tela, zoom
-const toS=(x,y)=>{const p=new DOMPoint(x,y).matrixTransform(sv.getScreenCTM().inverse());return[p.x,p.y]};
-const zoom=(k,cx,cy)=>{cancelAnimationFrame(raf);const w=Math.min(S.b[2]*6,Math.max(160,vb[2]*k));k=w/vb[2];setVb([cx-(cx-vb[0])*k,cy-(cy-vb[1])*k,w,vb[3]*k])};
-const alvo=el=>({n:el?.closest?.('.n')?.dataset.id,e:el?.closest?.('.g')?.dataset.i,ab:!!el?.closest?.('.ab')});
-const ptr=new Map();let mv=0,down=null,ult=[0,''],puxa=false,leva=null;
-// melhor vaga para a caixa arrastada: ao lado da caixa mais próxima de onde ela está.
-// Em cima da borda, a vaga é sempre uma linha ou coluna nova, e a moldura cresce
-const EIXO={abaixo:[1,1],acima:[1,-1],direita:[0,1],esquerda:[0,-1]};
-function mira(x,px,py){const todas=[];let m=null,b=Math.hypot(px-x.x,py-x.y)*1.05;const f=S.fr,R=refs(x),p=[px,py],T=[W,H];
-  const passou={abaixo:f?py+H-f[3]:0,acima:f?f[1]-py:0,direita:f?px+W-f[2]:0,esquerda:f?f[0]-px:0},dx=dicaDe(x.id),borda=f&&!x.ext?Object.keys(passou).filter(l=>passou[l]>0).sort((a,b)=>passou[b]-passou[a])[0]:null;
-  for(const l of borda?[borda]:Object.keys(LADO)){const[e,s]=EIXO[l],k=e?'y':'x',o=e?'x':'y',ponta=R.filter(y=>!y.ext===!x.ext).sort((a,b)=>s*(b[k]-a[k]))[0];
-    // a própria coluna, quando ela não tem mais ninguém daquele lado
-    if(ponta&&!x.ext&&(!dx||dx.seu)&&!R.some(q=>!q.ext&&Math.abs(q[o]-x[o])<T[1-e]*.6&&s*(q[k]-x[k])>-1)){const[a,c]=vaga(x,ponta,l,S,[],true),d=borda?Math.abs(p[1-e]-[a,c][1-e]):Math.hypot(px-a,py-c);todas.push({y:ponta,l,a,c,mais:[],seu:true});if(s*([a,c][e]-x[k])>1&&(borda?!m||d<m.d:d<b)){b=d;m={y:ponta,l,a,c,mais:[],d,nova:!!borda,seu:true}}}
-    for(const y of R)for(const mais of[[],ponta&&ponta!==y&&s*(ponta[k]-y[k])>1?[ponta]:null]){if(!mais||mais.length&&x.ext)continue;const v=vaga(x,y,l,S,mais),[a,c]=v;
-      if(x.ext&&f&&a<f[2]&&a+W>f[0]&&c<f[3]&&c+H>f[1])continue;if(borda&&ponta&&s*(v[e]-ponta[k])<T[e]*.8)continue;
-      // para a linha nova, alinha com a caixa mais perto dela naquela coluna
-      if(mais.length&&R.some(q=>q!==y&&!q.ext===!x.ext&&Math.abs(q[o]-y[o])<T[1-e]*.6&&s*(q[k]-y[k])>1))continue;
-      // na borda só importa a coluna: a distância até ela já diz onde soltar
-      const d=(borda?Math.abs(p[1-e]-v[1-e]):Math.hypot(px-a,py-c))+(mais.length?12:0)+(S.edges.some(e=>[e.a,e.b].includes(x.id)&&[e.a,e.b].includes(y.id))?0:8);
-      todas.push({y,l,a,c,mais:mais.map(q=>q.id)});if(borda?!m||d<m.d:d<b){b=d;m={y,l,a,c,mais:mais.map(q=>q.id),d,nova:!!borda}}}}
-  if(m&&Math.hypot(m.a-x.x,m.c-x.y)<6)return null;if(m)m.iguais=todas.filter(q=>Math.hypot(q.a-m.a,q.c-m.c)<14&&!(q.y===m.y&&q.l===m.l&&q.mais+''===m.mais+''&&!q.seu===!m.seu));return m}
-const diz1=(m,x)=>m.nova||m.seu||m.mais.length?`in a new ${EIXO[m.l][0]?'row':'column'}`+(m.seu?'':`, in the ${EIXO[m.l][0]?'column':'row'} of “${m.y.title}”`):`${LADO[m.l].toLowerCase()} “${m.y.title}”`;
-// a moldura desenhada acompanha a vaga enquanto a caixa está no ar
-function cresce(m){const f=S.fr,els=[...sv.querySelectorAll(':scope>rect,:scope>text')];if(!f||!els.length)return;
-  const c4=est==='c4',mg=c4?[26,30,26,66]:[24,60,30,36],g=m&&!leva?.x.ext?[Math.min(f[0],m.a-mg[0]),Math.min(f[1],m.c-mg[1]),Math.max(f[2],m.a+W+mg[2]),Math.max(f[3],m.c+H+mg[3])]:f,q=els[0];
-  q.setAttribute('x',g[0]);q.setAttribute('y',g[1]);q.setAttribute('width',g[2]-g[0]);q.setAttribute('height',g[3]-g[1]);els.slice(1).forEach(t=>t.setAttribute('transform',`translate(${c4?g[0]-f[0]:(g[0]+g[2]-f[0]-f[2])/2} ${c4?g[3]-f[3]:g[1]-f[1]})`));return g}
-// solta bem fora da moldura: sai do dono. Uma caixa de fora com o centro dentro da moldura: entra
-function passa(x,px,py){const f=S.fr;if(!lv||!f)return null;
-  if(!x.ext)return px>f[2]+30||px+W<f[0]-30||py>f[3]+30||py+H<f[1]-30?{para:paiId(lv),sai:true}:null;
-  const a=px+W/2,b=py+H/2;return a>f[0]&&a<f[2]&&b>f[1]&&b<f[3]?{para:lv,nao:x.kind==='person'}:null}
-const larga=()=>{if(!leva)return;leva.g?.removeAttribute('transform');leva.g?.classList.remove('pega');cresce(null);leva=null;marca()};
-const elast=(x,y)=>{const n=qual(orig);if(!n)return;const[a,b]=toS(x,y);marca(`<path d="M${n.x+W/2} ${n.y+H/2}L${a} ${b}" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>`)};
-sv.addEventListener('pointerdown',e=>{if(!ptr.size){mv=0;down=alvo(e.target);down.pt=modo==='sel'?e.target.dataset?.p:undefined;down.p=[e.clientX,e.clientY];puxa=modo==='liga'&&!!down.n;if(puxa&&!orig){orig=down.n;down.pri=true;marca()}}ptr.set(e.pointerId,[e.clientX,e.clientY])});
-sv.addEventListener('pointermove',e=>{const q=[e.clientX,e.clientY],p=ptr.get(e.pointerId);if(orig&&(e.pointerType!=='touch'||p))elast(...q);
-  if(!p){if(e.pointerType!=='touch')foco(alvo(e.target).n);return}
-  mv+=Math.hypot(q[0]-p[0],q[1]-p[1]);if(mv<6)return;try{sv.setPointerCapture(e.pointerId)}catch{}if(puxa){ptr.set(e.pointerId,q);return}
-  if(down?.fim)return;
-  if(down?.pt){const s=aresta();if(!s)return;const[a,b]=toS(...q),n=down.sobre=S.nodes.find(n=>a>n.x-8&&a<n.x+W+8&&b>n.y-8&&b<n.y+H+8),o=down.pt==='a'?s.pts[s.pts.length-1]:s.pts[0],m=n&&podePonta(down.pt,n.id),c=m?'#c1121f':'#e8590c';
-    marca(`<path d="M${o[0]} ${o[1]}L${a} ${b}" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" fill="none"/><circle cx="${a}" cy="${b}" r="7" fill="${c}"/>`+(n?`<rect x="${n.x-8}" y="${n.y-8}" width="${W+16}" height="${H+16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`:''));
-    diz(m||(n?`Drop: the arrow ${down.pt==='a'?'starts at':'points to'} “${n.title}”`:'Drag the end onto another box'),true);ptr.set(e.pointerId,q);return}
-  if(!leva&&modo==='sel'&&ptr.size===1&&down?.n&&!down.pan){if(erro||!pode()){down.pan=true;return}const x=qual(down.n),pend=S.pend.includes(x);leva={x,pend,g:sv.querySelector(`.n[data-id="${x.id}"]`),de:toS(...(down.p||q))};leva.g.classList.add('pega');leva.g.parentNode.insertBefore(leva.g,$('ov'));foco();if(pend)sv.querySelectorAll('.ligaf').forEach(q=>q.remove())}
-  if(leva&&ptr.size>1)larga(),down.pan=true;
-  if(leva){const[a,b]=toS(...q),dx=a-leva.de[0],dy=b-leva.de[1];leva.g.setAttribute('transform',`translate(${dx} ${dy})`);
-    if(leva.pend){leva.g.setAttribute('transform',`translate(${a+14-leva.x.x} ${b+14-leva.x.y})`);const n=leva.alvo=S.nodes.find(n=>!n.ext&&a>n.x&&a<n.x+W&&b>n.y&&b<n.y+H);marca(n?`<rect x="${n.x-8}" y="${n.y-8}" width="${W+16}" height="${H+16}" rx="22" fill="#e8590c" fill-opacity=".12" stroke="#e8590c" stroke-width="3"/>`:'');diz(n?`Drop: connect “${leva.x.title}” to “${n.title}”`:`Drag onto the box that “${leva.x.title}” connects to`,true);ptr.set(e.pointerId,q);return}
-   const d=leva.d=passa(leva.x,leva.x.x+dx,leva.x.y+dy),m=leva.m=d?null:mira(leva.x,leva.x.x+dx,leva.x.y+dy);
-    const g=cresce(m);
-    // sem espaço na tela para a linha nova: afasta uma vez, com a caixa parada sob o ponteiro
-    if(m?.nova&&!leva.afastou){const pe=70*vb[2]/sv.clientWidth,k=Math.max((g[2]-a)/(vb[0]+vb[2]-a),(a-g[0])/(a-vb[0]),(g[3]+pe-b)/(vb[1]+vb[3]-b),(b-g[1])/(b-vb[1]));if(k>1&&k<3){leva.afastou=true;zoom(k*1.02,a,b)}}
-    if(d){const f=S.fr,x=leva.x,T=onde(lv),k=M.rels.filter(r=>[r.a,r.b].filter(i=>i===x.id||i.startsWith(x.id+'.')).length===1).length;
-      marca(d.nao?'':`<rect x="${f[0]-6}" y="${f[1]-6}" width="${f[2]-f[0]+12}" height="${f[3]-f[1]+12}" rx="24" fill="${d.sai?'none':'#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`);
-      diz(d.nao?'People always stay outside systems':`Drop: “${x.title}” ${d.sai?'leaves':'enters'} ${T}`+(d.sai&&d.para?`, into ${onde(d.para)}`:'')+(k?`. ${plural(k,'connection moves with it','connections move with it')}`:''),true);ptr.set(e.pointerId,q);return}
-    marca(m?`<rect x="${m.a}" y="${m.c}" width="${W}" height="${H}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>`+(m.seu?'':`<rect x="${m.y.x-7}" y="${m.y.y-7}" width="${W+14}" height="${H+14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`):'');
-    diz(m?`Drop: ${diz1(m)}`:'Dropping here leaves the box where it was',true);ptr.set(e.pointerId,q);return}
-  if(ptr.size===1){cancelAnimationFrame(raf);const a=toS(...p),b=toS(...q);setVb([vb[0]-b[0]+a[0],vb[1]-b[1]+a[1],vb[2],vb[3]])}
-  else{const o=[...ptr].find(([k])=>k!==e.pointerId)[1],d=a=>Math.hypot(a[0]-o[0],a[1]-o[1])||1;zoom(d(p)/d(q),...toS((q[0]+o[0])/2,(q[1]+o[1])/2))}
-  ptr.set(e.pointerId,q)});
-let fo;const foco=id=>{if(sel||orig||S.pend.some(p=>p.id===id))id=undefined;if(fo===id)return;fo=id;const near=new Set([id]);sv.querySelectorAll('.g').forEach(g=>{const on=!id||g.dataset.a===id||g.dataset.b===id;g.classList.toggle('off',!on);if(on){near.add(g.dataset.a);near.add(g.dataset.b)}});sv.querySelectorAll('.n').forEach(n=>n.classList.toggle('off',!!id&&!near.has(n.dataset.id)))};
-sv.addEventListener('pointerleave',()=>foco());
-const toca=(d,dir)=>{foco();mais(false);
-  if(modo==='liga'){if(!d.n){orig=null;marca();return}if(!orig){orig=d.n;marca()}else if(orig!==d.n)return liga(orig,d.n);diz(`Now click the box that “${M.nodes.get(orig).title}” uses.`,true);return}
-  if(d.n){const now=performance.now(),k=M.nodes.get(d.n)?.kids;if(k&&(d.ab||dir||(ult[1]===d.n&&now-ult[0]<380)))return go(d.n);ult=[now,d.n];if(erro)return pode();escolhe({t:'n',id:d.n})}
-  else if(d.e!==undefined){if(erro)return pode();escolhe({t:'e',line:S.edges[d.e].rs[0].line})}else solta()};
-const up=e=>{const had=ptr.delete(e.pointerId);if(had&&down?.fim){}else if(had&&down?.pt){$('tt').hidden=true;if(e.type==='pointerup'&&mv>=6&&down.sobre)ponta(down.pt,down.sobre.id);else marca()}
-  else if(had&&e.type==='pointerup'&&down){
-    if(mv<6){if(down.pri){diz(`Now click the box that “${M.nodes.get(orig).title}” uses.`,true)}else toca(down)}
-    else if(puxa){const n=alvo(document.elementFromPoint(e.clientX,e.clientY)).n;if(n&&n!==orig)liga(orig,n);else{orig=null;marca()}}}
-  if(leva){const{x,m,d,pend,alvo:al}=leva,ok=e.type==='pointerup'&&m;larga();if(pend){if(e.type==='pointerup'&&al)refina(x.id,al.id,S.pend.find(q=>q.id===x.id).rs);else{$('tt').hidden=true;build()}}
-    else if(e.type==='pointerup'&&d&&!d.nao)mudaDono(x.id,d.para);else if(ok){solta();if(encaixa(x,m))diz(`“${x.title}” is now ${diz1(m)}. Ctrl+Z undoes it.`)}else $('tt').hidden=true}
-  if(!ptr.size){down=null;puxa=false}};
-addEventListener('pointerup',up);addEventListener('pointercancel',up);
-sv.addEventListener('keydown',e=>{const n=e.target.closest?.('.n');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=n.dataset.id;toca({n:id});if(sel)$('pn').querySelector('input')?.focus()}});
-sv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004),...toS(e.clientX,e.clientY))},{passive:false});
-const mid=()=>[vb[0]+vb[2]/2,vb[1]+vb[3]/2];
-$('zi').onclick=()=>zoom(.8,...mid());$('zo').onclick=()=>zoom(1.25,...mid());$('zp').onclick=()=>anim(S.b,200);$('un').onclick=()=>volta(-1);$('re').onclick=()=>volta(1);$('og').onclick=()=>organiza();
-addEventListener('keydown',e=>{const c=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName),k=e.key.toLowerCase();
-  if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='y')){e.preventDefault();volta(k==='y'||e.shiftKey?1:-1);return}
-  if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();salva();return}
-  if((e.ctrlKey||e.metaKey)&&k==='o'){e.preventDefault();busca();return}
-  if(e.key==='Escape'){if(down?.pt){down.pt=undefined;down.fim=true;$('tt').hidden=true;return marca()}if(leva){down.pan=true;larga();$('tt').hidden=true;return}if(!$('mu').hidden)return menu(false);if(!$('ty').hidden){mais(false);return bm.focus()}if(modo==='liga')return ferr('sel');if(sel)return solta();if(lv&&e.target!==ta)sobe();return}
-  if(c||e.ctrlKey||e.metaKey||e.altKey)return;if((k==='delete'||k==='backspace')&&sel){e.preventDefault();apaga()}if(k==='v')ferr('sel');if(k==='l'){solta();ferr('liga');diz('Click the source box, then the target box.',true)}});
-// ---------- cabeçalho
-$('es').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.e;if(!v||v===est)return;est=v;try{localStorage.setItem('estilo-v1',v)}catch{}build();anim(S.b,0)});
-$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.l)});
-const menu=on=>{if(on)$('en').hidden=emIngles(ta.value)===ta.value;$('mu').hidden=!on;$('mb').setAttribute('aria-expanded',on)};$('mb').onclick=()=>menu($('mu').hidden);addEventListener('pointerdown',e=>{if(!$('mw').contains(e.target))menu(false)});
-const copy=async(s,ok)=>{menu(false);try{await navigator.clipboard.writeText(s);return diz(ok)}catch{}
-  // dentro de outro site, como no Apps Script, o jeito novo é bloqueado e o antigo funciona
-  const t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.select();let v=false;try{v=document.execCommand('copy')}catch{}t.remove();diz(v?ok:'The browser blocked copying.')};
-$('cx').onclick=()=>copy(exca(),'Level copied. Paste it into Excalidraw.');$('cm').onclick=()=>copy(ta.value,'Code copied.');
-// Ctrl+S baixa o texto do modelo; na página do Claude o arquivo precisa terminar em .txt
-const cl=window.claude?.use?window.claude.use('downloads').catch(()=>null):null;
-// o nome do arquivo acompanha o Desfazer
-let arq='architecture.arc',salvo=null,marcos=[];
-const nomeEm=h=>{const a=marcos.filter(m=>m.i<=h).pop();if(a)arq=a.para;else if(marcos.length)arq=marcos[0].de};
-async function salva(){menu(false);const t=ta.value,av=(()=>{try{parse(t);return''}catch(e){return e.line?` Note: there is an error on line ${e.line}.`:''}})();
-  if(!t.trim())return diz('There is nothing to save yet.');
-  if(cl){const d=await Promise.race([cl,new Promise(r=>setTimeout(r,4000,null))]);if(!d)return diz('Downloads are not available here. Use Menu, Copy model code.');
-    try{await d.save({filename:arq+'.txt',data:t});salvo=t;diz('Model downloaded. Remove .txt from the name before adding it to the repository.'+av)}catch(e){diz(e?.code==='declined'?'The file was not saved.':'Could not download. Use Menu, Copy model code.')}return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=arq;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);salvo=t;diz('Model downloaded as '+arq+'.'+av)}
-$('sa').onclick=salva;
-// abre um .arc do computador; o que estava antes volta com Desfazer
-const busca=()=>{menu(false);$('fi').value='';$('fi').click()};
-const pergunta=m=>new Promise(r=>{const d=$('dg');$('dp').textContent=m;d.returnValue='';d.addEventListener('close',()=>r(d.returnValue==='sim'),{once:true});d.showModal()});
-async function abreArq(f){if(!f)return;let t;try{if(f.size>2e6)throw 0;t=(await f.text()).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');if(t.includes('\0'))throw 0}catch{return diz(`Could not read “${f.name}” as a model.`)}
-  const v=ta.value;if(v.trim()&&v!==t&&v!==salvo&&v!==EXEMPLO&&v!==NOVO&&!await pergunta(`“${f.name}” will take its place. Undo brings the current one back.`))return;
-  const arqAntes=arq;arq=f.name.replace(/\.(txt|niveis|arc)$/gi,'').replace(/\.(niveis|arc)$/i,'')+'.arc';salvo=t;const de=arqAntes;troca(t,`Opened “${f.name}”.`);marcos=marcos.filter(m=>m.i<hp);marcos.push({i:hp,de,para:arq})}
-$('ab').onclick=busca;$('fi').addEventListener('change',e=>abreArq(e.target.files[0]));
-const troca=(t,m)=>{menu(false);clearTimeout(tm);guarda();solta();ferr('sel');lv='';try{history.replaceState(null,'','#')}catch{}ta.value=t;ta.scrollTop=0;update();diz(m+' Use Undo to go back to what you had.')};
-$('en').onclick=()=>{menu(false);clearTimeout(tm);solta();ta.value=emIngles(ta.value);update();diz('Keywords are now in English. Titles and names stayed the same. Ctrl+Z undoes it.')};
-$('nv').onclick=()=>{arq='architecture.arc';troca(NOVO,'New model.')};$('rs').onclick=()=>troca(EXEMPLO,'Example opened.');
-const larg=p=>{p=Math.round(Math.min(75,Math.max(20,p)));mn.style.setProperty('--ed',p+'%');$('dv').setAttribute('aria-valuenow',p);try{localStorage.setItem('largura-v1',p)}catch{}};
-try{const p=+localStorage.getItem('largura-v1');if(p)larg(p)}catch{}
-$('dv').addEventListener('pointerdown',e=>{e.preventDefault();$('dv').setPointerCapture(e.pointerId)});
-$('dv').addEventListener('pointermove',e=>{if($('dv').hasPointerCapture(e.pointerId)){const r=mn.getBoundingClientRect();larg((e.clientX-r.left)/r.width*100)}});
-$('dv').addEventListener('keydown',e=>{const d={ArrowLeft:-3,ArrowRight:3}[e.key];if(d){e.preventDefault();larg(+$('dv').getAttribute('aria-valuenow')+d)}});
-const texto=on=>{mn.classList.toggle('so',!on);$('tx').setAttribute('aria-pressed',on);$('tx').textContent=on?'Hide code':'Show code'};$('tx').onclick=()=>texto(mn.classList.contains('so'));texto(true);
-// ---------- exportação para o Excalidraw
-function exca(){
-  const E=[],r=()=>1+Math.floor(Math.random()*2**31),box={};let k=0;const pre='a'+r().toString(36);
-  const el=(type,x,y,width,height,strokeColor,g,x2={})=>{const e={id:pre+k++,type,x,y,width,height,angle:0,strokeColor,backgroundColor:'transparent',fillStyle:'solid',strokeWidth:2,strokeStyle:'solid',roughness:1,opacity:100,groupIds:g?[pre+g]:[],frameId:null,roundness:null,seed:r(),version:1,versionNonce:r(),isDeleted:false,boundElements:[],updated:1,link:null,locked:false,...x2};E.push(e);return e};
-  const text=(s,cx,y,z,c,g,al='center')=>{const l=s.split('\n'),w=Math.max(...l.map(t=>t.length))*z*.55;return el('text',al==='center'?cx-w/2:cx,y,w,l.length*z*1.25,c,g,{text:s,originalText:s,fontSize:z,fontFamily:5,textAlign:al,verticalAlign:'top',containerId:null,autoResize:true,lineHeight:1.25})};
-  const poly=(type,p,c,g,x2)=>{const[x,y]=p[0],q=p.map(a=>[a[0]-x,a[1]-y]),X=q.map(a=>a[0]),Y=q.map(a=>a[1]);return el(type,x,y,Math.max(...X)-Math.min(...X),Math.max(...Y)-Math.min(...Y),c,g,{points:q,lastCommittedPoint:null,startBinding:null,endBinding:null,startArrowhead:null,endArrowhead:null,...x2})};
-  const c4=est==='c4',cor=c4&&cores(M),FF=c4?{fontFamily:2}:{};
-  const raio=q=>({roundness:q?{type:3,value:q}:null}),RD=raio(26),GY='#5c636a',IK='#1e1e1e';
-  if(S.fr&&c4){const n=M.nodes.get(lv),c=cor(lv),f=S.fr;el('rectangle',f[0],f[1],f[2]-f[0],f[3]-f[1],c,0,{...raio(14),roughness:0});Object.assign(text(n.title,f[0]+18,f[3]-50,18,c,0,'left'),FF);Object.assign(text(`[${tipoC4(M,n)}]`,f[0]+18,f[3]-26,12,c,0,'left'),FF)}
-  else if(S.fr){const n=M.nodes.get(lv),c=COL[n.kind][1],f=S.fr;el('rectangle',f[0],f[1],f[2]-f[0],f[3]-f[1],c,0,{...RD,roughness:0});text(n.title,(f[0]+f[2])/2,f[1]+18,22,IK,0)}
-  if(c4)S.nodes.forEach((n,i)=>{const c=cor(n.id),g='g'+i,k=forma(n.kind),ps=pecas(k,n.x,n.y),cx=n.x+W/2,fl=f=>f==='-'?{}:{backgroundColor:f==='c'?c:'#ffffff'};
-    // as setas se prendem no corpo da forma, em um retângulo invisível
-    const[bx,by,bw,bh]=corpo(k,n.x,n.y);box[n.id]=el('rectangle',bx,by,bw,bh,'transparent',g,{roughness:0});
-    ps.forEach(([t,d,f,tr])=>{const o={roughness:0,strokeWidth:tr||1,...fl(f)},q=tr?c:'transparent';
-      if(t==='R'&&d[4]>Math.min(d[2],d[3])*.25)poly('line',cantos([[d[0],d[1],d[4]],[d[0]+d[2],d[1],d[4]],[d[0]+d[2],d[1]+d[3],d[4]],[d[0],d[1]+d[3],d[4]]]),q,g,o);else if(t==='R')el('rectangle',d[0],d[1],d[2],d[3],q,g,{...o,...raio(d[4])});else if(t==='C')el('ellipse',d[0]-d[2],d[1]-d[3],2*d[2],2*d[3],q,g,o);else poly('line',d,q,g,o)});
-    textoC4(M,n,'').forEach(([t,y,z])=>Object.assign(text(t,cx,y-z*.98,Math.round(z),c,g),FF))});
-  else S.nodes.forEach((n,i)=>{const c=COL[n.kind][1],g='g'+i,cx=n.x+W/2,s=1.5,ox=cx-18,oy=n.y+20;
-    box[n.id]=el('rectangle',n.x,n.y,W,H,c,g,{...RD,roughness:0});
-    const ico=(l,ox,oy,s,c)=>l.forEach(o=>o[0]==='L'?poly('line',o[1].map(([a,b])=>[ox+a*s,oy+b*s]),c,g,{roughness:0}):o[0]==='C'?el('ellipse',ox+(o[1]-o[3])*s,oy+(o[2]-o[4])*s,2*o[3]*s,2*o[4]*s,c,g,{roughness:0}):el('rectangle',ox+o[1]*s,oy+o[2]*s,o[3]*s,o[4]*s,c,g,{roughness:0,...raio(3)}));ico(IC[n.kind],ox,oy,s,c);
-    text(n.title,cx,n.y+66,Math.round(fit(n.title,20,W-26)),IK,g);if(linhas(n).length)text(linhas(n).join('\n'),cx,n.y+96,14,GY,g)});
-  // sem pontos soltos no meio: a seta acompanha quando a caixa se move
-  S.edges.forEach(e=>{const p=e.ang,c=c4?'#4a4a4a':e.dash?MSG[1]:IK,z=p.length-1;
-    const bd=(q,[x,y])=>{const n=box[q];return{elementId:n.id,focus:0,gap:7,mode:'orbit',fixedPoint:[(x-n.x)/n.width,(y-n.y)/n.height].map(v=>e.longa?v:Math.min(.9,Math.max(.1,v)))}};
-    const a=poly('arrow',p,c,0,{endArrowhead:'arrow',elbowed:e.longa,roundness:null,strokeStyle:e.dash||c4?'dashed':'solid',...(c4?{roughness:0,endArrowhead:'triangle'}:{}),...(e.longa?{fixedSegments:null,startIsSpecial:null,endIsSpecial:null}:{}),startBinding:bd(e.a,p[0]),endBinding:bd(e.b,p[z])});
-    for(const q of new Set([e.a,e.b]))box[q].boundElements.push({id:a.id,type:'arrow'});
-    if(e.text.length&&e.fora)Object.assign(text(e.text.join('\n'),e.lp[0],e.lp[1]-e.text.length*9.4,15,c),FF);
-    else if(e.text.length){const i=Math.floor(z/2),j=z%2?i+1:i,mx=(p[i][0]+p[j][0])/2,my=(p[i][1]+p[j][1])/2,t=text(e.text.join('\n'),mx,my-e.text.length*9.4,15,c);
-      Object.assign(t,{containerId:a.id,verticalAlign:'middle',...FF});a.boundElements.push({id:t.id,type:'text'})}});
-  return JSON.stringify({type:'excalidraw/clipboard',elements:E,files:{}});
-}
-const VELHOS=[338760633, 1689661152, 2311437794, 2889264069, 3166757009, 3446662939],soma=t=>{let h=7;for(let i=0;i<t.length;i++)h=Math.imul(h,31)+t.charCodeAt(i)>>>0;return h};
-const start=d=>{let s=d?.t;est=d?.est;if(!est)try{est=localStorage.getItem('estilo-v1')}catch{}if(!Desenho.ESTILOS.includes(est))est='sketch';if(s==null)try{s=localStorage.getItem('modelo-v1')}catch{}
-  if(s==null||VELHOS.includes(soma(s)))s=EXEMPLO;ta.value=s;try{M=parse(s)}catch{M=parse(EXEMPLO)}lv=d?.lv||fromHash();if(!M.nodes.get(lv)?.kids)lv='';ferr('sel');build();anim(S.b,0);update()};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({t:ta.value,lv,est}));
-hot?.ready?hot.ready(start):start(hot?.data);
-let rw=0;const ro=new ResizeObserver(()=>{const w=sv.clientWidth*3+sv.clientHeight;if(M&&Math.abs(w-rw)>4){rw=w;build();anim(S.b,0)}});ro.observe(sv);
-}
-</script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arc23</title>
+    <meta
+      name="claude:search"
+      content="Editor of software architecture diagrams in levels, in the style of the C4 model. People build the diagram with a toolbar of boxes and arrows or by writing in a simple text language; each side updates the other. Opening a box shows the level inside it. Hand-drawn look, in light or dark theme, or colored C4. Similar to LikeC4, Structurizr, IcePanel and Miro."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="src/editor/editor.css" />
+  </head>
+  <body>
+    <header>
+      <div id="menu-area">
+        <button
+          id="menu-button"
+          type="button"
+          aria-label="Menu"
+          title="Menu"
+          aria-expanded="false"
+          aria-controls="menu"
+        >
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
+        </button>
+        <div id="menu" class="float" hidden>
+          <button id="menu-find" type="button">Find a box… (Ctrl+K)</button
+          ><button id="menu-excalidraw" type="button">Copy to Excalidraw</button
+          ><button id="menu-png" type="button">Download as PNG</button
+          ><button id="menu-open" type="button">Open a file… (Ctrl+O)</button
+          ><button id="menu-download" type="button">Download model (Ctrl+S)</button
+          ><button id="menu-copy" type="button">Copy model code</button
+          ><button id="menu-english" type="button" hidden>Convert keywords to English</button
+          ><button id="menu-new" type="button">Start a new one</button
+          ><button id="menu-example" type="button">E-commerce example</button
+          ><button id="menu-bank" type="button">Digital bank example</button>
+          <h3 id="recent-title">Recent</h3>
+          <div id="recent" role="group" aria-labelledby="recent-title"></div>
+          <p id="version"></p>
+        </div>
+      </div>
+      <h1 id="title">Untitled diagram</h1>
+      <nav id="levels" aria-label="Levels"></nav>
+      <div id="styles" role="group" aria-label="Drawing style">
+        <button type="button" data-style="sketch">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+            <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 3L8 18.5zM14 6.5l3.5 3.5" /></svg
+          >Sketch</button
+        ><button type="button" data-style="c4">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+            <rect x="8" y="3" width="8" height="6" rx="1" />
+            <rect x="2.5" y="15" width="8" height="6" rx="1" />
+            <rect x="13.5" y="15" width="8" height="6" rx="1" />
+            <path d="M12 9v3M6.5 15v-3h11v3" /></svg
+          >C4
+        </button>
+      </div>
+      <button id="theme" type="button"></button>
+    </header>
+    <main>
+      <section id="code-panel" aria-label="Model code">
+        <div id="code-head">
+          <button id="code-toggle" type="button" title="Code (Ctrl+B)" aria-expanded="true">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2.5" />
+              <path d="M9.5 4v16M5.7 8h.9M5.7 11.5h.9" />
+            </svg></button
+          ><b>Code</b>
+        </div>
+        <div class="code">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea
+            id="source"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            aria-label="Model code"
+          ></textarea>
+        </div>
+        <p id="status" role="status"></p>
+      </section>
+      <div
+        id="divider"
+        role="separator"
+        tabindex="0"
+        aria-orientation="vertical"
+        aria-label="Code panel width"
+        aria-valuemin="20"
+        aria-valuemax="75"
+        aria-valuenow="38"
+      ></div>
+      <section id="canvas" aria-label="Diagram">
+        <svg id="drawing" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="toolbar" class="float" role="toolbar" aria-label="Tools"></div>
+        <div id="types" class="float" hidden>
+          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" />
+          <div id="types-list"></div>
+        </div>
+        <form id="panel" class="float" hidden aria-label="Properties"></form>
+        <div id="toast" class="float" role="status" hidden></div>
+        <div id="legend" class="float">
+          <b>Legend</b>
+          <div id="legend-items"></div>
+        </div>
+        <div id="zoom-menu" class="float" role="menu" aria-label="Zoom" hidden></div>
+        <div id="controls" class="float">
+          <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+              <path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" />
+            </svg></button
+          ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+              <path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" />
+            </svg></button
+          ><button
+            id="auto-arrange"
+            type="button"
+            title="Return this level to the automatic layout. The direction and the positions you chose are removed."
+          >
+            Auto-arrange</button
+          ><button id="direction" type="button"></button><span></span
+          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)">−</button
+          ><button
+            id="zoom-level"
+            type="button"
+            title="Zoom options"
+            aria-label="Zoom options"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="zoom-menu"
+          >
+            100%</button
+          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)">+</button><span></span
+          ><button id="help" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.6 9.4a2.5 2.5 0 114 2.3c-1 .7-1.6 1.2-1.6 2.3M12 17h.01" />
+            </svg>
+          </button>
+        </div>
+      </section>
+    </main>
+    <input id="file" type="file" accept=".arc,.txt,text/plain" hidden aria-label="Open a model file" />
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <form method="dialog">
+        <button class="outline" value="">Cancel</button><button class="primary" value="ok" id="confirm-ok"></button>
+      </form>
+    </dialog>
+    <dialog id="search" aria-label="Find a box">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Find a box in any level"
+        aria-label="Find a box in any level"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="search-list"
+        autocomplete="off"
+      />
+      <div id="search-list" role="listbox" aria-label="Boxes found"></div>
+    </dialog>
+    <dialog id="shortcuts" aria-labelledby="shortcuts-title">
+      <div class="head">
+        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+        <button type="button" id="shortcuts-close" aria-label="Close shortcuts">✕</button>
+      </div>
+      <div id="shortcuts-list"></div>
+    </dialog>
+    <script src="colors.js"></script>
+    <script src="src/text.js"></script>
+    <script src="src/font.js"></script>
+    <script src="src/icons.js"></script>
+    <script src="src/kinds.js"></script>
+    <script src="src/palette.js"></script>
+    <script src="src/language.js"></script>
+    <script src="src/edit-model.js"></script>
+    <script src="src/view.js"></script>
+    <script src="src/geometry.js"></script>
+    <script src="src/shapes.js"></script>
+    <script src="src/layout.js"></script>
+    <script src="src/style-sketch.js"></script>
+    <script src="src/c4-notation.js"></script>
+    <script src="src/style-c4-classic.js"></script>
+    <script src="src/style-c4.js"></script>
+    <script src="src/legend.js"></script>
+    <script src="src/compose.js"></script>
+    <script src="src/editor/state.js"></script>
+    <script src="src/editor/examples.js"></script>
+    <script src="src/editor/page.js"></script>
+    <script src="src/editor/history.js"></script>
+    <script src="src/editor/view.js"></script>
+    <script src="src/editor/levels.js"></script>
+    <script src="src/editor/selection.js"></script>
+    <script src="src/editor/recent.js"></script>
+    <script src="src/editor/code.js"></script>
+    <script src="src/editor/edit.js"></script>
+    <script src="src/editor/connections.js"></script>
+    <script src="src/editor/positions.js"></script>
+    <script src="src/editor/drop.js"></script>
+    <script src="src/editor/panel.js"></script>
+    <script src="src/editor/toolbar.js"></script>
+    <script src="src/editor/pointer.js"></script>
+    <script src="src/editor/zoom.js"></script>
+    <script src="src/editor/files.js"></script>
+    <script src="src/editor/png.js"></script>
+    <script src="src/editor/menu.js"></script>
+    <script src="src/editor/clipboard.js"></script>
+    <script src="src/editor/search.js"></script>
+    <script src="src/editor/excalidraw.js"></script>
+    <script src="src/editor/drawio.js"></script>
+    <script src="src/editor/shortcuts.js"></script>
+    <script src="src/editor/keyboard.js"></script>
+    <script src="src/editor/start.js"></script>
+  </body>
+</html>

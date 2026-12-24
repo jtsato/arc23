@@ -1,0 +1,256 @@
+// Shared functions. The tests use the screen and the text, as a person does, and never the internal code of the tool.
+import { test as base, expect } from 'playwright/test';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+// where the tool is; by default, the folder next to this one
+export const TOOL = path.resolve(here, process.env.ARC23 || '../arc23');
+export const STYLES = ['sketch', 'c4'];
+export const DIRECTIONS = ['horizontal', 'vertical'];
+export const MODELS = fs
+  .readdirSync(path.join(here, 'models'))
+  .map(f => f.replace(/\.arc$/, ''))
+  .sort();
+export const modelPath = name => path.join(here, 'models', name + '.arc');
+export const model = name => fs.readFileSync(modelPath(name), 'utf8');
+export const limits = JSON.parse(fs.readFileSync(path.join(here, 'limits.json'), 'utf8'));
+export const newFolder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arc23-'));
+
+export const cli = (...args) => spawnSync(process.execPath, [path.join(TOOL, 'cli.js'), ...args], { encoding: 'utf8' });
+export function render(file, style, direction = 'auto', theme) {
+  const folder = newFolder(),
+    r = cli(file, folder, '--style', style, '--direction', direction, ...(theme ? ['--theme', theme] : []));
+  if (r.status) throw new Error(r.stderr);
+  return Object.fromEntries(
+    fs
+      .readdirSync(folder)
+      .sort()
+      .map(f => [f, fs.readFileSync(path.join(folder, f), 'utf8')]),
+  );
+}
+
+// random numbers that are always the same, so that a failure can be repeated
+export const random = seed => {
+  let s = seed * 7919 + 1;
+  return n => {
+    s = (s * 48271) % 2147483647;
+    return s % n;
+  };
+};
+
+export class Editor {
+  constructor(page) {
+    this.page = page;
+    this.drawing = page.locator('#drawing');
+    this.code = page.locator('#source');
+    this.panel = page.getByRole('form', { name: 'Properties' });
+    this.toast = page.locator('#toast');
+    this.status = page.locator('#status');
+  }
+  async open(text, { style = 'sketch', url } = {}) {
+    await this.page.goto(url || pathToFileURL(path.join(TOOL, 'editor.html')).href);
+    await this.button(style === 'c4' ? 'C4' : 'Sketch').click();
+    await this.showCode();
+    if (text !== undefined) await this.write(text);
+    return this;
+  }
+  button(name) {
+    return this.page.getByRole('button', { name: name, exact: true });
+  }
+  async write(t) {
+    await this.showCode();
+    await this.code.fill(t);
+    await this.page.waitForTimeout(260);
+  }
+  text() {
+    return this.code.inputValue();
+  }
+  async lines(filter) {
+    return (await this.text())
+      .split('\n')
+      .map(l => l.trim())
+      .filter(l => (filter ? filter.test(l) : l));
+  }
+  hints() {
+    return this.lines(/^(direction\b|[\w.]+ (below|above|right-of|left-of) )/);
+  }
+  box(title) {
+    return this.drawing.getByRole('button', { name: title, exact: true });
+  }
+  arrow(from, to) {
+    return this.drawing.locator(`.g[data-a="${from}"][data-b="${to}"]`);
+  }
+  async titles() {
+    return this.drawing.getByRole('button').evaluateAll(l => l.map(n => n.getAttribute('aria-label')).sort());
+  }
+  async level() {
+    return (
+      await this.page.getByRole('navigation', { name: 'Levels' }).locator('button, [aria-current]').allInnerTexts()
+    ).join(' > ');
+  }
+  // a point inside any shape, away from the corners and from the open button
+  async point(title) {
+    let b;
+    await expect.poll(async () => (b = await this.box(title).boundingBox())).toBeTruthy();
+    return { position: { x: b.width * 0.2, y: b.height * 0.55 } };
+  }
+  async enter(title) {
+    await this.box(title).dblclick(await this.point(title));
+    await expect(this.page.getByRole('navigation', { name: 'Levels' }).locator('[aria-current]')).toHaveText(title);
+  }
+  // the editor opens with the hand; selecting or moving a box needs Select
+  async useSelect() {
+    const pressed = n => this.button(n).getAttribute('aria-pressed');
+    if ((await pressed('Select')) !== 'true' && (await pressed('Connect')) !== 'true')
+      await this.button('Select').click();
+  }
+  async select(title) {
+    await this.useSelect();
+    await this.box(title).click(await this.point(title));
+    await expect(this.panel).toBeVisible();
+  }
+  async selectArrow(from, to) {
+    await this.useSelect();
+    const p = await this.arrow(from, to)
+      .locator('.hit-path')
+      .evaluate(h => {
+        const q = h.getPointAtLength(h.getTotalLength() * 0.12).matrixTransform(h.getScreenCTM());
+        return [q.x, q.y];
+      });
+    await this.page.mouse.click(...p);
+    await expect(this.panel.getByRole('heading', { name: 'Connection' })).toBeVisible();
+  }
+  // hiding the code changes the size of the diagram, which is drawn again right after
+  // the editor starts with the code folded
+  async showCode() {
+    const show = this.button('Show code');
+    if (await show.isVisible()) await show.click();
+  }
+  async hideCode() {
+    await this.button('Hide code').click();
+    await this.page.evaluate(
+      () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))),
+    );
+  }
+  // Auto-arrange asks first
+  async autoArrange() {
+    await this.button('Auto-arrange').click();
+    await this.page.getByRole('dialog').getByRole('button', { name: 'Rearrange' }).click();
+    // the answer of the dialog arrives a moment later
+    await expect(this.toast).toContainText('back to the automatic layout');
+  }
+  undo() {
+    return this.button('Undo').click();
+  }
+  async menu(item) {
+    await this.button('Menu').click();
+    await this.page.getByRole('button', { name: item }).click();
+  }
+  // frame of the open system, on the screen
+  frame() {
+    return this.drawing.locator(':scope > rect').first().boundingBox();
+  }
+  // drags to a point of the screen; `before` runs with the box in the air
+  async drag(target, x, y, before, { release = true } = {}) {
+    await this.useSelect();
+    const b = await target.boundingBox();
+    await this.page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.3);
+    await this.page.mouse.down();
+    await this.page.mouse.move(x, y, { steps: 6 });
+    const r = before && (await before());
+    if (release) await this.page.mouse.up();
+    return r;
+  }
+  // place of each box in the Sketch style, in units of the drawing
+  places() {
+    return this.drawing.locator('.n').evaluateAll(l =>
+      Object.fromEntries(
+        l.map(n => {
+          const r = n.querySelector('.hit');
+          return [n.dataset.id, [+r.getAttribute('x'), +r.getAttribute('y')]];
+        }),
+      ),
+    );
+  }
+}
+
+// every screen test fails if the page has an error
+export const test = base.extend({
+  editor: async ({ page }, use) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    await use(new Editor(page));
+    expect(errors, 'errors in the page').toEqual([]);
+  },
+});
+export { expect };
+
+// measures a generated SVG: arrow texts, boxes and lines, as they show in the browser
+export const measure = (page, svg) =>
+  page.evaluate(svg => {
+    document.body.innerHTML = svg.slice(svg.indexOf('<svg'));
+    const s = document.querySelector('svg'),
+      bb = e => {
+        const b = e.getBBox();
+        return [b.x, b.y, b.x + b.width, b.y + b.height];
+      };
+    const boxes = [...s.querySelectorAll('.n')].map(n => ({
+      id: n.dataset.id,
+      b: [...n.querySelectorAll('rect,path,ellipse')]
+        .filter(e => !e.closest('g:not(.n)'))
+        .map(bb)
+        .reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]),
+    }));
+    const arrows = [...s.querySelectorAll('.g')].map(g => {
+      const p = [...g.querySelectorAll('path')].sort((a, b) => b.getTotalLength() - a.getTotalLength())[0],
+        L = p.getTotalLength(),
+        t = g.querySelector('text');
+      return {
+        a: g.dataset.a,
+        b: g.dataset.b,
+        pts: Array.from({ length: 60 }, (_, i) => {
+          const q = p.getPointAtLength((L * i) / 59);
+          return [q.x, q.y];
+        }),
+        txt: t && t.textContent.trim() ? bb(t) : null,
+      };
+    });
+    const overlaps = (a, b, m) => a[0] + m < b[2] && a[2] - m > b[0] && a[1] + m < b[3] && a[3] - m > b[1];
+    const r = { textOverText: [], textOverBox: [], arrowOverBox: [], boxOverBox: [], outsideImage: [], crossings: 0 };
+    const [vx, vy, vw, vh] = s.getAttribute('viewBox').split(' ').map(Number),
+      name = e => `${e.a} > ${e.b}`;
+    arrows.forEach((e, i) => {
+      if (e.txt) {
+        arrows
+          .slice(0, i)
+          .forEach(f => f.txt && overlaps(e.txt, f.txt, 3) && r.textOverText.push(`${name(e)} e ${name(f)}`));
+        boxes.forEach(c => overlaps(e.txt, c.b, 3) && r.textOverBox.push(`${name(e)} in ${c.id}`));
+        if (e.txt[0] < vx - 1 || e.txt[1] < vy - 1 || e.txt[2] > vx + vw + 1 || e.txt[3] > vy + vh + 1)
+          r.outsideImage.push(name(e));
+      }
+      boxes.forEach(
+        c =>
+          c.id !== e.a &&
+          c.id !== e.b &&
+          e.pts.some(([x, y]) => x > c.b[0] + 3 && x < c.b[2] - 3 && y > c.b[1] + 3 && y < c.b[3] - 3) &&
+          r.arrowOverBox.push(`${name(e)} in ${c.id}`),
+      );
+      const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      arrows.slice(0, i).forEach(f => {
+        for (let m = 1; m < 60; m++)
+          for (let n = 1; n < 60; n++) {
+            const [a, b, c, d] = [e.pts[m - 1], e.pts[m], f.pts[n - 1], f.pts[n]];
+            if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) r.crossings++;
+          }
+      });
+    });
+    boxes.forEach((c, i) =>
+      boxes.slice(0, i).forEach(d => overlaps(c.b, d.b, 2) && r.boxOverBox.push(`${c.id} e ${d.id}`)),
+    );
+    return r;
+  }, svg);

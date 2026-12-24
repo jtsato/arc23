@@ -1,0 +1,188 @@
+// The language of the .arc files: reads the text and returns the model.
+(Arc23 => {
+  const { ICONS, GCP, PORTUGUESE_KINDS, KIND_ALIASES } = Arc23;
+
+  // sides: the word in the model and the one used in the code
+  const SIDES = { above: 'above', below: 'below', 'right-of': 'right', 'left-of': 'left' },
+    SIDE_KEYWORDS = Object.fromEntries(Object.entries(SIDES).map(([word, side]) => [side, word])),
+    PORTUGUESE_SIDES = { acima: 'above', abaixo: 'below', direita: 'right', esquerda: 'left' };
+
+  // turns the Portuguese keywords of the language into English; titles, names and comments stay as they are
+  const toEnglish = t =>
+    t
+      .split('\n')
+      .map(l =>
+        l
+          .replace(/^(\s*)t[ií]tulo(\s+")/i, '$1title$2')
+          .replace(/^(\s*)dire[cç][aã]o(\s+(?:horizontal|vertical))/i, '$1direction$2')
+          .replace(
+            /^(\s*[\w.]+\s+)(acima|abaixo|direita|esquerda)-de(\s+[\w.]+)/i,
+            (_, a, b, c) => a + SIDE_KEYWORDS[PORTUGUESE_SIDES[b.toLowerCase()]] + c,
+          )
+          .replace(/^(\s*[A-Za-z]\w*\s*=\s*)([^\s"]+)(\s+")/, (m, a, b, c) => {
+            const k = b
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase();
+            return Object.hasOwn(PORTUGUESE_KINDS, k) ? a + PORTUGUESE_KINDS[k] + c : m;
+          }),
+      )
+      .join('\n');
+
+  function parse(src) {
+    const nodes = new Map(),
+      raw = [],
+      stack = [],
+      rawHints = [],
+      directions = new Map();
+    let title = '';
+    src.split('\n').forEach((full, i) => {
+      const s = full.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim(),
+        fail = m => {
+          throw { line: i + 1, m };
+        };
+      let m;
+      if (!s) return;
+      const scope = stack.length ? stack[stack.length - 1] : '';
+      if (s === '}') {
+        if (!stack.length) fail('there is an extra }');
+        nodes.get(stack.pop()).endIndex = i;
+        return;
+      }
+      if ((m = s.match(/^(?:title|t[ií]tulo)\s+"([^"]*)"$/i))) {
+        title = m[1];
+        return;
+      }
+      if ((m = s.match(/^([A-Za-z]\w*)\s*=\s*([^\s"]+)\s+"([^"]*)"(?:\s+"([^"]*)")?(?:\s+"([^"]*)")?\s*(\{)?$/))) {
+        const k0 = m[2]
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[-_/]/g, ''),
+          kind = Object.hasOwn(KIND_ALIASES, k0) ? KIND_ALIASES[k0] : k0,
+          id = (scope ? scope + '.' : '') + m[1];
+        if (!Object.hasOwn(ICONS, kind)) fail(`unknown type "${m[2]}". See the names under More types, in the editor`);
+        if (nodes.has(id)) fail(`"${m[1]}" already exists at this level`);
+        nodes.set(id, {
+          id,
+          kind,
+          title: m[3],
+          description: m[4] || '',
+          tech: [...new Set([GCP[kind]?.[0], m[5]].filter(Boolean))].join(', '),
+          kids: 0,
+          ownTech: m[5] || '',
+          lineIndex: i,
+          opens: !!m[6],
+        });
+        if (scope) nodes.get(scope).kids++;
+        if (m[6]) stack.push(id);
+        return;
+      }
+      if ((m = s.match(/^(?:direction|dire[cç][aã]o)\s+(horizontal|vertical)$/i))) {
+        directions.set(scope, m[1].toLowerCase());
+        return;
+      }
+      if (
+        (m = s.match(
+          /^([\w.]+)\s+(above|below|right-of|left-of|(?:acima|abaixo|direita|esquerda)-de)\s+([\w.]+(?:\s*,\s*[\w.]+)*?)(?:\s+(own-column|own-row))?$/i,
+        ))
+      ) {
+        const [y, ...ys] = m[3].split(/\s*,\s*/),
+          vertical = /^(ab|ac|be)/i.test(m[2]);
+        if (m[4] && vertical !== /column/i.test(m[4]))
+          fail(vertical ? 'with above and below, use own-column' : 'with right-of and left-of, use own-row');
+        rawHints.push({
+          own: !!m[4],
+          x: m[1],
+          side: SIDES[m[2].toLowerCase()] || PORTUGUESE_SIDES[m[2].toLowerCase().slice(0, -3)],
+          y,
+          ys,
+          scope,
+          line: i + 1,
+        });
+        return;
+      }
+      if ((m = s.match(/^([\w.]+)\s*(-->|->)\s*([\w.]+)(?:\s+"([^"]*)")?(?:\s+"([^"]*)")?$/))) {
+        raw.push({ a: m[1], b: m[3], dash: m[2] === '-->', label: m[4] || '', tech: m[5] || '', scope, line: i + 1 });
+        return;
+      }
+      fail('could not read this line. Names take no accents or spaces; text goes in quotes');
+    });
+    if (stack.length) throw { line: src.split('\n').length, m: `"${stack.pop()}" is missing its closing }` };
+    const find = (refTo, scope, line) => {
+      for (let s = scope; ; s = s.includes('.') ? s.slice(0, s.lastIndexOf('.')) : '') {
+        const f = (s ? s + '.' : '') + refTo;
+        if (nodes.has(f)) return f;
+        if (!s) break;
+      }
+      const c = [...nodes.keys()].filter(k => k.endsWith('.' + refTo));
+      if (c.length === 1) return c[0];
+      throw {
+        line,
+        m: c.length
+          ? `"${refTo}" exists in more than one place. Write the path, like ${c[0]}`
+          : `"${refTo}" is not defined`,
+      };
+    };
+    // position hints: they belong to the level where they are written
+    const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : ''),
+      hints = [],
+      hintsByBox = new Map();
+    for (const d of rawHints) {
+      const x = find(d.x, d.scope, d.line),
+        y = find(d.y, d.scope, d.line),
+        ys = [...new Set(d.ys.map(q => find(q, d.scope, d.line)))].filter(q => q !== y),
+        fail = m => {
+          throw { line: d.line, m };
+        },
+        outer = i => parentId(i) !== d.scope;
+      if (x === y || ys.includes(x)) fail('a box cannot be placed relative to itself');
+      for (const i of [x, y, ...ys])
+        if (outer(i) && (!d.scope || i === d.scope || i.startsWith(d.scope + '.') || d.scope.startsWith(i + '.')))
+          fail(`"${i}" is not shown at this level. Write the hint at its own level`);
+      if (!outer(x) && [y, ...ys].some(outer)) fail('an inner box cannot be placed relative to an outer one');
+      const k = d.scope + '>' + x;
+      if (hintsByBox.has(k)) fail(`"${d.x}" already has a hint on line ${hintsByBox.get(k).line}`);
+      const c = { x, y, ys, own: d.own, side: d.side, scope: d.scope, line: d.line };
+      hintsByBox.set(k, c);
+      hints.push(c);
+      const seen = new Set(),
+        walkBack = (q, v) => {
+          if (!q || seen.has(q)) return;
+          seen.add(q);
+          v = [...v, q.line];
+          for (const i of [q.y, ...q.ys]) {
+            if (i === x) fail(`the hints on lines ${v.sort((a, b) => a - b).join(' and ')} contradict each other`);
+            walkBack(hintsByBox.get(d.scope + '>' + i), v);
+          }
+        };
+      walkBack(c, []);
+    }
+    // the shortest name that reaches a box from a level
+    const shortName = (id, scope) => {
+      const p = id.split('.');
+      for (let i = p.length - 1; i >= 0; i--) {
+        const c = p.slice(i).join('.');
+        for (let s = scope; ; s = parentId(s)) {
+          const f = (s ? s + '.' : '') + c;
+          if (nodes.has(f)) {
+            if (f === id) return c;
+            break;
+          }
+          if (!s) break;
+        }
+      }
+      return id;
+    };
+    return {
+      title,
+      nodes,
+      hints,
+      directions,
+      shortName,
+      rels: raw.map(r => ({ ...r, ra: r.a, rb: r.b, a: find(r.a, r.scope, r.line), b: find(r.b, r.scope, r.line) })),
+    };
+  }
+
+  Object.assign(Arc23, { parse, toEnglish, SIDE_KEYWORDS });
+})(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

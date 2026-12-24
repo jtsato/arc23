@@ -1,78 +1,178 @@
 # Changelog
 
-O que mudou para quem usa, da versão mais nova para a mais antiga.
+What changed for whoever uses it, from the newest version to the oldest.
+
+## 31
+
+- **Details** takes the place of **Detail its contents**. It opens the inside of the box empty, and nothing shows up there by itself. Before, it created a component, which came back every time after being deleted
+- No arrow goes over the title of the frame anymore, in any direction
+- When you point to a box, or select it, little dots run along its arrows and show the direction of each connection
+- **Download as PNG**, in the Menu, saves the open level as an image
+- Two examples in the Menu: an e-commerce platform and a digital bank
+- The command line takes a folder of models, and draws all of them at once
+- The images say in words what they show, for screen readers
+- New tones for the ready-made colors. People with color blindness can tell apart the ones that show side by side. Blue is still blue, and green is still green
+- Experiment: **Copy to draw.io**, in the Menu. It comes off. To turn it on, change `drawio` to `true` in `colors.js`
+- The repository has its own pipeline, in `.github/`, which runs the tests, draws the examples and, with GitHub Pages turned on, publishes the editor
+
+If you already use it:
+
+- **Every image changes**, because of the new tones and of the text for screen readers. Generate them again and commit. A pipeline with `--check` fails until then
+- **Pipelines on GitHub:** copy `ci/github-actions.yml` again. GitHub no longer runs the old versions of the steps it used
+- A color of your own, written as a code such as `#0a7d5c`, stays as it is
+- To try the experiments, copy the `experiments` block from the new `colors.js` to yours
+
+## 30
+
+- Experiment: every arrow of a side leaves and arrives at its middle, like a tree, and a box right below another gets a straight arrow. Boxes that were almost aligned become aligned. It comes off. To turn it on, change `centerArrows` to `true` in `colors.js`
+
+If you already use it: nothing changes in the images. To try the experiment, copy the `experiments` block from the new `colors.js` to yours.
+
+## 29
+
+- The editor starts with the code folded, and the diagram takes the whole screen. The icon on the left, or `Ctrl+B`, opens it. If the text has an error, it opens by itself
+- New example: an e-commerce platform, with a storefront, an API gateway, IAM and a data warehouse
+- The message of an error in the text no longer goes away when the screen changes size
+
+If you already use it: the example you never changed gives way to the new one. Your own drawings stay as they are.
+
+## 28
+
+- Everything is in English now: file names, code, tests, documentation, examples and pipelines. Old models, also with the Portuguese keywords, open as before
+- Moving an outer box next to another outer box no longer pushes the inner boxes out of the frame
+- A box can be dropped on any empty corner of a level. Before, the outline did not show in a spot with no neighbors
+- With **Select** on, holding the space bar gives the hand. With the hand, the space bar no longer opens the properties of the clicked box
+- Moving the screen or zooming while a level opens no longer interrupts the opening
+- After deleting the last box inside another, the address of the page also goes back to the level above
+- The code is split into small files, in `src/`. The editor still opens with a double-click
+
+If you already use it:
+
+- Replace the whole folder and keep your `colors.js`. The page now needs the `src/` folder next to it
+- **Pipelines:** the images now go to `docs/diagrams`, and the GitLab token is called `DIAGRAMS_TOKEN`. Before, they were `docs/diagramas` and `DIAGRAMAS_TOKEN`. Rename the folder and the variable, or keep the old names in your copy of the file. On GitHub, delete the old `diagramas.yml` when you add the new one
+- The images do not change, except where outer boxes were over the frame
+
+## 27
+
+- The drawing stays in the middle when a change rearranges the boxes. Before, reversing an arrow could leave everything off the screen
+- **Recent**, in the Menu, keeps the last ten drawings. Starting another one or opening a file does not delete the current one, and two tabs no longer overwrite each other
+- A new box takes a free spot, without moving the others or widening the frame for no reason
+- Connecting a part that was already linked through the whole system completes the existing connection, instead of leaving both in the text
+- In C4, the arrow that links a person is now straight
+- **Auto-arrange** asks first
+- The zoom percentage opens five options, with their shortcuts
+- **C4 Classic** and dark C4 are part of the product, and Classic also has a dark theme
+- Fewer arrow texts over each other
+- The **Reverse** button always has its own step in Undo
+- Opening files no longer offers the old extension
+- README rewritten for whoever uses it, and the development part in `CONTRIBUTING.md`
+- The pipelines accept the theme, in `THEME`
+
+If you already use it: C4 images with people change the first time they are generated. The `experiments` block of `colors.js` can go.
+
+## 26
+
+- Light theme in the Sketch style, for light documents and printing. In the editor, the sun or the moon switches it. On the command line, `--theme light`
+- Experiment: C4 in the dark theme. It comes off. Turn it on in `colors.js`
+
+If you already use it: nothing changes in the images already generated. Sketch stays dark if you do not choose.
+
+## 25
+
+- Selecting several boxes, with `Shift` and click or by drawing a rectangle with **Select** on
+- Copying and pasting boxes with `Ctrl+C` and `Ctrl+V`, with their contents and the connections between them, also from one diagram to another
+- Finding a box in any level, with `Ctrl+K`
+- Experiment: **C4 Classic** style, with the blues of older C4 diagrams. It comes off. Turn it on in `colors.js`
+- The name of the legend no longer touches the first color when the colors take two lines
+
+If you already use it: with **Select** on, dragging the background now selects boxes. To move the screen, go back to the hand. Your `colors.js` is still valid without changes. To turn an experiment on, copy the `experiments` block from the new one.
+
+## 24
+
+- The editor opens with the hand, which only moves the screen. To select or move boxes, turn **Select** on
+- Putting a box in a system from the Overview, by dropping it in the middle. Before, that only changed the position
+- A connection to the whole system shows inside it, with the arrow at the border of the frame, and also in the images. The message that asked for details is gone
+- Button to switch the level between horizontal and vertical
+- List of shortcuts, in the help icon or with the `?` key
+- The code folds to the left, with the icon or with `Ctrl+B`
+- Menu in an icon on the left, path of levels that looks like links, and icons in **Sketch** and **C4**
+- The legend is always open, below the toolbar, with the name **Legend**
+- **Mobile** in the toolbar, which is shorter on laptop screens
+- The dialogs are readable in the dark theme. Before, light letters were on a white background
+
+If you already use it: images of levels with a connection to the whole system change the first time they are generated.
 
 ## 23
 
-- Bateria de testes de navegador, na pasta separada `arc23-tests`
-- O texto muito longo de uma seta não encosta mais nas caixas nem sai da imagem
+- Browser tests, in the separate `arc23-tests` folder
+- A very long arrow text no longer touches the boxes or leaves the image
 
 ## 22
 
-- Novo nome: Arc23, na pasta, na página, nas pipelines e na documentação
-- Arrastar ficou preciso: a caixa para onde o contorno mostrou, e tirar uma caixa do sistema não muda a ordem das outras
-- Abrir um arquivo `.arc` do computador
-- Pasta `gas/`, com o editor pronto para o Google Apps Script
-- Na legenda do esboço, "Messages and events" virou "Messaging"
-- Copiar funciona também quando a página está dentro de outro site
+- New name: Arc23, in the folder, the page, the pipelines and the documentation
+- Dragging became precise: the box stops where the outline showed, and taking a box out of the system does not change the order of the others
+- Opening an `.arc` file from the computer
+- `gas/` folder, with the editor ready for Google Apps Script
+- In the legend of Sketch, "Messages and events" became "Messaging"
+- Copying also works when the page is inside another site
 
-Para quem já usa: a pasta mudou de `niveis` para `arc23`. Ajuste os caminhos na sua pipeline e guarde o seu `colors.js`. As imagens antigas são atualizadas sozinhas.
+If you already use it: the folder changed from `niveis` to `arc23`. Adjust the paths in your pipeline and keep your `colors.js`. Old images are updated by themselves.
 
 ## 21
 
-- Trocar a ponta de uma seta, arrastando ou pelo painel
-- Documentação separada em README, SPEC, ADRs, ROADMAP e CHANGELOG
-- Licença MIT
+- Moving the end of an arrow, by dragging or in the panel
+- Documentation split into README, SPEC, ADRs, ROADMAP and CHANGELOG
+- MIT license
 
 ## 20
 
-- Uma caixa ligada só ao sistema inteiro aparece apagada dentro dele, para ligar ao componente certo
+- A box linked only to the whole system shows faded inside it, to be linked to the right component
 
 ## 19
 
-- O campo de tecnologia se chama Technology em todas as caixas, e o produto da GCP não se repete
+- The technology field is called Technology in every box, and the GCP product is not repeated
 
 ## 18
 
-- A moldura cresce ao arrastar uma caixa até a borda, nos quatro lados
-- Auto-arrange volta um nível à arrumação automática
-- Mover uma caixa não leva mais junto as que dependiam dela
-- Ao tirar uma caixa do sistema, quem se liga a ela continua aparecendo
-- Interface em inglês
-- Extensão `.arc`
-- Esboço com moldura sem fundo e título branco no centro
-- Saiu o campo de dono do painel
+- The frame grows when a box is dragged to the edge, on all four sides
+- Auto-arrange puts a level back in the automatic layout
+- Moving a box no longer takes along the ones that depended on it
+- When a box leaves the system, whatever is linked to it still shows
+- Interface in English
+- `.arc` extension
+- Sketch with a frame without background and a white title in the center
+- The owner field left the panel
 
 ## 17
 
-- Mudar uma caixa de dono, com as ligações e o que ela tem dentro
-- Caixas do esboço retas
-- Textos de setas de ida e volta não ficam mais um sobre o outro
+- Changing the owner of a box, with its connections and contents
+- Straight boxes in Sketch
+- Texts of arrows that go both ways are no longer over each other
 
 ## 16
 
-- Rótulos, título e legenda do C4 em inglês
+- Labels, title and legend of C4 in English
 
 ## 15
 
-- Linguagem em inglês. As palavras em português continuam aceitas
+- Language in English. The Portuguese keywords are still accepted
 
 ## 14
 
-- Arrastar caixas, com setas que trocam de lado
-- Menos cruzamentos entre setas
-- Ctrl+S baixa o modelo
-- Saiu a moldura da GCP
+- Dragging boxes, with arrows that change side
+- Fewer crossings between arrows
+- Ctrl+S downloads the model
+- The GCP frame is gone
 
 ## 13
 
-- Cores do time em um arquivo, com legenda
+- Team colors in a file, with a legend
 
-## Antes da 13
+## Before 13
 
-- Modelo em texto com níveis navegáveis
-- Editor com barra de ferramentas, painel, desfazer e refazer
-- Estilo C4 colorido e estilo esboço
-- Tipos genéricos e 28 serviços da GCP
-- Cópia para o Excalidraw
-- Linha de comando e pipelines para GitHub e GitLab
+- Text model with navigable levels
+- Editor with toolbar, panel, undo and redo
+- Colored C4 style and Sketch style
+- Generic kinds and 28 GCP services
+- Copy to Excalidraw
+- Command line and pipelines for GitHub and GitLab

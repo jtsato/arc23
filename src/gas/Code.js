@@ -1,4 +1,4 @@
-// Gerado por gas.js: não edite. Só entrega a página do editor.
+// Made by gas.js: do not edit. It only serves the page of the editor.
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('Arc23')

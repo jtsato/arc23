@@ -1,0 +1,50 @@
+// Undo and redo.
+(Arc23 => {
+  const { editor } = Arc23;
+  const { state, $, source } = editor;
+
+  const undoStack = [];
+
+  const record = join => {
+    const t = source.value;
+    if (undoStack[state.undoIndex] === t) return;
+    const now = performance.now();
+    if (join && state.undoIndex > 0 && now - state.undoTime < 900) {
+      undoStack.length = state.undoIndex + 1;
+      undoStack[state.undoIndex] = t;
+    } else {
+      undoStack.length = ++state.undoIndex;
+      undoStack.push(t);
+      if (undoStack.length > 200) {
+        undoStack.shift();
+        state.undoIndex--;
+      }
+    }
+    state.undoTime = now;
+    updateUndoButtons();
+  };
+
+  const updateUndoButtons = () => {
+    $('undo').disabled = state.undoIndex < 1;
+    $('redo').disabled = state.undoIndex >= undoStack.length - 1;
+  };
+
+  const undo = step => {
+    clearTimeout(state.inputTimer);
+    if (step < 0) record(true);
+    if (!undoStack[state.undoIndex + step] && undoStack[state.undoIndex + step] !== '') return;
+    state.undoIndex += step;
+    source.value = undoStack[state.undoIndex];
+    state.undoTime = -1e9;
+    state.newBox = '';
+    editor.clearSelection();
+    editor.update(false);
+    updateUndoButtons();
+  };
+
+  $('undo').onclick = () => undo(-1);
+
+  $('redo').onclick = () => undo(1);
+
+  Object.assign(editor, { undoStack, record, updateUndoButtons, undo });
+})(globalThis.Arc23);

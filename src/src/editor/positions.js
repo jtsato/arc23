@@ -1,0 +1,230 @@
+// Positions: hints, direction and automatic layout.
+(Arc23 => {
+  const { editor, SIDE_KEYWORDS, slotBeside } = Arc23;
+
+  const {
+    state,
+    $,
+    source,
+    toast,
+    smoothly,
+    DIRECTIONS,
+    update,
+    canEdit,
+    sourceLines,
+    writeLines,
+    trailingComment,
+    levelName,
+    plural,
+    clearSelection,
+    ask,
+  } = editor;
+
+  const SIDE_LABELS = { below: 'Below', above: 'Above', right: 'Right of', left: 'Left of' };
+
+  const hintOf = id => state.model.hints.find(d => d.scope === state.level && d.x === id);
+
+  // a box that follows another through hints cannot be its reference
+  const followersOf = (id, v = new Set()) => {
+    state.model.hints.forEach(d => {
+      if (d.scope === state.level && [d.y, ...d.ys].includes(id) && !v.has(d.x)) {
+        v.add(d.x);
+        followersOf(d.x, v);
+      }
+    });
+    return v;
+  };
+
+  const referencesFor = x => state.scene.nodes.filter(y => y.id !== x.id && (x.ext || !y.ext));
+
+  const directionLine = (level, sourceLines) => {
+    let found = -1;
+    const scopes = [];
+    const lines = sourceLines.map(l => l.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim());
+    lines.forEach((t, i) => {
+      if (t === '}') {
+        scopes.pop();
+        return;
+      }
+      if (/^(direction|dire[cç][aã]o)\s/i.test(t) && (scopes[scopes.length - 1] || '') === level) found = i;
+      const m = t.match(/^([A-Za-z]\w*)\s*=.*\{$/);
+      if (m) scopes.push((scopes.length ? scopes[scopes.length - 1] + '.' : '') + m[1]);
+    });
+    return found;
+  };
+
+  const hasHints = l => state.model.hints.some(d => d.scope === l) || state.model.directions.has(l);
+
+  // removes the hints of a level: the boxes arrange themselves again
+  async function autoArrange(target = state.level) {
+    if (!canEdit()) return;
+    if (!hasHints(target)) return toast('This level is already arranged automatically.');
+    const count = state.model.hints.filter(d => d.scope === target).length,
+      removes = [
+        count ? plural(count, 'position you chose', 'positions you chose') : '',
+        state.model.directions.has(target) ? 'the direction' : '',
+      ]
+        .filter(Boolean)
+        .join(' and ');
+    if (
+      !(await ask(
+        'Rearrange the diagram?',
+        `The boxes in ${levelName(target)} will go back to the automatic layout. This removes ${removes}. You can undo it.`,
+        'Rearrange',
+      )) ||
+      !canEdit()
+    )
+      return;
+    const hints = state.model.hints.filter(d => d.scope === target),
+      lines = sourceLines();
+    const drop = new Set(hints.map(d => d.line - 1));
+    if (state.model.directions.has(target)) drop.add(directionLine(target, lines));
+    // the blank line that separated the hints goes too
+    const out = [];
+    lines.forEach((t, i) => {
+      if (drop.has(i)) return;
+      const v = out.length ? out[out.length - 1].trim() : '';
+      if (drop.has(i - 1) && !v && (!t.trim() || t.trim()[0] === '}')) out.pop();
+      out.push(t);
+    });
+    clearSelection();
+    state.keptDirection = null;
+    smoothly(() => writeLines(out));
+    toast(
+      `${target ? `“${state.model.nodes.get(target).title}”` : 'The Overview'} is back to the automatic layout. Ctrl+Z brings yours back.`,
+      false,
+      7000,
+    );
+  }
+
+  // switches the open level between horizontal and vertical, by writing the direction line
+  function flipDirection() {
+    if (!canEdit()) return;
+    const direction = DIRECTIONS[+!state.scene.horizontal],
+      lines = sourceLines(),
+      i = directionLine(state.level, lines),
+      box = state.model.nodes.get(state.level);
+    if (i >= 0) {
+      const c = trailingComment(lines[i]);
+      lines[i] = `${lines[i].match(/^\s*/)[0]}direction ${direction}${c ? '  ' + c : ''}`;
+    } else
+      lines.splice(
+        (box ? box.lineIndex : lines.findIndex(l => /^\s*(title|t[ií]tulo)\s/i.test(l))) + 1,
+        0,
+        `${box ? lines[box.lineIndex].match(/^\s*/)[0] + '  ' : ''}direction ${direction}`,
+      );
+    clearSelection();
+    state.keptDirection = null;
+    smoothly(() => writeLines(lines));
+    toast(`${state.level ? `“${box.title}”` : 'The Overview'} is now ${direction}. Ctrl+Z undoes it.`);
+  }
+
+  const hintText = (lines, box, side, to, others, own) =>
+    `${state.level ? lines[state.model.nodes.get(state.level).lineIndex].match(/^\s*/)[0] + '  ' : ''}${state.model.shortName(box, state.level)} ${SIDE_KEYWORDS[side]} ${[to, ...others].map(i => state.model.shortName(i, state.level)).join(', ')}${own ? (AXIS[side][0] ? ' own-column' : ' own-row') : ''}`;
+
+  // whatever was guided by a box is now guided by another one, so that it can move alone
+  function releaseFollowers(lines, box) {
+    const refsOf = new Map(state.model.hints.filter(d => d.scope === state.level).map(d => [d.x, [d.y, ...d.ys]])),
+      follow = (id, v = new Set([id])) => {
+        refsOf.forEach((l, k) => {
+          if (l.includes(id) && !v.has(k)) {
+            v.add(k);
+            follow(k, v);
+          }
+        });
+        return v;
+      };
+    for (const d of state.model.hints) {
+      if (d.scope !== state.level || ![d.y, ...d.ys].includes(box)) continue;
+      // looks for the neighbor, or pair of neighbors, that keeps it closest to where it already is
+      const z = state.scene.nodes.find(n => n.id === d.x),
+        no = follow(d.x),
+        candidates = z ? state.scene.nodes.filter(n => n.id !== box && !no.has(n.id) && (z.ext || !n.ext)) : [];
+      let best = 1e9,
+        m = null;
+      for (const l in SIDE_LABELS)
+        for (const y of candidates)
+          for (const q of [null, ...(z.ext ? [] : candidates)]) {
+            if (q === y) continue;
+            const [a, c] = slotBeside(z, y, l, state.scene, q ? [q] : []),
+              v = Math.hypot(a - z.x, c - z.y) + (q ? 6 : 0) + (l === d.side ? 0 : 3);
+            if (v < best) {
+              best = v;
+              m = { l, y, q };
+            }
+          }
+      const t = lines[d.line - 1],
+        c = trailingComment(t);
+      if (m) refsOf.set(d.x, [m.y.id, ...(m.q ? [m.q.id] : [])]);
+      else refsOf.delete(d.x);
+      lines[d.line - 1] = m
+        ? hintText(lines, d.x, m.l, m.y.id, m.q ? [m.q.id] : [], false) + (c ? '  ' + c : '')
+        : null;
+    }
+  }
+
+  function placeBeside(box, side, to, others, own) {
+    if (!canEdit()) return;
+    const text = placedText(box, side, to, others, own);
+    if (text === null || text === source.value) return;
+    if (state.selection?.type === 'arrow') state.selection = null;
+    smoothly(() => {
+      source.value = text;
+      update();
+    });
+  }
+
+  function placedText(box, side, to, others = [], own = false, release = true) {
+    const lines = sourceLines();
+    if (side && release) releaseFollowers(lines, box);
+    const hint = hintOf(box),
+      levelHints = state.model.hints.filter(q => q.scope === state.level),
+      indent = state.level ? lines[state.model.nodes.get(state.level).lineIndex].match(/^\s*/)[0] + '  ' : '',
+      newHint = () => hintText(lines, box, side, to, others, own);
+    const hasDirection = state.model.directions.has(state.level);
+    if (!side) {
+      if (!hint) return null;
+      const drop = new Set([hint.line - 1]);
+      if (levelHints.length === 1 && hasDirection) drop.add(directionLine(state.level, lines));
+      return lines.filter((_, i) => !drop.has(i)).join('\n');
+    }
+    if (hint) {
+      lines[hint.line - 1] =
+        newHint() + (trailingComment(lines[hint.line - 1]) ? '  ' + trailingComment(lines[hint.line - 1]) : '');
+    } else if (levelHints.length) lines.splice(Math.max(...levelHints.map(q => q.line)), 0, newHint());
+    else {
+      const added = [
+        '',
+        ...(hasDirection ? [] : [`${indent}direction ${state.scene.horizontal ? 'horizontal' : 'vertical'}`]),
+        newHint(),
+      ];
+      if (state.level) lines.splice(state.model.nodes.get(state.level).endIndex, 0, ...added);
+      else {
+        while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+        lines.push(...added, '');
+      }
+    }
+    return lines.filter(l => l !== null).join('\n');
+  }
+
+  // best slot for the dragged box: beside the box closest to where it is.
+  // On the edge, the slot is always a new row or column, and the frame grows
+  const AXIS = { below: [1, 1], above: [1, -1], right: [0, 1], left: [0, -1] };
+
+  $('auto-arrange').onclick = () => autoArrange();
+
+  $('direction').onclick = flipDirection;
+
+  Object.assign(editor, {
+    SIDE_LABELS,
+    hintOf,
+    referencesFor,
+    hasHints,
+    autoArrange,
+    hintText,
+    releaseFollowers,
+    placeBeside,
+    placedText,
+    AXIS,
+  });
+})(globalThis.Arc23);

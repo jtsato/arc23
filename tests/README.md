@@ -1,51 +1,63 @@
-# Testes do Arc23
+# Arc23 tests
 
-Testes de ponta a ponta, em um navegador de verdade. O Arc23 não conhece esta pasta e funciona igual sem ela. A dependência, o Playwright, fica só aqui.
+End-to-end tests, in a real browser. Arc23 does not know this folder and works the same without it. The dependency, Playwright, is only here.
 
-**Regra:** nenhuma mudança entra sem a bateria passar, e todo defeito corrigido ganha um teste que falhava antes.
+**Rule:** no change goes in without every test passing, and every fixed defect gets a test that failed before.
 
-## Rodar
+## Running
 
-Deixe esta pasta ao lado da `arc23`:
+Keep this folder next to `arc23`:
 
 ```
 npm install
-npm run preparar     # baixa o navegador, só na primeira vez
+npm run setup     # downloads the browser, only the first time
 npm test
 ```
 
-- Um grupo só: `npm test -- arrastar`
-- Vendo o navegador: `npm test -- setas --headed`
-- Outra pasta da ferramenta: `ARC23=../outra npm test`
+- A single group: `npm test -- drag`
+- Watching the browser: `npm test -- arrows --headed`
+- Another folder of the tool: `ARC23=../other npm test`
 
-## O que é testado
+## What is tested
 
-| Arquivo | O que confere |
+| File | What it checks |
 | --- | --- |
-| `editar` | Criar, editar, excluir, desfazer, colar modelos certos e com erro |
-| `setas` | Ligar, inverter, trocar a ponta, ligar a caixa apagada ao componente |
-| `arrastar` | Mudar de lugar, moldura que cresce, e 96 arrastes sorteados: a caixa para onde o contorno mostrou |
-| `dono` | Tirar e pôr caixas em sistemas, com a ordem das outras mantida |
-| `pagina` | Níveis, estilos, zoom, abrir, baixar, guardar, celular e o idioma da tela |
-| `excalidraw` | O conteúdo copiado. Colar no site continua sendo conferido à mão |
-| `gas` | A cópia para o Apps Script, em um quadro com as mesmas travas. Não substitui conferir no Google |
-| `imagens` | Os modelos nos dois estilos e nas duas direções, as imagens de referência e a linha de comando |
+| `details` | Opening the inside of a box that has nothing yet |
+| `edit` | Adding, editing, deleting, undoing, pasting models that are right and wrong |
+| `arrows` | Connecting, reversing, moving an end, connection to the whole system |
+| `arrows-in-motion` | The dots along the arrows of the box in focus |
+| `drag` | Moving boxes, the frame that grows, the empty corners, and 96 random drags: the box stops where the outline showed |
+| `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
+| `screen` | Hand, folded code, path, legend, direction, dark theme and every shortcut in the list |
+| `page` | Levels, styles, zoom, opening, downloading, saving, phone and the language of the screen |
+| `selection` | Selecting several boxes, copying, pasting and deleting |
+| `search` | Finding a box and going to it |
+| `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |
+| `recent` | The list of drawings and the drawing of each tab |
+| `theme` | Light and dark in the three styles, in the editor and on the command line |
+| `classic` | The colors of C4 Classic |
+| `excalidraw` | The copied content. Pasting in the site is still checked by hand |
+| `png` | The image of the open level, made by the browser |
+| `gas` | The copy for Apps Script, in a frame with the same restrictions. It does not replace checking in Google |
+| `experiment-centerArrows` | The arrows from the middle of each side, in a copy of the tool with the experiment on |
+| `experiment-drawio` | The copy for draw.io, in a copy of the tool with the experiment on. Pasting there is still checked by hand |
+| `images` | The models in both styles and both directions, the reference images and the command line |
 
-Os testes usam a tela, o texto do modelo e as imagens geradas, e não as funções internas da ferramenta.
+The tests use the screen, the text of the model and the generated images, and not the internal functions of the tool.
 
-## Quando o desenho muda de propósito
+## When the drawing changes on purpose
 
-O teste das imagens de referência vai falhar. Rode `npm run referencia` e revise a diferença dos SVGs no commit. As imagens de referência não trazem a fonte do esboço.
+The reference image test will fail. Run `npm run reference` and review the difference of the SVGs in the commit. The reference images do not include the font of Sketch.
 
-## Limites
+## Limits
 
-`limites.json` guarda quanto defeito é aceito hoje em modelos sorteados, como setas que se cruzam. Os números só podem diminuir: se uma mudança melhorar, abaixe o limite no mesmo commit.
+`limits.json` says how many defects are accepted today in random models, such as arrows that cross. The numbers can only go down: if a change improves them, lower the limit in the same commit.
 
-## Um teste novo
+## A new test
 
-- Um modelo novo em `modelos/` já entra em todos os testes de imagem.
-- Para um roteiro de tela, veja os exemplos em `tests/` e as ações prontas em `apoio.js`.
+- A new model in `models/` is already part of every image test.
+- For a screen script, see the examples in `tests/` and the ready-made actions in `helpers.js`.
 
 ## Pipelines
 
-Em `ci/` há um arquivo para o GitHub e outro para o GitLab, separados dos que geram as imagens. Ainda não foram testados em um repositório de verdade.
+The pipeline of this repository is in `.github/workflows/arc23.yml`: it runs the tests and, when they pass, draws the examples again and publishes the editor in GitHub Pages, if Pages is on. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. None of them has run in a real repository yet.

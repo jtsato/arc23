@@ -1,0 +1,117 @@
+// Details: the inside of a box opens empty, and nothing shows up there by itself.
+import { test, expect, model } from '../helpers.js';
+
+const BASE = `customer = person "Customer"
+shop = system "Shop" {
+  site = web "Site" "Pages"
+  api = service "API" "Receives" "Java" // way in
+  db = database "Database"
+  site -> api "Calls the" "HTTPS"
+  api -> db "Saves in the" "SQL"
+}
+customer -> shop.site "Buys on the"
+`;
+const details = editor => editor.panel.getByRole('button', { name: 'Details' }).click();
+const hash = editor => new URL(editor.page.url()).hash;
+
+for (const style of ['sketch', 'c4'])
+  test(`the level opens empty, with its frame and who connects to it, in ${style}`, async ({ editor }) => {
+    await editor.open(BASE, { style });
+    await editor.enter('Shop');
+    await editor.select('API');
+    await details(editor);
+    expect(await editor.level()).toBe('Overview > Shop > API');
+    expect(hash(editor)).toBe('#n-shop-api');
+    expect(await editor.text(), 'nothing was written').toBe(BASE);
+    expect(await editor.titles()).toEqual(['Database', 'Site']);
+    await expect(editor.status).toHaveText('Nothing here yet. Pick a box from the toolbar.');
+    const frame = await editor.frame();
+    for (const title of ['Site', 'Database']) {
+      const b = await editor.box(title).boundingBox();
+      expect(
+        b.x > frame.x + frame.width ||
+          b.x + b.width < frame.x ||
+          b.y > frame.y + frame.height ||
+          b.y + b.height < frame.y,
+        `${title} is outside the frame`,
+      ).toBe(true);
+    }
+    // it is still open after a reload
+    await editor.page.reload();
+    expect(await editor.level()).toBe('Overview > Shop > API');
+  });
+
+// Defect of version 30: opening the inside created a component, and it came back every time after being deleted
+test('what is deleted does not come back, and the level stays open', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.enter('Shop');
+  await editor.select('API');
+  await details(editor);
+  await editor.button('Service').click();
+  expect(await editor.text()).toContain('"Java" { // way in\n    service = service "Service"\n  }');
+  await editor.panel.getByRole('button', { name: 'Delete' }).click();
+  expect(await editor.level()).toBe('Overview > Shop > API');
+  expect(hash(editor)).toBe('#n-shop-api');
+  expect(await editor.titles()).toEqual(['Database', 'Site']);
+  await editor.button('Shop').click();
+  expect(await editor.level()).toBe('Overview > Shop');
+  await editor.select('API');
+  await details(editor);
+  expect(await editor.titles()).toEqual(['Database', 'Site']);
+  expect(await editor.lines(/service "Service"/)).toEqual([]);
+});
+
+// Defect of version 27: the address pointed to a level that was gone
+test('when the open box itself is gone, the level and the address go up together', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.enter('Shop');
+  await editor.select('API');
+  await details(editor);
+  await editor.write(
+    BASE.split('\n')
+      .filter(l => !/api/.test(l))
+      .join('\n'),
+  );
+  expect(await editor.level()).toBe('Overview > Shop');
+  expect(hash(editor)).toBe('#n-shop');
+});
+
+test('a box dragged to the middle of an empty level goes into it', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.hideCode();
+  await editor.enter('Shop');
+  await editor.select('API');
+  await details(editor);
+  const f = await editor.frame();
+  await editor.drag(editor.box('Database'), f.x + f.width / 2, f.y + f.height / 2);
+  await expect(editor.toast).toContainText('“Database” is now in “API”');
+  await editor.showCode();
+  expect(await editor.text()).toMatch(/api = service [^\n]*\{[^\n]*\n {4}db = database "Database"/);
+  expect(await editor.level()).toBe('Overview > Shop > API');
+});
+
+test('a system alone in the drawing can be detailed; people and external systems cannot', async ({ editor }) => {
+  await editor.open('s = system "Alone"\np = person "Person"\ne = external "Outside"\n');
+  for (const title of ['Person', 'Outside']) {
+    await editor.select(title);
+    await expect(editor.panel.getByRole('button', { name: 'Details' })).toHaveCount(0);
+  }
+  await editor.select('Alone');
+  await details(editor);
+  expect(await editor.level()).toBe('Overview > Alone');
+  expect(await editor.titles()).toEqual([]);
+  await editor.button('C4').click();
+  await editor.button('Web').click();
+  expect(await editor.titles()).toEqual(['Web app']);
+});
+
+test('undoing the first box leaves the level empty and open', async ({ editor }) => {
+  await editor.open(model('store'));
+  await editor.enter('Store on GCP');
+  await editor.select('Order topic');
+  await details(editor);
+  await editor.button('Service').click();
+  await editor.undo();
+  expect(await editor.level()).toBe('Overview > Store on GCP > Order topic');
+  expect(await editor.text()).toBe(model('store'));
+});

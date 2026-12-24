@@ -1,118 +1,191 @@
-# Decisões de arquitetura
+# Architecture decisions
 
-Uma decisão por item: o contexto, o que ficou decidido e o que isso traz. Quando uma decisão mudar, escreva outra e marque a antiga como substituída.
+One decision per item: the context, what was decided and what it brings. When a decision changes, write another one and mark the old one as replaced.
 
-## 1. O texto é a fonte do diagrama
+## 1. The text is the source of the diagram
 
-**Contexto:** ferramentas visuais são fáceis de usar, mas difíceis de revisar no Git. Ferramentas de texto são o contrário.
-**Decisão:** o modelo é um arquivo de texto. Tudo o que se faz no diagrama é escrito nele.
-**Consequência:** o mesmo arquivo gera o editor, as imagens e a cópia para o Excalidraw. O que não cabe no texto não existe no diagrama.
+**Context:** visual tools are easy to use but hard to review in Git. Text tools are the opposite.
+**Decision:** the model is a text file. Everything done in the diagram is written in it.
+**Consequence:** the same file gives the editor, the images and the copy to Excalidraw. What does not fit in the text does not exist in the diagram.
 
-## 2. Sem dependências
+## 2. No dependencies
 
-**Contexto:** ferramentas parecidas trazem muitas bibliotecas, e as falhas de segurança delas viram trabalho para quem usa.
-**Decisão:** a ferramenta usa só o navegador e o Node, sem instalar nada.
-**Consequência:** o posicionamento e o desenho são código próprio, que precisa ser mantido e testado aqui.
+**Context:** similar tools bring many libraries, and their security flaws become work for whoever uses them.
+**Decision:** the tool uses only the browser and Node, installing nothing.
+**Consequence:** the layout and the drawing are our own code, which has to be maintained and tested here.
 
-## 3. Um só código de desenho
+## 3. A single drawing code
 
-**Contexto:** se o editor e a pipeline desenhassem cada um do seu jeito, a imagem publicada poderia ser diferente da que a pessoa viu.
-**Decisão:** o editor e a linha de comando usam o mesmo `desenho.js`.
-**Consequência:** toda mudança no desenho muda também as imagens já geradas.
+**Context:** if the editor and the pipeline drew each in its own way, the published image could be different from the one the person saw.
+**Decision:** the editor and the command line use the same core, in `src/`.
+**Consequence:** every change in the drawing also changes the images already generated.
 
-## 4. Posição por relação, e não por coordenadas
+## 4. Position by relation, not by coordinates
 
-**Contexto:** a arrumação automática nem sempre agrada, e coordenadas no texto são ilegíveis e quebram quando o diagrama cresce.
-**Decisão:** a posição é escrita como relação, por exemplo `db below api`. Arrastar escreve essa relação.
-**Consequência:** a caixa vai para a vaga mais próxima, e não para o ponto exato onde foi solta.
+**Context:** the automatic layout does not always please, and coordinates in the text are unreadable and break when the diagram grows.
+**Decision:** the position is written as a relation, for example `db below api`. Dragging writes this relation.
+**Consequence:** the box goes to the nearest spot, and not to the exact point where it was dropped.
 
-## 5. O rótulo do C4 depende de onde a caixa está
+## 5. The C4 label depends on where the box is
 
-**Contexto:** um mesmo tipo pode ser contêiner em um lugar e componente em outro. Um rótulo fixo por tipo dava resultados errados.
-**Decisão:** no topo é sistema, dentro de um sistema é contêiner, e dentro de um contêiner é componente.
-**Consequência:** mover a caixa muda o rótulo sozinho.
+**Context:** the same kind can be a container in one place and a component in another. A fixed label per kind gave wrong results.
+**Decision:** at the top it is a system, inside a system it is a container, and inside a container it is a component.
+**Consequence:** moving the box changes the label by itself.
 
-## 6. No C4, a cor diz o dono. No esboço, diz o papel
+## 6. In C4, the color says the owner. In Sketch, it says the role
 
-**Contexto:** os dois estilos respondem a perguntas diferentes: de quem é, e para que serve.
-**Decisão:** no C4, pessoas, o sistema detalhado e cada sistema de fora têm a sua cor. No esboço, a cor segue o papel, como dados ou mensagens.
-**Consequência:** dentro de um sistema, no C4, todas as caixas têm a mesma cor.
+**Context:** the two styles answer different questions: whose it is, and what it is for.
+**Decision:** in C4, people, the detailed system and each outer system have their own color. In Sketch, the color follows the role, such as data or messages.
+**Consequence:** inside a system, in C4, every box has the same color.
 
-## 7. As cores ficam em um arquivo do time
+## 7. The colors are in a file of the team
 
-**Contexto:** escolher cor na página faria cada diagrama sair de um jeito.
-**Decisão:** as cores ficam em `colors.js` e não podem ser trocadas no editor.
-**Consequência:** mudar uma cor vale para todos os diagramas, depois de gerar as imagens de novo.
+**Context:** choosing colors in the page would make each diagram come out in its own way.
+**Decision:** the colors are in `colors.js` and cannot be changed in the editor.
+**Consequence:** changing a color applies to every diagram, after generating the images again.
 
-## 8. Tudo em inglês, menos o conteúdo
+## 8. Everything in English, except the content
 
-**Contexto:** a linguagem começou em português, e misturava idiomas com os nomes técnicos.
-**Decisão:** linguagem, interface, mensagens, rótulos e legendas são em inglês. Títulos e frases ficam no idioma de quem escreve.
-**Consequência:** as palavras antigas em português continuam aceitas.
+**Extended by 26.**
 
-## 9. Mudar de dono não muda o tipo
+**Context:** the language started in Portuguese, and mixed languages with the technical names.
+**Decision:** language, interface, messages, labels and legends are in English. Titles and sentences stay in the language of whoever writes them.
+**Consequence:** the old Portuguese keywords are still accepted.
 
-**Contexto:** ao tirar uma caixa de um sistema, ela poderia virar externa automaticamente.
-**Decisão:** o tipo fica. Um banco que sai do sistema continua sendo banco.
-**Consequência:** levar a caixa para fora e de volta não perde nada. Quem quiser marcar como externa troca o tipo no painel.
+## 9. Changing owner does not change the kind
 
-## 10. Mudar de dono só arrastando
+**Context:** when a box left a system, it could become external automatically.
+**Decision:** the kind stays. A database that leaves the system is still a database.
+**Consequence:** taking the box out and back loses nothing. Whoever wants to mark it as external changes the kind in the panel.
 
-**Contexto:** o painel tinha um campo para escolher o dono, que confundia mais do que ajudava.
-**Decisão:** o campo saiu. Encostada na borda da moldura, a caixa muda de posição. Bem fora dela, sai do sistema.
-**Consequência:** para ir direto a um nível distante, é preciso mover a linha no texto.
+## 10. Changing owner only by dragging
 
-## 11. A caixa pendente aparece só no editor
+**Context:** the panel had a field to choose the owner, which confused more than it helped.
+**Decision:** the field is gone. At the edge of the frame, the box changes position. Well outside it, it leaves the system.
+**Consequence:** to go straight to a distant level, the line has to be moved in the text.
 
-**Contexto:** uma caixa ligada ao sistema inteiro sumia ao abrir o sistema, e só dava para ligá-la a um componente pelo texto.
-**Decisão:** ela aparece apagada, à espera de ser ligada. Não sai nas imagens, porque é um lembrete para quem edita.
-**Consequência:** o editor mostra algo que a imagem publicada não tem.
+## 11. The pending box shows only in the editor
 
-## 12. Setas simples no Excalidraw
+**Replaced by 19.**
 
-**Contexto:** setas copiadas com muitos pontos se deformavam quando alguém movia uma caixa.
-**Decisão:** a cópia usa os conectores do próprio Excalidraw, presos às caixas.
-**Consequência:** a curva não é idêntica à do editor, mas a seta acompanha a caixa.
+**Context:** a box linked to the whole system disappeared when the system was opened, and it could only be linked to a component in the text.
+**Decision:** it shows faded, waiting to be linked. It is not in the images, because it is a reminder for whoever edits.
+**Consequence:** the editor shows something that the published image does not have.
 
-## 13. GCP primeiro, sem moldura de nuvem
+## 12. Simple arrows in Excalidraw
 
-**Contexto:** a moldura da nuvem precisava desviar de caixas que não rodam nela, como um serviço de autenticação próprio.
-**Decisão:** ficam os tipos da GCP, sem moldura nem marca da nuvem. AWS e Azure ficam de fora por enquanto.
-**Consequência:** onde a caixa roda aparece no texto da tecnologia, como em "Keycloak, Cloud Run".
+**Context:** arrows copied with many points got deformed when someone moved a box.
+**Decision:** the copy uses the connectors of Excalidraw itself, attached to the boxes.
+**Consequence:** the curve is not identical to the one in the editor, but the arrow follows the box.
 
-## 14. As imagens são geradas e gravadas pela pipeline
+## 13. GCP first, with no cloud frame
 
-**Contexto:** imagens feitas à mão ficam velhas.
-**Decisão:** a pipeline gera os SVGs e grava no repositório. Há arquivos prontos para GitHub e GitLab, que ficam sempre no projeto.
-**Consequência:** a gravação pede permissão ou token. Quem não puder dar usa `--check`.
+**Context:** the cloud frame had to go around boxes that do not run in it, such as a self-hosted authentication service.
+**Decision:** the GCP kinds stay, with no frame or cloud mark. AWS and Azure are left out for now.
+**Consequence:** where the box runs shows in the technology text, as in "Keycloak, Cloud Run".
 
-## 15. Testes de navegador desacoplados
+## 14. The images are generated and committed by the pipeline
 
-**Contexto:** testar o editor de verdade pede uma ferramenta como o Playwright, o que quebraria a decisão 2.
-**Decisão:** esses testes ficam em uma pasta própria, `arc23-tests`, fora da ferramenta, com as dependências só ali. A ferramenta não conhece os testes.
-**Consequência:** quem usa os diagramas continua sem instalar nada. Os testes usam a tela e o texto, e não funções internas.
+**Context:** images made by hand get old.
+**Decision:** the pipeline generates the SVGs and commits them to the repository. There are ready-made files for GitHub and GitLab, which always stay in the project.
+**Consequence:** the commit needs a permission or a token. Whoever cannot give it uses `--check`.
 
-## 16. Abrir arquivo só do computador
+## 15. Decoupled browser tests
 
-**Contexto:** ler o modelo direto do GitHub ou do GitLab pediria token e código para cada serviço.
-**Decisão:** o editor abre um arquivo `.arc` da pasta local.
-**Consequência:** quem edita clona o repositório e faz o commit do seu jeito.
+**Context:** testing the real editor needs a tool such as Playwright, which would break decision 2.
+**Decision:** these tests are in their own folder, `arc23-tests`, outside the tool, with the dependencies only there. The tool does not know the tests.
+**Consequence:** whoever uses the diagrams still installs nothing. The tests use the screen and the text, and not internal functions.
 
-## 17. Nome Arc23 e extensão `.arc`
+## 16. Opening files only from the computer
 
-**Contexto:** o nome provisório era `niveis`. C2 foi considerado, mas é o apelido do diagrama de contêineres no C4 e uma sigla de segurança para controle de máquinas invadidas.
-**Decisão:** Arc23, que combina com a extensão `.arc`.
-**Consequência:** o nome é parecido com o do arc42, um modelo de documentação de arquitetura, e pode sugerir uma ligação que não existe.
+**Context:** reading the model straight from GitHub or GitLab would need a token and code for each service.
+**Decision:** the editor opens an `.arc` file from the local folder.
+**Consequence:** whoever edits clones the repository and commits in their own way.
 
-## 18. A cópia para o Apps Script é gerada
+## 17. The name Arc23 and the `.arc` extension
 
-**Contexto:** o Apps Script pede a página em um arquivo só e trata `//` dentro de alguns textos como comentário, o que quebra o código.
-**Decisão:** um comando monta a cópia a partir do editor e troca o que o Google quebraria. Ninguém edita a cópia.
-**Consequência:** depois de mudar o editor ou as cores, é preciso rodar o comando. Um teste avisa quando a cópia ficou para trás.
+**Context:** the provisional name was `niveis`. C2 was considered, but it is the nickname of the container diagram in C4 and a security term for controlling hacked machines.
+**Decision:** Arc23, which matches the `.arc` extension.
+**Consequence:** the name is similar to arc42, a template for architecture documentation, and may suggest a link that does not exist.
 
-## Ideias descartadas
+## 18. The copy for Apps Script is generated
 
-- **Grupos com moldura escritos no modelo**, como no mapa de sistemas do C4.
-- **Página navegável com todos os níveis**, gerada pela pipeline.
-- **Campo separado para onde a caixa roda.** O campo de tecnologia já resolve.
-- **Modo só com o código no editor.** Dificilmente alguém trabalharia sem ver o diagrama.
+**Context:** Apps Script needs the page in a single file and treats `//` inside some texts as a comment, which breaks the code.
+**Decision:** a command builds the copy from the editor and replaces what Google would break. Nobody edits the copy.
+**Consequence:** after changing the editor or the colors, the command has to be run. A test warns when the copy is left behind.
+
+## 19. Linking to the whole system is a valid choice
+
+**Context:** decision 11 treated this connection as a reminder, and the editor asked for details. Often the person only wants to say that one system uses the other.
+**Decision:** the outer box shows as usual, with the arrow at the border of the frame, in the editor and in the images. Nothing asks for details.
+**Consequence:** the image shows the same as the editor again. Images of levels with this case change the first time they are generated.
+
+## 20. The editor opens with the hand
+
+**Context:** with the selection always on, it was easy to move a box by accident while navigating, and the panel opened at every click.
+**Decision:** the default only navigates. Selecting and moving need **Select** on.
+**Consequence:** editing costs one more click or key. Whoever does not know it may find it strange that a click does nothing, and we chose not to show a message.
+
+## 21. Experiments come in isolated and off
+
+**Context:** some ideas can only be judged by using them, and removing one that did not please cannot cost a refactoring.
+**Decision:** an experiment comes off, and a line in `colors.js` turns it on. The code is in a marked block, with as few calls as possible. Its tests and reference images are in their own files.
+**Consequence:** to remove it, delete the block, the calls and its tests. After some use, it becomes part of the product or goes away.
+
+## 22. Copying boxes takes text of the model
+
+**Context:** copying could use its own format, which only the editor understands.
+**Decision:** what goes to the clipboard is a valid model, as text.
+**Consequence:** it can be pasted in another diagram, in the code or in a message. The position of the copied boxes does not go along.
+
+## 23. The theme is separate from the style and only changes colors
+
+**Context:** Sketch was always dark, which does not suit light documents or printing. Creating another style would duplicate the drawing.
+**Decision:** the theme is a separate table of colors. The model does not say the theme: whoever generates the image or opens the editor chooses it.
+**Consequence:** the same model gives light and dark images with the boxes in the same place. The team colors adjust their tone by themselves. Dark C4 is an experiment, because it is uncommon.
+
+## 24. The editor keeps a list of drawings
+
+**Context:** a single text was saved. Starting another drawing, or using two tabs, deleted the previous one.
+**Decision:** the browser keeps the last ten, and each tab remembers its own. A new tab opens the last one used.
+**Consequence:** opening a file no longer replaces anything. The list does not go to another browser or another person: the safe copy is still the file.
+
+## 25. C4 Classic and dark C4 are part of the product
+
+**Context:** both came in as experiments, by decision 21, and pleased in use.
+**Decision:** they are on for everyone, and Classic also has the two themes.
+**Consequence:** the `experiments` block leaves `colors.js`. An old file that still has it is still valid.
+
+## 26. Code, tests and documentation in English
+
+**Context:** the interface was in English, and everything around it was in Portuguese. That kept out whoever does not read Portuguese.
+**Decision:** file names, code, comments, tests, documentation, examples and pipelines are in English. Only the old keywords of the language stay in Portuguese, so that old models still open.
+**Consequence:** the names used in the pipelines changed, and whoever already has one has to adjust it once.
+
+## 27. Many small files, with no build step
+
+**Context:** the drawing was in one file and the editor in another, with hundreds of lines each. The usual modules of JavaScript do not load when the page is opened from the folder, without a server.
+**Decision:** each part is a plain script that takes from the global `Arc23` what it uses and puts there what it offers. The page lists the files in order. The Google copy stays in a single file, put together by `gas.js`.
+**Consequence:** the editor still opens with a double-click. In exchange, the loading order is maintained by hand, and a test checks it.
+
+## 28. PNG only in the editor
+
+**Context:** many documents do not take SVG, and Node alone does not turn one into a PNG. Doing it on the command line would take a dependency.
+**Decision:** the browser makes the PNG, in the editor. The command line stays with SVG only.
+**Consequence:** decision 2 stays whole. A pipeline that needs PNG has to convert the SVG with another tool.
+
+## 29. The colors are chosen for color blindness
+
+**Context:** some pairs, such as red and green, looked almost the same to color-blind people, and in C4 the color says who owns the box.
+**Decision:** the nine tones were picked together, as close as possible to the old ones, with a minimum difference in the three kinds of color blindness and enough contrast for text. A test keeps both.
+**Consequence:** changing one tone alone may bring it close to another, and the test fails.
+
+## Discarded ideas
+
+- **Moving several boxes together.** The automatic layout already keeps them in order, and the position is a relation between boxes.
+- **A miniature of the diagram.** Each level is small, and it would help little.
+
+- **Groups with a frame written in the model**, as in the C4 system landscape.
+- **A navigable page with every level**, generated by the pipeline.
+- **A separate field for where the box runs.** The technology field is enough.
+- **A code-only mode in the editor.** Hardly anyone would work without seeing the diagram.

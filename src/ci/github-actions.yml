@@ -1,5 +1,5 @@
-# Copie para .github/workflows/diagramas.yml
-name: Diagramas
+# Copy to .github/workflows/diagrams.yml
+name: Diagrams
 on:
   push:
     branches: [main]
@@ -8,35 +8,36 @@ on:
     paths: ['docs/architecture.arc', 'arc23/**']
 env:
   MODEL: docs/architecture.arc
-  OUTPUT: docs/diagramas
-  STYLE: c4
+  OUTPUT: docs/diagrams
+  STYLE: c4        # sketch, c4 or c4-classic
+  THEME: light     # light or dark
 jobs:
-  conferir:
+  check:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with: { node-version: 22 }
-      - run: node arc23/cli.js "$MODEL" "$OUTPUT" --style "$STYLE"
-      - uses: actions/upload-artifact@v4
-        with: { name: diagramas, path: docs/diagramas }
-  gravar:
+      - run: node arc23/cli.js "$MODEL" "$OUTPUT" --style "$STYLE" --theme "$THEME"
+      - uses: actions/upload-artifact@v7
+        with: { name: diagrams, path: docs/diagrams }
+  write:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with: { node-version: 22 }
-      - run: node arc23/cli.js "$MODEL" "$OUTPUT" --style "$STYLE"
+      - run: node arc23/cli.js "$MODEL" "$OUTPUT" --style "$STYLE" --theme "$THEME"
       - run: |
           git add "$OUTPUT"
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Atualiza diagramas"
+          git commit -m "Update diagrams"
           git push

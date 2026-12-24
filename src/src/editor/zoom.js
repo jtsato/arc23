@@ -1,0 +1,89 @@
+// The zoom menu and its buttons.
+(Arc23 => {
+  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+
+  const {
+    state,
+    $,
+    drawing,
+    animateTo,
+    toast,
+    isNarrow,
+    sceneBox,
+    selectedIds,
+    frameView,
+    fitView,
+    keysHtml,
+    selectedArrow,
+    zoomBy,
+    viewCenter,
+  } = editor;
+
+  // the area of the chosen boxes, or of the arrow
+  const selectionArea = () => {
+    const p = [
+      ...selectedIds()
+        .map(sceneBox)
+        .filter(Boolean)
+        .flatMap(n => [
+          [n.x, n.y],
+          [n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
+        ]),
+      ...(selectedArrow()?.pts || []),
+    ];
+    if (!p.length) return null;
+    const x = p.map(q => q[0]),
+      y = p.map(q => q[1]),
+      a = Math.min(...x) - 40,
+      b = Math.min(...y) - 40;
+    return [a, b, Math.max(...x) + 40 - a, Math.max(...y) + 40 - b];
+  };
+
+  const ZOOM_ACTIONS = [
+    ['Zoom in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
+    ['Zoom out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
+    ['Fit to screen', 'Shift+1', () => animateTo(fitView(), 200)],
+    [
+      'Zoom to selection',
+      'Shift+2',
+      () => {
+        const b = selectionArea();
+        b
+          ? animateTo(frameView(b, !$('panel').hidden && !isNarrow(), 2), 200)
+          : toast('Select a box or an arrow first.');
+      },
+    ],
+    ['Reset to 100%', 'Ctrl+0', () => zoomBy(drawing.clientWidth / state.view[2], ...viewCenter())],
+  ];
+
+  const toggleZoomMenu = on => {
+    if (on)
+      $('zoom-menu').innerHTML = ZOOM_ACTIONS.map(
+        ([n, k], i) =>
+          `<button type="button" role="menuitem" data-zoom="${i}"${i === 3 && !selectionArea() ? ' disabled' : ''}>${n}<span>${keysHtml(k)}</span></button>`,
+      ).join('');
+    $('zoom-menu').hidden = !on;
+    $('zoom-level').setAttribute('aria-expanded', on);
+  };
+
+  $('zoom-level').onclick = () => toggleZoomMenu($('zoom-menu').hidden);
+
+  $('zoom-menu').addEventListener('click', e => {
+    const b = e.target.closest('[data-zoom]');
+    if (b) {
+      const f = ZOOM_ACTIONS[b.dataset.zoom][2];
+      toggleZoomMenu(false);
+      f();
+    }
+  });
+
+  addEventListener('pointerdown', e => {
+    if (!$('zoom-menu').contains(e.target) && !$('zoom-level').contains(e.target)) toggleZoomMenu(false);
+  });
+
+  $('zoom-in').onclick = () => zoomBy(0.8, ...viewCenter());
+
+  $('zoom-out').onclick = () => zoomBy(1.25, ...viewCenter());
+
+  Object.assign(editor, { ZOOM_ACTIONS, toggleZoomMenu });
+})(globalThis.Arc23);

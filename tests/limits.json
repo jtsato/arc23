@@ -1,0 +1,12 @@
+{
+  "swapsPerSeed": 1,
+  "models": {},
+  "random": {
+    "crossings": 53,
+    "textOverText": 9,
+    "textOverBox": 0,
+    "arrowOverBox": 0,
+    "boxOverBox": 0,
+    "outsideImage": 0
+  }
+}

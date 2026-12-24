@@ -1,139 +1,177 @@
 # Arc23
 
-Diagramas de arquitetura em níveis, a partir de um arquivo de texto. Você desenha no navegador ou escreve o modelo, e a pipeline gera as imagens da documentação.
+Architecture diagrams in levels, from a text file. Draw in the browser, keep the model in Git and generate the images for your documentation with one command.
 
-![Contêineres de uma loja no estilo C4](example/c4/store.svg)
+![Containers of an e-commerce platform in the C4 style](example/c4/ecommerce/ecommerce.svg)
 
-- **Texto e diagrama juntos.** Arraste uma caixa e o texto muda. Mude o texto e o diagrama acompanha.
-- **Níveis, como no [C4 model](https://c4model.com).** Contexto, contêineres e componentes saem do mesmo modelo.
-- **Dois estilos.** C4 colorido ou esboço, sem mudar o modelo.
-- **Feito para o Git.** O modelo é um arquivo `.arc`, fácil de revisar em um pull request.
-- **Sem dependências.** Só o Node 18 ou mais novo para gerar as imagens. O editor é uma página.
+- **Text and diagram together.** Drag a box and the text changes. Change the text and the diagram follows.
+- **Levels, as in the [C4 model](https://c4model.com).** Context, containers and components come from the same model.
+- **Three styles, each one light or dark.** Sketch, C4 and C4 Classic, without changing the model.
+- **Made for Git.** The model is an `.arc` file, easy to review in a pull request.
+- **Nothing to install.** The editor is a page. The images only need Node.
 
-## Começar
+The same tool, in the Sketch style:
 
-1. Abra `editor.html` no navegador. Ele já vem com um exemplo.
-2. Em **Menu > Start a new one**, comece o seu.
-3. **Ctrl+S** baixa o modelo como `architecture.arc`.
-4. Gere as imagens:
+![Containers of a digital bank in the Sketch style](example/sketch/digital-bank/bank.svg)
+
+[Install](#install) · [First steps](#first-steps) · [The model](#the-model) · [The editor](#the-editor) · [Command line](#command-line) · [CI/CD](#cicd) · [Google Apps Script](#google-apps-script) · [Colors](#team-colors)
+
+## Install
+
+1. Download the project and copy the `arc23` folder wherever you want. To use it in a repository, put it at the root.
+2. To generate images from the command line, you need [Node](https://nodejs.org) 18 or newer. Check with `node --version`.
+
+There is no `npm install`, account or server. To update, replace the folder with the new version and keep your `colors.js`.
+
+## First steps
+
+1. Open `arc23/editor.html` in the browser. It starts with an example, and the menu has another one.
+2. In the menu, at the top left, choose **Start a new one**.
+3. Click a type in the toolbar to add a box, and write its name.
+4. Click **Connect**, then the source and the target, and complete the sentence.
+5. Press `Ctrl+S` to download the model as `architecture.arc`.
+6. Generate the images:
 
 ```
-node cli.js architecture.arc diagramas --style c4
+node arc23/cli.js architecture.arc diagrams --style c4
 ```
 
-Sai um SVG por nível: `overview.svg` e mais um para cada caixa que tem algo dentro.
+The `diagrams` folder gets one SVG per level: `overview.svg` and one more for each box that has something inside.
 
-## O modelo
+## The model
 
 ```
-title "Loja"
+title "Store"
 
-customer = person "Cliente" "Compra pelo site"
+customer = person "Customer" "Buys on the website"
 
-store = system "Loja" "Vende pela internet" {
-  api = cloudrun "API" "Recebe os pedidos" "Java"
-  db = cloudsql "Banco" "Pedidos e clientes"
-  events = pubsub "Eventos"
+store = system "Store" "Sells online" {
+  api = cloudrun "API" "Receives the orders" "Java"
+  db = cloudsql "Database" "Orders and customers"
+  events = pubsub "Events"
 
-  api -> db "Lê e grava pedidos no" "JDBC, porta 5432"
-  api --> events "Publica as mudanças em" "gRPC, porta 443"
+  api -> db "Reads and writes orders in the" "JDBC, port 5432"
+  api --> events "Publishes the changes to" "gRPC, port 443"
 }
 
-customer -> store.api "Faz pedidos usando a" "JSON/HTTPS"
+customer -> store.api "Places orders using the" "JSON/HTTPS"
 ```
 
-- **Caixa:** `nome = tipo "Título" "Descrição" "Tecnologia"`. O que vai entre chaves fica dentro dela.
-- **Seta:** `origem -> destino "Frase" "Protocolo"`. Use `-->` para mensagem assíncrona.
+- **Box:** `name = kind "Title" "Description" "Technology"`. What goes between braces is inside it.
+- **Arrow:** `source -> target "Sentence" "Protocol"`. Use `-->` for an asynchronous message.
 
-Escreva a frase para ser lida com as duas caixas: "API **lê e grava pedidos no** Banco". A linguagem completa e a lista de tipos estão na [especificação](SPEC.md).
+Write the sentence to be read with the two boxes: "API **reads and writes orders in the** Database". The complete language and the list of kinds are in the [specification](SPEC.md).
 
-## O editor
+## The editor
 
-| Para | Faça |
+| To | Do this |
 | --- | --- |
-| Abrir um arquivo | **Menu > Open a file**, ou `Ctrl+O` |
-| Criar uma caixa | Clique em um tipo na barra. **More types** tem busca e os serviços da GCP |
-| Ligar duas caixas | **Connect**, depois clique na origem e no destino |
-| Editar | Clique na caixa ou na seta e use o painel |
-| Entrar em um nível | Dois cliques na caixa, ou **Open** |
-| Mudar uma caixa de lugar | Arraste. Na borda da moldura, abre uma linha ou coluna nova |
-| Tirar uma caixa do sistema | Arraste para bem fora da moldura |
-| Trocar a ponta de uma seta | Clique na seta e arraste um dos círculos |
-| Recomeçar a arrumação | **Auto-arrange** |
-| Levar para o Excalidraw | **Menu > Copy to Excalidraw** e cole lá |
+| Move around | Drag the screen. The editor opens with the hand, which changes nothing |
+| Select or move | Turn **Select** on. Click it again to go back to the hand |
+| Move the screen for a moment | Hold the space bar |
+| Select several | `Shift` and click, or drag the background with **Select** on |
+| Copy boxes | `Ctrl+C` and `Ctrl+V`, also between diagrams |
+| Edit | With **Select**, click the box or the arrow and use the panel |
+| Open a level | Double-click the box |
+| Find a box | `Ctrl+K` |
+| Move a box | With **Select**, drag it. At the edge of the frame, it opens a new row or column |
+| Take a box out of a system, or put it in | Drag it well outside the frame, or to the middle of the system |
+| Move the end of an arrow | Click the arrow and drag one of the circles |
+| Start the layout over | **Auto-arrange**. It asks first |
+| Change the zoom | Click the percentage |
+| Go back to another drawing | **Menu > Recent** keeps the last ten |
+| Say what a box is made of | Select it and choose **Details** |
+| Download an image | **Menu > Download as PNG** |
+| Take it to Excalidraw | **Menu > Copy to Excalidraw**, and paste it there |
 
-Atalhos: `V` seleciona, `L` liga, `Delete` exclui, `Ctrl+Z` desfaz, `Esc` cancela ou volta um nível.
+The code is folded on the left. Click the icon at the top left of the diagram, or press `Ctrl+B`, to open it.
 
-O texto fica guardado só no seu navegador. Baixe o modelo para não perder.
+The `?` key shows every shortcut.
 
-## As imagens no seu repositório
+The drawings stay only in your browser. Download the model to have a safe copy.
 
-1. Copie esta pasta para a raiz do repositório, com o nome `arc23`.
-2. Ponha o modelo em `docs/architecture.arc`.
-3. Ligue a pipeline do GitHub ou do GitLab, conforme abaixo.
-4. Use as imagens na documentação: `![Loja](docs/diagramas/store.svg)`.
+## Command line
 
-Em pull request ou merge request, a pipeline confere o modelo e deixa as imagens para baixar. No branch principal, ela regera e grava em `docs/diagramas` o que mudou.
+```
+node arc23/cli.js <model or folder of models> <folder> [options]
+```
 
-**GitHub:** copie `arc23/ci/github-actions.yml` para `.github/workflows/diagramas.yml`. Se o branch principal for protegido, a gravação é recusada. Nesse caso, use a alternativa abaixo.
+| Option | Values | Default |
+| --- | --- | --- |
+| `--style` | `sketch`, `c4` or `c4-classic` | `sketch` |
+| `--theme` | `light` or `dark` | dark in `sketch`, light in the others |
+| `--direction` | `auto`, `horizontal` or `vertical` | `auto`, whichever fits better |
+| `--check` | Writes nothing. Fails if the images are outdated | off |
 
-**GitLab:** inclua no `.gitlab-ci.yml` da raiz:
+Examples:
+
+```
+# light sketch, for documents and printing
+node arc23/cli.js docs/store.arc docs/diagrams --style sketch --theme light
+
+# C4 in the dark theme
+node arc23/cli.js docs/store.arc docs/diagrams --style c4 --theme dark
+
+# every model of a folder, each one in its own folder of images
+node arc23/cli.js docs/models docs/diagrams --style c4
+
+# only checks that the images in the repository are up to date
+node arc23/cli.js docs/store.arc docs/diagrams --style c4 --check
+```
+
+The command ends with code 0 when it works, and with 1 when the model has an error, with the file and the line. To have two styles, generate them in different folders. It deletes images of levels that no longer exist, and only the ones it made.
+
+## CI/CD
+
+The pipeline generates the images by itself when the model changes. In a pull request or merge request, it checks the model and leaves the images to download. In the main branch, it commits what changed to `docs/diagrams`.
+
+1. Put the `arc23` folder at the root of the repository, and the model in `docs/architecture.arc`.
+2. Set up GitHub or GitLab, as below.
+3. Use the images in your documentation: `![Store](docs/diagrams/store.svg)`.
+
+The model is in `MODEL`, which can also be a folder. The style and the theme are in `STYLE` and `THEME`, at the beginning of the pipeline file.
+
+**GitHub:** copy `arc23/ci/github-actions.yml` to `.github/workflows/diagrams.yml`. If the main branch is protected, the commit is refused. In that case, use the alternative below.
+
+**GitLab:** include it in the `.gitlab-ci.yml` at the root:
 
 ```
 include:
   - local: arc23/ci/gitlab-ci.yml
 ```
 
-Se o seu arquivo define `stages`, ele precisa ter o estágio `test`. Para gravar as imagens, crie um token de acesso do projeto com escopo `write_repository` e papel que possa enviar ao branch principal. Guarde em **Settings > CI/CD > Variables** como `DIAGRAMAS_TOKEN`, mascarado e protegido. Sem ele, só a gravação não roda.
+If your file defines `stages`, it needs a `test` stage. To commit the images, create a project access token with the `write_repository` scope and a role that can push to the main branch. Save it in **Settings > CI/CD > Variables** as `DIAGRAMS_TOKEN`, masked and protected. Without it, only the commit does not run.
 
-**Sem dar permissão de gravação:** gere as imagens antes do commit e deixe a pipeline só conferir:
-
-```
-node arc23/cli.js docs/architecture.arc docs/diagramas --style c4 --check
-```
-
-As duas pipelines ainda não foram testadas em um repositório de verdade.
-
-## O editor no Google Apps Script
-
-A pasta `gas/` é uma cópia do editor para publicar em um link do Google:
-
-1. Em [script.google.com](https://script.google.com), crie um projeto.
-2. Copie `Code.js` para o arquivo `Code.gs` e crie um arquivo HTML chamado `index` com o conteúdo de `index.html`.
-3. Em **Configurações do projeto**, mostre o `appsscript.json` e copie o da pasta. Com o `clasp`, os três arquivos vão de uma vez.
-4. Implante como app da Web. A configuração deixa abrir só quem é do mesmo domínio.
-
-Não edite essa pasta. Depois de mudar o editor ou as cores, rode `node gas.js`. A cópia ainda não foi testada dentro do Google.
-
-## Cores do time
-
-Mude em `colors.js`. O editor, as imagens e a cópia para o Excalidraw usam o mesmo arquivo. Ao trocar esta pasta por uma versão nova, guarde o seu.
-
-## Documentação
-
-- [SPEC.md](SPEC.md): o que o produto faz, em detalhe
-- [ADRs.md](ADRs.md): as decisões e os motivos
-- [ROADMAP.md](ROADMAP.md): o que vem pela frente
-- [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
-
-## Desenvolver
+**Another tool, or without giving write access:** generate the images before the commit and let the pipeline only check them. All it takes is an image with Node and this command:
 
 ```
-node --test teste.js
+node arc23/cli.js docs/architecture.arc docs/diagrams --style c4 --check
 ```
 
-Esse teste não instala nada. Os testes de navegador ficam em outra pasta, `arc23-tests`, com as instruções lá. Rode os dois antes de aceitar uma mudança.
+The two ready-made pipelines have not been tested in a real repository yet.
 
-| Arquivo | O que é |
-| --- | --- |
-| `desenho.js` | Lê o modelo, posiciona e desenha. O editor e a linha de comando usam este mesmo arquivo |
-| `editor.html` | O editor |
-| `cli.js` | A linha de comando |
-| `colors.js` | As cores do time |
-| `gas.js` | Gera a pasta `gas/` |
-| `ci/` | Pipelines para GitHub e GitLab |
-| `example/` | Modelos de exemplo e as imagens geradas |
+## Google Apps Script
 
-## Licença
+The `gas/` folder is a copy of the editor to publish at a Google link:
 
-[MIT](LICENSE). A fonte do estilo esboço, Comic Relief, tem licença própria, em `fonte-OFL.txt`.
+1. At [script.google.com](https://script.google.com), create a project.
+2. Copy `Code.js` to the `Code.gs` file, and create an HTML file called `index` with the contents of `index.html`.
+3. In **Project settings**, show `appsscript.json` and copy the one from the folder. With `clasp`, the three files go at once.
+4. Deploy it as a web app. The configuration only lets people from the same domain open it.
+
+The copy has not been tested inside Google yet.
+
+## Team colors
+
+Change them in `colors.js`. The editor, the images and the copy to Excalidraw use the same file. The tone adjusts itself to the light or dark theme. If you use the Google copy, run `node arc23/gas.js` after changing the colors.
+
+## More
+
+- [SPEC.md](SPEC.md): what the product does, in detail
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version
+- [ROADMAP.md](ROADMAP.md): what comes next
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to change Arc23
+
+## License
+
+[MIT](LICENSE). Comic Relief, the font of the Sketch style, has its own license, in `font-OFL.txt`.

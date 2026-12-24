@@ -1,31 +1,72 @@
-// A cópia para o Apps Script, dentro de um quadro com as mesmas travas que o Google usa. Não substitui publicar e conferir lá.
+// The copy for Apps Script, inside a frame with the same restrictions that Google uses. It does not replace publishing and checking there.
 import { test as base, expect } from 'playwright/test';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { FERRAMENTA, modelo } from '../apoio.js';
+import { TOOL, model } from '../helpers.js';
 
 const test = base.extend({
-  quadro: async ({ page }, use) => {
-    const erros = []; page.on('pageerror', e => erros.push(e.message));
-    const sobe = f => new Promise(r => { const s = http.createServer((_, q) => { q.setHeader('content-type', 'text/html; charset=utf-8'); q.end(f()); }).listen(0, '127.0.0.1', () => r(s)); });
-    const dentro = await sobe(() => fs.readFileSync(path.join(FERRAMENTA, 'gas/index.html')));
-    const fora = await sobe(() => `<body style="margin:0"><iframe name="app" src="http://localhost:${dentro.address().port}/" sandbox="allow-same-origin allow-forms allow-scripts allow-popups allow-downloads allow-modals" style="border:0;width:100vw;height:100vh"></iframe>`);
-    await page.goto(`http://127.0.0.1:${fora.address().port}/`); const f = page.frame('app'); await f.waitForSelector('#sv .n'); await use(f);
-    expect(erros).toEqual([]); dentro.close(); fora.close();
+  app: async ({ page }, use) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const serve = f =>
+      new Promise(r => {
+        const s = http
+          .createServer((_, q) => {
+            q.setHeader('content-type', 'text/html; charset=utf-8');
+            q.end(f());
+          })
+          .listen(0, '127.0.0.1', () => r(s));
+      });
+    const inner = await serve(() => fs.readFileSync(path.join(TOOL, 'gas/index.html')));
+    const outer = await serve(
+      () =>
+        `<body style="margin:0"><iframe name="app" src="http://localhost:${inner.address().port}/" sandbox="allow-same-origin allow-forms allow-scripts allow-popups allow-downloads allow-modals" style="border:0;width:100vw;height:100vh"></iframe>`,
+    );
+    await page.goto(`http://127.0.0.1:${outer.address().port}/`);
+    const f = page.frame('app');
+    await f.waitForSelector('#drawing .n');
+    await f.getByRole('button', { name: 'Show code' }).click();
+    await use(f);
+    expect(errors).toEqual([]);
+    inner.close();
+    outer.close();
   },
 });
 
-test('abre com o exemplo inteiro, edita e guarda', async ({ quadro, page }) => {
-  const c = quadro.getByRole('textbox', { name: 'Model code' }); expect(await c.inputValue()).toContain('   // exemplo fictício\n\n// Caixa:');
-  await c.fill(modelo('ciclo')); await expect(quadro.getByRole('heading', { level: 1 })).toHaveText('Ciclo');
-  await page.reload(); await expect.poll(async () => { const f = page.frame('app'); return f && f.locator('#src').inputValue().catch(() => ''); }).toBe(modelo('ciclo'));
+test('opens with the whole example, edits and saves', async ({ app, page }) => {
+  const c = app.getByRole('textbox', { name: 'Model code' });
+  expect(await c.inputValue()).toContain('   // made-up example\n\n// Box:');
+  await c.fill(model('cycle'));
+  await expect(app.getByRole('heading', { level: 1 })).toHaveText('Cycle');
+  await page.reload();
+  await expect
+    .poll(async () => {
+      const f = page.frame('app');
+      return (
+        f &&
+        f
+          .locator('#source')
+          .inputValue()
+          .catch(() => '')
+      );
+    })
+    .toBe(model('cycle'));
 });
-test('copia e baixa', async ({ quadro, page }) => {
-  await quadro.getByRole('textbox', { name: 'Model code' }).fill(modelo('ciclo')); await page.waitForTimeout(260);
-  await quadro.getByRole('button', { name: 'Menu' }).click(); await quadro.getByRole('button', { name: 'Copy model code' }).click(); await expect(quadro.locator('#tt')).toHaveText('Code copied.');
-  const d = page.waitForEvent('download'); await quadro.getByRole('button', { name: 'Menu' }).click(); await quadro.getByRole('button', { name: /^Download model/ }).click(); expect(fs.readFileSync(await (await d).path(), 'utf8')).toBe(modelo('ciclo'));
+
+test('copies and downloads', async ({ app, page }) => {
+  await app.getByRole('textbox', { name: 'Model code' }).fill(model('cycle'));
+  await page.waitForTimeout(260);
+  await app.getByRole('button', { name: 'Menu' }).click();
+  await app.getByRole('button', { name: 'Copy model code' }).click();
+  await expect(app.locator('#toast')).toHaveText('Code copied.');
+  const d = page.waitForEvent('download');
+  await app.getByRole('button', { name: 'Menu' }).click();
+  await app.getByRole('button', { name: /^Download model/ }).click();
+  expect(fs.readFileSync(await (await d).path(), 'utf8')).toBe(model('cycle'));
 });
-test('não usa // dentro de texto com crase, que o Google trata como comentário', () => {
-  const h = fs.readFileSync(path.join(FERRAMENTA, 'gas/index.html'), 'utf8'); for (const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(m[1]).not.toContain('//');
+
+test('has no // inside template texts, which Google takes as a comment', () => {
+  const h = fs.readFileSync(path.join(TOOL, 'gas/index.html'), 'utf8');
+  for (const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(m[1]).not.toContain('//');
 });

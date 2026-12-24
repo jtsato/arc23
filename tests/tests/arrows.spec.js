@@ -1,0 +1,213 @@
+import { test, expect, model, STYLES } from '../helpers.js';
+
+const BASE = `shop = system "Shop" {
+  api = service "API"
+  db = database "Database" {
+    t = component "Table"
+  }
+  cache = cache "Cache"
+
+  api -> db.t "Reads the" "SQL"  // main
+}
+mail = external "Email"
+bank = external "Payment"
+
+shop.api -> mail "Notifies by" "SMTP"
+shop.api -> bank "Charges through"
+`;
+
+test('connecting with two clicks and completing the sentence', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.enter('Shop');
+  await editor.button('Connect').click();
+  await editor.box('API').click({ position: { x: 10, y: 10 } });
+  await editor.box('Cache').click({ position: { x: 10, y: 10 } });
+  await editor.page.keyboard.type('Looks up in the');
+  await editor.panel.getByLabel('Protocol').fill('RESP');
+  await editor.panel.getByLabel('Asynchronous message').check();
+  expect(await editor.lines(/-> cache/)).toEqual(['api --> cache "Looks up in the" "RESP"']);
+});
+
+test('connecting by dragging from one box to another', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.enter('Shop');
+  await editor.page.keyboard.press('l');
+  const b = await editor.box('Cache').boundingBox();
+  await editor.drag(editor.box('Database'), b.x + 20, b.y + 20);
+  expect(await editor.lines(/^db -> cache/)).toEqual(['db -> cache']);
+});
+
+test('reversing and deleting an arrow', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.enter('Shop');
+  await editor.selectArrow('shop.api', 'mail');
+  await editor.panel.getByRole('button', { name: 'Reverse' }).click();
+  expect(await editor.lines(/SMTP/)).toEqual(['mail -> shop.api "Notifies by" "SMTP"']);
+  await editor.panel.getByRole('button', { name: 'Delete' }).click();
+  expect(await editor.lines(/SMTP/)).toEqual([]);
+});
+
+for (const style of STYLES) {
+  test(`moving an end by dragging, in ${style}`, async ({ editor }) => {
+    await editor.open(BASE, { style });
+    await editor.hideCode();
+    await editor.enter('Shop');
+    await editor.selectArrow('shop.api', 'shop.db');
+    const b = await editor.box('Cache').boundingBox();
+    expect(
+      await editor.drag(editor.drawing.locator('.handle[data-end=b]'), b.x + b.width / 2, b.y + b.height / 2, () =>
+        editor.toast.innerText(),
+      ),
+    ).toBe('Drop: the arrow points to “Cache”');
+    expect(await editor.lines(/main/)).toEqual(['api -> cache "Reads the" "SQL"  // main']);
+    await editor.undo();
+    expect(await editor.text()).toBe(BASE);
+  });
+}
+
+test('Esc cancels moving an end', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.hideCode();
+  await editor.enter('Shop');
+  await editor.selectArrow('shop.api', 'shop.db');
+  const b = await editor.box('Cache').boundingBox();
+  await editor.drag(editor.drawing.locator('.handle[data-end=b]'), b.x + 30, b.y + 30, () =>
+    editor.page.keyboard.press('Escape'),
+  );
+  expect(await editor.text()).toBe(BASE);
+});
+
+test('ends that are not allowed: the same box and both outside', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.hideCode();
+  await editor.enter('Shop');
+  await editor.selectArrow('shop.api', 'mail');
+  let b = await editor.box('API').boundingBox();
+  expect(
+    await editor.drag(editor.drawing.locator('.handle[data-end=b]'), b.x + b.width / 2, b.y + b.height / 2, () =>
+      editor.toast.innerText(),
+    ),
+  ).toBe('An arrow needs two different boxes.');
+  b = await editor.box('Payment').boundingBox();
+  // the box may be behind the panel: uses the list, which does not offer it
+  await expect(editor.panel.getByLabel('From').getByRole('option', { name: 'Payment' })).toHaveCount(0);
+  expect(await editor.text()).toBe(BASE);
+});
+
+test('moving the ends from the panel, with one end in an inner part', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.enter('Shop');
+  await editor.selectArrow('shop.api', 'shop.db');
+  await expect(editor.panel.getByLabel(/^To/).locator('option:checked')).toHaveText('Database › Table');
+  await editor.panel.getByLabel('From').selectOption({ label: 'Cache' });
+  expect(await editor.lines(/main/)).toEqual(['cache -> db.t "Reads the" "SQL"  // main']);
+});
+
+const WHOLE = BASE + 'ai = ai "Model"\nshop -> ai "Asks for suggestions from the" "HTTPS"\n';
+
+for (const style of STYLES)
+  test(`connection to the whole system: normal box, with the arrow at the border of the frame, in ${style}`, async ({
+    editor,
+  }) => {
+    await editor.open(WHOLE, { style });
+    await editor.hideCode();
+    await editor.enter('Shop');
+    await expect(editor.status).toHaveText('Code and diagram change together.');
+    await expect(editor.drawing).not.toContainText('Connected to the whole');
+    const arrow = editor.arrow('shop', 'ai');
+    await expect(arrow).toContainText('Asks');
+    await expect(arrow).toContainText('[HTTPS]');
+    expect(await editor.box('Model').evaluate(n => getComputedStyle(n).opacity)).toBe('1');
+    // the arrow starts at the border, on the outside
+    const d = await arrow.evaluate(g => {
+      const p = g.querySelector('.hit-path').getPointAtLength(0),
+        r = g.ownerSVGElement.querySelector(':scope > rect'),
+        [x, y, w, h] = ['x', 'y', 'width', 'height'].map(a => +r.getAttribute(a));
+      return Math.max(x - p.x, p.x - x - w, y - p.y, p.y - y - h);
+    });
+    expect(d).toBeGreaterThan(0);
+    expect(d).toBeLessThan(16);
+  });
+
+test('connection to the whole system: detailing with the end of the arrow and from the panel', async ({ editor }) => {
+  await editor.open(WHOLE);
+  await editor.hideCode();
+  await editor.enter('Shop');
+  await editor.selectArrow('shop', 'ai');
+  await expect(editor.panel.getByLabel('From').locator('option:checked')).toHaveText('Shop (whole)');
+  const b = await editor.box('Database').boundingBox();
+  expect(
+    await editor.drag(editor.drawing.locator('.handle[data-end=a]'), b.x + b.width / 2, b.y + b.height / 2, () =>
+      editor.toast.innerText(),
+    ),
+  ).toBe('Drop: the arrow starts at “Database”');
+  expect(await editor.lines(/suggestions/)).toEqual(['shop.db -> ai "Asks for suggestions from the" "HTTPS"']);
+  // and back to the whole system
+  await editor.panel.getByLabel('From').selectOption({ label: 'Shop (whole)' });
+  expect(await editor.lines(/suggestions/)).toEqual(['shop -> ai "Asks for suggestions from the" "HTTPS"']);
+  await editor.select('Model');
+  await editor.panel.getByLabel('Connected to').selectOption({ label: 'Cache' });
+  expect(await editor.lines(/suggestions/)).toEqual(['shop.cache -> ai "Asks for suggestions from the" "HTTPS"']);
+});
+
+// Defect of version 26: the connection of the parent was left in the text when the child was connected
+test('connecting the child turns the connection of the parent into its own, in both systems', async ({ editor }) => {
+  const t =
+      'a = system "A" {\n  x = service "X"\n  z = service "Z"\n}\nb = system "B" {\n  y = service "Y"\n}\na -> b "Uses the" "HTTPS"  // note\n',
+    allArrows = () => editor.lines(/->/);
+  await editor.open(t);
+  await editor.hideCode();
+  await editor.enter('A');
+  const connect = async (o, d) => {
+    await editor.button('Connect').click();
+    for (const c of [o, d]) await editor.box(c).click(await editor.point(c));
+  };
+  await connect('X', 'B');
+  expect(await allArrows()).toEqual(['a.x -> b "Uses the" "HTTPS"  // note']);
+  await expect(editor.toast).toContainText('The connection “A” → “B” is now “X” → “B”.');
+  await expect(editor.panel.getByLabel('Sentence')).toHaveValue('Uses the');
+  await editor.button('Overview').click();
+  await editor.enter('B');
+  await connect('A', 'Y');
+  expect(await allArrows()).toEqual(['a.x -> b.y "Uses the" "HTTPS"  // note']);
+  // what is not a detail of the same connection is still a new arrow
+  await editor.button('Overview').click();
+  await editor.enter('A');
+  await connect('Z', 'B');
+  expect((await allArrows()).length).toBe(2);
+  await connect('B', 'X');
+  expect((await allArrows()).length).toBe(3);
+  for (let i = 0; i < 4; i++) await editor.undo();
+  expect(await editor.text()).toBe(t);
+});
+
+test('connection to the whole system: moving the outer box writes the position, and the copy takes the arrow', async ({
+  editor,
+}) => {
+  await editor.open(WHOLE);
+  await editor.hideCode();
+  await editor.enter('Shop');
+  const m = await editor.frame(),
+    b = await editor.box('Model').boundingBox();
+  await editor.drag(editor.box('Model'), m.x + m.width / 2, m.y + m.height + b.height * 0.8);
+  expect((await editor.hints()).some(l => l.startsWith('ai '))).toBe(true);
+  await expect(editor.arrow('shop', 'ai')).toHaveCount(1);
+  await editor.menu('Copy to Excalidraw');
+  const E = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())).elements,
+    copied = E.filter(e => e.type === 'arrow');
+  expect(copied.length).toBe(await editor.drawing.locator('.g').count());
+  for (const f of copied)
+    for (const p of ['startBinding', 'endBinding'])
+      expect(E.some(e => e.id === f[p].elementId && e.type === 'rectangle')).toBe(true);
+});
+
+test('an arrow that groups several connections lets you choose which one to edit', async ({ editor }) => {
+  await editor.open(model('three-levels'));
+  await editor.selectArrow('client', 'bank');
+  await editor.button('Close panel').click();
+  await editor.write((await editor.text()) + 'client -> bank.accounts "Checks the balance in"\n');
+  await editor.selectArrow('client', 'bank');
+  const q = editor.panel.getByLabel('This arrow groups 2 connections');
+  await q.selectOption({ index: 1 });
+  await expect(editor.panel.getByLabel('Sentence')).toHaveValue('Checks the balance in');
+});

@@ -1,126 +1,163 @@
-# Especificação
+# Specification
 
-O que o produto faz hoje. Os motivos estão em [ADRs.md](ADRs.md).
+What the product does today. The reasons are in [ADRs.md](ADRs.md).
 
-## Linguagem
+## Language
 
-Um elemento por linha, em um arquivo `.arc`.
+One element per line, in an `.arc` file.
 
-| Linha | Exemplo |
+| Line | Example |
 | --- | --- |
-| Título do diagrama | `title "Loja"` |
-| Caixa | `api = cloudrun "API" "Recebe os pedidos" "Java"` |
-| Caixa com algo dentro | `store = system "Loja" {` até `}` |
-| Chamada direta | `api -> db "Lê e grava no" "JDBC"` |
-| Mensagem assíncrona | `api --> events "Publica em"` |
-| Sentido do nível | `direction horizontal` ou `direction vertical` |
-| Dica de posição | `db below api` |
-| Comentário | `// texto` |
+| Title of the diagram | `title "Store"` |
+| Box | `api = cloudrun "API" "Receives the orders" "Java"` |
+| Box with something inside | `store = system "Store" {` up to `}` |
+| Direct call | `api -> db "Reads and writes in the" "JDBC"` |
+| Asynchronous message | `api --> events "Publishes to"` |
+| Direction of the level | `direction horizontal` or `direction vertical` |
+| Position hint | `db below api` |
+| Comment | `// text` |
 
-- Nomes não levam acento nem espaço. Textos vão entre aspas.
-- Descrição, tecnologia, frase e protocolo são opcionais.
-- Para apontar para dentro de outra caixa, use o caminho: `store.api`.
-- Um erro mostra o número da linha. O editor mantém o último desenho válido.
-- As palavras em português, como `pessoa` e `abaixo-de`, também são aceitas. **Menu > Convert keywords to English** converte, sem mexer em títulos nem nomes.
+- Names have no accents or spaces. Texts go between quotes.
+- Description, technology, sentence and protocol are optional.
+- To point inside another box, use the path: `store.api`.
+- An error shows the line number. The editor keeps the last valid drawing.
+- The Portuguese keywords of the first versions, such as `pessoa` and `abaixo-de`, are also accepted. **Menu > Convert keywords to English** converts them, without touching titles or names.
 
-### Tipos
+### Kinds
 
-**Genéricos:** `person`, `system`, `external`, `web`, `mobile`, `gateway`, `service`, `function`, `worker`, `auth`, `database`, `cache`, `files`, `queue`, `streaming`, `ai`.
+**Generic:** `person`, `system`, `external`, `web`, `mobile`, `gateway`, `service`, `function`, `worker`, `auth`, `database`, `cache`, `files`, `queue`, `streaming`, `ai`.
 
-**Para dentro de um serviço:** `component`, `api`, `rules`, `repository`, `publisher`, `integration`.
+**For the inside of a service:** `component`, `api`, `rules`, `repository`, `publisher`, `integration`.
 
 **GCP:** `loadbalancer`, `cdn`, `armor`, `apigee`, `identity`, `cloudrun`, `functions`, `gke`, `vm`, `dataflow`, `cloudsql`, `alloydb`, `spanner`, `firestore`, `bigtable`, `memorystore`, `storage`, `bigquery`, `pubsub`, `eventarc`, `tasks`, `scheduler`, `workflows`, `secrets`, `monitoring`, `build`, `registry`, `agentplatform`.
 
-Um tipo da GCP já põe o nome do produto na tecnologia. O que você escreve no campo é somado a ele.
+A GCP kind already puts the product name in the technology. What you write in the field is added to it.
 
-## Níveis
+## Levels
 
-- A **Overview** mostra o que está no topo do modelo.
-- Cada caixa com algo dentro tem o seu nível, com uma moldura em volta. Fora da moldura ficam as caixas que se ligam a algo de dentro.
-- Uma seta para dentro de uma caixa aparece também nos níveis de cima, ligada à caixa que a contém. Setas entre as mesmas duas caixas, no mesmo sentido e do mesmo tipo, viram uma só.
-- Uma caixa solta no topo, que não é pessoa, sistema nem externo, mostra também com quem ela conversa.
-- Uma caixa ligada ao sistema inteiro, e a nada de dentro, aparece apagada no editor quando você abre o sistema. Ela não sai nas imagens.
+- The **Overview** shows what is at the top of the model.
+- Each box with something inside has its own level, with a frame around it. Outside the frame are the boxes linked to something inside.
+- In the editor, a box with nothing inside can also be open, except people and external systems. It shows an empty frame and who connects to it. It does not become an image.
+- The title of the frame stays where no arrow goes over it. In a narrow frame, the frame grows to one side to make room.
+- An arrow to the inside of a box also shows in the levels above, linked to the box that contains it. Arrows between the same two boxes, in the same direction and of the same type, become one.
+- A loose box at the top, which is not a person, a system or external, also shows what it talks to.
+- A box with no connection and no hint takes a free spot, without moving the others. The frame only grows when there is no room.
+- A connection to the whole system, without saying which part uses it, shows inside it with the arrow at the border of the frame. This applies to the editor, the images and the copy to Excalidraw.
 
-## Posição
+## Position
 
-As caixas se arrumam sozinhas, em horizontal ou vertical, o que couber melhor. Dicas mudam o lugar de uma caixa em relação a outra:
+Boxes arrange themselves, horizontally or vertically, whichever fits better. Hints change the place of a box in relation to another:
 
-| Dica | Efeito |
+| Hint | Effect |
 | --- | --- |
-| `db below api` | Abaixo de `api`, alinhada com ela. Também `above`, `right-of` e `left-of` |
-| `db below api, cache` | Alinhada com `api` e abaixo das duas |
-| `db below cache own-column` | Abaixo de `cache`, sem sair da própria coluna. Para os lados, `own-row` |
+| `db below api` | Below `api`, aligned with it. Also `above`, `right-of` and `left-of` |
+| `db below api, cache` | Aligned with `api` and below both |
+| `db below cache own-column` | Below `cache`, in its own column. Sideways, `own-row` |
 
-- A dica vale para o nível em que está escrita. As outras caixas abrem espaço.
-- As setas saem do lado que fica de frente para a outra caixa e desviam das que estão no caminho.
-- Uma dica não tira uma caixa da moldura nem põe dentro dela.
-- Dicas que se contradizem dão erro, com o número das linhas.
+- The hint applies to the level where it is written. The other boxes make room.
+- Arrows leave from the side that faces the other box and go around the ones in the way.
+- A hint does not take a box out of the frame or put one inside it. If an outer box would land on the frame or on another outer box, it goes to the nearest free place.
+- Hints that contradict each other give an error, with the line numbers.
 
-## Estilos
+## Styles
 
-**C4:** fundo branco, setas retas, uma forma por tipo e uma cor por dono. O rótulo depende de onde a caixa está:
+**C4:** white background, straight arrows, one shape per kind and one color per owner. The label depends on where the box is:
 
-| Onde | Rótulo |
+| Where | Label |
 | --- | --- |
-| Topo do modelo | `[Software System]` |
-| Dentro de um sistema | `[Container: tecnologia]` |
-| Dentro de um contêiner | `[Component: tecnologia]` |
-| Pessoa, em qualquer lugar | `[Person]` |
+| Top of the model | `[Software System]` |
+| Inside a system | `[Container: technology]` |
+| Inside a container | `[Component: technology]` |
+| Person, anywhere | `[Person]` |
 
-**Esboço:** fundo escuro, letra à mão, setas curvas, um ícone por tipo e uma cor por papel. A caixa mostra até duas linhas abaixo do título. Se a descrição ocupar as duas, a tecnologia não aparece.
+**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. The box shows up to two lines below the title. If the description takes both, the technology does not show.
 
-Os rótulos, títulos e legendas criados pela ferramenta são em inglês nos dois estilos. Os textos do modelo ficam como você escreveu.
+**C4 Classic:** to match older diagrams. The shapes are those of C4, filled, with blue by level (person, system, container and component) and gray for what is external.
+
+**Theme:** the three styles have light and dark. Sketch starts dark, and the others start light. Changing the theme only changes colors, and positions stay the same. The sun or the moon in the editor switches it, and the choice stays in the browser. The copy to Excalidraw is the same in both.
+
+The labels, titles and legends made by the tool are in English in every style. The texts of the model stay as you wrote them.
 
 ## Editor
 
-Tudo o que se faz no diagrama vira texto, e tudo pode ser desfeito.
+Everything done in the diagram becomes text, and everything can be undone.
 
-- **Criar:** pela barra. Pessoas e sistemas externos vão sempre para a Overview.
-- **Ligar:** com **Connect**, clicando nas duas caixas ou arrastando de uma para a outra.
-- **Mudar de lugar:** arrastando. Um contorno mostra onde a caixa vai ficar, e o editor escreve a dica. As outras caixas mantêm a ordem. Quando uma dica só não basta para isso, ele escreve outras, no menor número possível. O espaço de onde a caixa saiu pode se fechar. O painel faz o mesmo em **Position**.
-- **Linha ou coluna nova:** arrastando até a borda da moldura, que cresce nos quatro lados.
-- **Mudar de dono:** arrastando para bem fora da moldura, ou de fora para dentro. A moldura fica laranja antes de soltar. O que a caixa tem dentro e as ligações vão junto, e as que ficam mantêm a ordem. Pessoas não entram em sistemas.
-- **Ligar ao componente certo:** arrastando a caixa apagada até a de dentro que a usa, ou em **Connected to** no painel.
-- **Trocar a ponta de uma seta:** arrastando um dos círculos, ou em **From** e **To** no painel. Dentro de um sistema, uma das pontas precisa ser de dentro.
-- **Auto-arrange:** apaga as dicas do nível aberto.
-- **Código:** **Hide code** deixa só o diagrama.
-- **Guardar:** o texto e o estilo ficam no navegador. **Ctrl+S** baixa o modelo, com o nome do arquivo aberto.
-- **Abrir:** um arquivo `.arc` do computador, com **Ctrl+O**. Se o modelo atual tiver mudanças não baixadas, o editor pergunta antes. Desfazer traz o anterior.
+- **Hand:** how the editor opens. Dragging moves the screen, even over a box, and a click selects nothing. A double-click opens the level.
+- **Select:** when it is on, a click opens the properties and dragging moves the box. Clicking the button again, or `V`, goes back to the hand. Adding a box or a connection turns **Select** on.
+- **Space bar:** holding it gives the hand, and releasing it goes back to the previous tool with the same selection. It never opens a box.
+- **Several boxes:** `Shift` and click adds or removes. With **Select**, dragging the background draws a rectangle, and the boxes whose center is inside it are selected. `Delete` deletes all of them. Dragging only moves the box under the pointer.
+- **Copy and paste:** `Ctrl+C` copies the selected boxes as text of the model, with their contents and only the connections between them. `Ctrl+V` pastes them in the open level, of this or another diagram. Repeated names get a number. People and external systems go to the Overview. Position hints between the copied boxes are left out. In the code, copy and paste are those of the text.
+- **Search:** `Ctrl+K` looks in every level by title, name, description and technology, ignoring accents. Choosing a result opens the level and highlights the box in the middle.
+- **Esc:** clears the selection, then goes back to the hand, and only then goes up a level.
+
+- **Details:** in the panel of a box with nothing inside, opens its level, still empty. Nothing is written until you add something, and the level stays open after its last box is deleted.
+- **Arrows in motion:** little dots run along the arrows of the box under the pointer, focused by the keyboard or selected, in the direction of each connection. Whoever turned animations off in the system does not see them. They are not in the images.
+- **Adding:** from the toolbar. People and external systems always go to the Overview.
+- **Connecting:** with **Connect**, by clicking the two boxes or dragging from one to the other.
+- **Moving:** by dragging. An outline shows where the box will be, and the editor writes the hint. A box can go beside another one or to any empty spot where a row crosses a column. The other boxes keep their order. When a single hint is not enough for that, it writes others, as few as possible. The room that the box left may close. The panel does the same in **Position**.
+- **New row or column:** by dragging to the edge of the frame, which grows on all four sides.
+- **Changing owner:** by dragging well outside the frame, or from outside to the inside. Dropping in the middle of a system, or of a box with something inside, also puts the box in it. The destination turns orange before the drop. The contents and the connections go along, and the boxes that stay keep their order. People do not enter systems.
+- **Detailing a connection to the whole system:** by connecting a part to the same target. The existing connection now names the part, with its sentence and protocol. Also by dragging the end of the arrow from the frame to the inner box, or in **Connected to** in the panel. In **From** and **To**, the option with **(whole)** goes back to the whole system.
+- **Moving the end of an arrow:** by dragging one of the circles, or in **From** and **To** in the panel. Inside a system, one of the ends has to be inside.
+- **Center:** when a change rearranges the boxes, the drawing goes back to the middle of the free area. Editing a field without moving anything keeps the screen still.
+- **Zoom:** the percentage opens the options: zoom in, zoom out, fit to screen, zoom to the selection and back to 100%, each one with its shortcut.
+- **Direction:** a button switches the open level between horizontal and vertical. It writes the `direction` line.
+- **Auto-arrange:** removes the hints and the direction of the open level. It asks first, and says what will be removed.
+- **Code:** the icon at the top of the panel, or `Ctrl+B`, folds the code into a strip on the left, or opens it. The editor always starts with it folded. If the text has an error, the code opens by itself, because that is where the message is.
+- **Shortcuts:** the help icon, or the `?` key, shows the list. Every new shortcut goes in it.
+- **Saving:** the drawings, the style and the theme stay in the browser. **Ctrl+S** downloads the model, with the name of the open file.
+- **Image:** **Download as PNG** saves the open level, with the style, the theme and the direction on the screen, at twice the size. The longest side goes up to 8,000 points.
+- **Examples:** the Menu has two, an e-commerce platform and a digital bank. Each one opens as a new drawing.
+- **Recent drawings:** the Menu shows the last ten, with the open one on top. A new tab opens the last one used. Each tab remembers its own after a reload. With the same drawing in two tabs, the last change wins. An example that nobody changed does not stay in the list. Before removing the oldest, the editor asks. Undo starts over when the drawing changes.
+- **Opening:** an `.arc` or `.txt` file from the computer, with **Ctrl+O**. It goes into the list as a new drawing, and the current one is still kept.
 
 ## Excalidraw
 
-**Copy to Excalidraw** copia o nível aberto, com formas editáveis e setas presas às caixas. O texto que fica ao lado de uma seta vai solto e não acompanha se você mover as caixas.
+**Copy to Excalidraw** copies the open level, with editable shapes and arrows attached to the boxes. Text that sits beside an arrow is loose and does not follow when you move the boxes.
 
 ## Google Apps Script
 
-`node gas.js` gera em `gas/` uma cópia do editor em um arquivo só, com as cores do time. `node gas.js --check` falha se a cópia estiver desatualizada.
+`node gas.js` writes to `gas/` a copy of the editor in a single file, with the team colors. `node gas.js --check` fails if the copy is outdated.
 
-## Linha de comando
+## Command line
 
 ```
-node cli.js <modelo> <pasta> [--style sketch|c4] [--direction auto|horizontal|vertical] [--check]
+node cli.js <model or folder of models> <folder> [--style sketch|c4|c4-classic] [--theme light|dark] [--direction auto|horizontal|vertical] [--check]
 ```
 
-| Opção | O que faz |
+| Option | What it does |
 | --- | --- |
-| `--style` | Escolhe o visual. O padrão é `sketch`. Para ter os dois, gere em pastas diferentes |
-| `--direction` | Fixa o sentido. O `direction` escrito no modelo vale mais |
-| `--check` | Não grava nada. Falha se as imagens estiverem desatualizadas |
+| `--style` | Chooses the look. The default is `sketch`. To have two, generate them in different folders |
+| `--theme` | Chooses the theme. The default is dark in `sketch` and light in the others |
+| `--direction` | Fixes the direction. A `direction` written in the model wins |
+| `--check` | Writes nothing. Fails if the images are outdated |
 
-- Sai um SVG por nível: `overview.svg`, `store.svg`, `store-orders.svg`. Cada um traz título ou nome do nível, legenda e, no esboço, a fonte embutida.
-- As imagens são paradas, sem links entre elas.
-- Um erro no modelo ou nas cores termina com código 1, o que para a pipeline.
-- Imagens de níveis que não existem mais são apagadas, mas só as que a ferramenta criou.
+- One SVG per level comes out: `overview.svg`, `store.svg`, `store-orders.svg`. Each one has the title or the name of the level, the legend and, in Sketch, the embedded font.
+- With a folder, every `.arc` inside it, and in the folders inside it, is converted. Each model has its own folder: `team/store.arc` goes to `<folder>/team/store/`. An error in one model writes nothing, and all the errors are shown at once. The images of a model that is gone stay, with a note.
+- Each image says in words what it shows, for screen readers: the boxes, and each arrow as it is read in the model. In a page, `<img>` still needs its own `alt`.
+- The command line only makes SVG. PNG is made in the editor, by the browser.
+- The images are still, with no links between them.
+- An error in the model or in the colors ends with code 1, which stops the pipeline.
+- Images of levels that no longer exist are deleted, but only the ones the tool made.
 
-## Cores
+## Colors
 
-`colors.js` aceita `blue`, `pink`, `green`, `orange`, `red`, `purple`, `cyan`, `yellow`, `gray` ou um código como `#0a7d5c`. Um código difícil de ler no fundo tem o tom ajustado.
+`colors.js` accepts `blue`, `pink`, `green`, `orange`, `red`, `purple`, `cyan`, `yellow`, `gray` or a code such as `#0a7d5c`. A code that is hard to read on the background has its tone adjusted.
 
-- `sketch`: a cor de cada papel, que são `entry`, `compute`, `data`, `messaging`, `component`, `external` e `support`.
-- `c4`: a cor das pessoas, do primeiro sistema detalhado e uma lista para os outros, em ordem.
-- `roles`: muda o papel de um tipo no esboço.
+The ready-made tones were picked together: the ones that show side by side can be told apart by people with any kind of color blindness. A test measures it. C4 Classic keeps the usual blues of C4. A code of your own is not checked for this.
 
-## Limites conhecidos
+- `sketch`: the color of each role, which are `entry`, `compute`, `data`, `messaging`, `component`, `external` and `support`.
+- `c4`: the color of people, of the first detailed system, and a list for the others, in order.
+- `roles`: changes the role of a kind in Sketch.
 
-- Ao soltar uma caixa em um lugar ocupado, as vizinhas são empurradas, e às vezes duas delas trocam de ordem.
-- Em diagramas muito cheios, o texto de uma seta pode cobrir outro. Níveis com dezenas de caixas ainda não foram testados.
+### Experiments
+
+`experiments` turns on what is still being evaluated and may leave in another version.
+
+- `centerArrows`: every arrow of a side leaves and arrives at its middle. The arrows between the same two boxes stay apart. The automatic layout aligns the boxes that are almost aligned, and the texts move away from the end that several arrows share. In a crowded side, a click near that end may select a neighbor arrow: click farther along it.
+- `drawio`: the Menu has **Copy to draw.io**. It takes the open level, with editable shapes, arrows attached to the boxes and the boxes inside the frame, which moves them along. It is always in light colors, and there is no way back to Arc23.
+
+## Known limits
+
+- When a box is dropped in a taken place, its neighbors are pushed, and sometimes two of them swap order.
+- In very crowded diagrams, the text of an arrow may cover another one. Levels with dozens of boxes have not been tested yet.

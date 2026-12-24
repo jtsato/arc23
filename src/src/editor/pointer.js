@@ -1,0 +1,385 @@
+// Mouse and touch: selecting, connecting, dragging and moving the screen.
+(Arc23 => {
+  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+
+  const {
+    state,
+    $,
+    drawing,
+    setView,
+    stopAnimation,
+    toast,
+    sceneBox,
+    selectedIds,
+    selectIds,
+    selectedArrow,
+    drawOverlay,
+    goTo,
+    canEdit,
+    endProblem,
+    moveEnd,
+    connect,
+    dropInto,
+    levelName,
+    plural,
+    changeOwner,
+    clearSelection,
+    select,
+    toggleTypes,
+    toScene,
+    zoomBy,
+    findSlot,
+    describeSlot,
+    findOwner,
+    focusBox,
+  } = editor;
+
+  const hitTest = el => ({
+    box: el?.closest?.('.n')?.dataset.id,
+    arrow: el?.closest?.('.g')?.dataset.i,
+    opener: !!el?.closest?.('.opener'),
+  });
+
+  const pointers = new Map();
+
+  let moved = 0;
+
+  let draggingLink = false;
+
+  // the frame on screen follows the slot while the box is in the air
+  function growFrame(slot) {
+    const frame = state.scene.frame,
+      parts = [...drawing.querySelectorAll(':scope>rect,:scope>text')];
+    if (!frame || !parts.length) return;
+    const isC4 = state.style !== 'sketch',
+      margins = isC4 ? [26, 30, 26, 66] : [24, 60, 30, 36],
+      grown =
+        slot && !state.drag?.box.ext
+          ? [
+              Math.min(frame[0], slot.x - margins[0]),
+              Math.min(frame[1], slot.y - margins[1]),
+              Math.max(frame[2], slot.x + BOX_WIDTH + margins[2]),
+              Math.max(frame[3], slot.y + BOX_HEIGHT + margins[3]),
+            ]
+          : frame,
+      q = parts[0];
+    q.setAttribute('x', grown[0]);
+    q.setAttribute('y', grown[1]);
+    q.setAttribute('width', grown[2] - grown[0]);
+    q.setAttribute('height', grown[3] - grown[1]);
+    parts
+      .slice(1)
+      .forEach(t =>
+        t.setAttribute(
+          'transform',
+          `translate(${isC4 ? grown[0] - frame[0] : (grown[0] + grown[2] - frame[0] - frame[2]) / 2} ${isC4 ? grown[3] - frame[3] : grown[1] - frame[1]})`,
+        ),
+      );
+    return grown;
+  }
+
+  const cancelDrag = () => {
+    if (!state.drag) return;
+    state.drag.element?.removeAttribute('transform');
+    state.drag.element?.classList.remove('dragging');
+    growFrame(null);
+    state.drag = null;
+    drawOverlay();
+  };
+
+  const drawRubberBand = (x, y) => {
+    const n = sceneBox(state.linkFrom);
+    if (!n) return;
+    const [a, b] = toScene(x, y);
+    drawOverlay(
+      `<path d="M${n.x + BOX_WIDTH / 2} ${n.y + BOX_HEIGHT / 2}L${a} ${b}" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>`,
+    );
+  };
+
+  drawing.addEventListener('pointerdown', e => {
+    if (!pointers.size) {
+      moved = 0;
+      // still on the way to another level: arrives first, and looks at what is under the pointer there
+      const arrived = stopAnimation();
+      state.press = hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : e.target);
+      state.press.end = state.mode === 'select' ? e.target.dataset?.end : undefined;
+      state.press.start = [e.clientX, e.clientY];
+      state.press.shift = e.shiftKey;
+      state.press.lasso =
+        state.mode === 'select' && !state.press.box && state.press.arrow === undefined && !state.press.end;
+      if (state.found) {
+        state.found = '';
+        drawOverlay();
+      }
+      draggingLink = state.mode === 'connect' && !!state.press.box;
+      if (draggingLink && !state.linkFrom) {
+        state.linkFrom = state.press.box;
+        state.press.first = true;
+        drawOverlay();
+      }
+    }
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  });
+
+  drawing.addEventListener('pointermove', e => {
+    const q = [e.clientX, e.clientY],
+      p = pointers.get(e.pointerId);
+    if (state.linkFrom && (e.pointerType !== 'touch' || p)) drawRubberBand(...q);
+    if (!p) {
+      if (e.pointerType !== 'touch') focusBox(hitTest(e.target).box);
+      return;
+    }
+    moved += Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (moved < 6) return;
+    try {
+      drawing.setPointerCapture(e.pointerId);
+    } catch {}
+    if (draggingLink) {
+      pointers.set(e.pointerId, q);
+      return;
+    }
+    if (state.press?.done) return;
+    // with Select, dragging the background draws a rectangle; with two fingers, it is a zoom again
+    if (state.press?.lasso && pointers.size === 1) {
+      const [a, b] = toScene(...state.press.start),
+        [c, d] = toScene(...q),
+        x = Math.min(a, c),
+        y = Math.min(b, d),
+        w = Math.abs(c - a),
+        h = Math.abs(d - b),
+        l = (state.press.picked = state.scene.nodes
+          .filter(
+            n =>
+              n.x + BOX_WIDTH / 2 > x &&
+              n.x + BOX_WIDTH / 2 < x + w &&
+              n.y + BOX_HEIGHT / 2 > y &&
+              n.y + BOX_HEIGHT / 2 < y + h,
+          )
+          .map(n => n.id));
+      drawOverlay(
+        `<rect class="lasso" x="${x}" y="${y}" width="${w}" height="${h}" fill="#4a9ae0" fill-opacity=".1" stroke="#4a9ae0" stroke-width="${(1.5 * state.view[2]) / drawing.clientWidth}"/>` +
+          l
+            .map(sceneBox)
+            .map(
+              n =>
+                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${BOX_WIDTH + 18}" height="${BOX_HEIGHT + 18}" rx="16" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
+            )
+            .join(''),
+      );
+      pointers.set(e.pointerId, q);
+      return;
+    }
+    if (state.press?.lasso && pointers.size > 1) {
+      state.press.lasso = false;
+      state.press.done = true;
+      drawOverlay();
+    }
+    if (state.press?.end) {
+      const s = selectedArrow();
+      if (!s) return;
+      const [a, b] = toScene(...q),
+        n = (state.press.over = state.scene.nodes.find(
+          n => a > n.x - 8 && a < n.x + BOX_WIDTH + 8 && b > n.y - 8 && b < n.y + BOX_HEIGHT + 8,
+        )),
+        o = state.press.end === 'a' ? s.pts[s.pts.length - 1] : s.pts[0],
+        m = n && endProblem(state.press.end, n.id),
+        c = m ? '#c1121f' : '#e8590c';
+      drawOverlay(
+        `<path d="M${o[0]} ${o[1]}L${a} ${b}" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" fill="none"/><circle cx="${a}" cy="${b}" r="7" fill="${c}"/>` +
+          (n
+            ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${BOX_WIDTH + 16}" height="${BOX_HEIGHT + 16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
+            : ''),
+      );
+      toast(
+        m ||
+          (n
+            ? `Drop: the arrow ${state.press.end === 'a' ? 'starts at' : 'points to'} “${n.title}”`
+            : 'Drag the end onto another box'),
+        true,
+      );
+      pointers.set(e.pointerId, q);
+      return;
+    }
+    if (!state.drag && state.mode === 'select' && pointers.size === 1 && state.press?.box && !state.press.pan) {
+      if (state.errorLine || !canEdit()) {
+        state.press.pan = true;
+        return;
+      }
+      const x = sceneBox(state.press.box);
+      state.drag = {
+        box: x,
+        element: drawing.querySelector(`.n[data-id="${x.id}"]`),
+        from: toScene(...(state.press.start || q)),
+      };
+      state.drag.element.classList.add('dragging');
+      state.drag.element.parentNode.insertBefore(state.drag.element, $('overlay'));
+      focusBox();
+    }
+    if (state.drag && pointers.size > 1) (cancelDrag(), (state.press.pan = true));
+    if (state.drag) {
+      const [a, b] = toScene(...q),
+        dx = a - state.drag.from[0],
+        dy = b - state.drag.from[1];
+      state.drag.element.setAttribute('transform', `translate(${dx} ${dy})`);
+      const d = (state.drag.owner = findOwner(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy, a, b)),
+        m = (state.drag.slot = d ? null : findSlot(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy));
+      const g = growFrame(m);
+      // no room on screen for the new row: zooms out once, with the box still under the pointer
+      if (m?.onEdge && !state.drag.zoomedOut) {
+        const pe = (70 * state.view[2]) / drawing.clientWidth,
+          k = Math.max(
+            (g[2] - a) / (state.view[0] + state.view[2] - a),
+            (a - g[0]) / (a - state.view[0]),
+            (g[3] + pe - b) / (state.view[1] + state.view[3] - b),
+            (b - g[1]) / (b - state.view[1]),
+          );
+        if (k > 1 && k < 3) {
+          state.drag.zoomedOut = true;
+          zoomBy(k * 1.02, a, b);
+        }
+      }
+      if (d) {
+        const z = d.target,
+          f = z ? [z.x - 3, z.y - 3, z.x + BOX_WIDTH + 3, z.y + BOX_HEIGHT + 3] : state.scene.frame,
+          x = state.drag.box,
+          T = levelName(z ? d.to : state.level),
+          k = state.model.rels.filter(
+            r => [r.a, r.b].filter(i => i === x.id || i.startsWith(x.id + '.')).length === 1,
+          ).length;
+        drawOverlay(
+          d.refused
+            ? ''
+            : `<rect x="${f[0] - 6}" y="${f[1] - 6}" width="${f[2] - f[0] + 12}" height="${f[3] - f[1] + 12}" rx="24" fill="${d.leaves ? 'none' : '#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`,
+        );
+        toast(
+          d.refused
+            ? 'People always stay outside systems'
+            : `Drop: “${x.title}” ${d.leaves ? 'leaves' : 'enters'} ${T}` +
+                (d.leaves && d.to ? `, into ${levelName(d.to)}` : '') +
+                (k ? `. ${plural(k, 'connection moves with it', 'connections move with it')}` : ''),
+          true,
+        );
+        pointers.set(e.pointerId, q);
+        return;
+      }
+      drawOverlay(
+        m
+          ? `<rect x="${m.x}" y="${m.y}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>` +
+              (m.own
+                ? ''
+                : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
+          : '',
+      );
+      toast(m ? `Drop: ${describeSlot(m)}` : 'Dropping here leaves the box where it was', true);
+      pointers.set(e.pointerId, q);
+      return;
+    }
+    if (pointers.size === 1) {
+      if (state.heldMode) state.press.pan = true;
+      stopAnimation();
+      const a = toScene(...p),
+        b = toScene(...q);
+      setView([state.view[0] - b[0] + a[0], state.view[1] - b[1] + a[1], state.view[2], state.view[3]]);
+    } else {
+      const o = [...pointers].find(([k]) => k !== e.pointerId)[1],
+        d = a => Math.hypot(a[0] - o[0], a[1] - o[1]) || 1;
+      zoomBy(d(p) / d(q), ...toScene((q[0] + o[0]) / 2, (q[1] + o[1]) / 2));
+    }
+    pointers.set(e.pointerId, q);
+  });
+
+  const tap = (hit, direct) => {
+    focusBox();
+    toggleTypes(false);
+    if (state.mode === 'connect') {
+      if (!hit.box) {
+        state.linkFrom = null;
+        drawOverlay();
+        return;
+      }
+      if (!state.linkFrom) {
+        state.linkFrom = hit.box;
+        drawOverlay();
+      } else if (state.linkFrom !== hit.box) return connect(state.linkFrom, hit.box);
+      toast(`Now click the box that “${state.model.nodes.get(state.linkFrom).title}” uses.`, true);
+      return;
+    }
+    if (hit.shift && state.mode === 'select') {
+      if (!hit.box) return;
+      if (state.errorLine) return canEdit();
+      state.lastTap = [0, ''];
+      const l = selectedIds();
+      return selectIds(l.includes(hit.box) ? l.filter(i => i !== hit.box) : [...l, hit.box]);
+    }
+    if (hit.box) {
+      const now = performance.now(),
+        k = state.model.nodes.get(hit.box)?.kids;
+      if (k && (hit.opener || direct || (state.lastTap[1] === hit.box && now - state.lastTap[0] < 380)))
+        return goTo(hit.box);
+      state.lastTap = [now, hit.box];
+      if (state.mode === 'hand') return;
+      if (state.errorLine) return canEdit();
+      select({ type: 'box', id: hit.box });
+    } else if (hit.arrow !== undefined) {
+      if (state.mode === 'hand') return;
+      if (state.errorLine) return canEdit();
+      select({ type: 'arrow', line: state.scene.edges[hit.arrow].rels[0].line });
+    } else clearSelection();
+  };
+
+  const release = e => {
+    const had = pointers.delete(e.pointerId);
+    if (had && state.press?.done) {
+    } else if (had && state.press?.lasso && moved >= 6) {
+      if (e.type === 'pointerup' && !(state.errorLine && !canEdit()))
+        selectIds([...new Set([...(state.press.shift ? selectedIds() : []), ...(state.press.picked || [])])]);
+      else drawOverlay();
+    } else if (had && state.press?.end) {
+      $('toast').hidden = true;
+      if (e.type === 'pointerup' && moved >= 6 && state.press.over) moveEnd(state.press.end, state.press.over.id);
+      else drawOverlay();
+    } else if (had && e.type === 'pointerup' && state.press) {
+      if (moved < 6) {
+        if (state.press.first) {
+          toast(`Now click the box that “${state.model.nodes.get(state.linkFrom).title}” uses.`, true);
+        } else tap(state.press);
+      } else if (draggingLink) {
+        const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
+        if (n && n !== state.linkFrom) connect(state.linkFrom, n);
+        else {
+          state.linkFrom = null;
+          drawOverlay();
+        }
+      }
+    }
+    if (state.drag) {
+      const { box: x, slot: m, owner: d } = state.drag,
+        ok = e.type === 'pointerup' && m;
+      cancelDrag();
+      if (e.type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
+      else if (ok) {
+        clearSelection();
+        if (dropInto(x, m)) toast(`“${x.title}” is now ${describeSlot(m)}. Ctrl+Z undoes it.`);
+      } else $('toast').hidden = true;
+    }
+    if (!pointers.size) {
+      state.press = null;
+      draggingLink = false;
+    }
+  };
+
+  addEventListener('pointerup', release);
+
+  addEventListener('pointercancel', release);
+
+  drawing.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault();
+      zoomBy(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.004), ...toScene(e.clientX, e.clientY));
+    },
+    { passive: false },
+  );
+
+  Object.assign(editor, { pointers, cancelDrag, tap });
+})(globalThis.Arc23);

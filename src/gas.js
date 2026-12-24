@@ -1,44 +1,164 @@
 #!/usr/bin/env node
-// Gera a pasta gas/, uma cópia do editor pronta para o Google Apps Script. Uso: node gas.js [--check]
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const ler=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+// Builds the gas/ folder: a copy of the editor ready for Google Apps Script, in a single file.
+// Usage: node gas.js [--check]
+const fs = require('node:fs'),
+  path = require('node:path'),
+  vm = require('node:vm');
+const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 
-// O Apps Script trata // dentro de `...` como início de comentário e quebra o código.
-// Aqui, // vira \/\/ dentro de textos, que dá o mesmo resultado, e os comentários de verdade saem.
-function limpa(js){
-  let o='',i=0;const pilha=[];let ant='';
-  const texto=(fim)=>{for(;i<js.length;i++){const c=js[i];if(c==='\\'){o+=c+js[++i];continue}
-    if(fim==='`'&&c==='$'&&js[i+1]==='{'){o+='${';i+=2;pilha.push('{');return false}
-    if(c==='/'&&js[i+1]==='/'){o+='\\/\\/';i++;continue}o+=c;if(c===fim){i++;return true}}return true};
-  while(i<js.length){const c=js[i],d=js[i+1];
-    if(c==='/'&&d==='/'){while(i<js.length&&js[i]!=='\n')i++;continue}
-    if(c==='/'&&d==='*'){i=js.indexOf('*/',i)+2;continue}
-    if(c==='"'||c==="'"||c==='`'){o+=c;i++;if(texto(c)&&true)ant='a';else ant='{';continue}
-    // uma barra depois de operador começa uma expressão regular
-    if(c==='/'&&(/[(,=:[!&|?{};+\-*%<>~^\n]/.test(ant)||ant===''||/(?:return|typeof|case)$/.test(o.trimEnd()))){let cl=false;o+=c;i++;for(;i<js.length;i++){const x=js[i];o+=x;if(x==='\\'){o+=js[++i];continue}if(x==='[')cl=true;else if(x===']')cl=false;else if(x==='/'&&!cl){i++;break}}ant='a';continue}
-    if(c==='{')pilha.push('(');
-    if(c==='}'){const t=pilha.pop();o+=c;i++;if(t==='{'){if(!texto('`'))ant='{';else ant='a'}else ant='}';continue}
-    // linha vazia só sai do código, nunca de dentro de um texto
-    if(c==='\n'&&/\n[ \t]*$/.test(o)){o=o.replace(/[ \t]+$/,'');i++;continue}
-    o+=c;i++;if(!/\s/.test(c))ant=c}
-  return o.trim()}
+// Apps Script takes // inside `...` as the start of a comment and breaks the code.
+// Here // becomes \/\/ inside texts, which gives the same result, and the real comments are removed.
+function clean(js) {
+  let out = '',
+    i = 0,
+    last = ''; // last character that is not a space: says if a slash starts a regular expression
+  const stack = [];
+  // copies a text up to its end; returns false if it stops at the ${ of a template
+  const copyText = end => {
+    for (; i < js.length; i++) {
+      const c = js[i];
+      if (c === '\\') {
+        out += c + js[++i];
+        continue;
+      }
+      if (end === '`' && c === '$' && js[i + 1] === '{') {
+        out += '${';
+        i += 2;
+        stack.push('template');
+        return false;
+      }
+      if (c === '/' && js[i + 1] === '/') {
+        out += '\\/\\/';
+        i++;
+        continue;
+      }
+      out += c;
+      if (c === end) {
+        i++;
+        return true;
+      }
+    }
+    return true;
+  };
+  const startsRegex = () =>
+    /[(,=:[!&|?{};+\-*%<>~^\n]/.test(last) || last === '' || /(?:return|typeof|case)$/.test(out.trimEnd());
+  while (i < js.length) {
+    const c = js[i],
+      next = js[i + 1];
+    if (c === '/' && next === '/') {
+      while (i < js.length && js[i] !== '\n') i++;
+      continue;
+    }
+    if (c === '/' && next === '*') {
+      i = js.indexOf('*/', i) + 2;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === '`') {
+      out += c;
+      i++;
+      last = copyText(c) ? 'a' : '{';
+      continue;
+    }
+    if (c === '/' && startsRegex()) {
+      let inClass = false;
+      out += c;
+      i++;
+      for (; i < js.length; i++) {
+        const x = js[i];
+        out += x;
+        if (x === '\\') {
+          out += js[++i];
+          continue;
+        }
+        if (x === '[') inClass = true;
+        else if (x === ']') inClass = false;
+        else if (x === '/' && !inClass) {
+          i++;
+          break;
+        }
+      }
+      last = 'a';
+      continue;
+    }
+    if (c === '{') stack.push('block');
+    if (c === '}') {
+      const kind = stack.pop();
+      out += c;
+      i++;
+      last = kind === 'template' ? (copyText('`') ? 'a' : '{') : '}';
+      continue;
+    }
+    // an empty line is only removed from the code, never from inside a text
+    if (c === '\n' && /\n[ \t]*$/.test(out)) {
+      out = out.replace(/[ \t]+$/, '');
+      i++;
+      continue;
+    }
+    out += c;
+    i++;
+    if (!/\s/.test(c)) last = c;
+  }
+  return out.trim();
+}
 
-function gera(){
-  let h=ler('editor.html');
-  h=h.replace(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g,(_,src,cod)=>{const js=limpa(src?ler(src):cod);new vm.Script(js,{filename:src||'editor.html'});return'<script>\n'+js+'\n</script>'});
-  h=h.replace('<head>',()=>'<head><!-- Gerado por gas.js: não edite. Mude o editor e rode node gas.js -->');
-  return{'index.html':h,
-    'Code.js':`// Gerado por gas.js: não edite. Só entrega a página do editor.
+function build() {
+  // every file of the page goes inside a single script
+  const code = [];
+  let html = read('editor.html')
+    .replace(/<link rel="stylesheet" href="([^"]+)"[^>]*>/, (_, file) => `<style>\n${read(file).trim()}\n</style>`)
+    .replace(/[ \t]*<script src="([^"]+)"><\/script>\n/g, (_, file) => {
+      const js = clean(read(file));
+      new vm.Script(js, { filename: file });
+      code.push(js);
+      return '';
+    });
+  html = html
+    .replace('</body>', () => `  <script>\n${code.join('\n')}\n</script>\n  </body>`)
+    .replace('<head>', () => '<head>\n    <!-- Made by gas.js: do not edit. Change the editor and run node gas.js -->');
+  return {
+    'index.html': html,
+    'Code.js': `// Made by gas.js: do not edit. It only serves the page of the editor.
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('Arc23')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
-`,'appsscript.json':JSON.stringify({timeZone:'America/Sao_Paulo',exceptionLogging:'STACKDRIVER',runtimeVersion:'V8',webapp:{access:'DOMAIN',executeAs:'USER_DEPLOYING'}},null,2)+'\n'}}
+`,
+    'appsscript.json':
+      JSON.stringify(
+        {
+          timeZone: 'America/Sao_Paulo',
+          exceptionLogging: 'STACKDRIVER',
+          runtimeVersion: 'V8',
+          webapp: { access: 'DOMAIN', executeAs: 'USER_DEPLOYING' },
+        },
+        null,
+        2,
+      ) + '\n',
+  };
+}
 
-module.exports={limpa,gera};
-if(require.main===module){
-  const pasta=path.join(__dirname,'gas'),arqs=gera(),velhos=Object.entries(arqs).filter(([f,t])=>{try{return fs.readFileSync(path.join(pasta,f),'utf8')!==t}catch{return true}}).map(([f])=>f);
-  if(process.argv.includes('--check')){if(velhos.length){console.error(`Outdated in gas/: ${velhos.join(', ')}. Run node gas.js and commit.`);process.exit(1)}console.log('gas/ is up to date.')}
-  else{fs.mkdirSync(pasta,{recursive:true});for(const[f,t]of Object.entries(arqs))fs.writeFileSync(path.join(pasta,f),t);console.log(`Wrote gas/: ${Object.keys(arqs).join(', ')}`)}
+module.exports = { clean, build };
+
+if (require.main === module) {
+  const folder = path.join(__dirname, 'gas'),
+    files = build();
+  const outdated = Object.keys(files).filter(name => {
+    try {
+      return fs.readFileSync(path.join(folder, name), 'utf8') !== files[name];
+    } catch {
+      return true;
+    }
+  });
+  if (process.argv.includes('--check')) {
+    if (outdated.length) {
+      console.error(`Outdated in gas/: ${outdated.join(', ')}. Run node gas.js and commit.`);
+      process.exit(1);
+    }
+    console.log('gas/ is up to date.');
+  } else {
+    fs.mkdirSync(folder, { recursive: true });
+    for (const name in files) fs.writeFileSync(path.join(folder, name), files[name]);
+    console.log(`Wrote gas/: ${Object.keys(files).join(', ')}`);
+  }
 }
