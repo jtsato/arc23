@@ -68,15 +68,15 @@ Write the sentence to be read with the two boxes: "API **reads and writes orders
 
 | To | Do this |
 | --- | --- |
-| Move around | Drag the screen. The editor opens with the hand, which changes nothing |
+| Move around | Drag the screen. The editor opens with the hand, which never changes the drawing |
 | Select or move | Turn **Select** on. Click it again to go back to the hand |
 | Move the screen for a moment | Hold the space bar |
 | Select several | `Shift` and click, or drag the background with **Select** on |
 | Copy boxes | `Ctrl+C` and `Ctrl+V`, also between diagrams |
 | Edit | With **Select**, click the box or the arrow and use the panel |
-| Open a level | Double-click the box |
+| Open a level | With the hand, click the box. With **Select**, double-click it |
 | Find a box | The magnifier at the top, or `Ctrl+K` |
-| Use only the keyboard | `Tab` goes through the boxes, the arrow keys go to the linked ones, and `Enter` opens the panel |
+| Use only the keyboard | `Tab` and the arrow keys go through the boxes, `Enter` opens one, `Ctrl+Enter` shows its properties, and `G` goes to a connected one |
 | Move a box | With **Select**, drag it. At the edge of the frame, it opens a new row or column |
 | Take a box out of a system, or put it in | Drag it well outside the frame, or to the middle of the system |
 | Move the end of an arrow | Click the arrow and drag one of the circles |

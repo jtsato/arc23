@@ -2,6 +2,23 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 36
+
+- A pulse of light runs along the arrows of the box under the mouse or in focus, from the origin to the tip, in place of the dots
+- With the hand, one click anywhere on a box with something inside opens it. The magnifier shows over the whole box. A double click still enters only one level
+- Entering and leaving a level is an animation of 0.7 second both ways. Any click or key ends it at once
+- The arrow keys go to the closest box on that side, linked or not
+- `G` lists the boxes connected to the one in focus, to go to one of them
+- In **More types**, the first result is marked, the arrow keys go through the results, and `Enter` adds the marked one
+- The panel is always called **Properties**, with what is selected below
+
+If you already use it:
+
+- **`Enter` on a box** now opens it. Its properties are in `Ctrl+Enter`. The space bar does the same as `Enter`
+- **With the hand, a click on a box** opens it, where before only a double click did. With **Select**, nothing changes
+
+The images do not change.
+
 ## 35
 
 What the color says now also shows as a word, an icon or a line.

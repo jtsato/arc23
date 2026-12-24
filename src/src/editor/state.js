@@ -26,7 +26,7 @@
       linkFrom: null,
       // box just added, still with the name of its kind
       newBox: '',
-      // the panel was opened with Enter, from the box in focus
+      // the panel was opened with Ctrl+Enter, from the box in focus
       panelFromKeyboard: false,
       // the drawing is being made again, and the focus goes back to its box
       rebuilding: false,

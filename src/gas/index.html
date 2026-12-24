@@ -132,9 +132,9 @@ select {
   border: 1px solid light-dark(#9a9aa6, #62626d);
   border-radius: 8px;
 }
-/* the dots of the arrows have their own choice, in the Preferences */
+/* the pulse of the arrows has its own choice, in the Preferences */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.flow),
+  *:not(.pulse),
   *::before,
   *::after {
     animation: none !important;
@@ -606,6 +606,15 @@ dialog button {
 #canvas .opener {
   cursor: zoom-in;
 }
+/* with the hand, a box with something inside opens with one click anywhere on it. While the screen is dragged, and while
+   the space bar holds the hand for another tool, which stays pressed in the toolbar, nothing promises to open */
+:root:not(:has([data-tool][aria-pressed='true'])) #canvas.hand #drawing:not(.panning) .n.in {
+  cursor: zoom-in;
+}
+#canvas.hand #drawing.panning .opener,
+:root:has([data-tool][aria-pressed='true']) #canvas.hand .opener {
+  cursor: inherit;
+}
 .n:focus {
   outline: none;
 }
@@ -622,17 +631,32 @@ dialog button {
 .faded {
   opacity: 0.2;
 }
-/* the dots that run along the arrows of the box under the mouse; the line itself stays as it is */
-.flow {
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 26;
-  animation: flow 0.9s linear infinite;
+/* the pulse of light on the arrows of the box under the mouse; the arrow itself stays as it is. It has the color of the
+   arrow, lighter on the dark drawing and darker on the light one */
+.comet {
   pointer-events: none;
+  --toward: #fff;
 }
-@keyframes flow {
+#canvas.light .comet {
+  --toward: #000;
+}
+.pulse {
+  stroke: color-mix(in srgb, var(--toward) var(--tone), var(--color));
+  /* 1.2 s on the way and 0.3 s of pause, the same on every arrow, short or long */
+  animation: pulse 1.5s linear infinite;
+}
+@keyframes pulse {
   from {
-    stroke-dashoffset: 26.1;
+    stroke-dashoffset: var(--from);
+  }
+  80%,
+  to {
+    stroke-dashoffset: var(--to);
+  }
+}
+@media (forced-colors: active) {
+  .comet {
+    display: none;
   }
 }
 .connect .n {
@@ -672,8 +696,7 @@ html[lang="pt-BR"] #toolbar button {
 }
 /* a bar at the left of the active tool; where the toolbar lies down, under it */
 #toolbar [aria-pressed="true"]::before,
-#toolbar [aria-expanded="true"]::before,
-#search-list button[aria-selected="true"]::before {
+#toolbar [aria-expanded="true"]::before {
   content: "";
   position: absolute;
   left: 0;
@@ -824,7 +847,6 @@ html[lang="pt-BR"] #toolbar button {
   margin-top: 8px;
 }
 #search-list button {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -832,9 +854,6 @@ html[lang="pt-BR"] #toolbar button {
   text-align: left;
   padding: 4px 8px;
   min-height: 46px;
-}
-#search-list button[aria-selected="true"] {
-  background: var(--sel);
 }
 #search-list span {
   overflow: hidden;
@@ -850,6 +869,55 @@ html[lang="pt-BR"] #toolbar button {
 #search-list p {
   margin: 10px 8px;
   color: var(--dim);
+}
+/* the marked option of a list: the searches */
+[role="option"] {
+  position: relative;
+}
+[role="option"][aria-selected="true"] {
+  background: var(--sel);
+}
+[role="option"][aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  border-left: 3px solid var(--ac);
+}
+/* the boxes connected to the one with the focus, beside it */
+#linked {
+  width: 280px;
+  overflow: auto;
+  padding: 6px;
+  z-index: 4;
+}
+#linked button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#linked .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#linked small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+}
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 #shortcuts-list {
   display: grid;
@@ -911,7 +979,7 @@ main:has(#panel:not([hidden])) #toast {
   padding: 12px;
   z-index: 3;
 }
-#types div {
+#types-list {
   overflow: auto;
   flex: 1;
   margin-top: 6px;
@@ -922,7 +990,7 @@ main:has(#panel:not([hidden])) #toast {
   font-weight: 600;
   margin: 12px 4px 4px;
 }
-#types div button {
+#types-list button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -953,6 +1021,11 @@ main:has(#panel:not([hidden])) #toast {
 #panel h2 {
   font-size: 15px;
   margin: 0;
+}
+#panel .what {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--dim);
 }
 #panel label {
   display: block;
@@ -1205,10 +1278,11 @@ html.translating body {
         <svg id="drawing" tabindex="-1" xmlns="http://www.w3.org/2000/svg"></svg>
         <div id="toolbar" class="float" role="toolbar" aria-label="Tools" data-i18n-label="bar.tools"></div>
         <div id="types" class="float" hidden>
-          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" />
-          <div id="types-list"></div>
+          <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" role="combobox" aria-expanded="true" aria-controls="types-list" autocomplete="off" />
+          <div id="types-list" role="listbox" aria-label="Types found" data-i18n-label="types.found"></div>
         </div>
         <form id="panel" class="float" hidden aria-label="Properties" data-i18n-label="panel.label"></form>
+        <div id="linked" class="float" role="listbox" tabindex="-1" aria-label="Connected boxes" data-i18n-label="linked.title" hidden></div>
         <div id="toast" class="float" role="status" hidden></div>
         <div id="legend" class="float">
           <b data-i18n="legend.title">Legend</b>
@@ -5240,7 +5314,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   } = Arc23;
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '35, 2026-12-24';
+  const VERSION = '36, 2026-12-24';
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
   function viewOf(model, level, style) {
@@ -5422,7 +5496,7 @@ ${paint(scene, model, level, false)}${legend}
     'bar.openFile': 'Open a model file',
     'tool.select': 'Select',
     'tool.selectTitle':
-      'Select and move boxes; drag the background to select several. Click again for the hand, that only moves the screen (V)',
+      'Select and move boxes; drag the background to select several. Click again for the hand, that moves the screen and opens a box with one click (V)',
     'tool.connect': 'Connect',
     'tool.connectTitle': 'Connect two boxes (L)',
     'tool.more': 'More types',
@@ -5436,6 +5510,7 @@ ${paint(scene, model, level, false)}${legend}
     'tool.database': 'Database',
     'tool.queue': 'Queue',
     'tool.external': 'External',
+    'types.found': 'Types found',
     'types.search': 'Search types',
     'types.generic': 'Generic',
     'types.gcp': 'GCP services',
@@ -5556,6 +5631,10 @@ ${paint(scene, model, level, false)}${legend}
     'search.field': 'Find a box in any level',
     'search.found': 'Boxes found',
     'search.none': 'No box with that name.',
+    'linked.title': 'Connected boxes',
+    'linked.none': 'No connections',
+    'linked.out': 'Goes to',
+    'linked.in': 'Comes from',
     'keys.title': 'Keyboard shortcuts',
     'keys.close': 'Close shortcuts',
     'keys.tools': 'Tools',
@@ -5564,6 +5643,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.file': 'File',
     'keys.space': 'Space',
     'keys.shiftClick': 'Shift+Click',
+    'keys.click': 'Click',
     'keys.doubleClick': 'Double-click',
     'keys.arrows': 'Arrow keys',
     'keys.drag': 'Drag',
@@ -5573,16 +5653,19 @@ ${paint(scene, model, level, false)}${legend}
     'keys.hand': 'Hold for the hand, release to go back',
     'keys.clear': 'Clear the selection, then back to the hand',
     'keys.list': 'Open or close this list',
-    'keys.panel': 'Open the panel of the focused box',
+    'keys.properties': 'Open the properties of the focused box',
     'keys.addRemove': 'Add or remove a box from the selection',
     'keys.copy': 'Copy the selected boxes',
     'keys.paste': 'Paste boxes in this level',
     'keys.delete': 'Delete the selected boxes or arrow',
     'keys.undo': 'Undo',
     'keys.redo': 'Redo',
-    'keys.open': 'Open a box',
+    'keys.openHand': 'Open a box, with the hand',
+    'keys.openSelect': 'Open a box, with Select',
+    'keys.enter': 'Open the focused box',
     'keys.tab': 'Go through the boxes',
-    'keys.linked': 'From the focused box, go to a linked one',
+    'keys.closest': 'Go to the closest box in that direction',
+    'keys.linked': 'Go to a connected box',
     'keys.up': 'With nothing selected, go up a level',
     'keys.move': 'Move the screen, or select boxes with Select',
     'keys.zoom': 'Zoom',
@@ -5675,6 +5758,7 @@ ${paint(scene, model, level, false)}${legend}
       '{titles} are no longer shown at this level, because nothing here connects to them.',
     ],
     'msg.stayedExternal': 'Its type is still External system; change it in the panel if it is yours.',
+    'msg.nothingInside': 'Nothing inside',
     'msg.renamed': 'In the code it became {name}, because {old} already existed.',
     'msg.hintsRemoved': ['{n} position hint was removed.', '{n} position hints were removed.'],
     'msg.placed': '“{box}” is now {place}. Ctrl+Z undoes it.',
@@ -5782,7 +5866,7 @@ ${paint(scene, model, level, false)}${legend}
     'bar.openFile': 'Abrir um arquivo de modelo',
     'tool.select': 'Selecionar',
     'tool.selectTitle':
-      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que só move a tela (V)',
+      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que move a tela e abre uma caixa com um clique (V)',
     'tool.connect': 'Conectar',
     'tool.connectTitle': 'Conectar duas caixas (L)',
     'tool.more': 'Mais tipos',
@@ -5796,6 +5880,7 @@ ${paint(scene, model, level, false)}${legend}
     'tool.database': 'Banco de dados',
     'tool.queue': 'Fila',
     'tool.external': 'Externo',
+    'types.found': 'Tipos encontrados',
     'types.search': 'Buscar tipos',
     'types.generic': 'Genéricos',
     'types.gcp': 'Serviços do GCP',
@@ -5916,6 +6001,10 @@ ${paint(scene, model, level, false)}${legend}
     'search.field': 'Buscar uma caixa em qualquer nível',
     'search.found': 'Caixas encontradas',
     'search.none': 'Nenhuma caixa com esse nome.',
+    'linked.title': 'Caixas conectadas',
+    'linked.none': 'Nenhuma conexão',
+    'linked.out': 'Vai para',
+    'linked.in': 'Vem de',
     'keys.title': 'Atalhos do teclado',
     'keys.close': 'Fechar atalhos',
     'keys.tools': 'Ferramentas',
@@ -5924,6 +6013,7 @@ ${paint(scene, model, level, false)}${legend}
     'keys.file': 'Arquivo',
     'keys.space': 'Espaço',
     'keys.shiftClick': 'Shift+Clique',
+    'keys.click': 'Clique',
     'keys.doubleClick': 'Clique duplo',
     'keys.arrows': 'Setas',
     'keys.drag': 'Arrastar',
@@ -5933,16 +6023,19 @@ ${paint(scene, model, level, false)}${legend}
     'keys.hand': 'Segure para usar a mão, solte para voltar',
     'keys.clear': 'Limpar a seleção e depois voltar à mão',
     'keys.list': 'Abrir ou fechar esta lista',
-    'keys.panel': 'Abrir o painel da caixa em foco',
+    'keys.properties': 'Abrir as propriedades da caixa em foco',
     'keys.addRemove': 'Incluir ou tirar da seleção',
     'keys.copy': 'Copiar as caixas selecionadas',
     'keys.paste': 'Colar caixas neste nível',
     'keys.delete': 'Excluir o que está selecionado',
     'keys.undo': 'Desfazer',
     'keys.redo': 'Refazer',
-    'keys.open': 'Abrir uma caixa',
+    'keys.openHand': 'Abrir uma caixa, com a mão',
+    'keys.openSelect': 'Abrir uma caixa, com Selecionar',
+    'keys.enter': 'Abrir a caixa em foco',
     'keys.tab': 'Percorrer as caixas',
-    'keys.linked': 'Da caixa em foco, ir para uma caixa conectada',
+    'keys.closest': 'Ir para a caixa mais próxima nessa direção',
+    'keys.linked': 'Ir para uma caixa conectada',
     'keys.up': 'Sem nada selecionado, subir um nível',
     'keys.move': 'Mover a tela, ou selecionar caixas com Selecionar',
     'keys.zoom': 'Zoom',
@@ -6039,6 +6132,7 @@ ${paint(scene, model, level, false)}${legend}
       '{titles} deixaram de aparecer neste nível, porque nada aqui se conecta a elas.',
     ],
     'msg.stayedExternal': 'O tipo continua Sistema externo; mude no painel se o sistema for seu.',
+    'msg.nothingInside': 'Nada dentro',
     'msg.renamed': 'No código, passou a ser {name}, porque {old} já existia.',
     'msg.hintsRemoved': ['{n} dica de posição foi removida.', '{n} dicas de posição foram removidas.'],
     'msg.placed': '“{box}” agora está {place}. Ctrl+Z desfaz.',
@@ -6493,16 +6587,18 @@ user -> main.site "Uses the system through" "HTTPS"
     $('zoom-level').textContent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
   };
   const stopAnimation = () => {
+    let arrived = false;
     cancelAnimationFrame(state.frameRequest);
-    const arrive = state.arrive;
-    state.arrive = null;
-    if (!arrive) return false;
-    arrive();
-    cancelAnimationFrame(state.frameRequest);
-    setView(state.scene.bounds);
-    return true;
+    while (state.arrive) {
+      const arrive = state.arrive;
+      state.arrive = null;
+      arrive();
+      cancelAnimationFrame(state.frameRequest);
+      arrived = true;
+    }
+    return arrived;
   };
-  const animateTo = (to, ms, done) => {
+  const animateTo = (to, ms, done, ease = k => k * (2 - k)) => {
     cancelAnimationFrame(state.frameRequest);
     state.arrive = null;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches || !ms) {
@@ -6514,7 +6610,7 @@ user -> main.site "Uses the system through" "HTTPS"
       t0 = performance.now(),
       f = t => {
         const k = Math.min(1, Math.max(0, (t - t0) / ms)),
-          e = k * (2 - k);
+          e = ease(k, a, to);
         setView(a.map((v, i) => v + (to[i] - v) * e));
         if (k < 1) state.frameRequest = requestAnimationFrame(f);
         else {
@@ -6522,7 +6618,12 @@ user -> main.site "Uses the system through" "HTTPS"
           done && done();
         }
       };
-    state.arrive = done;
+    state.arrive =
+      done &&
+      (() => {
+        setView(to);
+        done();
+      });
     state.frameRequest = requestAnimationFrame(f);
   };
   const smoothly = change => {
@@ -6670,7 +6771,8 @@ user -> main.site "Uses the system through" "HTTPS"
     return [p.x, p.y];
   };
   const zoomBy = (k, cx, cy) => {
-    stopAnimation();
+    const spot = new DOMPoint(cx, cy).matrixTransform(drawing.getScreenCTM());
+    if (stopAnimation()) [cx, cy] = toScene(spot.x, spot.y);
     const w = Math.min(state.scene.bounds[2] * 6, Math.max(160, state.view[2] * k));
     k = w / state.view[2];
     setView([cx - (cx - state.view[0]) * k, cy - (cy - state.view[1]) * k, w, state.view[3] * k]);
@@ -6695,28 +6797,75 @@ user -> main.site "Uses the system through" "HTTPS"
   });
 })(globalThis.Arc23);
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
-  const { state, setView, animateTo, stopAnimation, build } = editor;
+  const { editor, buildView, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { state, drawing, setView, animateTo, stopAnimation, build } = editor;
   const levelHash = l => (l ? 'n-' + l.replace(/\./g, '-') : '');
   const canOpen = n => !!n && (n.kids > 0 || !['person', 'external'].includes(n.kind));
+  const STAGES = [335, 365];
+  const FAR = 2.5;
+  const START = 0.3,
+    BOOST = 1.7,
+    MOST = [2.4, 2.5],
+    RISING = 1.35; 
+  const scale = v => Math.min(drawing.clientWidth / v[2], drawing.clientHeight / v[3]) || 1;
+  const around = ([x, y, w, h], k) => [x - (w * (k - 1)) / 2, y - (h * (k - 1)) / 2, w * k, h * k];
+  const zoomBetween = (a, b) => Math.log(scale(b) / scale(a));
+  const distance = zoom => Math.max(0.05, Math.abs(zoom));
+  const hermite = (k, start, end) => k * k * (3 - 2 * k) + start * k * (1 - k) ** 2 + end * k * k * (k - 1);
+  function levelCurves(zoom1, expected) {
+    const [ms1, ms2] = STAGES,
+      d1 = distance(zoom1),
+      ratio = distance(expected) / ms2 / (d1 / ms1),
+      most = MOST[1] * ratio,
+      end = Math.max(Math.min(BOOST * Math.sqrt(ratio), MOST[0], most), Math.min(RISING, most));
+    return {
+      first: k => hermite(k, START, end),
+      second: zoom2 => {
+        const start = Math.min(MOST[1], (end * d1 * ms2) / (ms1 * distance(zoom2)));
+        return k => hermite(k, start, 0);
+      },
+    };
+  }
+  const zooming = (zoom, progress) => k =>
+    Math.abs(zoom) < 0.01 ? progress(k) : Math.expm1(-zoom * progress(k)) / Math.expm1(-zoom);
+  function twoStages(near, expected, change, after) {
+    const zoom = zoomBetween(state.view, near),
+      curves = levelCurves(zoom, expected),
+      [ms1, ms2] = STAGES;
+    const second = (k, from, to) => {
+      const zoom = zoomBetween(from, to);
+      return zooming(zoom, curves.second(zoom))(k);
+    };
+    animateTo(
+      near,
+      ms1,
+      () => {
+        const [from, to] = change();
+        setView(from);
+        after ? after(ms2, second) : animateTo(to, ms2, () => {}, second);
+      },
+      zooming(zoom, curves.first),
+    );
+  }
+  const shown = new Map();
   function goTo(target, push = true, after) {
     if (state.arrive && target === state.goingTo) return;
     stopAnimation();
-    if (target === state.level || (target && !canOpen(state.model.nodes.get(target)))) return after?.();
+    if (target === state.level || (target && !canOpen(state.model.nodes.get(target)))) {
+      state.goingTo = state.level;
+      return after?.();
+    }
     state.found = '';
     state.goingTo = target;
     editor.clearSelection();
-    const box = state.scene.nodes.find(n => n.id === target),
-      from = state.level,
-      done = () => {
+    const from = state.level,
+      box = state.scene.nodes.find(n => n.id === target || target.startsWith(n.id + '.')),
+      holds = n => n.id === from || from.startsWith(n.id + '.'),
+      out = !box && buildView(state.model, target).nodes.some(holds),
+      change = () => {
+        shown.set(from, scale(state.scene.bounds));
         state.level = target;
         build();
-        const t = state.scene.bounds,
-          c = state.scene.nodes.find(n => n.id === from || from.startsWith(n.id + '.'));
-        if (box) setView([t[0] - t[2] * 0.25, t[1] - t[3] * 0.25, t[2] * 1.5, t[3] * 1.5]);
-        else if (c) setView([c.x, c.y, BOX_WIDTH, BOX_HEIGHT]);
-        else setView(t);
-        after ? after() : animateTo(t, 240);
       };
     if (push)
       try {
@@ -6724,15 +6873,141 @@ user -> main.site "Uses the system through" "HTTPS"
       } catch {
         location.hash = levelHash(target);
       }
-    box ? animateTo([box.x, box.y, BOX_WIDTH, BOX_HEIGHT], 220, done) : done();
+    if (box)
+      twoStages(
+        [box.x, box.y, BOX_WIDTH, BOX_HEIGHT],
+        Math.log(FAR),
+        () => {
+          change();
+          const t = state.scene.bounds;
+          return [around(t, FAR), t];
+        },
+        after,
+      );
+    else if (out) {
+      const t = state.scene.bounds,
+        far = around(t, FAR);
+      twoStages(
+        scale(state.view) < 2 * scale(far) ? around(state.view, FAR) : far,
+        Math.log(scale([0, 0, BOX_WIDTH, BOX_HEIGHT]) / (shown.get(target) || scale(t))),
+        () => {
+          change();
+          const c = state.scene.nodes.find(holds);
+          return [c ? [c.x, c.y, BOX_WIDTH, BOX_HEIGHT] : state.scene.bounds, state.scene.bounds];
+        },
+        after,
+      );
+    } else {
+      change();
+      setView(state.scene.bounds);
+      after?.();
+    }
   }
+  const arriveNow = () => {
+    if (state.arrive) stopAnimation();
+  };
+  addEventListener('click', e => drawing.contains(e.target) || arriveNow(), true);
+  addEventListener('keydown', e => ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || arriveNow(), true);
+  let size;
+  new ResizeObserver(() => {
+    const now = drawing.clientWidth + 'x' + drawing.clientHeight;
+    if (size && now !== size) arriveNow();
+    size = now;
+  }).observe(drawing);
   const levelFromHash = () =>
     [...state.model.nodes.values()].find(n => canOpen(n) && '#' + levelHash(n.id) === location.hash)?.id || '';
   addEventListener('hashchange', () => goTo(levelFromHash(), false));
   addEventListener('popstate', () => goTo(levelFromHash(), false));
   const goUp = () => goTo(state.level.includes('.') ? state.level.slice(0, state.level.lastIndexOf('.')) : '');
   const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '');
-  Object.assign(editor, { levelHash, canOpen, goTo, levelFromHash, goUp, parentId });
+  Object.assign(editor, { levelCurves, levelHash, canOpen, goTo, levelFromHash, goUp, parentId });
+})(globalThis.Arc23);
+(Arc23 => {
+  const { editor } = Arc23;
+  const { drawing } = editor;
+  const TAIL = 80;
+  const LAYERS = [
+    [1, 1.2, 0.3, 10],
+    [0.78, 1.35, 0.32, 20],
+    [0.58, 1.5, 0.36, 30],
+    [0.4, 1.65, 0.45, 45],
+    [0.24, 1.85, 0.6, 60],
+    [0.1, 2, 1, 75],
+  ];
+  const GLOW = [
+    [0.7, 2.6, 0.1, 10],
+    [0.4, 3.2, 0.12, 25],
+    [0.2, 3.8, 0.14, 40],
+    [0.08, 4.4, 0.18, 50],
+  ];
+  const comet = (g, id) => {
+    const route = g.querySelector('.hit-path'),
+      line = g.querySelector('path:not(.hit-path)'),
+      painted = line.closest('[stroke]'),
+      width = +painted.getAttribute('stroke-width'),
+      length = route.getTotalLength(),
+      tail = Math.min(length / 4, TAIL),
+      margin = 4 * width,
+      light = document.createElementNS('http:\/\/www.w3.org/2000/svg', 'g');
+    light.setAttribute('class', 'comet');
+    light.setAttribute('fill', 'none');
+    light.setAttribute('stroke-linecap', 'round');
+    light.setAttribute('stroke-linejoin', 'round');
+    light.style.setProperty('--color', painted.getAttribute('stroke'));
+    light.dataset.of = id;
+    const layer = kind => ([part, wide, opacity, tone]) => {
+      const dash = tail * part,
+        from = dash + margin,
+        to = dash - length - tail - margin;
+      return `<path class="pulse ${kind}" d="${route.getAttribute('d')}" stroke-width="${(wide * width).toFixed(2)}" stroke-opacity="${opacity}" stroke-dasharray="${dash.toFixed(2)} ${(length + tail + 4 * margin).toFixed(2)}" style="--from:${from.toFixed(2)}px;--to:${to.toFixed(2)}px;--tone:${tone}%"/>`;
+    };
+    light.innerHTML = GLOW.map(layer('glow')).join('') + LAYERS.map(layer('core')).join('');
+    g.insertBefore(light, g.querySelector('text'));
+  };
+  const drawPulses = id => {
+    const old = drawing.querySelectorAll('.comet');
+    if (old.length && old[0].dataset.of === id) return;
+    old.forEach(c => c.remove());
+    if (!id) return;
+    for (const g of drawing.querySelectorAll('.g')) if (g.dataset.a === id || g.dataset.b === id) comet(g, id);
+  };
+  Object.assign(editor, { drawPulses });
+})(globalThis.Arc23);
+(Arc23 => {
+  const { editor } = Arc23;
+  function markedList({ field, list, pick, marked }) {
+    let index = 0;
+    const options = () => list.querySelectorAll('[role="option"]');
+    const mark = () => {
+      const l = options();
+      l.forEach((o, i) => o.setAttribute('aria-selected', i === index));
+      if (l[index]) field.setAttribute('aria-activedescendant', l[index].id);
+      else field.removeAttribute('aria-activedescendant');
+      if (index) l[index]?.scrollIntoView({ block: 'nearest' });
+      else list.scrollTop = 0;
+      marked?.(l[index]);
+    };
+    field.addEventListener('keydown', e => {
+      if (field.hidden) return;
+      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key],
+        l = options();
+      if (d && l.length) {
+        e.preventDefault();
+        index = (index + d + l.length) % l.length;
+        mark();
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (l[index]) pick(l[index]);
+      }
+    });
+    return () => {
+      index = 0;
+      options().forEach((o, i) => (o.id = `${list.id}-option-${i}`));
+      mark();
+    };
+  }
+  Object.assign(editor, { markedList });
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
@@ -6765,28 +7040,13 @@ user -> main.site "Uses the system through" "HTTPS"
     try {
       localStorage.setItem('animate-arrows-v1', animateChoice);
     } catch {}
-    runDots();
+    runPulses();
   };
-  const runDots = () => {
-    const id = state.drag || state.selection || !animatesArrows() ? null : focusedBox,
-      dotted = drawing.querySelectorAll('.flow');
-    if (dotted.length && dotted[0].dataset.of === id) return;
-    dotted.forEach(p => p.remove());
-    if (!id) return;
-    for (const g of drawing.querySelectorAll('.g')) {
-      if (g.dataset.a !== id && g.dataset.b !== id) continue;
-      const line = g.querySelector('path:not(.hit-path)'),
-        dots = line.cloneNode();
-      dots.removeAttribute('stroke-dasharray');
-      dots.setAttribute('class', 'flow');
-      dots.dataset.of = id;
-      line.after(dots);
-    }
-  };
+  const runPulses = () => editor.drawPulses(state.drag || state.selection || !animatesArrows() ? null : focusedBox);
   function drawOverlay(extra = '') {
     const overlay = $('overlay');
     if (!overlay) return;
-    runDots();
+    runPulses();
     if (state.linkFrom && state.linkFrom !== drawnLink) state.found = '';
     drawnLink = state.linkFrom;
     let html = '';
@@ -6819,6 +7079,11 @@ user -> main.site "Uses the system through" "HTTPS"
               )
               .join(''));
     if (state.linkFrom) html += outline(state.linkFrom, n => ring(n, 'mark-link', 9, '#e8590c', 3, '16 10'));
+    const to = state.linked?.to;
+    if (to) {
+      const gap = to === state.linkFrom || selectedIds().includes(to) ? 17 : 9;
+      html += outline(to, n => ring(n, 'mark-linked', gap, '#e8590c', 2.5) + ring(n, 'mark-linked', gap + 8, '#e8590c', 2.5));
+    }
     overlay.innerHTML = html + extra;
   }
   function clearSelection() {
@@ -6859,6 +7124,7 @@ user -> main.site "Uses the system through" "HTTPS"
     }
   }
   const focusBox = id => {
+    if (state.linked) id = state.linked.from;
     if (state.selection || state.linkFrom) id = undefined;
     if (focusedBox === id) return;
     focusedBox = id;
@@ -6872,23 +7138,29 @@ user -> main.site "Uses the system through" "HTTPS"
       }
     });
     drawing.querySelectorAll('.n').forEach(n => n.classList.toggle('faded', !!id && !near.has(n.dataset.id)));
-    runDots();
+    runPulses();
   };
-  reducedMotion.addEventListener('change', runDots);
+  reducedMotion.addEventListener('change', runPulses);
   drawing.addEventListener('pointerleave', () => focusBox());
-  drawing.addEventListener('focusin', e => {
-    if (!e.target.matches('.n:focus-visible')) return;
-    ringedBox = e.target.dataset.id;
-    focusBox(ringedBox);
+  const holdBox = id => {
+    ringedBox = id;
+    focusBox(id);
     drawOverlay();
-    if (!state.rebuilding) showBox(ringedBox);
-  });
-  drawing.addEventListener('focusout', () => {
+  };
+  const leaveBox = () => {
     ringedBox = null;
     focusBox();
     drawOverlay();
+  };
+  drawing.addEventListener('focusin', e => {
+    if (!e.target.matches('.n:focus-visible')) return;
+    holdBox(e.target.dataset.id);
+    if (!state.rebuilding) showBox(ringedBox);
   });
-  const showBox = id => {
+  drawing.addEventListener('focusout', e => {
+    if (e.relatedTarget?.id !== 'linked') leaveBox();
+  });
+  const showBox = (id, ms = 160) => {
     const n = sceneBox(id),
       k = state.view[2] / drawing.clientWidth,
       [left, top, bottom] = state.scene.margins,
@@ -6897,37 +7169,58 @@ user -> main.site "Uses the system through" "HTTPS"
         Math.min(from - 20 - start * k, Math.max(from + size + 20 - (total - end) * k, at)),
       x = move(state.view[0], n.x, BOX_WIDTH, left, right, drawing.clientWidth),
       y = move(state.view[1], n.y, BOX_HEIGHT, top, bottom, drawing.clientHeight);
-    if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], 160);
+    if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], ms);
   };
-  const linkedBeside = (id, [dx, dy]) => {
-    const from = sceneBox(id),
-      far = n => {
-        const x = n.x - from.x,
-          y = n.y - from.y,
-          ahead = x * dx + y * dy;
-        return ahead > 1 ? ahead + Math.abs(x * dy + y * dx) * 2 : Infinity;
-      };
-    return state.scene.edges
-      .filter(e => e.a === id || e.b === id)
-      .map(e => sceneBox(e.a === id ? e.b : e.a))
-      .filter(n => n && far(n) < Infinity)
-      .sort((a, b) => far(a) - far(b))[0]?.id;
+  const nearestBox = (boxes, id, [dx, dy]) => {
+    const from = boxes.find(n => n.id === id),
+      size = dx ? BOX_HEIGHT : BOX_WIDTH,
+      round = v => Math.round(v * 100) / 100;
+    return boxes
+      .map(n => {
+        const x = round(n.x - from.x),
+          y = round(n.y - from.y),
+          ahead = x * dx + y * dy,
+          across = Math.abs(dx ? y : x);
+        return { n, ahead, diagonal: across >= size, far: round(ahead + across * 2), top: round(n.y), left: round(n.x) };
+      })
+      .filter(c => c.ahead > 1 && (!c.diagonal || c.ahead >= BOX_HEIGHT / 2))
+      .sort((a, b) => a.diagonal - b.diagonal || a.far - b.far || a.top - b.top || a.left - b.left)[0]?.n.id;
   };
+  let drawnLevel = '',
+    levelByKeys = false;
+  const setLevelByKeys = on => (levelByKeys = on);
   const keepFocus = change => {
-    const old = document.activeElement?.closest?.('#drawing .n:focus-visible')?.dataset.id;
+    state.rebuilding = true;
+    editor.closeLinked?.(true);
+    state.rebuilding = false;
+    const active = document.activeElement,
+      old = active?.closest?.('#drawing .n:focus-visible')?.dataset.id,
+      from = drawnLevel,
+      moved = from !== state.level,
+      kept = old || (moved && (levelByKeys || (active === drawing && drawing.matches(':focus-visible'))));
+    drawnLevel = state.level;
+    if (moved) levelByKeys = false;
     if (old) focusBox();
     change();
-    if (!old) return;
-    const n = sceneBox(old) || state.scene.nodes.find(n => old.startsWith(n.id + '.')) || state.scene.nodes[0];
+    if (!kept) return;
+    const holds = id => n => n.id === id || id.startsWith(n.id + '.'),
+      up = moved && (!state.level || from.startsWith(state.level + '.')),
+      same = up ? state.scene.nodes.find(holds(from)) : !moved && state.scene.nodes.find(holds(old)),
+      box = same ? boxElement(same.id) : drawing.querySelector('.n');
     state.rebuilding = true;
-    if (n) boxElement(n.id).focus({ preventScroll: true });
+    if (box) box.focus({ preventScroll: true });
+    else {
+      drawing.style.outlineOffset = '-2px';
+      drawing.focus({ preventScroll: true });
+    }
     state.rebuilding = false;
   };
   Object.assign(editor, {
     sceneBox,
     boxElement,
-    linkedBeside,
+    nearestBox,
     keepFocus,
+    setLevelByKeys,
     selectedIds,
     selectIds,
     selectedArrow,
@@ -6935,6 +7228,9 @@ user -> main.site "Uses the system through" "HTTPS"
     clearSelection,
     select,
     focusBox,
+    showBox,
+    holdBox,
+    leaveBox,
     animatesArrows,
     setAnimateArrows,
   });
@@ -8294,17 +8590,19 @@ user -> main.site "Uses the system through" "HTTPS"
       field = (i, l, v, ph = '') =>
         `<label>${l}<input id="${i}" value="${escapeXml(v)}" placeholder="${escapeXml(ph)}" maxlength="140" autocomplete="off"></label>`,
       closeButton = `<button type="button" data-action="close" aria-label="${t('panel.close')}">✕</button>`,
+      head = what =>
+        `<div class="head"><div><h2>${t('panel.label')}</h2><p class="what">${what}</p></div>${closeButton}</div>`,
       action = (name, key, className = 'outline') =>
         `<button type="button" class="${className}" data-action="${name}">${t(key)}</button>`;
     panel.hidden = false;
     panel.scrollTop = 0;
     if (state.selection.type === 'boxes') {
-      panel.innerHTML = `<div class="head"><h2>${t('panel.boxes', { n: state.selection.ids.length })}</h2>${closeButton}</div><p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons">${action('copy', 'panel.copy')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
+      panel.innerHTML = `${head(t('panel.boxes', { n: state.selection.ids.length }))}<p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons">${action('copy', 'panel.copy')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
       return;
     }
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
-      panel.innerHTML = `<div class="head"><h2>${t('panel.box')}</h2>${closeButton}</div>${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, GCP[n.kind] ? t('panel.included', { name: GCP[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
+      panel.innerHTML = `${head(t('panel.box'))}${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, GCP[n.kind] ? t('panel.included', { name: GCP[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
           list = x ? referencesFor(x) : [],
           hint = hintOf(n.id);
@@ -8347,7 +8645,7 @@ ${(() => {
                 .join('')}</select></label>`
             : `<p>${name}: <b>${T(v)}</b></p>`;
         };
-      panel.innerHTML = `<div class="head"><h2>${t('panel.connection')}</h2>${closeButton}</div>${e && e.rels.length > 1 ? `<label>${t('panel.group', { n: e.rels.length })}<select id="link-group">${e.rels.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
+      panel.innerHTML = `${head(t('panel.connection'))}${e && e.rels.length > 1 ? `<label>${t('panel.group', { n: e.rels.length })}<select id="link-group">${e.rels.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
 ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r.label, t('panel.sentenceHint'))}${endField('b', t('panel.to'))}${field('link-protocol', t('panel.protocol'), r.tech, t('panel.protocolHint'))}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>${t('panel.async')}</label>
 <div class="buttons">${action('reverse', 'panel.reverse')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
     }
@@ -8464,6 +8762,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     addBox,
     clearSelection,
     withoutAccents,
+    markedList,
   } = editor;
   const TOOL_ICONS = {
       select: '<path d="M5 3l14 8-6 1.6L9.6 19z"/>',
@@ -8501,6 +8800,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     drawOverlay();
     if (m !== 'connect') $('toast').hidden = true;
   }
+  const markFirst = markedList({ field: $('types-search'), list: $('types-list'), pick: o => o.click() });
   const toggleTypes = on => {
     $('types').hidden = !on;
     moreButton.setAttribute('aria-expanded', on);
@@ -8522,21 +8822,20 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     $('types-list').innerHTML =
       g
         .map(
-          ([title, l]) =>
-            `<h3>${title}</h3>` +
+          ([title, l], i) =>
+            `<div role="group" aria-labelledby="types-group-${i}"><h3 id="types-group-${i}" role="presentation">${title}</h3>` +
             l
               .map(
                 k =>
-                  `<button type="button" data-kind="${k}">${kindIcon(k)}<span>${escapeXml(kindLabel(k))}</span><small>${k}</small></button>`,
+                  `<button type="button" role="option" data-kind="${k}">${kindIcon(k)}<span>${escapeXml(kindLabel(k))}</span><small>${k}</small></button>`,
               )
-              .join(''),
+              .join('') +
+            '</div>',
         )
         .join('') || `<p>${t('types.none')}</p>`;
+    markFirst();
   };
   $('types-search').addEventListener('input', listTypes);
-  $('types-search').addEventListener('keydown', e => {
-    if (e.key === 'Enter') $('types-list').querySelector('button')?.click();
-  });
   const toggleTool = m => {
     state.lastTap = [0, ''];
     clearSelection();
@@ -8602,6 +8901,17 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   const pointers = new Map();
   let moved = 0;
   let draggingLink = false;
+  const DOUBLE_MS = 500,
+    DOUBLE_PX = 30,
+    DOUBLE_TOUCH_PX = 60;
+  let opened = null;
+  const secondClick = e =>
+    state.mode === 'hand' &&
+    e.button === 0 &&
+    !!opened &&
+    performance.now() - opened.time < DOUBLE_MS &&
+    Math.hypot(e.clientX - opened.at[0], e.clientY - opened.at[1]) <
+      (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
   function growFrame(slot) {
     const frame = state.scene.frame,
       parts = [...drawing.querySelectorAll(':scope>rect,:scope>text')];
@@ -8651,11 +8961,16 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   drawing.addEventListener('pointerdown', e => {
     if (!pointers.size) {
       moved = 0;
-      const arrived = stopAnimation();
+      const again = secondClick(e),
+        arrived = !again && stopAnimation();
       state.press = hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : e.target);
       state.press.end = state.mode === 'select' ? e.target.dataset?.end : undefined;
       state.press.start = [e.clientX, e.clientY];
       state.press.shift = e.shiftKey;
+      state.press.button = e.ctrlKey && state.mode === 'hand' ? 2 : e.button;
+      state.press.again = again;
+      state.press.held =
+        !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
       state.press.lasso =
         state.mode === 'select' && !state.press.box && state.press.arrow === undefined && !state.press.end;
       if (state.found) {
@@ -8668,7 +8983,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         state.press.first = true;
         drawOverlay();
       }
-    }
+    } else if (state.press) state.press.multi = true;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
   });
   drawing.addEventListener('pointermove', e => {
@@ -8823,6 +9138,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       pointers.set(e.pointerId, q);
       return;
     }
+    drawing.classList.add('panning');
     if (pointers.size === 1) {
       if (state.heldMode) state.press.pan = true;
       stopAnimation();
@@ -8866,9 +9182,13 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (hit.box) {
       const now = performance.now(),
         k = state.model.nodes.get(hit.box)?.kids;
-      if (k && (hit.opener || direct || (state.lastTap[1] === hit.box && now - state.lastTap[0] < 380)))
+      const oneClick = state.mode === 'hand' && hit.button === 0,
+        twice = state.lastTap[1] === hit.box && now - state.lastTap[0] < 380;
+      if (k && !hit.held && (oneClick || hit.opener || direct || twice)) {
+        if (oneClick) opened = { time: now, at: hit.start };
         return goTo(hit.box);
-      state.lastTap = [now, hit.box];
+      }
+      state.lastTap = hit.held ? [0, ''] : [now, hit.box];
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();
       select({ type: 'box', id: hit.box });
@@ -8893,7 +9213,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       if (moved < 6) {
         if (state.press.first) {
           askForTarget();
-        } else tap(state.press);
+        } else if (state.press.again) opened.time = performance.now();
+        else if (!(state.press.multi && state.mode === 'hand')) tap(state.press);
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
         if (n && n !== state.linkFrom) connect(state.linkFrom, n);
@@ -8916,6 +9237,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (!pointers.size) {
       state.press = null;
       draggingLink = false;
+      drawing.classList.remove('panning');
     }
   };
   addEventListener('pointerup', release);
@@ -9409,9 +9731,9 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     withoutAccents,
     toggleMenu,
     t,
+    markedList,
   } = editor;
-  let results = [],
-    resultIndex = 0;
+  let results = [];
   const pathOf = id =>
     [
       t('bar.overview'),
@@ -9420,10 +9742,11 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         .filter(Boolean)
         .map((_, i, l) => state.model.nodes.get(l.slice(0, i + 1).join('.')).title),
     ].join(' / ');
-  const markResult = () => {
-    [...$('search-list').children].forEach((b, i) => b.setAttribute('aria-selected', i === resultIndex));
-    $('search-list').children[resultIndex]?.scrollIntoView({ block: 'nearest' });
-  };
+  const markFirst = markedList({
+    field: $('search-input'),
+    list: $('search-list'),
+    pick: o => goToResult(results[o.dataset.i]),
+  });
   const listResults = () => {
     const q = withoutAccents($('search-input').value.trim()),
       points = n => {
@@ -9444,7 +9767,6 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       .sort((a, b) => a[0] - b[0])
       .slice(0, 60)
       .map(x => x[1]);
-    resultIndex = 0;
     $('search-list').innerHTML =
       results
         .map(
@@ -9452,7 +9774,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
             `<button type="button" role="option" tabindex="-1" data-i="${i}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}<small>${escapeXml(pathOf(n.id))}</small></span></button>`,
         )
         .join('') || `<p>${t('search.none')}</p>`;
-    markResult();
+    markFirst();
   };
   const openSearch = () => {
     toggleMenu(false);
@@ -9467,14 +9789,14 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (!box) return;
     $('search').close();
     clearSelection();
-    goTo(parentId(box.id), true, () => {
+    goTo(parentId(box.id), true, (ms = 240, ease) => {
       const q = sceneBox(box.id);
       if (!q) return;
       state.found = box.id;
       drawOverlay();
       const w = Math.min(state.scene.bounds[2], BOX_WIDTH * 6),
         h = (w * drawing.clientHeight) / drawing.clientWidth;
-      animateTo([q.x + BOX_WIDTH / 2 - w / 2, q.y + BOX_HEIGHT / 2 - h / 2, w, h], 240);
+      animateTo([q.x + BOX_WIDTH / 2 - w / 2, q.y + BOX_HEIGHT / 2 - h / 2, w, h], ms, () => {}, ease); 
     });
   };
   $('find').onclick = openSearch;
@@ -9484,19 +9806,192 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     const b = e.target.closest('[data-i]');
     if (b) goToResult(results[b.dataset.i]);
   });
-  $('search-input').addEventListener('keydown', e => {
-    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (d && results.length) {
-      e.preventDefault();
-      resultIndex = (resultIndex + d + results.length) % results.length;
-      markResult();
-    }
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      goToResult(results[resultIndex]);
-    }
-  });
   Object.assign(editor, { openSearch });
+})(globalThis.Arc23);
+(Arc23 => {
+  const { editor, escapeXml } = Arc23;
+  const {
+    state,
+    $,
+    drawing,
+    t,
+    toast,
+    isNarrow,
+    stopAnimation,
+    sceneBox,
+    boxElement,
+    showBox,
+    holdBox,
+    leaveBox,
+    drawOverlay,
+    markedList,
+  } = editor;
+  const ICONS = {
+    out: '<path d="M4 4v16M9 12h11M15 7l5 5-5 5"/>',
+    in: '<path d="M20 4v16M4 12h11M10 7l5 5-5 5"/>',
+  };
+  const linkedTo = id => {
+    const rows = new Map();
+    for (const e of state.scene.edges)
+      for (const [way, here, there] of [
+        ['out', e.a, e.b],
+        ['in', e.b, e.a],
+      ]) {
+        if (here !== id || !sceneBox(there)) continue;
+        const key = way + ' ' + there,
+          row = rows.get(key) || { way, id: there, rels: [] };
+        row.rels.push(...e.rels);
+        rows.set(key, row);
+      }
+    const first = row => Math.min(...row.rels.map(r => r.line));
+    return [...rows.values()].sort((a, b) => (a.way === 'in') - (b.way === 'in') || first(a) - first(b));
+  };
+  const textsOf = rels => [
+    ...new Set(
+      [...rels]
+        .sort((a, b) => a.line - b.line)
+        .map(r => [r.label, r.tech && `[${r.tech}]`].filter(Boolean).join(' '))
+        .filter(Boolean),
+    ),
+  ];
+  const option = ({ way, id, rels }) =>
+    `<button type="button" role="option" tabindex="-1" data-id="${id}">` +
+    `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[way]}</svg>` +
+    `<span><span class="only-read">${t(way === 'out' ? 'linked.out' : 'linked.in')} </span>${escapeXml(state.model.nodes.get(id).title)}` +
+    textsOf(rels)
+      .map(x => `<small>${escapeXml(x)}</small>`)
+      .join(' ') +
+    '</span></button>';
+  const place = (from, others) => {
+    const list = $('linked'),
+      canvas = $('canvas'),
+      toolbar = $('toolbar'),
+      panel = $('panel'),
+      narrow = isNarrow(),
+      left = narrow ? 8 : toolbar.offsetLeft + toolbar.offsetWidth + 8,
+      top = narrow ? toolbar.offsetTop + toolbar.offsetHeight + 8 : 8,
+      right = !panel.hidden && !narrow ? panel.offsetLeft - 8 : canvas.clientWidth - 8;
+    let bottom = Math.min($('controls').offsetTop, $('legend').hidden ? canvas.clientHeight : $('legend').offsetTop);
+    if (!panel.hidden && narrow) bottom = Math.min(bottom, panel.offsetTop);
+    bottom = Math.max(bottom - 8, top + 100);
+    const origin = canvas.getBoundingClientRect(),
+      rect = id => {
+        const r = boxElement(id).getBoundingClientRect();
+        return [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top];
+      },
+      box = rect(from),
+      linked = others.map(rect),
+      gap = 20,
+      clamp = (v, min, max) => Math.max(min, Math.min(v, max)),
+      sizeIn = ([a, b, c, d]) => {
+        list.style.maxWidth = c - a + 'px';
+        list.style.maxHeight = Math.min(320, d - b) + 'px';
+        return [list.offsetWidth, list.offsetHeight];
+      },
+      covered = (x, y, w, h) =>
+        linked.reduce(
+          (sum, [a, b, c, d]) =>
+            sum + Math.max(0, Math.min(x + w, c) - Math.max(x, a)) * Math.max(0, Math.min(y + h, d) - Math.max(y, b)),
+          0,
+        ),
+      sides = [
+        [[Math.max(left, box[2] + gap), top, right, bottom], (r, w, h) => [r[0], clamp(box[1], top, bottom - h)]],
+        [[left, top, Math.min(right, box[0] - gap), bottom], (r, w, h) => [r[2] - w, clamp(box[1], top, bottom - h)]],
+        [
+          [left, Math.max(top, box[3] + gap), right, bottom],
+          (r, w) => [clamp((box[0] + box[2] - w) / 2, left, right - w), r[1]],
+        ],
+        [
+          [left, top, right, Math.min(bottom, box[1] - gap)],
+          (r, w, h) => [clamp((box[0] + box[2] - w) / 2, left, right - w), r[3] - h],
+        ],
+      ],
+      best = sides
+        .filter(([[a, b, c, d]]) => c - a >= 180 && d - b >= 100)
+        .map(([room, at]) => {
+          const [w, h] = sizeIn(room),
+            [x, y] = at(room, w, h);
+          return { room, x, y, cut: list.scrollHeight > list.clientHeight, over: covered(x, y, w, h) };
+        })
+        .sort((a, b) => a.cut - b.cut || a.over - b.over)[0];
+    const room = best?.room || [left, top, right, bottom],
+      [w, h] = sizeIn(room);
+    list.style.left = (best ? best.x : clamp(box[2] + gap, left, right - w)) + 'px';
+    list.style.top = (best ? best.y : clamp(box[1], top, bottom - h)) + 'px';
+  };
+  const closeLinked = back => {
+    if (!state.linked) return;
+    const { from } = state.linked;
+    state.linked = null;
+    $('linked').hidden = true;
+    const box = back && boxElement(from);
+    if (box) box.focus({ preventScroll: true, focusVisible: true });
+    else leaveBox();
+    drawOverlay();
+  };
+  const goToBox = id => {
+    state.linked = null;
+    $('linked').hidden = true;
+    boxElement(id).focus({ preventScroll: true, focusVisible: true });
+    drawOverlay();
+  };
+  const markFirst = markedList({
+    field: $('linked'),
+    list: $('linked'),
+    pick: o => goToBox(o.dataset.id),
+    marked: o => {
+      state.linked.to = o.dataset.id;
+      drawOverlay();
+    },
+  });
+  const openLinked = id => {
+    const rows = linkedTo(id);
+    if (!rows.length) return toast(() => t('linked.none'));
+    stopAnimation();
+    showBox(id, 0);
+    state.found = '';
+    state.linked = { from: id };
+    holdBox(id);
+    const list = $('linked');
+    list.innerHTML = rows.map(option).join('');
+    list.hidden = false;
+    place(
+      id,
+      rows.map(r => r.id),
+    );
+    markFirst();
+    list.focus({ preventScroll: true });
+  };
+  $('linked').addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      return closeLinked(true);
+    }
+    if (!e.repeat && !/^(Arrow(Up|Down)|Enter|Shift|Control|Alt|Meta)$/.test(e.key)) closeLinked(true);
+  });
+  $('linked').addEventListener('mousedown', e => e.target.closest('[role="option"]') && e.preventDefault());
+  $('linked').addEventListener('click', e => {
+    const o = e.target.closest('[role="option"]');
+    if (o) goToBox(o.dataset.id);
+  });
+  $('linked').addEventListener('focusout', e => {
+    if (document.activeElement !== $('linked') && !$('linked').contains(e.relatedTarget)) closeLinked(false);
+  });
+  let closing = false;
+  addEventListener(
+    'pointerdown',
+    e => {
+      closing = !!state.linked && !$('linked').contains(e.target);
+      if (closing) closeLinked(false);
+    },
+    true,
+  );
+  drawing.addEventListener('pointerdown', () => {
+    if (closing && state.press) state.press.held = true;
+  });
+  drawing.addEventListener('wheel', () => closeLinked(true), { passive: true });
+  Object.assign(editor, { openLinked, closeLinked });
 })(globalThis.Arc23);
 (Arc23 => {
   const {
@@ -9895,7 +10390,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     [
       'keys.editing',
       [
-        ['Enter', 'keys.panel'],
+        ['Ctrl+Enter', 'keys.properties'],
         ['keys.shiftClick', 'keys.addRemove'],
         ['Ctrl+C', 'keys.copy'],
         ['Ctrl+V', 'keys.paste'],
@@ -9907,9 +10402,12 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     [
       'keys.navigation',
       [
-        ['keys.doubleClick', 'keys.open'],
+        ['keys.click', 'keys.openHand'],
+        ['keys.doubleClick', 'keys.openSelect'],
+        ['Enter', 'keys.enter'],
         ['Tab', 'keys.tab'],
-        ['keys.arrows', 'keys.linked'],
+        ['keys.arrows', 'keys.closest'],
+        ['G', 'keys.linked'],
         ['Esc', 'keys.up'],
         ['keys.drag', 'keys.move'],
         ['keys.scroll', 'keys.zoom'],
@@ -9961,8 +10459,12 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     updateCanvasClass,
     drawOverlay,
     boxElement,
-    linkedBeside,
+    nearestBox,
     goUp,
+    goTo,
+    setLevelByKeys,
+    toast,
+    t,
     deleteSelection,
     clearSelection,
     moreButton,
@@ -9980,27 +10482,49 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     toggleCode,
     openSearch,
     openShortcuts,
+    openLinked,
   } = editor;
   drawing.addEventListener('keydown', e => {
-    const n = e.target.closest?.('.n'),
+    const pressed = e.target.closest?.('.n'),
+      n = pressed && !pressed.isConnected ? document.activeElement.closest('#drawing .n') : pressed,
       side = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (n && side && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       e.preventDefault();
-      const next = linkedBeside(n.dataset.id, side);
+      const next = nearestBox(state.scene.nodes, n.dataset.id, side);
       if (next) boxElement(next).focus({ preventScroll: true });
+      return;
+    }
+    if (n && e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      if (!e.repeat) openLinked(n.dataset.id);
       return;
     }
     if (n && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      const id = n.dataset.id;
-      if (state.mode === 'hand') setMode('select');
-      tap({ box: id });
-      if (state.selection) {
-        state.panelFromKeyboard = true;
-        $('panel').querySelector('input')?.focus();
-      }
+      if (e.repeat) return;
+      const id = n.dataset.id,
+        properties = e.key === 'Enter' && (e.ctrlKey || e.metaKey);
+      if (properties || state.mode === 'connect') {
+        if (properties && state.mode !== 'select') setMode('select');
+        state.lastTap = [0, ''];
+        tap({ box: id });
+        if (state.selection) {
+          state.panelFromKeyboard = true;
+          $('panel').querySelector('input')?.focus();
+        }
+      } else if (state.model.nodes.get(id).kids) {
+        setLevelByKeys(true);
+        goTo(id);
+      } else toast(() => t('msg.nothingInside'));
     }
   });
+  $('panel').addEventListener(
+    'click',
+    e => {
+      if (!e.detail && e.target.closest('[data-action="open"]')) setLevelByKeys(true);
+    },
+    true,
+  );
   let fromTab = false;
   const releaseSpace = () => {
       if (state.heldMode) {
@@ -10015,7 +10539,14 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       !document.querySelector('dialog[open]') &&
       !e.target.closest?.('[role="menu"]') &&
       !(fromTab && e.target.closest?.('button,[tabindex]'));
-  addEventListener('pointerdown', () => (fromTab = false), true);
+  addEventListener(
+    'pointerdown',
+    () => {
+      fromTab = false;
+      setLevelByKeys(false);
+    },
+    true,
+  );
   addEventListener('blur', releaseSpace);
   addEventListener(
     'keydown',
@@ -10115,7 +10646,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       if (state.selection) return clearSelection();
       if (e.target === source) return;
       if (state.mode === 'select') return setMode('hand');
-      if (state.level) goUp();
+      if (state.level) {
+        setLevelByKeys(true);
+        goUp();
+      }
       return;
     }
     if (e.key === '?' && !c) {

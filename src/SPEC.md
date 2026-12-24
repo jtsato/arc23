@@ -86,20 +86,25 @@ No information depends only on color, in the drawing or in the editor: it also h
 
 Everything done in the diagram becomes text, and everything can be undone.
 
-- **Hand:** how the editor opens. Dragging moves the screen, even over a box, and a click selects nothing. A double-click opens the level.
+- **Hand:** how the editor opens. Dragging moves the screen, even over a box. One click anywhere on a box with something inside opens its level, and the magnifier shows it. On any other box, a click does nothing. The second click of a double click is ignored, so it never enters two levels.
 - **Select:** when it is on, a click opens the properties and dragging moves the box. Clicking the button again, or `V`, goes back to the hand. Adding a box or a connection turns **Select** on.
-- **Space bar:** holding it gives the hand, and releasing it goes back to the previous tool with the same selection. It never opens a box.
+- **Space bar:** holding it gives the hand, and releasing it goes back to the previous tool with the same selection. While it is held, a click never opens a box. With the focus on a box, it does the same as `Enter`.
 - **Several boxes:** `Shift` and click adds or removes. With **Select**, dragging the background draws a rectangle, and the boxes whose center is inside it are selected. `Delete` deletes all of them. Dragging only moves the box under the pointer.
 - **Copy and paste:** `Ctrl+C` copies the selected boxes as text of the model, with their contents and only the connections between them. `Ctrl+V` pastes them in the open level, of this or another diagram. Repeated names get a number. People and external systems go to the Overview. Position hints between the copied boxes are left out. In the code, copy and paste are those of the text.
 - **Search:** `Ctrl+K`, or the magnifier in the top bar, looks in every level by title, name, description and technology, ignoring accents. Choosing a result opens the level and highlights the box in the middle.
-- **Outlines:** solid for a selected box, double for the one found by the search, and dashed for the one where the new connection starts. The search mark ends when something is selected, a connection starts or the drawing is clicked.
+- **Outlines:** solid for a selected box, double for the one found by the search or marked in the list of `G`, and dashed for the one where the new connection starts. The search mark ends when something is selected, a connection starts or the drawing is clicked.
 - **Active tool:** has a bar at the left, or below it on narrow screens.
 - **Esc:** clears the selection, then goes back to the hand, and only then goes up a level.
 
 - **Details:** in the panel of a box with nothing inside, opens its level, still empty. Nothing is written until you add something, and the level stays open after its last box is deleted.
-- **Keyboard:** `Tab` goes through the boxes of the level. From a focused box, an arrow key goes to the closest box linked to it on that side, and stays where it is if there is none. `Enter` opens the panel, and closing the panel gives the focus back to the box. The focus always shows, in the buttons, the boxes and the panel.
-- **Arrows in motion:** little dots run along the arrows of the box under the mouse or focused by the keyboard, in the direction of each connection. They stop while something is selected or being dragged, and a touch does not start them. **Menu > Preferences > Animate arrows** turns them on or off, and the choice stays in the browser. Until someone chooses, they follow the animation setting of the system. They are not in the images.
-- **Adding:** from the toolbar. People and external systems always go to the Overview.
+- **Keyboard:** `Tab` goes through the boxes of the level. The focus always shows, in the buttons, the boxes and the panel.
+  - An arrow key goes to the closest box on that side, linked or not. The ones aligned with it come first. A diagonal one counts from half the height of a box ahead. With a tie, the higher goes first, and then the one more to the left. With none, the focus stays.
+  - `Enter` opens the box, and the focus goes to the first box inside. With nothing inside, it only says so. `Esc` goes back, with the focus on the box left. With **Connect**, `Enter` chooses the two ends.
+  - `Ctrl+Enter` opens the properties, and closing the panel gives the focus back to the box.
+  - `G` opens a list of the boxes connected to it in this level: first where its connections go, then where they come from. `Enter` goes to the marked one, and `Esc` closes the list. The connections of the system frame are not in it.
+- **Entering and leaving a level:** two stages, of 335 and 365 ms, both ways, also when going through several levels at once. Any click, key or turn of the wheel arrives at once. There is no animation with reduced motion, or when going to a system that is not on the screen.
+- **Arrows in motion:** a pulse of light runs along the arrows of the box under the mouse or focused by the keyboard, from the origin to the tip of each one, all at the same time. It stops while something is selected or being dragged, and a touch does not start it. **Menu > Preferences > Animate arrows** turns it on or off, and the choice stays in the browser. Until someone chooses, it follows the animation setting of the system. It is not in the images, and does not show in the high contrast mode of the system.
+- **Adding:** from the toolbar. In **More types**, the first result of the search is marked, the arrow keys change it, and `Enter` adds it. People and external systems always go to the Overview.
 - **Connecting:** with **Connect**, by clicking the two boxes or dragging from one to the other.
 - **Moving:** by dragging. An outline shows where the box will be, and the editor writes the hint. A box can go beside another one or to any empty spot where a row crosses a column. The other boxes keep their order. When a single hint is not enough for that, it writes others, as few as possible. The room that the box left may close. The panel does the same in **Position**.
 - **New row or column:** by dragging to the edge of the frame, which grows on all four sides.

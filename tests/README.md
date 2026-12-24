@@ -25,7 +25,7 @@ npm test
 | `details` | Opening the inside of a box that has nothing yet |
 | `edit` | Adding, editing, deleting, undoing, pasting models that are right and wrong |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system |
-| `arrows-in-motion` | The dots along the arrows of the box under the mouse, and the choice in the Preferences |
+| `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
 | `drag` | Moving boxes, the frame that grows, the empty corners, and 96 random drags: the box stops where the outline showed |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
 | `screen` | Hand, folded code, path, legend, direction, dark theme and every shortcut in the list |
@@ -33,7 +33,11 @@ npm test
 | `language` | The editor in English and in Portuguese, the choice in the Preferences, and no text left in English |
 | `marks` | What does not depend only on color: the outlines, the code, the tool in use, the search and the legend |
 | `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen |
-| `keyboard` | Going through the boxes with the keyboard, and the focus, which always shows |
+| `keyboard` | Going through the boxes and the levels with the keyboard, and the focus, which always shows |
+| `linked` | The list of connected boxes, with `G` |
+| `levels` | Entering and leaving a level: the two stages, their speed and what ends them |
+| `hand` | Opening a box with one click of the hand, without opening it when dragging, and the double click |
+| `types` | The marked result in More types |
 | `selection` | Selecting several boxes, copying, pasting and deleting |
 | `search` | Finding a box and going to it |
 | `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |

@@ -124,7 +124,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** with the selection always on, it was easy to move a box by accident while navigating, and the panel opened at every click.
 **Decision:** the default only navigates. Selecting and moving need **Select** on.
-**Consequence:** editing costs one more click or key. Whoever does not know it may find it strange that a click does nothing, and we chose not to show a message.
+**Consequence:** editing costs one more click or key. Whoever does not know it may find it strange that a click does not select, and we chose not to show a message. Since version 36, a click with the hand opens a box with something inside, which is also navigating.
 
 ## 21. Experiments come in isolated and off
 
