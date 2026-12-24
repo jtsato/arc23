@@ -62,4 +62,4 @@
   };
 
   Object.assign(editor, { drawPulses });
-})(window.Arc23);
+})(globalThis.Arc23);

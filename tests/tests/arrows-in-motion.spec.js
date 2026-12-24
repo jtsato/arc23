@@ -87,6 +87,20 @@ for (const style of ['sketch', 'c4'])
     expect(await moving(editor)).toEqual([]);
   });
 
+test('the pulse shows, lets the pointer through, and hides with the colors of high contrast', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.page.emulateMedia({ reducedMotion: 'no-preference' });
+  await editor.box('B').hover();
+  const pulse = editor.drawing.locator('.pulse').first(),
+    style = name => pulse.evaluate((p, name) => getComputedStyle(p)[name], name);
+  expect(await style('stroke')).not.toBe('none');
+  expect(await style('pointerEvents')).toBe('none');
+  const shown = () => editor.drawing.locator('.comet').first().evaluate(c => getComputedStyle(c).display !== 'none');
+  expect(await shown()).toBe(true);
+  await editor.page.emulateMedia({ forcedColors: 'active' });
+  expect(await shown()).toBe(false);
+});
+
 for (const style of ['sketch', 'c4'])
   test(`the pulse is a comet, with the color of the arrow and a tail that fits it, in ${style}`, async ({ editor }) => {
     await editor.open(SHORT_AND_LONG, { style });
@@ -102,6 +116,7 @@ for (const style of ['sketch', 'c4'])
       expect(tail).toBeCloseTo(Math.min(c.length / 4, 80), 1);
       // the shorter the stroke, the wider and the stronger: the front stands out and the tail fades
       const fromTail = [...core].sort((a, b) => b.dash - a.dash);
+      expect(fromTail.length, 'one stroke alone does not fade').toBeGreaterThan(3);
       for (let i = 1; i < fromTail.length; i++) {
         expect(fromTail[i].width).toBeGreaterThan(fromTail[i - 1].width);
         expect(fromTail[i].opacity).toBeGreaterThan(fromTail[i - 1].opacity);
