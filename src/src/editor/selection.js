@@ -199,6 +199,9 @@
     focusBox();
   };
 
+  // the focus of the keyboard given to a box starts its wait again
+  const unhushFocus = () => (quiet = false);
+
   // starts the wait again, for a box that does not have the focus on screen yet
   const countAgain = () => {
     const id = waitedBox;
@@ -340,6 +343,7 @@
     countAgain,
     dropMouseFocus,
     hushFocus,
+    unhushFocus,
     showBox,
     holdBox,
     leaveBox,

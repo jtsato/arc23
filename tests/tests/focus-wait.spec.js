@@ -375,6 +375,53 @@ test('after a search with no box focused, going up with Esc gives its box the fo
   expect((await seen(editor)).comets).toEqual(ON_B.comets);
 });
 
+for (const [way, back] of [
+  ['the Back button', page => page.goBack()],
+  // the keys reach the page first, and then the browser goes back
+  [
+    'Alt+Left',
+    async page => {
+      await page.keyboard.press('Alt+ArrowLeft');
+      await page.goBack();
+    },
+  ],
+])
+  test(`after a search, going back by ${way} gives its box the focus after the wait`, async ({ editor }) => {
+    await open(editor);
+    await focusByKeys(editor, 'C');
+    await find(editor, 'Api');
+    await run(editor, 1000);
+    await expect.poll(() => editor.level()).toBe('Overview > B');
+    await back(editor.page);
+    await run(editor, 800);
+    await expect(editor.box('B')).toBeFocused();
+    expect(await seen(editor), 'just arrived').toEqual(NONE);
+    await run(editor, 500);
+    expect((await seen(editor)).comets).toEqual(ON_B.comets);
+  });
+
+test('after a search, going forward by the browser gives the box of the arrival the focus after the wait', async ({
+  editor,
+}) => {
+  await open(editor);
+  await focusByKeys(editor, 'C');
+  await find(editor, 'Api');
+  await run(editor, 1000);
+  await editor.page.goBack();
+  await run(editor, 2000);
+  await expect.poll(() => editor.level()).toBe('Overview');
+  await find(editor, 'D');
+  await run(editor, 1000);
+  expect(await fadedCount(editor)).toBe(0);
+  await editor.page.goForward();
+  await run(editor, 800);
+  await expect.poll(() => editor.level()).toBe('Overview > B');
+  await expect(editor.box('Api')).toBeFocused();
+  expect(await fadedCount(editor), 'just arrived').toBe(0);
+  await run(editor, 500);
+  expect(await fadedCount(editor)).toBeGreaterThan(0);
+});
+
 test('after a search, the box found does not fade when the diagram is drawn again', async ({ editor }) => {
   await open(editor);
   await focusByKeys(editor, 'C');

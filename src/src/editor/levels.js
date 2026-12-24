@@ -160,9 +160,17 @@
   const levelFromHash = () =>
     [...state.model.nodes.values()].find(n => canOpen(n) && '#' + levelHash(n.id) === location.hash)?.id || '';
 
-  addEventListener('hashchange', () => goTo(levelFromHash(), false));
+  // back, forward and the address, by the browser: the person going on, as with a key, so the box with the focus of the
+  // keyboard counts its wait again after a search. A change of the address that the tool itself made is already there
+  const followAddress = () => {
+    const target = levelFromHash();
+    if (target !== (state.arrive ? state.goingTo : state.level)) editor.unhushFocus();
+    goTo(target, false);
+  };
 
-  addEventListener('popstate', () => goTo(levelFromHash(), false));
+  addEventListener('hashchange', followAddress);
+
+  addEventListener('popstate', followAddress);
 
   const goUp = () => goTo(state.level.includes('.') ? state.level.slice(0, state.level.lastIndexOf('.')) : '');
 
