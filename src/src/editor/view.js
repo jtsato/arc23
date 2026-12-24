@@ -1,6 +1,6 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
-  const { editor, warnings, legendItems, escapeXml, compose, paint, themesOf } = Arc23;
+  const { editor, warnings, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTIONS, DIRECTION_ICONS } = editor;
 
   const setView = v => {
@@ -107,14 +107,15 @@
 
   function build() {
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
-    state.scene = compose(state.model, state.level, 600, 500, direction, state.style, state.theme);
+    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme);
+    state.scene = sceneFor(600, 500);
     updateLegend(); // the height of the legend counts in the free space
     const width = drawing.clientWidth || 600,
       height = drawing.clientHeight || 400,
       [left, top, bottom] = isNarrow() ? [8, 76, legendSpace()] : [98, 10, legendSpace()],
       freeWidth = Math.max(80, width - left - 10),
       freeHeight = Math.max(80, height - top - bottom);
-    state.scene = compose(state.model, state.level, freeWidth, freeHeight, direction, state.style, state.theme);
+    state.scene = sceneFor(freeWidth, freeHeight);
     state.scene.level = state.level;
     state.scene.content = state.scene.bounds;
     state.scene.margins = [left, top, bottom];

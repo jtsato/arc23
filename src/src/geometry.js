@@ -13,12 +13,8 @@
       return side === 'below' || side === 'above' ? [x.x, v[1]] : [v[0], x.y];
     }
     // aligned with y and after all the others mentioned
-    if (others.length) {
-      const v = [y, ...others].map(q => slotBeside(x, q, side, scene)),
-        i = side === 'below' || side === 'above' ? 1 : 0,
-        m = (side === 'below' || side === 'right' ? Math.max : Math.min)(...v.map(p => p[i]));
-      return i ? [v[0][0], m] : [m, v[0][1]];
-    }
+    if (others.length)
+      return [y, ...others].map(q => slotBeside(x, q, side, scene)).reduce((a, b) => alignedSpot(side, a, b));
     const l = scene.edges.some(e => (e.a === x.id && e.b === y.id) || (e.a === y.id && e.b === x.id)),
       gv = l || !scene.horizontal ? scene.verticalGap || 132 : 60,
       gh = l || scene.horizontal ? 196 : 84,
@@ -30,9 +26,96 @@
       : [f ? f[0] - 150 - BOX_WIDTH : y.x - BOX_WIDTH - gh, y.y];
   }
 
+  // of the spots beside two boxes: aligned with the first, and after both
+  function alignedSpot(side, a, b) {
+    if (side === 'below') return [a[0], Math.max(a[1], b[1])];
+    if (side === 'above') return [a[0], Math.min(a[1], b[1])];
+    return [side === 'right' ? Math.max(a[0], b[0]) : Math.min(a[0], b[0]), a[1]];
+  }
+
+  // how many segments share one rectangle in countCrossings
+  const PART = 8;
+  // the rectangles of a line: around each stretch of it and, last, around all of it. A line never changes once it is made,
+  // or only its order, which keeps the rectangle around all of it
+  const known = new WeakMap();
+  const rectanglesOf = q => {
+    let found = known.get(q);
+    if (found) return found;
+    const parts = [],
+      all = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 0; i + 1 < q.length; i += PART) {
+      const r = [q[i][0], q[i][1], q[i][0], q[i][1]];
+      for (let j = i + 1; j < q.length && j <= i + PART; j++) {
+        r[0] = Math.min(r[0], q[j][0]);
+        r[1] = Math.min(r[1], q[j][1]);
+        r[2] = Math.max(r[2], q[j][0]);
+        r[3] = Math.max(r[3], q[j][1]);
+      }
+      all[0] = Math.min(all[0], r[0]);
+      all[1] = Math.min(all[1], r[1]);
+      all[2] = Math.max(all[2], r[2]);
+      all[3] = Math.max(all[3], r[3]);
+      parts.push(r);
+    }
+    found = { parts, all };
+    known.set(q, found);
+    return found;
+  };
+
+  // Gives the items back from the lowest cost; with the same cost, in the order they came. The three lists are a heap
+  function queueOf() {
+    const costs = [],
+      orders = [],
+      items = [];
+    let count = 0;
+    const move = (to, from) => {
+      costs[to] = costs[from];
+      orders[to] = orders[from];
+      items[to] = items[from];
+    };
+    const put = (i, cost, order, item) => {
+      costs[i] = cost;
+      orders[i] = order;
+      items[i] = item;
+    };
+    return {
+      push(cost, item) {
+        // the newest is after all the others of the same cost
+        let i = costs.length;
+        for (let up; i && cost < costs[(up = (i - 1) >> 1)]; i = up) move(i, up);
+        put(i, cost, count++, item);
+      },
+      // gives [cost, item], or undefined when there is nothing left
+      pop() {
+        if (!costs.length) return;
+        const first = [costs[0], items[0]],
+          cost = costs.pop(),
+          order = orders.pop(),
+          item = items.pop(),
+          length = costs.length;
+        if (length) {
+          let i = 0;
+          for (let down = 1; down < length; down = 2 * i + 1) {
+            const other = down + 1;
+            if (other < length && (costs[other] - costs[down] || orders[other] - orders[down]) < 0) down = other;
+            if ((costs[down] - cost || orders[down] - order) >= 0) break;
+            move(i, down);
+            i = down;
+          }
+          put(i, cost, order, item);
+        }
+        return first;
+      },
+    };
+  }
+
   // how many times two lines cross
   function countCrossings(p, q) {
     let c = 0;
+    // the rectangles of the second line skip at once the segments that are far from it
+    const { parts, all } = rectanglesOf(q),
+      own = rectanglesOf(p).all;
+    if (own[2] < all[0] || own[0] > all[2] || own[3] < all[1] || own[1] > all[3]) return 0;
     const L = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     for (let i = 1; i < p.length; i++) {
       const a = p[i - 1],
@@ -41,17 +124,22 @@
         x1 = Math.max(a[0], b[0]),
         y0 = Math.min(a[1], b[1]),
         y1 = Math.max(a[1], b[1]);
-      for (let j = 1; j < q.length; j++) {
-        const u = q[j - 1],
-          v = q[j];
-        if (
-          Math.max(u[0], v[0]) < x0 ||
-          Math.min(u[0], v[0]) > x1 ||
-          Math.max(u[1], v[1]) < y0 ||
-          Math.min(u[1], v[1]) > y1
-        )
-          continue;
-        if (L(a, b, u) * L(a, b, v) < 0 && L(u, v, a) * L(u, v, b) < 0) c++;
+      if (all[2] < x0 || all[0] > x1 || all[3] < y0 || all[1] > y1) continue;
+      for (let k = 0; k < parts.length; k++) {
+        const r = parts[k];
+        if (r[2] < x0 || r[0] > x1 || r[3] < y0 || r[1] > y1) continue;
+        for (let j = k * PART + 1; j < q.length && j <= (k + 1) * PART; j++) {
+          const u = q[j - 1],
+            v = q[j];
+          if (
+            Math.max(u[0], v[0]) < x0 ||
+            Math.min(u[0], v[0]) > x1 ||
+            Math.max(u[1], v[1]) < y0 ||
+            Math.min(u[1], v[1]) > y1
+          )
+            continue;
+          if (L(a, b, u) * L(a, b, v) < 0 && L(u, v, a) * L(u, v, b) < 0) c++;
+        }
       }
     }
     return c;
@@ -101,14 +189,34 @@
       Y = un([a[1], b[1], (a[1] + b[1]) / 2, ...nodes.flatMap(n => [n.y - 34, n.y + BOX_HEIGHT + 34])]),
       nx = X.length,
       nearest = (l, v) => l.reduce((k, x, i) => (Math.abs(x - v) < Math.abs(l[k] - v) ? i : k), 0);
-    const isFree = (x0, y0, x1, y1) =>
-      !nodes.some(
-        n =>
-          Math.max(x0, x1) > n.x - 15 &&
-          Math.min(x0, x1) < n.x + BOX_WIDTH + 15 &&
-          Math.max(y0, y1) > n.y - 15 &&
-          Math.min(y0, y1) < n.y + BOX_HEIGHT + 15,
-      );
+    // the steps of the grid that a box is in the way of: to the right of a point, and below it
+    const ny = Y.length,
+      right = new Uint8Array(nx * ny),
+      below = new Uint8Array(nx * ny);
+    // where the values of a sorted list start to be larger than v
+    const after = (l, v) => {
+      let lo = 0,
+        hi = l.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (l[mid] > v) hi = mid;
+        else lo = mid + 1;
+      }
+      return lo;
+    };
+    for (const n of nodes) {
+      const x0 = n.x - 15,
+        x1 = n.x + BOX_WIDTH + 15,
+        y0 = n.y - 15,
+        y1 = n.y + BOX_HEIGHT + 15,
+        i0 = after(X, x0),
+        j0 = after(Y, y0);
+      // the points inside the box, and the step that comes into it
+      for (let j = j0; j < ny && Y[j] < y1; j++)
+        for (let i = Math.max(0, i0 - 1); i + 1 < nx && X[i] < x1; i++) right[j * nx + i] = 1;
+      for (let i = i0; i < nx && X[i] < x1; i++)
+        for (let j = Math.max(0, j0 - 1); j + 1 < ny && Y[j] < y1; j++) below[j * nx + i] = 1;
+    }
     const D = [
         [1, 0],
         [0, 1],
@@ -119,15 +227,15 @@
       goal = nearest(Y, b[1]) * nx + nearest(X, b[0]),
       d0 = D.findIndex(d => d[0] === N[la][0] && d[1] === N[la][1]),
       d1 = D.findIndex(d => d[0] === -N[lb][0] && d[1] === -N[lb][1]);
-    const dist = new Map([[start * 4 + d0, 0]]),
-      de = new Map(),
-      queue = [[0, start * 4 + d0]];
+    const dist = new Float64Array(nx * ny * 4).fill(1e12),
+      de = new Int32Array(nx * ny * 4).fill(-1),
+      queue = queueOf();
+    dist[start * 4 + d0] = 0;
+    queue.push(0, start * 4 + d0);
     let g = null;
-    while (queue.length) {
-      let k = 0;
-      for (let i = 1; i < queue.length; i++) if (queue[i][0] < queue[k][0]) k = i;
-      const [c, e] = queue.splice(k, 1)[0];
-      if (c > dist.get(e)) continue;
+    for (let next = queue.pop(); next; next = queue.pop()) {
+      const [c, e] = next;
+      if (c > dist[e]) continue;
       const v = e >> 2,
         d = e & 3;
       if (v === goal && d === d1) {
@@ -143,21 +251,22 @@
         if (t === d) {
           const p = i + D[t][0],
             q = j + D[t][1];
-          if (p < 0 || q < 0 || p >= nx || q >= Y.length || !isFree(X[i], Y[j], X[p], Y[q])) continue;
+          if (p < 0 || q < 0 || p >= nx || q >= ny) continue;
+          if (D[t][0] ? right[j * nx + Math.min(i, p)] : below[Math.min(j, q) * nx + i]) continue;
           w = q * nx + p;
           cc += Math.abs(X[p] - X[i]) + Math.abs(Y[q] - Y[j]);
         }
         const s = w * 4 + t;
-        if (cc < (dist.get(s) ?? 1e12)) {
-          dist.set(s, cc);
-          de.set(s, e);
-          queue.push([cc, s]);
+        if (cc < dist[s]) {
+          dist[s] = cc;
+          de[s] = e;
+          queue.push(cc, s);
         }
       }
     }
     if (g === null) return null;
     const p = [];
-    for (let e = g; e !== undefined; e = de.get(e)) {
+    for (let e = g; e !== -1; e = de[e]) {
       const v = e >> 2;
       const c = [X[v % nx], Y[(v - (v % nx)) / nx]];
       if (!p.length || p[0][0] !== c[0] || p[0][1] !== c[1]) p.unshift(c);
@@ -210,6 +319,7 @@
     BOX_WIDTH,
     BOX_HEIGHT,
     slotBeside,
+    alignedSpot,
     countCrossings,
     densify,
     roundCorners,

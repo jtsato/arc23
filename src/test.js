@@ -1003,3 +1003,180 @@ test('experiment centerArrows: a call and its answer between the same two boxes 
     }
 });
 // <<< experiment centerArrows
+
+// a system with loose boxes, outer boxes and hints, or not
+const crowd = ({ loose = 0, outer = false, hints = false }) =>
+  's = system "S" {\n' +
+  Array.from({ length: 9 + loose }, (_, i) => `  b${i} = ${['service', 'web', 'database'][i % 3]} "Box ${i}"\n`).join(
+    '',
+  ) +
+  Array.from({ length: 8 }, (_, i) => `  b${i >> 1} -> b${i + 1} "Sends data to the" "HTTP"\n`).join('') +
+  '  b7 -> b2 "Reads from the"\n' +
+  (hints ? '  b3 below b0\n  b5 right-of b3\n  b8 left-of b1\n' : '') +
+  '}\n' +
+  (outer
+    ? 'p = person "Customer"\ne = external "Bank"\np -> s.b0 "Uses"\ns.b4 -> e "Charges"\ne -> s "Calls back"\n'
+    : '');
+const CROWDS = [0, 3].flatMap(loose =>
+  [false, true].flatMap(outer => [false, true].map(hints => ({ loose, outer, hints }))),
+);
+
+test('composing only the boxes puts them exactly where the complete drawing does', () => {
+  for (const options of CROWDS)
+    for (const style of Arc23.STYLES)
+      for (const direction of ['auto', 'horizontal', 'vertical']) {
+        const model = Arc23.parse(crowd(options)),
+          place = scene => scene.nodes.map(n => [n.id, n.x, n.y]),
+          args = [model, 's', 1200, 750, direction, style, undefined];
+        assert.deepStrictEqual(
+          place(Arc23.compose(...args, true)),
+          place(Arc23.compose(...args)),
+          `${JSON.stringify(options)} ${style} ${direction}`,
+        );
+      }
+});
+
+test('a composer gives, for each size of screen, the same scene as compose', () => {
+  for (const options of CROWDS)
+    for (const direction of ['auto', 'vertical']) {
+      const model = Arc23.parse(crowd(options)),
+        sceneFor = Arc23.composer(model, 's', direction);
+      for (const [w, h] of [
+        [600, 500],
+        [1300, 300],
+        [300, 1300],
+      ])
+        assert.deepStrictEqual(sceneFor(w, h), Arc23.compose(model, 's', w, h, direction), JSON.stringify(options));
+    }
+});
+
+// The part of the editor that drops a box or changes its owner, with the screen left out. complete counts the drawings
+// made with arrows for the attempts, and texts keeps the text of each composition
+function editorInNode() {
+  const made = { complete: 0, texts: [] },
+    textOf = new WeakMap(),
+    parse = t => {
+      const model = Arc23.parse(t);
+      textOf.set(model, t);
+      return model;
+    },
+    compose = (...a) => {
+      made.texts.push(textOf.get(a[0]));
+      const scene = Arc23.compose(...a);
+      if (scene.edges) made.complete++;
+      return scene;
+    },
+    saved = globalThis.Arc23;
+  globalThis.Arc23 = { ...Arc23, compose, parse };
+  const load = f => {
+    delete require.cache[require.resolve(`./src/editor/${f}.js`)];
+    require(`./src/editor/${f}.js`);
+  };
+  load('state');
+  const { editor } = globalThis.Arc23,
+    { state } = editor,
+    source = { value: '' },
+    // what the screen does: reads the text and draws the level
+    update = () => {
+      state.model = Arc23.parse(source.value);
+      state.scene = Arc23.compose(state.model, state.level, 1200, 750, 'vertical');
+    };
+  Object.assign(editor, {
+    source,
+    update,
+    undoStack: [],
+    $: () => ({}),
+    toast: () => {},
+    smoothly: change => change(),
+    canEdit: () => true,
+    parentId: id => id.split('.').slice(0, -1).join('.'),
+    levelName: id => id,
+    plural: (n, one, more) => `${n} ${n === 1 ? one : more}`,
+    clearSelection: () => {},
+  });
+  load('edit');
+  load('positions');
+  load('drop');
+  globalThis.Arc23 = saved;
+  const act = (text, level, change) => {
+    source.value = text;
+    state.level = level;
+    update();
+    made.complete = 0;
+    made.texts = [];
+    return change() === false ? null : { ...made, text: source.value };
+  };
+  return {
+    // drops the box on a point of a level of the text, and gives the text after it
+    drop: (text, level, id, x, y) =>
+      act(text, level, () => {
+        const box = state.scene.nodes.find(n => n.id === id),
+          slot = editor.findSlot(box, x, y);
+        if (!slot) return false;
+        editor.dropInto(box, slot);
+      }),
+    changeOwner: (text, level, id, to) => act(text, level, () => editor.changeOwner(id, to)),
+  };
+}
+
+test('dropping a box composes no arrows for the attempts, and each text only once', () => {
+  const { drop } = editorInNode(),
+    text = crowd({ outer: true, hints: true }),
+    scene = Arc23.compose(Arc23.parse(text), 's', 1200, 750, 'vertical'),
+    boxes = scene.nodes.filter(n => !n.ext);
+  let attempts = 0;
+  for (const box of boxes)
+    for (const to of boxes) {
+      if (box === to) continue;
+      const after = drop(text, 's', box.id, to.x + 30, to.y + 90);
+      if (!after) continue;
+      assert.equal(after.complete, 0);
+      assert.equal(new Set(after.texts).size, after.texts.length);
+      attempts += after.texts.length;
+    }
+  assert.ok(attempts > boxes.length ** 2);
+});
+
+// a system with one box for each letter, and the lines given
+const small = (letters, ...lines) =>
+  's = system "S" {\n' +
+  [...letters].map(i => `  ${i} = service "${i.toUpperCase()}"\n`).join('') +
+  lines.map(l => `  ${l}\n`).join('') +
+  '}\n';
+// the same text once every position had to be written
+const written = (text, ...hints) =>
+  text.replace('}\n', ['', 'direction vertical', ...hints].map(l => (l ? `  ${l}\n` : '\n')).join('') + '}\n');
+
+test('writing the position of every box gives the text that version 32 gave, with ties between positions', () => {
+  const { drop } = editorInNode();
+  // what version 32 wrote for these drops, which have equally close positions to choose from
+  for (const [text, id, x, y, hints] of [
+    [small('abcde', 'a -> b', 'b -> e'), 's.b', 148, 670, ['d below c', 'b below c, e']],
+    [small('abcd', 'c -> d'), 's.b', 216, 490, ['d below c']],
+    [small('abcd', 'a -> c', 'c -> d'), 's.c', -252, 250, []],
+  ])
+    assert.equal(drop(text, 's', id, x, y).text, written(text, ...hints));
+});
+
+test('with a loose box, only the attempts that may win or be accepted are drawn in full', () => {
+  const { drop } = editorInNode(),
+    text = small('abcdefg', 'a -> b', 'a -> c', 'b -> d', 'c -> d', 'f below d'),
+    after = drop(text, 's', 's.e', 20, 380);
+  assert.equal(after.complete, 2);
+  assert.equal(new Set(after.texts).size, after.texts.length);
+});
+
+test('changing the owner of a box composes no arrows for the attempts', () => {
+  const { changeOwner } = editorInNode(),
+    text =
+      's = system "S" {\n  a = service "A" {\n    z = service "Z"\n  }\n' +
+      [...'bcde'].map(i => `  ${i} = service "${i.toUpperCase()}"\n`).join('') +
+      '  a -> b\n  b -> c\n  c -> d\n  c -> e\n}\n',
+    after = changeOwner(text, 's', 's.e', 's.a');
+  assert.equal(after.complete, 0);
+  // the text of version 32
+  assert.equal(
+    after.text,
+    's = system "S" {\n  a = service "A" {\n    z = service "Z"\n    e = service "E"\n  }\n  b = service "B"\n  c = service "C"\n  d = service "D"\n  a -> b\n  b -> c\n  c -> d\n  c -> a.e\n\n  direction vertical\n  b below a\n}\n',
+  );
+});

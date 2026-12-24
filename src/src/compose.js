@@ -7,6 +7,7 @@
     themeColors,
     buildView,
     layout,
+    possibleBoxes,
     paintSketch,
     c4Title,
     paintC4,
@@ -24,20 +25,11 @@
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
 
-  function compose(model, level, w = 1200, h = 750, direction = 'auto', style = 'sketch', theme) {
-    const view = buildView(model, level),
-      finish = scene => {
-        scene.lost = view.lost;
-        scene.wholeOnly = view.wholeOnly;
-        scene.style = view.style;
-        scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
-        if (style !== view.style) scene.variant = style;
-        return scene;
-      };
+  // what layout() needs to know of a level
+  function viewOf(model, level, style) {
+    const view = buildView(model, level);
     view.level = level;
     view.style = baseStyle(style);
-    view.w = w;
-    view.h = h;
     view.title = level ? model.nodes.get(level).title : '';
     // how wide the title of the frame is, so that the arrows and it stay apart
     if (level) {
@@ -53,14 +45,48 @@
         .filter(d => d.scope === level && visible(d.x) && visible(d.y))
         .map(d => ({ ...d, ys: d.ys.filter(visible) }));
     }
-    direction = model.directions.get(level) || direction;
-    const k = s => Math.min(w / s.bounds[2], h / s.bounds[3]);
-    if (direction !== 'auto') return finish(layout(view, direction === 'horizontal'));
-    const a = layout(view, true),
-      b = layout(view, false),
-      scene = k(a) * 1.1 >= k(b) ? a : b;
-    return finish(scene);
+    return view;
   }
+
+  // Where the boxes of a level with loose ones may be, without drawing any arrow. null if there is no loose box
+  const boxesMayBe = (model, level, direction, style) =>
+    possibleBoxes(viewOf(model, level, style), (model.directions.get(level) || direction) === 'horizontal');
+
+  // Composes a level for any size of screen: gives (w, h) => scene. The size only counts to pick the direction and to place
+  // a box with no connection outside the frame, so otherwise each layout is made once
+  function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false) {
+    const view = viewOf(model, level, style),
+      finish = scene => {
+        scene.lost = view.lost;
+        scene.wholeOnly = view.wholeOnly;
+        scene.style = view.style;
+        scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
+        if (style !== view.style) scene.variant = style;
+        return scene;
+      };
+    direction = model.directions.get(level) || direction;
+    // to pick the direction it takes the bounds, which only the complete drawing has
+    view.onlyBoxes = onlyBoxes && direction !== 'auto';
+    const made = new Map();
+    return (w = 1200, h = 750) => {
+      const make = horizontal => {
+          if (made.has(horizontal)) return made.get(horizontal);
+          const sized = { ...view, w, h },
+            scene = layout(sized, horizontal);
+          if (!sized.usedSize) made.set(horizontal, scene);
+          return scene;
+        },
+        k = s => Math.min(w / s.bounds[2], h / s.bounds[3]);
+      if (direction !== 'auto') return finish(make(direction === 'horizontal'));
+      const a = make(true),
+        b = make(false);
+      return finish(k(a) * 1.1 >= k(b) ? a : b);
+    };
+  }
+
+  // onlyBoxes is for the attempts of the editor: the boxes are where the complete drawing puts them, and the rest may be missing
+  const compose = (model, level, w, h, direction, style, theme, onlyBoxes) =>
+    composer(model, level, direction, style, theme, onlyBoxes)(w, h);
 
   const levelsOf = model => ['', ...[...model.nodes.values()].filter(n => n.kids).map(n => n.id)];
 
@@ -105,5 +131,5 @@ ${paint(scene, model, level, false)}${legend}
 `;
   }
 
-  Object.assign(Arc23, { compose, levelsOf, paint, renderSvg, STYLES, VERSION });
+  Object.assign(Arc23, { compose, composer, boxesMayBe, levelsOf, paint, renderSvg, STYLES, VERSION });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

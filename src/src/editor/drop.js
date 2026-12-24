@@ -1,6 +1,6 @@
 // Dropping a box: the best slot, the new position and the change of owner.
 (Arc23 => {
-  const { editor, moveBox, slotBeside, BOX_WIDTH, BOX_HEIGHT, parse, compose } = Arc23;
+  const { editor, moveBox, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, compose, boxesMayBe } = Arc23;
 
   const {
     state,
@@ -87,8 +87,76 @@
     return c;
   };
 
-  const composeText = t =>
-    compose(parse(t), state.level, 1200, 750, state.scene.horizontal ? 'horizontal' : 'vertical', state.style);
+  // Rates the texts tried in one drop by where the boxes go: rate(nodes, all) is a number, the smaller the better, that
+  // a missing box must not make larger. all has every box. Gives (text, isEnough) => the rating of the text, or null if
+  // it is not enough. isEnough must hold for every rating below one that it holds for.
+  // Each text is composed once, and only as far as the boxes. With loose boxes this takes the complete drawing, which is
+  // only made when the places that the boxes may be in, without it, are not already enough to refuse the text
+  const attempts = rate => {
+    const made = new Map(),
+      direction = state.scene.horizontal ? 'horizontal' : 'vertical',
+      { level, style } = state;
+    return (t, isEnough) => {
+      try {
+        let m = made.get(t);
+        if (!m) {
+          const model = parse(t),
+            maybe = boxesMayBe(model, level, direction, style);
+          made.set(t, (m = { model, least: maybe && Math.min(...maybe.map(nodes => rate(nodes, maybe[1]))) }));
+        }
+        if (m.rating === undefined) {
+          if (m.least !== null && !isEnough(m.least)) return null;
+          const { nodes } = compose(m.model, level, 1200, 750, direction, style, undefined, true);
+          m.rating = rate(nodes, nodes);
+        }
+        return isEnough(m.rating) ? m.rating : null;
+      } catch {
+        return null;
+      }
+    };
+  };
+
+  // For fullyHintedText: the pending box that moves the least to be beside a placed one, and aligned with a second one or not.
+  // Calls add() for each box that is placed, and next() takes the one to place. A tie goes to the first pending box, side,
+  // box beside and box aligned with. What was already compared stays, and only what the new box brings is evaluated
+  function nearestSpots(pending) {
+    const placed = [],
+      sides = Object.keys(SIDE_LABELS),
+      tries = new Map(
+        pending.map(z => {
+          const scene = { ...state.scene, edges: state.scene.edges.filter(e => e.a === z.id || e.b === z.id) };
+          return [z, sides.map(l => ({ l, scene, spots: [], v: 1e9 }))];
+        }),
+      );
+    // i is the box beside, j is the box aligned with, counting from 1, or 0 for none
+    const take = (z, s, i, j) => {
+      const [a, c] = j ? alignedSpot(s.l, s.spots[i], s.spots[j - 1]) : s.spots[i],
+        v = Math.hypot(a - z.x, c - z.y) + (j ? 6 : 0);
+      if (v < s.v || (v === s.v && (i < s.i || (i === s.i && j < s.j)))) Object.assign(s, { v, i, j, a, c });
+    };
+    return {
+      add(p) {
+        const n = placed.push(p) - 1;
+        for (const z of pending)
+          for (const s of tries.get(z)) {
+            s.spots.push(slotBeside(z, p, s.l, s.scene));
+            for (let j = 0; j <= n; j++) take(z, s, n, j);
+            for (let i = 0; i < n; i++) take(z, s, i, n + 1);
+          }
+      },
+      next() {
+        let b = null,
+          k = null;
+        for (const z of pending)
+          for (const s of tries.get(z))
+            if (!b || s.v < b.v) {
+              b = s;
+              k = z;
+            }
+        return { z: k, l: b.l, y: placed[b.i], q: b.j ? placed[b.j - 1] : null, a: b.a, c: b.c };
+      },
+    };
+  }
 
   function fullyHintedText(spots, root) {
     const target = new Map(
@@ -99,30 +167,18 @@
             return [n.id, { ...n, x, y }];
           }),
       ),
-      placed = [target.get(root)],
       pending = [...target.values()].filter(n => n.id !== root),
+      nearest = nearestSpots(pending),
       hints = [],
       lines = sourceLines();
+    nearest.add(target.get(root));
     while (pending.length) {
-      let b = 1e9,
-        k = null;
-      for (const z of pending)
-        for (const l in SIDE_LABELS)
-          for (const y of placed)
-            for (const q of [null, ...placed]) {
-              if (q === y) continue;
-              const [a, c] = slotBeside(z, y, l, state.scene, q ? [q] : []),
-                v = Math.hypot(a - z.x, c - z.y) + (q ? 6 : 0);
-              if (v < b) {
-                b = v;
-                k = { z, l, y, q, a, c };
-              }
-            }
+      const k = nearest.next();
       hints.push(hintText(lines, k.z.id, k.l, k.y.id, k.q ? [k.q.id] : [], false));
       k.z.x = k.a;
       k.z.y = k.c;
-      placed.push(k.z);
       pending.splice(pending.indexOf(k.z), 1);
+      nearest.add(k.z);
     }
     const n = state.model.nodes.get(state.level),
       levelHints = state.model.hints.filter(d => d.scope === state.level),
@@ -155,49 +211,53 @@
     let best = 1e18,
       bestText = null,
       bestSlot = slot;
-    const score = t => {
-      let N;
-      try {
-        N = composeText(t);
-      } catch {
-        return 1e18;
-      }
-      const n = N.nodes.find(n => n.id === box.id),
-        y = N.nodes.find(n => n.id === slot.reference.id);
-      if (!n || !y) return 1e18;
-      const d = [n.x - y.x - (slot.x - reference[0]), n.y - y.y - (slot.y - reference[1])],
-        e =
-          slot.onEdge || (slot.others.length && !slot.gap)
-            ? slot.own
-              ? 0
-              : Math.abs(d[1 - vertical])
-            : Math.hypot(...d);
-      const o = N.nodes.filter(n => spots.has(n.id) && n.id !== box.id);
-      return (
-        countSwaps(spots, box.ext ? N.nodes.filter(n => n.ext).map(n => ({ ...n, ext: 0 })) : N.nodes) * 1000 +
-        (e > 6 ? e : 0) * 4 +
-        (o.reduce(
-          (s, q) =>
-            s +
-            Math.min(
-              300,
-              Math.hypot(
-                q.x - y.x - (spots.get(q.id)[0] - reference[0]),
-                q.y - y.y - (spots.get(q.id)[1] - reference[1]),
-              ),
-            ),
-          0,
-        ) /
-          (o.length || 1)) *
-          0.5
-      );
-    };
+    // a box that is missing, or not there yet, counts nothing
+    const rate = (nodes, all) => {
+        const has = id => all.some(n => n.id === id);
+        if (!has(box.id) || !has(slot.reference.id)) return 1e18;
+        const n = nodes.find(n => n.id === box.id),
+          y = nodes.find(n => n.id === slot.reference.id);
+        let e = 0;
+        if (n && y) {
+          const d = [n.x - y.x - (slot.x - reference[0]), n.y - y.y - (slot.y - reference[1])];
+          e =
+            slot.onEdge || (slot.others.length && !slot.gap)
+              ? slot.own
+                ? 0
+                : Math.abs(d[1 - vertical])
+              : Math.hypot(...d);
+        }
+        const others = m => spots.has(m.id) && m.id !== box.id,
+          moved = y
+            ? nodes
+                .filter(others)
+                .reduce(
+                  (s, q) =>
+                    s +
+                    Math.min(
+                      300,
+                      Math.hypot(
+                        q.x - y.x - (spots.get(q.id)[0] - reference[0]),
+                        q.y - y.y - (spots.get(q.id)[1] - reference[1]),
+                      ),
+                    ),
+                  0,
+                )
+            : 0;
+        return (
+          countSwaps(spots, box.ext ? nodes.filter(n => n.ext).map(n => ({ ...n, ext: 0 })) : nodes) * 1000 +
+          (e > 6 ? e : 0) * 4 +
+          (moved / (all.filter(others).length || 1)) * 0.5
+        );
+      },
+      attempt = attempts(rate);
     for (const q of [slot, ...slot.same].slice(0, 9))
       for (const release of [true, false]) {
         const t = placedText(box.id, q.side, q.reference.id, q.others, q.own, release),
-          c = score(t) + (q === slot ? 0 : 2);
-        if (c < best - 1) {
-          best = c;
+          extra = q === slot ? 0 : 2,
+          r = attempt(t, r => r + extra < best - 1);
+        if (r !== null) {
+          best = r + extra;
           bestText = t;
         }
       }
@@ -206,14 +266,14 @@
       let better = null;
       for (const root of [...spots.keys()].sort((a, b) => (a === box.id) - (b === box.id)).slice(0, 8)) {
         const t = fullyHintedText(spots, root),
-          c = score(t);
-        if (c < best - 1) {
-          best = c;
+          r = attempt(t, r => r < best - 1);
+        if (r !== null) {
+          best = r;
           better = t;
         }
         if (best < 20) break;
       }
-      if (better) bestText = dropExtraHints(better, q => score(q) <= best + 8);
+      if (better) bestText = dropExtraHints(better, q => attempt(q, r => r <= best + 8) !== null);
     }
     if (bestText === null) return toast('Could not place the box there.');
     if (state.selection?.type === 'arrow') state.selection = null;
@@ -255,19 +315,20 @@
       if (state.level === levelBefore) {
         const spots = new Map([...before].filter(([i]) => state.scene.nodes.some(n => n.id === i && !n.ext)));
         if (spots.size > 1 && countSwaps(spots, state.scene.nodes)) {
+          const attempt = attempts(nodes => countSwaps(spots, nodes));
           let b = null,
             bv = 1e9;
           for (const root of [...spots.keys()].slice(0, 8)) {
             const t = fullyHintedText(spots, root),
-              v = countSwaps(spots, composeText(t).nodes);
-            if (v < bv) {
+              v = attempt(t, v => v < bv);
+            if (v !== null) {
               bv = v;
               b = t;
             }
-            if (!v) break;
+            if (!bv) break;
           }
           if (b && bv < countSwaps(spots, state.scene.nodes)) {
-            source.value = dropExtraHints(b, t => countSwaps(spots, composeText(t).nodes) <= bv);
+            source.value = dropExtraHints(b, t => attempt(t, v => v <= bv) !== null);
             undoStack.length = state.undoIndex + 1;
             undoStack[state.undoIndex] = source.value;
             update(false);

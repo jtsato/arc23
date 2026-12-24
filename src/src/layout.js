@@ -105,23 +105,78 @@
           }, [])
       : [];
 
+  // The rectangles around each stretch of a line, to skip at once what is far from it: x0, y0, x1, y1 and the first point.
+  // all is the rectangle around the whole line
+  const STRETCH = 8;
+  const stretchesOf = pts => {
+    const list = [];
+    for (let i = 0; i < pts.length; i += STRETCH) {
+      const r = [pts[i][0], pts[i][1], pts[i][0], pts[i][1], i];
+      for (let j = i + 1; j < pts.length && j < i + STRETCH; j++) {
+        r[0] = Math.min(r[0], pts[j][0]);
+        r[1] = Math.min(r[1], pts[j][1]);
+        r[2] = Math.max(r[2], pts[j][0]);
+        r[3] = Math.max(r[3], pts[j][1]);
+      }
+      list.push(r);
+    }
+    list.all = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const r of list)
+      list.all = [
+        Math.min(list.all[0], r[0]),
+        Math.min(list.all[1], r[1]),
+        Math.max(list.all[2], r[2]),
+        Math.max(list.all[3], r[3]),
+      ];
+    return list;
+  };
+  // whether a point of the line passes the test. It only looks at the stretches that reach the rectangle, which must
+  // have some slack around what the test accepts
+  const someNear = (pts, stretches, x0, y0, x1, y1, test) => {
+    const a = stretches.all;
+    if (a[2] < x0 || a[0] > x1 || a[3] < y0 || a[1] > y1) return false;
+    for (const r of stretches) {
+      if (r[2] < x0 || r[0] > x1 || r[3] < y0 || r[1] > y1) continue;
+      for (let i = r[4]; i < pts.length && i < r[4] + STRETCH; i++) if (test(pts[i])) return true;
+    }
+    return false;
+  };
+
   // A box with no connection and no hint stays out of the layers: it takes a free spot and moves nobody.
   // When nothing is connected, the first three make the first row
-  function layout(view, horizontal) {
+  const looseBoxes = view => {
     const linkedOrHinted = new Set([
         ...view.hints.flatMap(d => [d.x, d.y, ...d.ys]),
         ...view.edges.flatMap(e => [e.a, e.b]),
       ]),
       inner = view.nodes.filter(n => !n.ext),
-      unlinked = inner.filter(n => !linkedOrHinted.has(n.id)),
-      loose = unlinked.length === inner.length ? unlinked.slice(3) : unlinked;
+      unlinked = inner.filter(n => !linkedOrHinted.has(n.id));
+    return unlinked.length === inner.length ? unlinked.slice(3) : unlinked;
+  };
+  const without = (view, loose) => ({ ...view, nodes: view.nodes.filter(n => !loose.includes(n)) });
+
+  // With loose boxes, where the boxes of a level may be, without drawing any arrow: the two ways layout() can end. In
+  // the first, the loose ones are missing and the others are in their places. The second is for when a loose box finds
+  // no free spot. Without loose boxes, null
+  function possibleBoxes(view, horizontal) {
+    const loose = looseBoxes(view);
+    if (!loose.length) return null;
+    const bare = { ...view, onlyBoxes: true };
+    return [layoutLayers(without(bare, loose), horizontal).nodes, layoutLayers(bare, horizontal).nodes];
+  }
+
+  // With view.onlyBoxes, the scene may come without the arrows, the frame and the bounds: only the boxes, in the same places
+  function layout(view, horizontal) {
+    const loose = looseBoxes(view);
     if (!loose.length) return layoutLayers(view, horizontal);
-    const scene = layoutLayers({ ...view, nodes: view.nodes.filter(n => !loose.includes(n)) }, horizontal),
+    // the free spot of a loose box depends on where the arrows and their texts are: here the drawing is complete
+    const whole = { ...view, onlyBoxes: false };
+    const scene = layoutLayers(without(whole, loose), horizontal),
       margin = view.style === 'c4' ? [26, 30, 26, 66] : [24, 60, 30, 36],
       order = new Map(view.nodes.map((n, i) => [n.id, i]));
     for (const n of loose) {
       const v = findFreeSpot(scene, horizontal, margin, view);
-      if (!v) return layoutLayers(view, horizontal);
+      if (!v) return layoutLayers(whole, horizontal);
       const [x, y, frame] = v;
       scene.nodes.push({ ...n, x, y });
       if (frame) scene.frame = frame;
@@ -152,6 +207,7 @@
             Math.max(...p.map(q => q[0])),
             Math.max(...p.map(q => q[1])),
           ];
+    const stretches = scene.edges.map(e => stretchesOf(e.pts));
     const hits = (x, y) =>
       scene.nodes.some(n => Math.abs(n.x - x) < BOX_WIDTH + 50 && Math.abs(n.y - y) < BOX_HEIGHT + 40) ||
       scene.labelBoxes.some(
@@ -161,8 +217,16 @@
           r[1] + r[3] + 8 > y &&
           r[1] - r[3] - 8 < y + BOX_HEIGHT,
       ) ||
-      scene.edges.some(e =>
-        e.pts.some(([u, v]) => u > x - 16 && u < x + BOX_WIDTH + 16 && v > y - 16 && v < y + BOX_HEIGHT + 16),
+      scene.edges.some((e, i) =>
+        someNear(
+          e.pts,
+          stretches[i],
+          x - 17,
+          y - 17,
+          x + BOX_WIDTH + 17,
+          y + BOX_HEIGHT + 17,
+          ([u, v]) => u > x - 16 && u < x + BOX_WIDTH + 16 && v > y - 16 && v < y + BOX_HEIGHT + 16,
+        ),
       );
     const unique = l => [...new Set(l.map(v => Math.round(v)))],
       columns = unique(nodes.map(n => n.x)),
@@ -184,19 +248,13 @@
       m = null;
     for (const x of xs)
       for (const y of ys) {
-        if (
-          x < area[0] - 1 ||
-          y < area[1] - 1 ||
-          x + BOX_WIDTH > area[2] + 1 ||
-          y + BOX_HEIGHT > area[3] + 1 ||
-          hits(x, y)
-        )
-          continue;
+        if (x < area[0] - 1 || y < area[1] - 1 || x + BOX_WIDTH > area[2] + 1 || y + BOX_HEIGHT > area[3] + 1) continue;
         const c =
           (rows.includes(y) ? 0 : 300) +
           (columns.includes(x) ? 0 : 60) +
           (horizontal ? x - area[0] + (y - area[1]) * 0.5 : y - area[1] + (x - area[0]) * 0.5) * 0.2;
-        if (c < best) {
+        // the search for what is in the way takes longer, so it only looks at a spot that would be the best one
+        if (c < best && !hits(x, y)) {
           best = c;
           m = [x, y];
         }
@@ -223,6 +281,8 @@
         )
       )
         return;
+      // from here on, the size of the screen counts
+      view.usedSize = true;
       const w = Math.max(scene.bounds[0] + scene.bounds[2], q[2]) - Math.min(scene.bounds[0], q[0]),
         h = Math.max(scene.bounds[1] + scene.bounds[3], q[3]) - Math.min(scene.bounds[1], q[1]),
         c = -Math.min(view.w / w, view.h / h) * 1000 + (x < area[0] || y < area[1] ? 40 : 0) + i * 0.01;
@@ -238,6 +298,14 @@
   const crossesRect = (pts, [x0, y0, x1, y1]) =>
     pts.some((p, i) => {
       const q = pts[i + 1] || p;
+      // far from the rectangle: the calculation below is not needed
+      if (
+        (p[0] < x0 - 1 && q[0] < x0 - 1) ||
+        (p[0] > x1 + 1 && q[0] > x1 + 1) ||
+        (p[1] < y0 - 1 && q[1] < y0 - 1) ||
+        (p[1] > y1 + 1 && q[1] > y1 + 1)
+      )
+        return false;
       let from = 0,
         to = 1;
       for (const [a, b, lo, hi] of [
@@ -266,12 +334,17 @@
       last = Math.max(first, frame[2] - margin - half),
       wanted = isC4 ? first : (frame[0] + frame[2]) / 2,
       covered = x => edges.filter(e => crossesRect(e.pts, [x - half - gap, top, x + half + gap, bottom])).length;
-    let best = wanted;
-    for (let x = first; x <= last && covered(wanted); x += 8) {
-      const d = covered(x) - covered(best);
-      if (d < 0 || (!d && Math.abs(x - wanted) < Math.abs(best - wanted))) best = x;
+    const atWanted = covered(wanted);
+    let best = wanted,
+      least = atWanted;
+    for (let x = first; atWanted && x <= last; x += 8) {
+      const c = covered(x);
+      if (c < least || (c === least && Math.abs(x - wanted) < Math.abs(best - wanted))) {
+        best = x;
+        least = c;
+      }
     }
-    if (covered(best)) {
+    if (least) {
       const options = [];
       for (const side of [2, 0])
         for (let d = 8; d < width + 2 * margin; d += 8) {
@@ -546,6 +619,8 @@
           [x, y] = toPoint(rankStart(o.r), o.p - size / 2);
         return { ...n, x, y: y - (horizontal ? lift(n) : 0) };
       });
+    // without hints, the boxes do not move anymore
+    if (view.onlyBoxes && !view.hints.length) return { nodes, horizontal };
     // ports: spreads the arrows along the side of the box
     const ports = new Map();
     es.forEach(e => {
@@ -593,6 +668,13 @@
       Math.max(...a.map(p => p[2])),
       Math.max(...a.map(p => p[3])),
     ];
+    // the same path around the boxes is asked for many times, when two ports swap and swap back
+    const paths = new Map(),
+      pathAround = (A, la, B, lb) => {
+        const key = `${A} ${la} ${B} ${lb}`;
+        if (!paths.has(key)) paths.set(key, routeAround(A, la, B, lb, nodes));
+        return paths.get(key);
+      };
     const inset = (n, v) => (isC4 ? (SHAPE_INSET[shapeOf(n.kind)] || [0, 0])[v] : 0),
       shadow = n => (n.kids && !isC4 ? 13 : 7),
       routes = [],
@@ -974,6 +1056,7 @@
       if (frame) settleOuter();
       else separate(nodes);
       nodes.forEach(n => (n.y -= lift(n)));
+      if (view.onlyBoxes) return { nodes, horizontal };
       // each arrow leaves from the side that faces the other box
       const hits = (p, e, m) =>
         p.some(([x, y]) =>
@@ -1045,7 +1128,7 @@
           elbow = [A, B],
           long = false;
         if (hits(pts, e, 10)) {
-          const k = routeAround(A, e.sideA, B, e.sideB, nodes);
+          const k = pathAround(A, e.sideA, B, e.sideB);
           if (k) {
             elbow = k;
             long = true;
@@ -1093,23 +1176,35 @@
               : l === 'b'
                 ? [clampTo(v, frame[0], frame[2]), frame[1] - 7]
                 : [clampTo(v, frame[0], frame[2]), frame[3] + 7];
-      const score = (p, c) =>
-        c +
-        Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) * 0.2 +
-        edges.reduce(
-          (s, q) =>
-            s +
-            countCrossings(p, q.pts) * 80 +
-            (q.pts.some(
-              ([x, y]) =>
-                Math.hypot(x - p[0][0], y - p[0][1]) < 26 ||
-                Math.hypot(x - p[p.length - 1][0], y - p[p.length - 1][1]) < 26,
-            )
-              ? 90
-              : 0) +
-            Math.min(300, p.filter(([x, y]) => q.pts.some(([u, v]) => Math.hypot(x - u, y - v) < 16)).length * 25),
-          0,
+      // for each arrow already there, its stretches and the rectangle around all of it
+      const around = new Map(
+          edges.map(q => {
+            const stretches = stretchesOf(q.pts);
+            return [q, stretches];
+          }),
+        ),
+        meet = (a, b, slack) =>
+          a[2] >= b[0] - slack && a[0] <= b[2] + slack && a[3] >= b[1] - slack && a[1] <= b[3] + slack;
+      const score = (p, c) => {
+        const own = stretchesOf(p).all,
+          ends = [p[0], p[p.length - 1]];
+        return (
+          c +
+          Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) * 0.2 +
+          edges.reduce((s, q) => {
+            const stretches = around.get(q);
+            // an arrow far from this one adds nothing
+            if (!meet(own, stretches.all, 30)) return s;
+            const crowded = ends.some(([u, v]) =>
+                someNear(q.pts, stretches, u - 27, v - 27, u + 27, v + 27, ([x, y]) => Math.hypot(x - u, y - v) < 26),
+              ),
+              along = p.filter(([x, y]) =>
+                someNear(q.pts, stretches, x - 17, y - 17, x + 17, y + 17, ([u, v]) => Math.hypot(x - u, y - v) < 16),
+              ).length;
+            return s + countCrossings(p, q.pts) * 80 + (crowded ? 90 : 0) + Math.min(300, along * 25);
+          }, 0)
         );
+      };
       for (const l in gapTo)
         if (gapTo[l] > 10)
           for (const t of centerArrows && !wholeEdges.some(q => q !== e && (q.a === n.id || q.b === n.id))
@@ -1173,6 +1268,7 @@
     // label: the most central point of the line that hits no box, label or other line.
     // When the line is crowded, or there is another arrow between the same boxes, it may sit beside the line
     const labelsOverlap = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 3 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 3;
+    const stretches = new Map(edges.map(e => [e, stretchesOf(e.pts)]));
     edges.forEach(e => {
       const pq = protocolLines(e.techText);
       e.techLines = pq.length;
@@ -1204,9 +1300,13 @@
           for (const l of labels)
             if (Math.abs(l[0] - x) < l[2] + w - slack && Math.abs(l[1] - y) < l[3] + h - slack)
               c += 60 + Math.min(l[2] + w - Math.abs(l[0] - x), l[3] + h - Math.abs(l[1] - y));
-          for (const q of edges)
-            if (q !== e && q.pts.some(p => Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < h))
+          const under = p => Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < h;
+          for (const q of edges) {
+            // it only grows: a spot that is already not the best one needs no more counting
+            if (c >= best) break;
+            if (q !== e && someNear(q.pts, stretches.get(q), x - w - 1, y - h - 1, x + w + 1, y + h + 1, under))
               c += parent.includes(q) ? 20 : 5;
+          }
           return c;
         };
       e.beside = false;
@@ -1281,5 +1381,5 @@
     };
   }
 
-  Object.assign(Arc23, { layout, crossesRect });
+  Object.assign(Arc23, { layout, possibleBoxes, crossesRect });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
