@@ -2,6 +2,22 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 39
+
+- **Copy to draw.io** is in **Menu > Export** for everybody, with nothing to turn on
+- In the copy to draw.io, C4 Classic has the colors of their C4 library, and the arrows of Sketch are curved, as in the editor
+- On screen, the styles C4 and C4 Classic are now called **C4 Model** and **C4 Model Classic**. When the bar has no room, the styles show only their icons, with the name in the tip
+- Over the drawing, the open hand, the closed hand, the arrow of **Select** and the magnifier have their own drawing
+- A held `Esc` goes up one level only. To go up another, release it and press it again
+- The digital bank example shows the outbox as in the Transactional Outbox pattern
+
+If you already use it:
+
+- **`drawio` in `colors.js`** has no effect anymore, and can be deleted. A file that still has it is valid
+- **The command line, the address and `colors.js`** keep the names `c4` and `c4-classic`
+
+The images do not change, except those of the digital bank example.
+
 ## 38
 
 - A double click, with the hand or with **Select**, and `Enter` open any box, even with nothing inside, as **Details** does. Only a person or an external system with nothing inside does not open

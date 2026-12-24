@@ -5,11 +5,16 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 ## Experiments under evaluation
 
 - [ ] **Arrows from the middle of each side.** Turned on with `centerArrows` in `colors.js`. Decide, after some use, if it becomes the only way or leaves
-- [ ] **Copy to draw.io.** Turned on with `drawio` in `colors.js`. The drawing was checked in the draw.io viewer. Still to be checked by hand: pasting it in the draw.io editor
+
+## Version 40
+
+- [ ] **Toolbar by cloud.** A selector with Generic and GCP
+- [ ] **Undo and redo in a group of their own**, below the toolbar
 
 ## Backlog
 
-- [ ] **Legend in the copy for Excalidraw.** Today the copy takes the colors with nothing to explain them. The legend would go as normal shapes, below the drawing
+- [ ] **Legend in the copies for Excalidraw and draw.io.** Today they take the colors with nothing to explain them. The legend would go as normal shapes, below the drawing, in both
+- [ ] **Copy to draw.io in the format of their C4 library.** Native boxes, with name, type, technology and description in separate fields. What has no pair goes as the closest shape
 - [ ] **A group of their own for people in Sketch ("People").** Today they are in Entry, with the same color as the applications and the gateway. The color is still to be decided
 - [ ] **Authentication in Support.** The kinds `auth` and `identity` leave Entry. `armor` stays in Entry, because the traffic passes through it
 - [ ] **Animated demo in the README.** A short GIF, recorded with Playwright, that shows the editor in use: adding components, writing the texts, connecting, aligning and opening a level. It waits until the look is more stable. The script stays in the tests, and does not go into the pipeline

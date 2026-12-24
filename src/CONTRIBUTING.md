@@ -63,7 +63,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `pulse` | The pulse of light on the arrows |
 | `pointer`, `keyboard`, `clipboard` | Mouse, touch and keys |
 | `recent`, `examples`, `files`, `history` | Drawings in the browser, the examples, files and undo |
-| `excalidraw`, `png`, `drawio` | The copy to Excalidraw, the image of the level and the draw.io experiment |
+| `excalidraw`, `png`, `drawio` | The copy to Excalidraw, the image of the level and the copy to draw.io. The colors, shapes and arrows of the other tool stay in the file of its copy (decision 31) |
 | `start` | Starts the editor. It is the last one to load |
 
 ### How the files talk to each other

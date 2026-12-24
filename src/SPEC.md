@@ -76,6 +76,8 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Hin
 
 **C4 Classic:** to match older diagrams. The shapes are those of C4, filled, with blue by level (person, system, container and component) and gray for what is external.
 
+**Names on screen:** the editor calls them **Sketch**, **C4 Model** and **C4 Model Classic**. In the command line, in the address and in `colors.js` they are `sketch`, `c4` and `c4-classic`. When the bar has no room, the name of the drawing and the path of the levels come first, then the names of the styles and then the logo. Without their names, the styles show only the icons, with the name in the tip.
+
 **Theme:** the three styles have light and dark. Sketch starts dark, and the others start light. Changing the theme only changes colors, and positions stay the same. The sun or the moon in the editor switches it, and the choice stays in the browser. The copy to Excalidraw is the same in both.
 
 The labels, titles and legends that the tool writes in the drawing are in English in every style, whatever the language of the editor. The texts of the model stay as you wrote them.
@@ -95,10 +97,9 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Search:** `Ctrl+K`, or the magnifier in the top bar, looks in every level by title, name, description and technology, ignoring accents. Choosing a result opens the level and highlights the box in the middle.
 - **Outlines:** solid for a selected box, double for the one found by the search or marked in the list of `G`, and dashed for the one where the new connection starts. The search mark ends when something is selected, a connection starts or the drawing is clicked.
 - **Active tool:** has a bar at the left, or below it on narrow screens.
-- **Esc:** clears the selection, then goes back to the hand, and only then goes up a level.
-
 - **Details:** in the panel of a box with nothing inside, opens its level, still empty. A double click and `Enter` do the same. People and external systems with nothing inside do not open. Nothing is written until you add something, and the level stays open after its last box is deleted. While there is nothing inside, the frame shows what the box shows from outside, always with the technology.
-- **Esc:** closes what is open, leaves **Connect** or clears the selection. With none of these, it goes up a level, and the tool stays. On the Overview, it goes back to the hand.
+- **Cursors:** over the drawing, the open hand, the closed hand, the arrow of **Select** and the magnifier are drawn by the editor, with those of the system in reserve. They do not follow the size and the color of the cursor chosen in the system. The cross of **Connect**, the finger of the buttons and everything outside the drawing are those of the system.
+- **Esc:** closes what is open, leaves **Connect** or clears the selection. With none of these, it goes up a level, and the tool stays. On the Overview, it goes back to the hand. Held down, it goes up one level only, and does not turn **Select** off.
 - **Logo:** in the top bar, goes to the Overview from any level, and the Back button of the browser undoes it. On the Overview, it fits the drawing to the screen. It hides when there is no room for the name of the drawing and the path of the levels. The drawing is `src/logo.svg`, and the page has it embedded in the bar and in the icon of the tab.
 - **Keyboard:** `Tab` goes through the boxes of the level. The focus always shows, in the buttons, the boxes and the panel.
   - An arrow key goes to the closest box on that side, linked or not. The ones aligned with it come first. A diagonal one counts from half the height of a box ahead. With a tie, the higher goes first, and then the one more to the left. With none, the focus stays.
@@ -132,6 +133,13 @@ Everything done in the diagram becomes text, and everything can be undone.
 ## Excalidraw
 
 **Menu > Export > Copy to Excalidraw** copies the open level, with editable shapes and arrows attached to the boxes. Text that sits beside an arrow is loose and does not follow when you move the boxes.
+
+## draw.io
+
+**Menu > Export > Copy to draw.io** copies the open level, with editable shapes, arrows attached to the boxes and the boxes inside the frame, which moves them along. It is always in light colors, and there is no way back to Arc23.
+
+- In C4 Classic, the boxes have the colors of the C4 library of draw.io. In Sketch and C4, they have those of the editor.
+- In Sketch, the arrows are curved, and the straight ones stay straight. Dragging a box there draws them again. Only a long arrow, or one that goes around a box, keeps its middle where it was. In C4 and C4 Classic, they are straight.
 
 ## Google Apps Script
 
@@ -173,7 +181,6 @@ The ready-made tones were picked together: the ones that show side by side can b
 `experiments` turns on what is still being evaluated and may leave in another version.
 
 - `centerArrows`: every arrow of a side leaves and arrives at its middle. The arrows between the same two boxes stay apart. The automatic layout aligns the boxes that are almost aligned, and the texts move away from the end that several arrows share. In a crowded side, a click near that end may select a neighbor arrow: click farther along it.
-- `drawio`: **Menu > Export** has **Copy to draw.io**. It takes the open level, with editable shapes, arrows attached to the boxes and the boxes inside the frame, which moves them along. It is always in light colors, and there is no way back to Arc23.
 
 ## Known limits
 

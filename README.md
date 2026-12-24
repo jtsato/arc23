@@ -8,7 +8,7 @@ Architecture diagrams in levels, from a text file. Draw in the browser, keep the
 
 - **Text and diagram together.** Drag a box and the text changes. Change the text and the diagram follows.
 - **Levels, as in the [C4 model](https://c4model.com).** Context, containers and components come from the same model.
-- **Three styles, each one light or dark.** Sketch, C4 and C4 Classic, without changing the model.
+- **Three styles, each one light or dark.** Sketch, C4 Model and C4 Model Classic, without changing the model.
 - **Made for Git.** The model is an `.arc` file, easy to review in a pull request.
 - **Nothing to install.** The editor is a page. The images only need Node.
 
@@ -87,7 +87,7 @@ Write the sentence to be read with the two boxes: "API **reads and writes orders
 | Say what a box is made of | Double-click it, or select it and choose **Details** |
 | Use it in Portuguese | It follows the browser. To change it, **Menu > Preferences > Language** |
 | Download an image | **Menu > Export > PNG image** |
-| Take it to Excalidraw | **Menu > Export > Copy to Excalidraw**, and paste it there |
+| Take it to Excalidraw or draw.io | **Menu > Export > Copy to Excalidraw** or **Copy to draw.io**, and paste it there |
 
 The code is folded on the left. Click the icon at the top left of the diagram, or press `Ctrl+B`, to open it.
 

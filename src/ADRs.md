@@ -186,6 +186,12 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Decision:** the person says what exists and how it connects, and the tool decides the place, the color and the role. Before creating an option, see if a better default solves it. The rule of the roles: if the client's request passes through the box, it is Entry. If the box only helps the others, it is Support.
 **Consequence:** every drawing comes out coherent. There will be no field to choose the role of each box. There will be no views declared in the code either: the levels come from the model by themselves, so no drawing gets out of date because someone forgot to include a box.
 
+## 31. Each copy speaks the language of the target tool
+
+**Context:** the copies go to tools with their own colors, shapes and arrows. Bringing those into the styles of Arc23, to make a copy look right, would change every drawing because of another tool.
+**Decision:** the translation of colors, shapes and arrows stays in the file of that export, as in an *anti-corruption layer*. The model and the styles of Arc23 do not change because of another tool. This applies to draw.io, Excalidraw and the next ones.
+**Consequence:** a copy can look different from the editor, such as C4 Classic in draw.io, which has the colors of their C4 library. When the other tool changes, only the file of its export changes.
+
 ## Discarded ideas
 
 - **Moving several boxes together.** The automatic layout already keeps them in order, and the position is a relation between boxes.

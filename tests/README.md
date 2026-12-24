@@ -47,12 +47,14 @@ npm test
 | `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |
 | `recent` | The list of drawings and the drawing of each tab |
 | `theme` | Light and dark in the three styles, in the editor and on the command line |
+| `style-names` | The names of the styles in both languages, and only their icons when the bar has no room |
+| `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `classic` | The colors of C4 Classic |
 | `excalidraw` | The copied content. Pasting in the site is still checked by hand |
+| `drawio` | The copy to draw.io: boxes, arrows and colors. Pasting there is still checked by hand |
 | `png` | The image of the open level, made by the browser |
 | `gas` | The copy for Apps Script, in a frame with the same restrictions. It does not replace checking in Google |
 | `experiment-centerArrows` | The arrows from the middle of each side, in a copy of the tool with the experiment on |
-| `experiment-drawio` | The copy for draw.io, in a copy of the tool with the experiment on. Pasting there is still checked by hand |
 | `pipeline` | The pipeline of the repository points to files that exist, and the images and the site wait for the tests |
 | `images` | The models in both styles and both directions, the reference images and the command line |
 
