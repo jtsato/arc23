@@ -15,12 +15,11 @@ bank = system "Digital Bank" "Accounts, cards and transfers in one app" {
   accounts = service "Accounts" "Balances and statements" "Java, Quarkus" {
     api = api "Accounts API" "REST endpoints for accounts"
     ledger = rules "Ledger" "Double-entry bookkeeping"
-    entries = repository "Entry Repository" "Reads and writes the entries"
-    outbox = publisher "Outbox" "Publishes what was recorded"
+    entries = repository "Entry Repository" "Saves entries and outbox messages together"
+    outbox = publisher "Outbox Relay" "Publishes the pending messages"
 
     api -> ledger "Posts entries to the"
     ledger -> entries "Stores entries through the"
-    ledger --> outbox "Hands balance changes to the"
 
     direction horizontal
     statements below api
@@ -64,6 +63,7 @@ bank = system "Digital Bank" "Accounts, cards and transfers in one app" {
   transfers.saga -> fraud "Asks for the risk to the" "gRPC"
   accounts.entries -> accountsDb "Reads and writes entries in the" "SQL, port 5432"
   accounts.api -> statements "Saves monthly statements in" "HTTPS"
+  accounts.outbox -> accountsDb "Reads pending messages from the" "SQL, port 5432"
   accounts.outbox --> events "Publishes to" "Kafka, port 9092"
   cards --> events "Publishes to" "Kafka, port 9092"
   events --> notifier "Are read by the" "Kafka, port 9092"

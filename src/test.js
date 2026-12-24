@@ -908,6 +908,17 @@ const alignedArrows = S => {
   });
 };
 
+test('the bank example shows the outbox as in the pattern: saved with the entries, and read by the relay', () => {
+  const M = Arc23.parse(read('example/digital-bank.arc')),
+    of = id => M.rels.filter(r => r.a === id || r.b === id).map(r => [r.a, r.b, r.label, r.tech, r.dash]),
+    [relay, repository, db] = ['bank.accounts.outbox', 'bank.accounts.entries', 'bank.accountsDb'];
+  assert.equal(M.nodes.get(relay).title, 'Outbox Relay');
+  assert.deepEqual(of(relay), [
+    [relay, db, 'Reads pending messages from the', of(repository).find(r => r[1] === db)[3], false],
+    [relay, 'bank.events', 'Publishes to', 'Kafka, port 9092', true],
+  ]);
+});
+
 test('in C4, the arrow between two aligned boxes is straight and in the middle, whatever else shares the side', () => {
   const found = new Set();
   for (const name of ['ecommerce', 'digital-bank']) {
