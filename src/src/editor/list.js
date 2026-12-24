@@ -22,6 +22,8 @@
     };
 
     field.addEventListener('keydown', e => {
+      // a key may close the list before it gets here, by arriving at the level that was on the way (levels.js)
+      if (field.hidden) return;
       const d = { ArrowDown: 1, ArrowUp: -1 }[e.key],
         l = options();
       if (d && l.length) {

@@ -35,6 +35,7 @@
     toggleCode,
     openSearch,
     openShortcuts,
+    openLinked,
   } = editor;
 
   drawing.addEventListener('keydown', e => {
@@ -47,6 +48,11 @@
       e.preventDefault();
       const next = nearestBox(state.scene.nodes, n.dataset.id, side);
       if (next) boxElement(next).focus({ preventScroll: true });
+      return;
+    }
+    if (n && e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      if (!e.repeat) openLinked(n.dataset.id);
       return;
     }
     if (n && (e.key === 'Enter' || e.key === ' ')) {

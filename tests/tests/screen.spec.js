@@ -373,6 +373,12 @@ const PROOFS = {
     await e.page.keyboard.press('ArrowRight');
     await expect(e.box('B')).toBeFocused();
   },
+  G: async e => {
+    await e.box('Shop').focus();
+    await e.page.keyboard.press('g');
+    await e.page.keyboard.press('Enter');
+    await expect(e.box('Customer')).toBeFocused();
+  },
   Click: async e => {
     await click(e, 'Shop');
     await expect.poll(() => e.level()).toBe('Overview > Shop');

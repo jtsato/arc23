@@ -35,6 +35,7 @@
         ['Enter', 'keys.enter'],
         ['Tab', 'keys.tab'],
         ['keys.arrows', 'keys.closest'],
+        ['G', 'keys.linked'],
         ['Esc', 'keys.up'],
         ['keys.drag', 'keys.move'],
         ['keys.scroll', 'keys.zoom'],

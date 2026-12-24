@@ -203,6 +203,10 @@
     'search.field': 'Buscar uma caixa em qualquer nível',
     'search.found': 'Caixas encontradas',
     'search.none': 'Nenhuma caixa com esse nome.',
+    'linked.title': 'Caixas conectadas',
+    'linked.none': 'Nenhuma conexão',
+    'linked.out': 'Vai para',
+    'linked.in': 'Vem de',
 
     'keys.title': 'Atalhos do teclado',
     'keys.close': 'Fechar atalhos',
@@ -234,6 +238,7 @@
     'keys.enter': 'Abrir a caixa em foco',
     'keys.tab': 'Percorrer as caixas',
     'keys.closest': 'Ir para a caixa mais próxima nessa direção',
+    'keys.linked': 'Ir para uma caixa conectada',
     'keys.up': 'Sem nada selecionado, subir um nível',
     'keys.move': 'Mover a tela, ou selecionar caixas com Selecionar',
     'keys.zoom': 'Zoom',

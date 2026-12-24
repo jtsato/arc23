@@ -203,6 +203,10 @@
     'search.field': 'Find a box in any level',
     'search.found': 'Boxes found',
     'search.none': 'No box with that name.',
+    'linked.title': 'Connected boxes',
+    'linked.none': 'No connections',
+    'linked.out': 'Goes to',
+    'linked.in': 'Comes from',
 
     'keys.title': 'Keyboard shortcuts',
     'keys.close': 'Close shortcuts',
@@ -234,6 +238,7 @@
     'keys.enter': 'Open the focused box',
     'keys.tab': 'Go through the boxes',
     'keys.closest': 'Go to the closest box in that direction',
+    'keys.linked': 'Go to a connected box',
     'keys.up': 'With nothing selected, go up a level',
     'keys.move': 'Move the screen, or select boxes with Select',
     'keys.zoom': 'Zoom',

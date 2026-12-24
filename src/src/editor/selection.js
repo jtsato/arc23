@@ -88,6 +88,12 @@
               )
               .join(''));
     if (state.linkFrom) html += outline(state.linkFrom, n => ring(n, 'mark-link', 9, '#e8590c', 3, '16 10'));
+    // the box of the marked row of the connected boxes: the double outline of "this one", outside one it already has
+    const to = state.linked?.to;
+    if (to) {
+      const gap = to === state.linkFrom || selectedIds().includes(to) ? 17 : 9;
+      html += outline(to, n => ring(n, 'mark-linked', gap, '#e8590c', 2.5) + ring(n, 'mark-linked', gap + 8, '#e8590c', 2.5));
+    }
     overlay.innerHTML = html + extra;
   }
 
@@ -133,6 +139,8 @@
   }
 
   const focusBox = id => {
+    // with its list of connected boxes open, the box stays as with the focus, wherever the mouse goes
+    if (state.linked) id = state.linked.from;
     if (state.selection || state.linkFrom) id = undefined;
     if (focusedBox === id) return;
     focusedBox = id;
@@ -154,22 +162,30 @@
   drawing.addEventListener('pointerleave', () => focusBox());
 
   // whoever goes through the boxes with the keyboard sees the same
-  drawing.addEventListener('focusin', e => {
-    if (!e.target.matches('.n:focus-visible')) return;
-    ringedBox = e.target.dataset.id;
-    focusBox(ringedBox);
+  const holdBox = id => {
+    ringedBox = id;
+    focusBox(id);
     drawOverlay();
-    if (!state.rebuilding) showBox(ringedBox);
-  });
-
-  drawing.addEventListener('focusout', () => {
+  };
+  const leaveBox = () => {
     ringedBox = null;
     focusBox();
     drawOverlay();
+  };
+
+  drawing.addEventListener('focusin', e => {
+    if (!e.target.matches('.n:focus-visible')) return;
+    holdBox(e.target.dataset.id);
+    if (!state.rebuilding) showBox(ringedBox);
+  });
+
+  // the list of connected boxes takes the focus without leaving the box
+  drawing.addEventListener('focusout', e => {
+    if (e.relatedTarget?.id !== 'linked') leaveBox();
   });
 
   // moves the screen just enough for the whole box to show, away from the toolbar, the legend and the panel
-  const showBox = id => {
+  const showBox = (id, ms = 160) => {
     const n = sceneBox(id),
       k = state.view[2] / drawing.clientWidth,
       [left, top, bottom] = state.scene.margins,
@@ -179,7 +195,7 @@
         Math.min(from - 20 - start * k, Math.max(from + size + 20 - (total - end) * k, at)),
       x = move(state.view[0], n.x, BOX_WIDTH, left, right, drawing.clientWidth),
       y = move(state.view[1], n.y, BOX_HEIGHT, top, bottom, drawing.clientHeight);
-    if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], 160);
+    if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], ms);
   };
 
   // the closest box on one side of another, linked or not. One in line with it comes before a diagonal one; of two as
@@ -211,6 +227,11 @@
   const setLevelByKeys = on => (levelByKeys = on);
 
   const keepFocus = change => {
+    // a new drawing has new boxes: the list of connected ones closes first. The scene is already the new one, where the
+    // box it came from may not be, so the focus going back to it moves nothing
+    state.rebuilding = true;
+    editor.closeLinked?.(true);
+    state.rebuilding = false;
     const active = document.activeElement,
       old = active?.closest?.('#drawing .n:focus-visible')?.dataset.id,
       from = drawnLevel,
@@ -250,6 +271,9 @@
     clearSelection,
     select,
     focusBox,
+    showBox,
+    holdBox,
+    leaveBox,
     animatesArrows,
     setAnimateArrows,
   });
