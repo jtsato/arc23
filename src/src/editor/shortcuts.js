@@ -46,7 +46,7 @@
       'File',
       [
         ['Ctrl+O', 'Open a file'],
-        ['Ctrl+S', 'Download the model'],
+        ['Ctrl+S', 'Save the model'],
       ],
     ],
   ];

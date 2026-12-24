@@ -23,7 +23,7 @@
     tap,
     ZOOM_ACTIONS,
     toggleZoomMenu,
-    toggleMenu,
+    menuBack,
     downloadModel,
     pickFile,
     toggleCode,
@@ -58,6 +58,7 @@
       e.code === 'Space' &&
       !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) &&
       !document.querySelector('dialog[open]') &&
+      !e.target.closest?.('[role="menu"]') &&
       !(fromTab && e.target.closest?.('button,[tabindex]'));
 
   addEventListener('pointerdown', () => (fromTab = false), true);
@@ -155,7 +156,7 @@
         $('toast').hidden = true;
         return;
       }
-      if (!$('menu').hidden) return toggleMenu(false);
+      if (!$('menu').hidden) return menuBack();
       if (!$('zoom-menu').hidden) return toggleZoomMenu(false);
       if (!$('types').hidden) {
         toggleTypes(false);

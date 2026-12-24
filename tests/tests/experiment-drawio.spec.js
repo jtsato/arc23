@@ -19,8 +19,9 @@ test.beforeAll(() => {
 
 test('off, the Menu does not show it', async ({ editor }) => {
   await editor.open();
-  await editor.button('Menu').click();
-  await expect(editor.page.getByRole('button', { name: /draw\.io/ })).toHaveCount(0);
+  await editor.menu('Export');
+  await expect(editor.menuItem('PNG image')).toBeVisible();
+  await expect(editor.menuItem(/draw\.io/)).toHaveCount(0);
 });
 
 for (const style of STYLES)
@@ -36,7 +37,7 @@ for (const style of STYLES)
       if (levelTitle) await editor.enter(levelTitle);
       const drawn = await editor.drawing.locator('.g').count(),
         titles = await editor.titles();
-      await editor.menu(/draw\.io/);
+      await editor.menu('Export', /draw\.io/);
       await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
       const cells = await editor.page.evaluate(async () => {
         const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml');
@@ -84,7 +85,7 @@ for (const style of STYLES)
 
 test('text of the model does not become markup in draw.io', async ({ editor }) => {
   await editor.open('a = web "<img src=x onerror=alert(1)> & \'more\'"\n', { url });
-  await editor.menu(/draw\.io/);
+  await editor.menu('Export', /draw\.io/);
   const t = await editor.page.evaluate(async () => {
     const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml'),
       h = new DOMParser().parseFromString(d.querySelector('#box-a').getAttribute('value'), 'text/html').body;

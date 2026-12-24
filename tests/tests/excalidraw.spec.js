@@ -12,7 +12,7 @@ for (const style of STYLES)
       if (levelTitle) await editor.enter(levelTitle);
       const drawn = await editor.drawing.locator('.g').count(),
         titles = await editor.titles();
-      await editor.menu('Copy to Excalidraw');
+      await editor.menu('Export', 'Copy to Excalidraw');
       await expect(editor.toast).toHaveText('Level copied. Paste it into Excalidraw.');
       const c = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText()));
       expect(c.type).toBe('excalidraw/clipboard');

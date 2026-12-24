@@ -197,9 +197,9 @@ test('menu on the left, before the title, and styles with icon and text', async 
   const x = async l => (await l.boundingBox()).x;
   expect(await x(editor.button('Menu'))).toBeLessThan(await x(editor.page.getByRole('heading', { level: 1 })));
   await editor.button('Menu').click();
-  const m = await editor.page.locator('#menu').boundingBox();
+  const m = await editor.page.getByRole('menu', { name: 'Menu' }).boundingBox();
   expect(m.x).toBeGreaterThanOrEqual(0);
-  await expect(editor.page.getByRole('button', { name: /^Download model/ })).toBeVisible();
+  await expect(editor.menuItem(/^Save model/)).toBeVisible();
   for (const e of ['Sketch', 'C4']) {
     await expect(editor.button(e).locator('svg')).toBeVisible();
     await expect(editor.button(e)).toHaveText(e);

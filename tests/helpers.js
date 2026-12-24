@@ -150,9 +150,13 @@ export class Editor {
   undo() {
     return this.button('Undo').click();
   }
-  async menu(item) {
+  // each item of the Menu, down to the one that does something: menu('Export', 'PNG image')
+  async menu(...path) {
     await this.button('Menu').click();
-    await this.page.getByRole('button', { name: item }).click();
+    for (const name of path) await this.menuItem(name).click();
+  }
+  menuItem(name) {
+    return this.page.getByRole('menuitem', { name, exact: typeof name === 'string' });
   }
   // frame of the open system, on the screen
   frame() {

@@ -14,7 +14,7 @@ test('C4 Classic: blue by level, gray for external, and the same shapes', async 
   expect(await background('Cache')).toBe('#438dd5');
   await editor.enter('Order service');
   expect(await background('REST API')).toBe('#85bbf0');
-  await editor.menu('Copy to Excalidraw');
+  await editor.menu('Export', 'Copy to Excalidraw');
   expect(await editor.page.evaluate(() => navigator.clipboard.readText())).toContain('#85bbf0');
   await editor.page.reload();
   await expect(editor.button('C4 Classic')).toHaveAttribute('aria-pressed', 'true');

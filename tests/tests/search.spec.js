@@ -27,7 +27,7 @@ for (const style of STYLES)
 
 test('arrow keys, same level, click and nothing found', async ({ editor }) => {
   await editor.open(model('store'));
-  await editor.menu(/^Find a box/);
+  await editor.button('Find a box').click();
   await field(editor).fill('order');
   expect(await found(editor).count()).toBeGreaterThan(2);
   const s = () => editor.page.getByRole('option', { selected: true }).innerText(),

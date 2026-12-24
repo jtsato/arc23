@@ -70,9 +70,11 @@
     $('recent').innerHTML = ordered
       .map(
         d =>
-          `<button type="button" data-recent="${escapeXml(d.i)}"${d.i === state.currentId ? ' aria-current="true"' : ''}><span>${escapeXml(recentTitle(d))}</span><small>${d.i === state.currentId ? 'open' : timeAgo(d.q)}</small></button>`,
+          `<button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${d.i === state.currentId ? ' aria-current="true"' : ''}><span>${escapeXml(recentTitle(d))}</span><small>${d.i === state.currentId ? 'open' : timeAgo(d.q)}</small></button>`,
       )
       .join('');
+    // with only the open one, there is no other to go to
+    $('menu-recent').disabled = ordered.every(d => d.i === state.currentId);
   };
 
   // puts a drawing on the screen; Undo starts over, because the previous one is still in the list
@@ -142,7 +144,7 @@
     showDrawing(
       drawing,
       ok
-        ? message + (kept ? ' The previous one is in Menu, Recent.' : '')
+        ? message + (kept ? ' The previous one is in Menu, Open recent.' : '')
         : 'This browser could not save the drawing. Download it so you do not lose it.',
     );
   }

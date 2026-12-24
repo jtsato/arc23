@@ -38,7 +38,7 @@ test('the three styles have both themes; C4 and C4 Classic start light', async (
   await editor.button('C4').click();
   expect(await background(editor)).toBe(BLACK);
   expect(await editor.text()).toBe(model('store'));
-  await editor.menu('Copy to Excalidraw');
+  await editor.menu('Export', 'Copy to Excalidraw');
   expect(await editor.page.evaluate(() => navigator.clipboard.readText())).not.toContain('#121212');
 });
 
@@ -67,7 +67,7 @@ for (const name of MODELS)
 test('the copy to Excalidraw is the same in both themes', async ({ editor }) => {
   await editor.open(model('round-trip'));
   const copy = async () => {
-    await editor.menu('Copy to Excalidraw');
+    await editor.menu('Export', 'Copy to Excalidraw');
     return JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())).elements.map(e => [
       e.type,
       e.strokeColor,

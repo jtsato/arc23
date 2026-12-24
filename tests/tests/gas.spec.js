@@ -58,11 +58,12 @@ test('copies and downloads', async ({ app, page }) => {
   await app.getByRole('textbox', { name: 'Model code' }).fill(model('cycle'));
   await page.waitForTimeout(260);
   await app.getByRole('button', { name: 'Menu' }).click();
-  await app.getByRole('button', { name: 'Copy model code' }).click();
+  await app.getByRole('menuitem', { name: 'Export' }).click();
+  await app.getByRole('menuitem', { name: 'Copy model code' }).click();
   await expect(app.locator('#toast')).toHaveText('Code copied.');
   const d = page.waitForEvent('download');
   await app.getByRole('button', { name: 'Menu' }).click();
-  await app.getByRole('button', { name: /^Download model/ }).click();
+  await app.getByRole('menuitem', { name: /^Save model/ }).click();
   expect(fs.readFileSync(await (await d).path(), 'utf8')).toBe(model('cycle'));
 });
 

@@ -9,7 +9,7 @@ const writeFile = (name, t) => {
 };
 const openFile = async (editor, f) => {
   const waiting = editor.page.waitForEvent('filechooser');
-  await editor.menu(/^Open a file/);
+  await editor.menu(/^Open file/);
   await (await waiting).setFiles(f);
 };
 
@@ -73,9 +73,9 @@ test('opening a file does not delete the previous drawing: it stays in Recent', 
   await editor.open(t);
   await openFile(editor, writeFile('other.arc', 'a = web "A"\n'));
   await expect.poll(() => editor.text()).toBe('a = web "A"\n');
-  await expect(editor.toast).toContainText('The previous one is in Menu, Recent.');
+  await expect(editor.toast).toContainText('The previous one is in Menu, Open recent.');
   await expect(editor.button('Undo')).toBeDisabled();
-  await editor.menu(/^Cycle/);
+  await editor.menu('Open recent', /^Cycle/);
   expect(await editor.text()).toBe(t);
 });
 
@@ -110,7 +110,7 @@ test('an empty model breaks nothing', async ({ editor }) => {
   }
   await editor.button('Zoom in').click();
   await editor.button('C4').click();
-  await editor.menu('Copy to Excalidraw');
+  await editor.menu('Export', 'Copy to Excalidraw');
 });
 
 test('phone: fits the screen, and boxes can be added and edited', async ({ browser }) => {

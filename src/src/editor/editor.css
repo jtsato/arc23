@@ -182,26 +182,59 @@ nav i {
   padding: 0 8px;
 }
 #menu {
+  position: absolute;
   top: 46px;
   left: 0;
+  z-index: 5;
+}
+#menu > .float {
+  position: static;
   display: grid;
   padding: 6px;
-  width: 290px;
-  z-index: 5;
+  width: 270px;
+  max-height: calc(100vh - 70px);
+  overflow: auto;
+}
+#menu > .beside {
+  position: absolute;
+  left: calc(100% - 2px);
 }
 #menu button {
   text-align: left;
 }
-#menu {
-  max-height: calc(100vh - 70px);
-  overflow: auto;
+#menu [aria-haspopup] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
-#menu h3 {
-  font-size: 13px;
+#menu [aria-haspopup]::after,
+#menu .back::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid var(--dim);
+  border-width: 1.8px 1.8px 0 0;
+  transform: rotate(45deg);
+}
+#menu [aria-expanded="true"] {
+  background: var(--sel);
+}
+#menu .back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--dim);
-  font-weight: 600;
-  margin: 4px 0 0;
-  padding: 8px 12px 2px;
+}
+#menu .back::before {
+  transform: rotate(-135deg);
+}
+#menu .beside .back {
+  display: none;
+}
+#menu hr {
+  width: 100%;
+  margin: 5px 0;
+  border: 0;
   border-top: 1px solid var(--rule);
 }
 #recent {
@@ -225,12 +258,17 @@ nav i {
 #recent [aria-current] {
   background: var(--sel);
 }
-#menu p {
-  margin: 4px 0 2px;
-  padding: 8px 12px 2px;
-  border-top: 1px solid var(--rule);
+#version {
+  padding: 5px 12px;
+  border-radius: 8px;
   font-size: 13px;
   color: var(--dim);
+}
+#find {
+  width: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
 }
 main {
   flex: 1;

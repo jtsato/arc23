@@ -4,7 +4,7 @@ import { test, expect, model } from '../helpers.js';
 
 const download = async editor => {
   const d = editor.page.waitForEvent('download');
-  await editor.menu('Download as PNG');
+  await editor.menu('Export', 'PNG image');
   return d;
 };
 // size of the image and the colors of its corner and of how many points differ from it
@@ -65,6 +65,6 @@ test('a very large drawing still fits in an image', async ({ editor }) => {
 
 test('an empty drawing gives a message, and no file', async ({ editor }) => {
   await editor.open('title "Nothing"\n');
-  await editor.menu('Download as PNG');
+  await editor.menu('Export', 'PNG image');
   await expect(editor.toast).toHaveText('There is nothing to save yet.');
 });

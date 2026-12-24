@@ -93,7 +93,7 @@
     });
   };
 
-  $('menu-find').onclick = openSearch;
+  $('find').onclick = openSearch;
 
   $('search-input').addEventListener('input', listResults);
 

@@ -192,7 +192,7 @@ test('connection to the whole system: moving the outer box writes the position, 
   await editor.drag(editor.box('Model'), m.x + m.width / 2, m.y + m.height + b.height * 0.8);
   expect((await editor.hints()).some(l => l.startsWith('ai '))).toBe(true);
   await expect(editor.arrow('shop', 'ai')).toHaveCount(1);
-  await editor.menu('Copy to Excalidraw');
+  await editor.menu('Export', 'Copy to Excalidraw');
   const E = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())).elements,
     copied = E.filter(e => e.type === 'arrow');
   expect(copied.length).toBe(await editor.drawing.locator('.g').count());
