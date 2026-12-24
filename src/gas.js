@@ -4,7 +4,8 @@
 const fs = require('node:fs'),
   path = require('node:path'),
   vm = require('node:vm');
-const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
+// with the line endings of Windows, the result is the same
+const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\r\n/g, '\n');
 
 // Apps Script takes // inside `...` as the start of a comment and breaks the code.
 // Here // becomes \/\/ inside texts, which gives the same result, and the real comments are removed.
@@ -145,7 +146,7 @@ if (require.main === module) {
     files = build();
   const outdated = Object.keys(files).filter(name => {
     try {
-      return fs.readFileSync(path.join(folder, name), 'utf8') !== files[name];
+      return read(path.join('gas', name)) !== files[name];
     } catch {
       return true;
     }

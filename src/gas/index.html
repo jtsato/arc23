@@ -2911,10 +2911,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
   const { ICONS } = Arc23;
-
   const BOX_WIDTH = 204,
     BOX_HEIGHT = 158;
-
   function slotBeside(x, y, side, scene, others = [], own = false) {
     if (own) {
       const v = slotBeside(x, y, side, scene, others);
@@ -2932,13 +2930,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       ? [f ? f[2] + 150 : y.x + BOX_WIDTH + gh, y.y]
       : [f ? f[0] - 150 - BOX_WIDTH : y.x - BOX_WIDTH - gh, y.y];
   }
-
   function alignedSpot(side, a, b) {
     if (side === 'below') return [a[0], Math.max(a[1], b[1])];
     if (side === 'above') return [a[0], Math.min(a[1], b[1])];
     return [side === 'right' ? Math.max(a[0], b[0]) : Math.min(a[0], b[0]), a[1]];
   }
-
   const PART = 8;
   const known = new WeakMap();
   const rectanglesOf = q => {
@@ -2964,7 +2960,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     known.set(q, found);
     return found;
   };
-
   function queueOf() {
     const costs = [],
       orders = [],
@@ -3008,7 +3003,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       },
     };
   }
-
   function countCrossings(p, q) {
     let c = 0;
     const { parts, all } = rectanglesOf(q),
@@ -3042,7 +3036,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     }
     return c;
   }
-
   const densify = p =>
     p.flatMap((a, i) => {
       const b = p[i + 1],
@@ -3055,7 +3048,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         ]),
       ];
     });
-
   const roundCorners = (k, q) =>
     k.flatMap((c, i) => {
       const a = k[i - 1],
@@ -3074,7 +3066,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         return [z * z * u[0] + 2 * z * t * c[0] + t * t * v[0], z * z * u[1] + 2 * z * t * c[1] + t * t * v[1]];
       });
     });
-
   function routeAround(A, la, B, lb, nodes) {
     const N = { r: [1, 0], l: [-1, 0], b: [0, 1], t: [0, -1] },
       model = 26,
@@ -3186,16 +3177,13 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       );
     });
   }
-
   const pathData = p => 'M' + p.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L');
-
   const arrowHead = p => {
     const [u, v] = p[p.length - 1],
       q = p[Math.max(0, p.length - 3)],
       t = Math.atan2(v - q[1], u - q[0]);
     return [0.45, -0.45].map(d => [u - 15 * Math.cos(t + d), v - 15 * Math.sin(t + d)]);
   };
-
   const iconSvg = (k, x, y, s) =>
     ICONS[k]
       .map(o =>
@@ -3206,7 +3194,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
             : `<rect x="${x + o[1] * s}" y="${y + o[2] * s}" width="${o[3] * s}" height="${o[4] * s}" rx="3"/>`,
       )
       .join('');
-
   Object.assign(Arc23, {
     BOX_WIDTH,
     BOX_HEIGHT,
@@ -3431,7 +3418,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     SHAPE_INSET,
     EXPERIMENTS,
   } = Arc23;
-
   const centerArrows = EXPERIMENTS.centerArrows === true;
   const pairsOf = group => {
     const pairs = {};
@@ -3457,7 +3443,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       edges.some(q => q !== e && [q.pts[0], q.pts.at(-1)].some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1));
     return 0.5 + (shares(e.pts[0]) ? 0.12 : 0) - (shares(e.pts.at(-1)) ? 0.12 : 0);
   };
-
   const spreadPorts = (groups, sizeOf, isAligned, onlyDown, move) => {
     const sides = groups.map(group => {
         const first = group.findIndex(x => isAligned(x.e)),
@@ -3490,13 +3475,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       return [before, after];
     });
   };
-
   const sentenceLines = e =>
       e.labels.length > 2
         ? [...wrapEven(e.labels[0], 19), `+${e.labels.length - 1}`]
         : e.labels.flatMap(s => wrapEven(s, 19)),
     protocolText = (e, isC4) => [...e.techs, ...(isC4 && e.dash ? ['async'] : [])].join(', ');
-
   const protocolLines = tt =>
     tt
       ? ('[' + tt + ']')
@@ -3512,7 +3495,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
             return l;
           }, [])
       : [];
-
   const STRETCH = 8;
   const stretchesOf = pts => {
     const list = [];
@@ -3545,7 +3527,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     }
     return false;
   };
-
   const looseBoxes = view => {
     const linkedOrHinted = new Set([
         ...view.hints.flatMap(d => [d.x, d.y, ...d.ys]),
@@ -3556,14 +3537,12 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     return unlinked.length === inner.length ? unlinked.slice(3) : unlinked;
   };
   const without = (view, loose) => ({ ...view, nodes: view.nodes.filter(n => !loose.includes(n)) });
-
   function possibleBoxes(view, horizontal) {
     const loose = looseBoxes(view);
     if (!loose.length) return null;
     const bare = { ...view, onlyBoxes: true };
     return [layoutLayers(without(bare, loose), horizontal).nodes, layoutLayers(bare, horizontal).nodes];
   }
-
   function layout(view, horizontal) {
     const loose = looseBoxes(view);
     if (!loose.length) return layoutLayers(view, horizontal);
@@ -3586,7 +3565,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     scene.nodes.sort((a, b) => order.get(a.id) - order.get(b.id));
     return scene;
   }
-
   function findFreeSpot(scene, horizontal, margin, view) {
     const nodes = scene.nodes.filter(n => !n.ext),
       outside = scene.nodes.filter(n => n.ext),
@@ -3686,7 +3664,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     });
     return m;
   }
-
   const crossesRect = (pts, [x0, y0, x1, y1]) =>
     pts.some((p, i) => {
       const q = pts[i + 1] || p;
@@ -3713,7 +3690,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       }
       return from <= to;
     });
-
   function placeTitle(frame, width, isC4, edges, outer) {
     const half = width / 2,
       margin = 18,
@@ -3762,7 +3738,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     }
     return isC4 ? best - half : best;
   }
-
   function layoutLayers(view, horizontal) {
     const nodeById = new Map(view.nodes.map(n => [n.id, n])),
       rankOf = new Map(),
@@ -4742,7 +4717,6 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       bounds: [b[0] - 20, b[1] - 20, b[2] - b[0] + 40, b[3] - b[1] + 40],
     };
   }
-
   Object.assign(Arc23, { layout, possibleBoxes, crossesRect });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
@@ -5072,15 +5046,11 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     c4Legend,
     FONT_CSS,
   } = Arc23;
-
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-
   const VERSION = '33, 2026-12-24';
-
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
-
   function viewOf(model, level, style) {
     const view = buildView(model, level);
     view.level = level;
@@ -5101,10 +5071,8 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     }
     return view;
   }
-
   const boxesMayBe = (model, level, direction, style) =>
     possibleBoxes(viewOf(model, level, style), (model.directions.get(level) || direction) === 'horizontal');
-
   function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false) {
     const view = viewOf(model, level, style),
       finish = scene => {
@@ -5133,14 +5101,10 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       return finish(k(a) * 1.1 >= k(b) ? a : b);
     };
   }
-
   const compose = (model, level, w, h, direction, style, theme, onlyBoxes) =>
     composer(model, level, direction, style, theme, onlyBoxes)(w, h);
-
   const levelsOf = model => ['', ...[...model.nodes.values()].filter(n => n.kids).map(n => n.id)];
-
   const C4_FONT = "system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-
   function describe(scene, model, level) {
     const titleOf = id => model.nodes.get(id).title,
       inline = s => (/^\p{Lu}(?!\p{Lu})/u.test(s) ? s[0].toLowerCase() + s.slice(1) : s),
@@ -5156,7 +5120,6 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       ...new Set(sentences),
     ].join(' ');
   }
-
   function renderSvg(model, level, direction = 'auto', style = 'sketch', theme) {
     const scene = compose(model, level, 1200, 750, direction, style, theme),
       isC4 = scene.style === 'c4',
@@ -5175,7 +5138,6 @@ ${paint(scene, model, level, false)}${legend}
 </svg>
 `;
   }
-
   Object.assign(Arc23, { compose, composer, boxesMayBe, levelsOf, paint, renderSvg, STYLES, VERSION });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
@@ -5550,13 +5512,11 @@ user -> main.site "Uses the system through" "HTTPS"
 (Arc23 => {
   const { editor, warnings, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTIONS, DIRECTION_ICONS } = editor;
-
   const setView = v => {
     state.view = v;
     drawing.setAttribute('viewBox', v.join(' '));
     $('zoom-level').textContent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
   };
-
   const stopAnimation = () => {
     cancelAnimationFrame(state.frameRequest);
     const arrive = state.arrive;
@@ -5567,7 +5527,6 @@ user -> main.site "Uses the system through" "HTTPS"
     setView(state.scene.bounds);
     return true;
   };
-
   const animateTo = (to, ms, done) => {
     cancelAnimationFrame(state.frameRequest);
     state.arrive = null;
@@ -5591,7 +5550,6 @@ user -> main.site "Uses the system through" "HTTPS"
     state.arrive = done;
     state.frameRequest = requestAnimationFrame(f);
   };
-
   const smoothly = change => {
     const positions = () =>
         new Map([...drawing.querySelectorAll('.n')].map(g => [g.dataset.id, g.getBoundingClientRect()])),
@@ -5616,16 +5574,13 @@ user -> main.site "Uses the system through" "HTTPS"
       .querySelectorAll('.g')
       .forEach(g => g.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 480 }));
   };
-
   const legendSpace = () => {
     const h = $('legend').hidden ? 12 : $('canvas').clientHeight - $('legend').offsetTop + 8;
     $('canvas').style.setProperty('--legend-space', h + 'px');
     return Math.max(62, h);
   };
-
   const updateCanvasClass = () =>
     ($('canvas').className = [state.style === 'sketch' ? state.style : 'c4', state.scene?.theme, state.mode].join(' '));
-
   function frameView(bounds, withPanel, max = 1.5) {
     const width = drawing.clientWidth || 600,
       height = drawing.clientHeight || 400,
@@ -5640,14 +5595,11 @@ user -> main.site "Uses the system through" "HTTPS"
       height / k,
     ];
   }
-
   const fitView = () => frameView(state.scene.content, !$('panel').hidden && !isNarrow());
-
   const isFitted = () =>
     [state.scene.bounds, frameView(state.scene.content, true)].some(q =>
       q.every((v, i) => Math.abs(v - state.view[i]) < 1),
     );
-
   function build() {
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
     const sceneFor = composer(state.model, state.level, direction, state.style, state.theme);
@@ -5708,28 +5660,23 @@ user -> main.site "Uses the system through" "HTTPS"
     $('direction').ariaLabel = $('direction').title;
     editor.drawOverlay();
   }
-
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
       h = l.map(x => `<span><i style="background:${x.color}"></i>${escapeXml(x.name)}</span>`).join('');
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };
-
   const toScene = (x, y) => {
     const p = new DOMPoint(x, y).matrixTransform(drawing.getScreenCTM().inverse());
     return [p.x, p.y];
   };
-
   const zoomBy = (k, cx, cy) => {
     stopAnimation();
     const w = Math.min(state.scene.bounds[2] * 6, Math.max(160, state.view[2] * k));
     k = w / state.view[2];
     setView([cx - (cx - state.view[0]) * k, cy - (cy - state.view[1]) * k, w, state.view[3] * k]);
   };
-
   const viewCenter = () => [state.view[0] + state.view[2] / 2, state.view[1] + state.view[3] / 2];
-
   Object.assign(editor, {
     setView,
     animateTo,
@@ -6782,7 +6729,6 @@ user -> main.site "Uses the system through" "HTTPS"
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, moveBox, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, compose, boxesMayBe } = Arc23;
-
   const {
     state,
     source,
@@ -6804,7 +6750,6 @@ user -> main.site "Uses the system through" "HTTPS"
     clearSelection,
     AXIS,
   } = editor;
-
   function pushedSpots(box, slot) {
     const list = state.scene.nodes
         .filter(n => !n.ext)
@@ -6828,7 +6773,6 @@ user -> main.site "Uses the system through" "HTTPS"
     }
     return new Map(list.map(n => [n.id, [n.x, n.y]]));
   }
-
   function dropExtraHints(text, isGood) {
     const hints = parse(text).hints.filter(d => d.scope === state.level);
     if (hints.length > 24) return text;
@@ -6844,7 +6788,6 @@ user -> main.site "Uses the system through" "HTTPS"
     }
     return lines.filter(l => l !== null).join('\n');
   }
-
   const countSwaps = (before, ns) => {
     const l = ns.filter(n => !n.ext && before.has(n.id));
     let c = 0;
@@ -6864,7 +6807,6 @@ user -> main.site "Uses the system through" "HTTPS"
     );
     return c;
   };
-
   const attempts = rate => {
     const made = new Map(),
       direction = state.scene.horizontal ? 'horizontal' : 'vertical',
@@ -6888,7 +6830,6 @@ user -> main.site "Uses the system through" "HTTPS"
       }
     };
   };
-
   function nearestSpots(pending) {
     const placed = [],
       sides = Object.keys(SIDE_LABELS),
@@ -6926,7 +6867,6 @@ user -> main.site "Uses the system through" "HTTPS"
       },
     };
   }
-
   function fullyHintedText(spots, root) {
     const target = new Map(
         state.scene.nodes
@@ -6965,7 +6905,6 @@ user -> main.site "Uses the system through" "HTTPS"
     if (insertAt >= lines.length) out.push('', ...direction, ...hints);
     return out.join('\n');
   }
-
   function dropInto(box, slot) {
     if (!canEdit()) return;
     const spots = box.ext
@@ -7048,7 +6987,6 @@ user -> main.site "Uses the system through" "HTTPS"
     });
     return bestSlot;
   }
-
   function changeOwner(id, to) {
     if (!canEdit()) return;
     const box = state.model.nodes.get(id),
@@ -7124,7 +7062,6 @@ user -> main.site "Uses the system through" "HTTPS"
       8000,
     );
   }
-
   function findSlot(box, px, py) {
     const all = [];
     let best = null,
@@ -7247,7 +7184,6 @@ user -> main.site "Uses the system through" "HTTPS"
       );
     return best;
   }
-
   const describeSlot = slot =>
     slot.gap
       ? `in the empty spot in the ${AXIS[slot.side][0] ? 'column' : 'row'} of “${slot.reference.title}”`
@@ -7255,7 +7191,6 @@ user -> main.site "Uses the system through" "HTTPS"
         ? `in a new ${AXIS[slot.side][0] ? 'row' : 'column'}` +
           (slot.own ? '' : `, in the ${AXIS[slot.side][0] ? 'column' : 'row'} of “${slot.reference.title}”`)
         : `${SIDE_LABELS[slot.side].toLowerCase()} “${slot.reference.title}”`;
-
   function findOwner(box, px, py, u, v) {
     const frame = state.scene.frame,
       nearMiddle = (n, a, b) =>
@@ -7283,7 +7218,6 @@ user -> main.site "Uses the system through" "HTTPS"
       ? { to: state.level, refused: box.kind === 'person' }
       : null;
   }
-
   Object.assign(editor, { dropInto, changeOwner, findSlot, describeSlot, findOwner });
 })(globalThis.Arc23);
 (Arc23 => {

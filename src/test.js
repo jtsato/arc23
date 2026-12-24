@@ -586,6 +586,18 @@ test('the copy for Apps Script is up to date and behaves the same', () => {
     for (const l of Arc23.levelsOf(M)) assert.equal(copy.renderSvg(M, l, 'auto', e), Arc23.renderSvg(M, l, 'auto', e));
 });
 
+test('the copy for Apps Script is the same with the line endings of Windows', () => {
+  const d = newFolder(),
+    files = ['editor.html', 'gas.js', 'gas/index.html', 'gas/Code.js', 'gas/appsscript.json', ...PAGE_FILES],
+    styles = [...read('editor.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
+  for (const f of [...files, ...styles]) {
+    fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true });
+    fs.writeFileSync(path.join(d, f), read(f).replace(/\r?\n/g, '\r\n'));
+  }
+  const r = spawnSync('node', [path.join(d, 'gas.js'), '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+});
+
 test('images made with the old name are still updated', () => {
   const d = newFolder();
   fs.writeFileSync(path.join(d, 'overview.svg'), '<svg><!-- gerado por niveis: x --></svg>');
