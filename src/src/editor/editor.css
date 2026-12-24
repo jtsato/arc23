@@ -583,6 +583,15 @@ dialog button {
 #canvas .opener {
   cursor: zoom-in;
 }
+/* with the hand, a box with something inside opens with one click anywhere on it. While the screen is dragged, and while
+   the space bar holds the hand for another tool, which stays pressed in the toolbar, nothing promises to open */
+:root:not(:has([data-tool][aria-pressed='true'])) #canvas.hand #drawing:not(.panning) .n.in {
+  cursor: zoom-in;
+}
+#canvas.hand #drawing.panning .opener,
+:root:has([data-tool][aria-pressed='true']) #canvas.hand .opener {
+  cursor: inherit;
+}
 .n:focus {
   outline: none;
 }

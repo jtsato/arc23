@@ -60,7 +60,7 @@
 
     'tool.select': 'Select',
     'tool.selectTitle':
-      'Select and move boxes; drag the background to select several. Click again for the hand, that only moves the screen (V)',
+      'Select and move boxes; drag the background to select several. Click again for the hand, that moves the screen and opens a box with one click (V)',
     'tool.connect': 'Connect',
     'tool.connectTitle': 'Connect two boxes (L)',
     'tool.more': 'More types',
@@ -211,6 +211,7 @@
     'keys.file': 'File',
     'keys.space': 'Space',
     'keys.shiftClick': 'Shift+Click',
+    'keys.click': 'Click',
     'keys.doubleClick': 'Double-click',
     'keys.arrows': 'Arrow keys',
     'keys.drag': 'Drag',
@@ -227,7 +228,8 @@
     'keys.delete': 'Delete the selected boxes or arrow',
     'keys.undo': 'Undo',
     'keys.redo': 'Redo',
-    'keys.open': 'Open a box',
+    'keys.openHand': 'Open a box, with the hand',
+    'keys.openSelect': 'Open a box, with Select',
     'keys.enter': 'Open the focused box',
     'keys.tab': 'Go through the boxes',
     'keys.closest': 'Go to the closest box in that direction',

@@ -30,7 +30,8 @@
     [
       'keys.navigation',
       [
-        ['keys.doubleClick', 'keys.open'],
+        ['keys.click', 'keys.openHand'],
+        ['keys.doubleClick', 'keys.openSelect'],
         ['Enter', 'keys.enter'],
         ['Tab', 'keys.tab'],
         ['keys.arrows', 'keys.closest'],

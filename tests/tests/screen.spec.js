@@ -19,11 +19,12 @@ const pull = async (editor, target, dx, dy) => {
 };
 const click = async (editor, title) => editor.box(title).click(await editor.point(title));
 
-test('the hand is the default: a click opens nothing, and dragging a box moves the screen', async ({ editor }) => {
+test('the hand is the default: a click on an empty box or an arrow does nothing, and dragging moves the screen', async ({ editor }) => {
   await editor.open(S);
   await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'false');
-  await click(editor, 'Shop');
+  await click(editor, 'Customer');
   await expect(editor.panel).toBeHidden();
+  expect(await editor.level()).toBe('Overview');
   await editor.arrow('u', 's').locator('.hit-path').click({ force: true });
   await expect(editor.panel).toBeHidden();
   const v = await viewOf(editor);
@@ -372,7 +373,14 @@ const PROOFS = {
     await e.page.keyboard.press('ArrowRight');
     await expect(e.box('B')).toBeFocused();
   },
-  'Double-click': async e => e.enter('Shop'),
+  Click: async e => {
+    await click(e, 'Shop');
+    await expect.poll(() => e.level()).toBe('Overview > Shop');
+  },
+  'Double-click': async e => {
+    await e.useSelect();
+    await e.enter('Shop');
+  },
   'Navigation Esc': async e => {
     await e.enter('Shop');
     await e.page.keyboard.press('Escape');

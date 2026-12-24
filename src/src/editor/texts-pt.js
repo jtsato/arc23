@@ -60,7 +60,7 @@
 
     'tool.select': 'Selecionar',
     'tool.selectTitle':
-      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que só move a tela (V)',
+      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que move a tela e abre uma caixa com um clique (V)',
     'tool.connect': 'Conectar',
     'tool.connectTitle': 'Conectar duas caixas (L)',
     'tool.more': 'Mais tipos',
@@ -211,6 +211,7 @@
     'keys.file': 'Arquivo',
     'keys.space': 'Espaço',
     'keys.shiftClick': 'Shift+Clique',
+    'keys.click': 'Clique',
     'keys.doubleClick': 'Clique duplo',
     'keys.arrows': 'Setas',
     'keys.drag': 'Arrastar',
@@ -227,7 +228,8 @@
     'keys.delete': 'Excluir o que está selecionado',
     'keys.undo': 'Desfazer',
     'keys.redo': 'Refazer',
-    'keys.open': 'Abrir uma caixa',
+    'keys.openHand': 'Abrir uma caixa, com a mão',
+    'keys.openSelect': 'Abrir uma caixa, com Selecionar',
     'keys.enter': 'Abrir a caixa em foco',
     'keys.tab': 'Percorrer as caixas',
     'keys.closest': 'Ir para a caixa mais próxima nessa direção',

@@ -45,6 +45,20 @@
 
   let draggingLink = false;
 
+  // With the hand, one click opens a box. Another one this soon after it and this close to it is the second of a double
+  // click: it does nothing, so only one level is entered, and it does not cut the animation short
+  const DOUBLE_MS = 500,
+    DOUBLE_PX = 30;
+  // when and where the last click of that run was
+  let opened = null;
+
+  const secondClick = e =>
+    state.mode === 'hand' &&
+    e.button === 0 &&
+    !!opened &&
+    performance.now() - opened.time < DOUBLE_MS &&
+    Math.hypot(e.clientX - opened.at[0], e.clientY - opened.at[1]) < DOUBLE_PX;
+
   // the frame on screen follows the slot while the box is in the air
   function growFrame(slot) {
     const frame = state.scene.frame,
@@ -99,11 +113,16 @@
     if (!pointers.size) {
       moved = 0;
       // still on the way to another level: arrives first, and looks at what is under the pointer there
-      const arrived = stopAnimation();
+      const again = secondClick(e),
+        arrived = !again && stopAnimation();
       state.press = hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : e.target);
       state.press.end = state.mode === 'select' ? e.target.dataset?.end : undefined;
       state.press.start = [e.clientX, e.clientY];
       state.press.shift = e.shiftKey;
+      state.press.button = e.button;
+      state.press.again = again;
+      // the space bar holds the hand for another tool: a click opens nothing
+      state.press.held = !!state.heldMode;
       state.press.lasso =
         state.mode === 'select' && !state.press.box && state.press.arrow === undefined && !state.press.end;
       if (state.found) {
@@ -116,7 +135,7 @@
         state.press.first = true;
         drawOverlay();
       }
-    }
+    } else if (state.press) state.press.multi = true;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
   });
 
@@ -275,6 +294,7 @@
       pointers.set(e.pointerId, q);
       return;
     }
+    drawing.classList.add('panning');
     if (pointers.size === 1) {
       if (state.heldMode) state.press.pan = true;
       stopAnimation();
@@ -321,9 +341,14 @@
     if (hit.box) {
       const now = performance.now(),
         k = state.model.nodes.get(hit.box)?.kids;
-      if (k && (hit.opener || direct || (state.lastTap[1] === hit.box && now - state.lastTap[0] < 380)))
+      // the left button, a finger or a pen; the other buttons still need "Open" or two clicks
+      const oneClick = state.mode === 'hand' && hit.button === 0,
+        twice = state.lastTap[1] === hit.box && now - state.lastTap[0] < 380;
+      if (k && !hit.held && (oneClick || hit.opener || direct || twice)) {
+        if (oneClick) opened = { time: now, at: hit.start };
         return goTo(hit.box);
-      state.lastTap = [now, hit.box];
+      }
+      state.lastTap = hit.held ? [0, ''] : [now, hit.box];
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();
       select({ type: 'box', id: hit.box });
@@ -349,7 +374,9 @@
       if (moved < 6) {
         if (state.press.first) {
           askForTarget();
-        } else tap(state.press);
+        } else if (state.press.again) opened.time = performance.now();
+        // two fingers that did not move are not a click that opens
+        else if (!(state.press.multi && state.mode === 'hand')) tap(state.press);
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
         if (n && n !== state.linkFrom) connect(state.linkFrom, n);
@@ -372,6 +399,7 @@
     if (!pointers.size) {
       state.press = null;
       draggingLink = false;
+      drawing.classList.remove('panning');
     }
   };
 

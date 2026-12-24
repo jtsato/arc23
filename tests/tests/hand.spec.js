@@ -1,0 +1,230 @@
+// With the hand, a box with something inside opens with one click anywhere on it.
+import { test, expect, Editor, STYLES, handFrames } from '../helpers.js';
+
+// B is alone inside A, so it shows where A was: the second click of a double click would fall on it
+const NESTED = 'a = system "A" {\n b = system "B" {\n  c = web "C"\n }\n}\n';
+const SIDE = 'a = system "A" {\n c = web "C"\n}\ne = web "Empty"\na -> e\n';
+
+const levelIs = (editor, level) => expect.poll(() => editor.level()).toBe(level);
+// a point of a box, given as parts of its width and height; the middle is far from "Open: N parts"
+async function at(editor, title, x = 0.5, y = 0.5) {
+  let b;
+  await expect.poll(async () => (b = await editor.box(title).boundingBox())).toBeTruthy();
+  return [b.x + b.width * x, b.y + b.height * y];
+}
+const corner = (editor, title) => at(editor, title, 0.1, 0.12);
+const openText = async (editor, title) => {
+  const b = await editor.box(title).locator('.opener').boundingBox();
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
+const cursor = (page, [x, y]) =>
+  page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y]);
+const hover = async (page, p) => {
+  await page.mouse.move(...p);
+  return cursor(page, p);
+};
+const view = editor => editor.drawing.getAttribute('viewBox');
+// the box of that title under a point
+const boxAt = (page, p) =>
+  page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('.n')?.getAttribute('aria-label'), p);
+
+for (const style of STYLES)
+  test(`${style}: the magnifier is on the whole box that has something inside, and one click there opens it`, async ({
+    editor,
+  }) => {
+    await editor.open(SIDE, { style });
+    const page = editor.page;
+    for (const p of [await corner(editor, 'A'), await at(editor, 'A'), await openText(editor, 'A')])
+      expect(await hover(page, p)).toBe('zoom-in');
+    expect(await hover(page, await at(editor, 'Empty'))).toBe('grab');
+    await page.mouse.click(...(await corner(editor, 'A')));
+    await levelIs(editor, 'Overview > A');
+  });
+
+test('a box with nothing inside stays as it was', async ({ editor }) => {
+  await editor.open(SIDE);
+  const page = editor.page,
+    p = await at(editor, 'Empty'),
+    before = await view(editor);
+  await page.mouse.click(...p);
+  await page.mouse.dblclick(...p);
+  expect(await editor.level()).toBe('Overview');
+  expect(await view(editor)).toBe(before);
+  await expect(editor.panel).toBeHidden();
+});
+
+test('dragging from a box moves the screen with the grabbing cursor, and does not open it', async ({ editor }) => {
+  await editor.open(SIDE);
+  const page = editor.page,
+    m = page.mouse;
+  for (const p of [await corner(editor, 'A'), await openText(editor, 'A')]) {
+    const before = await view(editor);
+    await m.move(...p);
+    await m.down();
+    await m.move(p[0] + 90, p[1] + 40, { steps: 5 });
+    expect(await cursor(page, [p[0] + 90, p[1] + 40])).toBe('grabbing');
+    expect(await view(editor)).not.toBe(before);
+    await m.up();
+    expect(await editor.level()).toBe('Overview');
+    expect(await cursor(page, [p[0] + 90, p[1] + 40])).toBe('zoom-in');
+  }
+});
+
+test('a small tremble of the hand is still a click', async ({ editor }) => {
+  await editor.open(SIDE);
+  const m = editor.page.mouse,
+    [x, y] = await corner(editor, 'A');
+  await m.move(x, y);
+  await m.down();
+  await m.move(x + 3, y + 2);
+  await m.up();
+  await levelIs(editor, 'Overview > A');
+});
+
+test('a double click enters one level only, and a later click opens the next one', async ({ editor }) => {
+  await editor.open(NESTED);
+  const page = editor.page,
+    p = await at(editor, 'A');
+  await page.mouse.click(...p);
+  await levelIs(editor, 'Overview > A');
+  expect(await boxAt(page, p), 'another box with contents is now under the mouse').toBe('B');
+  await page.mouse.click(...p, { clickCount: 2 });
+  await page.mouse.click(...p);
+  expect(await editor.level()).toBe('Overview > A');
+  await page.waitForTimeout(600);
+  await page.mouse.click(...p);
+  await levelIs(editor, 'Overview > A > B');
+});
+
+test('the second click of a double click does not cut the animation short', async ({ editor }) => {
+  await editor.open(NESTED);
+  const page = editor.page,
+    p = await at(editor, 'A'),
+    frames = await handFrames(page);
+  await page.mouse.click(...p);
+  await frames.run(100);
+  const before = await frames.look();
+  await page.mouse.click(...p);
+  expect(await frames.pending(), 'still on the way').toBeGreaterThan(0);
+  expect((await frames.look()).view).toEqual(before.view);
+  const seen = await frames.run();
+  expect(seen.length).toBeGreaterThan(500);
+  expect(seen.at(-1).level).toBe('A');
+});
+
+test('a separate click in the middle of the animation still arrives at once and does its action', async ({
+  editor,
+}) => {
+  await editor.open(NESTED);
+  const page = editor.page,
+    p = await at(editor, 'A'),
+    frames = await handFrames(page);
+  await page.mouse.click(...p);
+  await frames.run(600);
+  expect(await frames.pending()).toBeGreaterThan(0);
+  await page.mouse.click(...p);
+  await frames.run();
+  expect(await editor.level()).toBe('Overview > A > B');
+});
+
+test('while the space bar holds the hand, a click opens nothing and the cursor does not promise to', async ({
+  editor,
+}) => {
+  await editor.open(SIDE);
+  await editor.useSelect();
+  const page = editor.page,
+    spots = [await corner(editor, 'A'), await openText(editor, 'A')];
+  await page.keyboard.down('Space');
+  for (const p of spots) {
+    expect(await hover(page, p)).toBe('grab');
+    await page.mouse.click(...p);
+    await page.mouse.dblclick(...p);
+  }
+  expect(await editor.level()).toBe('Overview');
+  await page.keyboard.up('Space');
+  await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'true');
+  expect(await editor.level()).toBe('Overview');
+});
+
+test('with Select nothing changes: one click selects, two open, and "Open" opens with one', async ({ editor }) => {
+  await editor.open(SIDE);
+  await editor.useSelect();
+  const page = editor.page,
+    p = await corner(editor, 'A');
+  expect(await hover(page, p)).toBe('pointer');
+  await page.mouse.click(...p);
+  await expect(editor.panel).toBeVisible();
+  expect(await editor.level()).toBe('Overview');
+  await page.waitForTimeout(600);
+  await page.mouse.dblclick(...(await corner(editor, 'A')));
+  await levelIs(editor, 'Overview > A');
+  await page.getByRole('navigation', { name: 'Levels' }).getByRole('button', { name: 'Overview' }).click();
+  await levelIs(editor, 'Overview');
+  await page.mouse.click(...(await openText(editor, 'A')));
+  await levelIs(editor, 'Overview > A');
+});
+
+test('the right and the middle buttons do not open with one click', async ({ editor }) => {
+  await editor.open(SIDE);
+  const p = await corner(editor, 'A');
+  for (const button of ['right', 'middle']) {
+    // apart, or they would be a double click, which opens with any button
+    await editor.page.waitForTimeout(500);
+    await editor.page.mouse.click(...p, { button });
+    expect(await editor.level()).toBe('Overview');
+  }
+});
+
+test('touch: a tap opens a box; panning, pinching and resting two fingers on it do not', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
+    editor = new Editor(page),
+    errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await editor.open(NESTED);
+  await editor.button('Hide code').tap();
+  await page.waitForTimeout(200);
+  const cdp = await page.context().newCDPSession(page),
+    touch = (type, ...points) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+      }),
+    [x, y] = await at(editor, 'A');
+
+  // one finger pans
+  let before = await view(editor);
+  await touch('touchStart', [x, y]);
+  for (const d of [15, 30, 45]) await touch('touchMove', [x + d, y + d]);
+  await touch('touchEnd');
+  await expect.poll(() => view(editor)).not.toBe(before);
+  expect(await editor.level()).toBe('Overview');
+
+  // two fingers pinch
+  let [a, b] = await at(editor, 'A');
+  before = await view(editor);
+  await touch('touchStart', [a - 10, b]);
+  await touch('touchStart', [a - 10, b], [a + 10, b]);
+  for (const d of [20, 30, 45]) await touch('touchMove', [a - d, b], [a + d, b]);
+  await touch('touchEnd');
+  await expect.poll(() => view(editor)).not.toBe(before);
+  expect(await editor.level()).toBe('Overview');
+
+  // two fingers that do not move
+  [a, b] = await at(editor, 'A');
+  await touch('touchStart', [a - 10, b]);
+  await touch('touchStart', [a - 10, b], [a + 10, b]);
+  await touch('touchEnd');
+  expect(await editor.level()).toBe('Overview');
+
+  // a double tap enters one level
+  await page.waitForTimeout(600);
+  const p = await at(editor, 'A');
+  await page.touchscreen.tap(...p);
+  await page.touchscreen.tap(...p);
+  await levelIs(editor, 'Overview > A');
+  await page.waitForTimeout(600);
+  expect(await editor.level()).toBe('Overview > A');
+  expect(errors).toEqual([]);
+  await page.close();
+});
