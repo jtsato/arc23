@@ -31,7 +31,21 @@
     },
     BLOCK = 'rounded=1;absoluteArcSize=1;arcSize=24',
     INK = '#1b1b1f',
-    GRAY = '#5d5d68';
+    GRAY = '#5d5d68',
+    // in C4 Classic the copy takes the colors of the C4 library of draw.io: fill, border and text. The frame takes the
+    // border, which can be read on a light page
+    DRAWIO_C4 = {
+      Person: ['#083F75', '#06315C', '#ffffff'],
+      'Software System': ['#1061B0', '#0D5091', '#ffffff'],
+      Container: ['#23A2D9', '#0E7DAD', '#ffffff'],
+      Component: ['#63BEF2', '#2086C9', '#10263d'],
+      'External System': ['#8C8496', '#736782', '#ffffff'],
+    };
+
+  const drawioPaints = model => id => {
+    const [fill, stroke, text] = DRAWIO_C4[c4Type(model, model.nodes.get(id))];
+    return { fill, stroke, text, frame: stroke };
+  };
 
   const round = v => Math.round(v * 10) / 10,
     html = lines =>
@@ -51,7 +65,8 @@
   function drawioXml() {
     const { scene, model, level } = state,
       isC4 = scene.style === 'c4',
-      paintOf = isC4 && c4Paints(model, { ...scene, theme: 'light' }),
+      paintOf =
+        isC4 && (scene.variant === 'c4-classic' ? drawioPaints(model) : c4Paints(model, { ...scene, theme: 'light' })),
       font = isC4 ? 'Helvetica' : 'Comic Sans MS',
       cells = [],
       // position and size of each shape on the page

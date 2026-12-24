@@ -76,3 +76,76 @@ test('text of the model does not become markup in draw.io', async ({ editor }) =
   });
   expect(t).toEqual(["<img src=x onerror=alert(1)> & 'more'", 0]);
 });
+
+// the copy of the level: each cell, with its style split in keys
+const copy = async editor => {
+  await editor.menu('Export', /draw\.io/);
+  await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
+  return editor.page.evaluate(async () => {
+    const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml');
+    return Object.fromEntries(
+      [...d.querySelectorAll('mxCell')].map(c => [
+        c.id,
+        {
+          style: Object.fromEntries((c.getAttribute('style') || '').split(';').map(v => v.split('='))),
+          colors: [...new Set((c.getAttribute('value') || '').match(/(?<=color=")#\w+/g))],
+        },
+      ]),
+    );
+  });
+};
+const paintOf = c => [c.style.fillColor, c.style.strokeColor, ...c.colors];
+
+const DRAWIO = {
+  person: ['#083F75', '#06315C', '#ffffff'],
+  system: ['#1061B0', '#0D5091', '#ffffff'],
+  container: ['#23A2D9', '#0E7DAD', '#ffffff'],
+  component: ['#63BEF2', '#2086C9', '#10263d'],
+  external: ['#8C8496', '#736782', '#ffffff'],
+};
+
+test('C4 Classic is copied in the colors of the C4 library of draw.io, at every level', async ({ editor }) => {
+  await editor.open(model('digital-bank'), { style: 'c4' });
+  await editor.page.locator('[data-style="c4-classic"]').click();
+  // the colors on the screen stay the ones of the tool
+  const onScreen = t => editor.box(t).locator('path, rect').first().getAttribute('fill');
+  expect(await onScreen('Customer')).toBe('#08427b');
+  let cells = await copy(editor);
+  expect(paintOf(cells['box-customer'])).toEqual(DRAWIO.person);
+  expect(paintOf(cells['box-bank'])).toEqual(DRAWIO.system);
+  expect(paintOf(cells['box-payments'])).toEqual(DRAWIO.external);
+  expect(await onScreen('Digital Bank')).toBe('#1168bd');
+
+  await editor.enter('Digital Bank');
+  cells = await copy(editor);
+  expect(paintOf(cells['box-bank-accounts'])).toEqual(DRAWIO.container);
+  // a person is a person also outside the frame
+  expect(paintOf(cells['box-customer'])).toEqual(DRAWIO.person);
+  expect(cells['box-bank'].style.strokeColor).toBe(DRAWIO.system[1]);
+  expect(cells.title.colors).toEqual([DRAWIO.system[1]]);
+
+  await editor.enter('Accounts');
+  cells = await copy(editor);
+  expect(paintOf(cells['box-bank-accounts-ledger'])).toEqual(DRAWIO.component);
+  expect(cells['box-bank-accounts'].style.strokeColor).toBe(DRAWIO.container[1]);
+  expect(cells.title.colors).toEqual([DRAWIO.container[1]]);
+  expect(await onScreen('Ledger')).toBe('#85bbf0');
+});
+
+// the colors of the tool, which the other copies and styles keep
+test('the other styles and the copy to Excalidraw keep the colors of the tool', async ({ editor }) => {
+  await editor.open(model('digital-bank'), { style: 'c4' });
+  let cells = await copy(editor);
+  expect(cells['box-bank'].style.fillColor).toBe('#ffffff');
+  expect(cells['box-bank'].style.strokeColor).not.toBe(DRAWIO.system[1]);
+  await editor.button('Sketch').click();
+  cells = await copy(editor);
+  expect(cells['box-bank'].style.fillColor).toBe('#fafafa');
+  await editor.page.locator('[data-style="c4-classic"]').click();
+  await editor.menu('Export', 'Copy to Excalidraw');
+  await expect(editor.toast).toContainText('Excalidraw');
+  const excalidraw = await editor.page.evaluate(() => navigator.clipboard.readText());
+  expect(excalidraw).toContain('#1168bd');
+  for (const [fill, border] of Object.values(DRAWIO))
+    for (const color of [fill, border]) expect(excalidraw.toLowerCase()).not.toContain(color.toLowerCase());
+});
