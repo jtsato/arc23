@@ -82,6 +82,9 @@
     if (!box) return;
     $('search').close();
     clearSelection();
+    // the box found is the one to look at: none fades the rest by itself, not even the one that the dialog gave the
+    // focus back to
+    editor.hushFocus();
     goTo(parentId(box.id), true, (ms = 240, ease) => {
       const q = sceneBox(box.id);
       if (!q) return;

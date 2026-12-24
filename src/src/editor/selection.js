@@ -24,7 +24,15 @@
 
   // the origin of a connection that was last drawn: a new one, or a selection, ends the mark of the search
   let drawnLink = null,
+    // the box that has the focus on screen: the rest faded and its arrows pulsing
     focusedBox,
+    // the box that the count is for, or that already has the focus
+    waitedBox,
+    waiting,
+    // whether that box is the one under the mouse, and not the one with the focus of the keyboard or of the list
+    byMouse = false,
+    // after a box found by the search, the focus that the drawing gives by itself to a box does not count
+    quiet = false,
     // the box with the focus of the keyboard, which gets a ring
     ringedBox;
 
@@ -45,11 +53,16 @@
     runPulses();
   };
 
-  // a pulse of light runs along the arrows of the box under the mouse, or focused by the keyboard (pulse.js). With
-  // anything selected, nothing moves
+  // how long, in ms, the mouse or the focus of the keyboard stays on a box before it gets the focus on screen
+  const FOCUS_WAIT = 500;
+
+  // a pulse of light runs along the arrows of the box with the focus on screen (pulse.js). With anything selected,
+  // nothing moves
   const runPulses = () => editor.drawPulses(state.drag || state.selection || !animatesArrows() ? null : focusedBox);
 
   function drawOverlay(extra = '') {
+    // with anything selected or a connection begun there is no focus
+    if ((state.selection || state.linkFrom) && waitedBox) focusBox();
     const overlay = $('overlay');
     if (!overlay) return;
     runPulses();
@@ -138,11 +151,8 @@
     }
   }
 
-  const focusBox = id => {
-    // with its list of connected boxes open, the box stays as with the focus, wherever the mouse goes
-    if (state.linked) id = state.linked.from;
-    if (state.selection || state.linkFrom) id = undefined;
-    if (focusedBox === id) return;
+  // fades what is not linked to the box, and starts its pulses; with no box, all goes back to normal
+  const showFocus = id => {
     focusedBox = id;
     const near = new Set([id]);
     drawing.querySelectorAll('.g').forEach(g => {
@@ -157,14 +167,54 @@
     runPulses();
   };
 
+  // The box the person is on, with the mouse or with the keyboard: it gets the focus on screen after the wait, and the
+  // one that had it loses it at once. With no box, ends the wait and the focus
+  const focusBox = (id, mouse = false) => {
+    // with its list of connected boxes open, the box stays as with the focus, wherever the mouse goes, with no wait
+    const listed = !!state.linked;
+    if (listed) id = state.linked.from;
+    if (state.selection || state.linkFrom) id = undefined;
+    byMouse = mouse && !listed;
+    // moving inside the box does not start the count again
+    if (id === waitedBox && (!listed || focusedBox === id)) return;
+    waitedBox = id;
+    clearTimeout(waiting);
+    if (listed) return showFocus(id);
+    if (focusedBox && focusedBox !== id) showFocus();
+    if (id)
+      waiting = setTimeout(() => {
+        // with a button held down, the person is doing something else; and the drawing may no longer have the box
+        if (state.press || state.drag || state.selection || state.linkFrom || !boxElement(id)) waitedBox = undefined;
+        else showFocus(id);
+      }, FOCUS_WAIT);
+  };
+
+  // what was under the mouse may not be there any more, as after drawing again or when the screen moves: the wait and
+  // the focus that came from it end, until it moves again
+  const dropMouseFocus = () => byMouse && focusBox();
+
+  // ends the wait and the focus, and the focus of the keyboard given back by a new drawing does not start them
+  const hushFocus = () => {
+    quiet = true;
+    focusBox();
+  };
+
+  // starts the wait again, for a box that does not have the focus on screen yet
+  const countAgain = () => {
+    const id = waitedBox;
+    if (!id || focusedBox) return;
+    waitedBox = undefined;
+    focusBox(id);
+  };
+
   reducedMotion.addEventListener('change', runPulses);
 
   drawing.addEventListener('pointerleave', () => focusBox());
 
   // whoever goes through the boxes with the keyboard sees the same
-  const holdBox = id => {
+  const holdBox = (id, ringOnly) => {
     ringedBox = id;
-    focusBox(id);
+    if (!ringOnly) focusBox(id);
     drawOverlay();
   };
   const leaveBox = () => {
@@ -175,7 +225,8 @@
 
   drawing.addEventListener('focusin', e => {
     if (!e.target.matches('.n:focus-visible')) return;
-    holdBox(e.target.dataset.id);
+    if (!state.rebuilding) quiet = false;
+    holdBox(e.target.dataset.id, quiet);
     if (!state.rebuilding) showBox(ringedBox);
   });
 
@@ -239,10 +290,25 @@
       // a level with no boxes leaves the focus on the diagram
       kept = old || (moved && (levelByKeys || (active === drawing && drawing.matches(':focus-visible'))));
     drawnLevel = state.level;
+    // a key that changes the level is the person going on: the box of the arrival counts as usual, also after a search
+    if (moved && levelByKeys) quiet = false;
     if (moved) levelByKeys = false;
-    if (old) focusBox();
+    // the new boxes may not be under the mouse. The one with the focus of the keyboard keeps its focus on screen, with no
+    // other wait
+    dropMouseFocus();
+    const lit = focusedBox;
     change();
-    if (!kept) return;
+    if (kept) giveFocus(old, from, moved);
+    if (!lit) return;
+    if (ringedBox === lit && boxElement(lit)) {
+      clearTimeout(waiting);
+      waitedBox = lit;
+      showFocus(lit);
+    } else if (waitedBox === lit) focusBox();
+  };
+
+  // after a new drawing, the focus of the keyboard goes to its box
+  const giveFocus = (old, from, moved) => {
     const holds = id => n => n.id === id || id.startsWith(n.id + '.'),
       up = moved && (!state.level || from.startsWith(state.level + '.')),
       same = up ? state.scene.nodes.find(holds(from)) : !moved && state.scene.nodes.find(holds(old)),
@@ -271,6 +337,9 @@
     clearSelection,
     select,
     focusBox,
+    countAgain,
+    dropMouseFocus,
+    hushFocus,
     showBox,
     holdBox,
     leaveBox,

@@ -220,7 +220,16 @@
   });
 
   // zoom and scrolling would leave the list away from its box
-  drawing.addEventListener('wheel', () => closeLinked(true), { passive: true });
+  drawing.addEventListener(
+    'wheel',
+    () => {
+      if (!state.linked) return;
+      closeLinked(true);
+      // the zoom ends the focus of the box, which the list kept
+      editor.focusBox();
+    },
+    { passive: true },
+  );
 
   Object.assign(editor, { openLinked, closeLinked });
 })(globalThis.Arc23);

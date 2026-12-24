@@ -52,11 +52,23 @@
     g.insertBefore(light, g.querySelector('text'));
   };
 
+  // how long, in ms, a comet takes to go out, as long as the fading of the rest
+  const LEAVE = 150,
+    reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // fades a comet out while it still runs, so that it does not vanish at once; with the animations of the system off, it
+  // does, as the fading does
+  const putOut = c => {
+    if (reducedMotion.matches) return c.remove();
+    c.classList.add('out');
+    c.animate({ opacity: [1, 0] }, { duration: LEAVE, fill: 'forwards' }).onfinish = () => c.remove();
+  };
+
   // the comets of the arrows of one box, or of none. The ones already running are left as they are
   const drawPulses = id => {
-    const old = drawing.querySelectorAll('.comet');
+    const old = drawing.querySelectorAll('.comet:not(.out)');
     if (old.length && old[0].dataset.of === id) return;
-    old.forEach(c => c.remove());
+    old.forEach(putOut);
     if (!id) return;
     for (const g of drawing.querySelectorAll('.g')) if (g.dataset.a === id || g.dataset.b === id) comet(g, id);
   };

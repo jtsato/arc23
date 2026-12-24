@@ -85,6 +85,16 @@ export class Editor {
   box(title) {
     return this.drawing.getByRole('button', { name: title, exact: true });
   }
+  // The focus of a box, with the rest faded and the pulses, comes only after the mouse or the keyboard stays on it.
+  // waitFocus lets that wait go by on the clock of the page: its timer is set after the one of the tool and is as long,
+  // so it ends after it, however slow the machine is
+  async focusOn(title) {
+    await this.box(title).hover();
+    await this.waitFocus();
+  }
+  waitFocus() {
+    return this.page.evaluate(() => new Promise(r => setTimeout(r, 500)));
+  }
   arrow(from, to) {
     return this.drawing.locator(`.g[data-a="${from}"][data-b="${to}"]`);
   }

@@ -44,7 +44,14 @@
   const ZOOM_ACTIONS = [
     ['zoom.in', 'Ctrl++', () => zoomBy(0.8, ...viewCenter())],
     ['zoom.out', 'Ctrl+-', () => zoomBy(1.25, ...viewCenter())],
-    ['zoom.fit', 'Shift+1', () => animateTo(fitView(), 200)],
+    [
+      'zoom.fit',
+      'Shift+1',
+      () => {
+        editor.focusBox();
+        animateTo(fitView(), 200);
+      },
+    ],
     [
       'zoom.selection',
       'Shift+2',

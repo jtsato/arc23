@@ -45,6 +45,21 @@
 
   let draggingLink = false;
 
+  // Where the mouse was last seen, and whether the event of now is at the same spot. The browser also sends a move when
+  // what is under a still pointer changes, as after a zoom with the keys: that is not a movement
+  let seen = '',
+    still = false;
+  for (const type of ['pointermove', 'pointerdown'])
+    addEventListener(
+      type,
+      e => {
+        const at = e.clientX + ' ' + e.clientY;
+        still = at === seen;
+        seen = at;
+      },
+      true,
+    );
+
   // With the hand, one click opens a box. Another one this soon after it and this close to it is the second of a double
   // click: it does nothing, so only one level is entered, and it does not cut the animation short
   const DOUBLE_MS = 500,
@@ -150,11 +165,13 @@
       p = pointers.get(e.pointerId);
     if (state.linkFrom && (e.pointerType !== 'touch' || p)) drawRubberBand(...q);
     if (!p) {
-      if (e.pointerType !== 'touch') focusBox(hitTest(e.target).box);
+      if (e.pointerType !== 'touch' && !still) focusBox(hitTest(e.target).box, true);
       return;
     }
     moved += Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (moved < 6) return;
+    // nothing fades or pulses during a drag, of a box, of the screen or of a connection
+    focusBox();
     try {
       drawing.setPointerCapture(e.pointerId);
     } catch {}
@@ -232,7 +249,6 @@
       };
       state.drag.element.classList.add('dragging');
       state.drag.element.parentNode.insertBefore(state.drag.element, $('overlay'));
-      focusBox();
     }
     if (state.drag && pointers.size > 1) (cancelDrag(), (state.press.pan = true));
     if (state.drag) {

@@ -6,7 +6,10 @@
 
   const setView = v => {
     state.view = v;
-    drawing.setAttribute('viewBox', v.join(' '));
+    const box = v.join(' ');
+    // the boxes move away from under a still mouse
+    if (box !== drawing.getAttribute('viewBox')) editor.dropMouseFocus?.();
+    drawing.setAttribute('viewBox', box);
     $('zoom-level').textContent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
   };
 
@@ -223,6 +226,8 @@
   };
 
   const zoomBy = (k, cx, cy) => {
+    // the wheel, the pinch, the buttons and the keys end the wait and the focus of a box
+    editor.focusBox();
     // the zoom is about a spot of the screen: arriving at once changes what is under it
     const spot = new DOMPoint(cx, cy).matrixTransform(drawing.getScreenCTM());
     if (stopAnimation()) [cx, cy] = toScene(spot.x, spot.y);

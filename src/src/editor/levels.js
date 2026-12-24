@@ -68,8 +68,9 @@
       () => {
         const [from, to] = change();
         setView(from);
-        // the end callback, even empty, lets a click or a key arrive at once
-        after ? after(ms2, second) : animateTo(to, ms2, () => {}, second);
+        // the end callback, even with little to do, lets a click or a key arrive at once
+        // the wait of the box with the focus of the keyboard counts from the arrival
+        after ? after(ms2, second) : animateTo(to, ms2, () => editor.countAgain(), second);
       },
       zooming(zoom, curves.first),
     );
@@ -87,6 +88,7 @@
     }
     state.found = '';
     state.goingTo = target;
+    editor.focusBox();
     editor.clearSelection();
     const from = state.level,
       // entering: the box on screen that is the target, or that holds it

@@ -140,12 +140,14 @@ test('a click on a row goes to the box, and a click outside closes', async ({ ed
 test('the pulse and the fading of the box stay while the list is open, and after it closes', async ({ editor }) => {
   await editor.page.emulateMedia({ reducedMotion: 'no-preference' });
   await editor.open(LINKS);
-  const comets = editor.drawing.locator('.comet'),
+  // the ones going out, fading, are not counted
+  const comets = editor.drawing.locator('.comet:not(.out)'),
     faded = editor.drawing.locator('.n.faded');
   // a box reached with the keyboard
   await editor.box('Api').focus();
   await press(editor, 'Shift+Tab', 'Tab');
   await expect(editor.box('Api')).toBeFocused();
+  await editor.waitFocus();
   await expect(comets).toHaveCount(6);
   await expect(faded).toHaveCount(1);
   await comets.first().evaluate(c => (c.dataset.kept = 'yes'));
@@ -163,6 +165,7 @@ test('the pulse and the fading of the box stay while the list is open, and after
   await expect(editor.drawing.locator('.comet[data-kept]')).toHaveCount(1);
   await press(editor, 'g', 'Enter');
   await expect(editor.box('Billing')).toBeFocused();
+  await editor.waitFocus();
   await expect(comets).toHaveCount(1);
 });
 
