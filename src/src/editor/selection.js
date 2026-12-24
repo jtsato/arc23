@@ -182,20 +182,25 @@
     if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], 160);
   };
 
-  // the linked box on one side of another: the closest one, and the most in line with it
-  const linkedBeside = (id, [dx, dy]) => {
-    const from = sceneBox(id),
-      far = n => {
-        const x = n.x - from.x,
-          y = n.y - from.y,
-          ahead = x * dx + y * dy;
-        return ahead > 1 ? ahead + Math.abs(x * dy + y * dx) * 2 : Infinity;
-      };
-    return state.scene.edges
-      .filter(e => e.a === id || e.b === id)
-      .map(e => sceneBox(e.a === id ? e.b : e.a))
-      .filter(n => n && far(n) < Infinity)
-      .sort((a, b) => far(a) - far(b))[0]?.id;
+  // the closest box on one side of another, linked or not. One in line with it comes before a diagonal one; of two as
+  // close, the higher one, and then the one more to the left. It does not use the page
+  const nearestBox = (boxes, id, [dx, dy]) => {
+    const from = boxes.find(n => n.id === id),
+      size = dx ? BOX_HEIGHT : BOX_WIDTH,
+      // what differs only by the rounding of the computer is equal. The values are rounded, instead of compared with a
+      // tolerance, so that the order stays consistent
+      round = v => Math.round(v * 100) / 100;
+    return boxes
+      .map(n => {
+        const x = round(n.x - from.x),
+          y = round(n.y - from.y),
+          ahead = x * dx + y * dy,
+          across = Math.abs(dx ? y : x);
+        return { n, ahead, diagonal: across >= size, far: round(ahead + across * 2), top: round(n.y), left: round(n.x) };
+      })
+      // a diagonal one has to be clearly on that side: half the height of a box
+      .filter(c => c.ahead > 1 && (!c.diagonal || c.ahead >= BOX_HEIGHT / 2))
+      .sort((a, b) => a.diagonal - b.diagonal || a.far - b.far || a.top - b.top || a.left - b.left)[0]?.n.id;
   };
 
   // drawing again puts new boxes in the place of the old ones: the focus goes to the same box. In another level, it goes
@@ -214,7 +219,7 @@
   Object.assign(editor, {
     sceneBox,
     boxElement,
-    linkedBeside,
+    nearestBox,
     keepFocus,
     selectedIds,
     selectIds,

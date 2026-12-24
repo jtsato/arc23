@@ -855,7 +855,7 @@ test('no arrow goes over the title of the frame, which stays inside it', () => {
   for (const name of ['ecommerce', 'digital-bank', 'always-on-agent']) {
     const M = Arc23.parse(read(`example/${name}.arc`));
     for (const level of Arc23.levelsOf(M).filter(Boolean))
-      for (const style of ['sketch', 'c4'])
+      for (const style of Arc23.STYLES)
         for (const direction of ['horizontal', 'vertical']) check(M, level, style, direction, 1200);
   }
   // a frame with a single column: it grows to the side to fit the title beside the arrow
@@ -1204,6 +1204,100 @@ test('changing the owner of a box composes no arrows for the attempts', () => {
     after.text,
     's = system "S" {\n  a = service "A" {\n    z = service "Z"\n    e = service "E"\n  }\n  b = service "B"\n  c = service "C"\n  d = service "D"\n  a -> b\n  b -> c\n  c -> d\n  c -> a.e\n\n  direction vertical\n  b below a\n}\n',
   );
+});
+
+// the rule of the arrow keys, with the little of the page that selection.js uses when it loads
+function arrowsInNode() {
+  const editor = { $: () => ({}), drawing: { addEventListener: () => {} } },
+    page = vm.createContext({
+      Arc23: { editor, BOX_WIDTH: Arc23.BOX_WIDTH, BOX_HEIGHT: Arc23.BOX_HEIGHT },
+      matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+    });
+  vm.runInContext(read('src/editor/selection.js'), page);
+  return editor.nearestBox;
+}
+const RIGHT = [1, 0],
+  LEFT = [-1, 0],
+  DOWN = [0, 1],
+  UP = [0, -1],
+  at = places => Object.entries(places).map(([id, [x, y]]) => ({ id, x, y }));
+
+test('an arrow key goes to the closest box on that side, one in line before a diagonal one', () => {
+  const nearest = arrowsInNode(),
+    // near is closer, but diagonal; far is in line with o, even if not exactly
+    boxes = at({ o: [0, 0], far: [900, 100], near: [300, 200], below: [0, 500] });
+  assert.equal(nearest(boxes, 'o', RIGHT), 'far');
+  assert.equal(nearest(boxes, 'o', DOWN), 'below');
+  // with no box in line, a diagonal one counts
+  assert.equal(nearest(boxes, 'far', DOWN), 'near');
+  assert.equal(nearest(boxes, 'o', LEFT), undefined);
+  assert.equal(nearest(boxes, 'o', UP), undefined);
+  // a box hardly ahead is not on that side
+  assert.equal(nearest(at({ o: [0, 0], beside: [1, 400] }), 'o', RIGHT), undefined);
+});
+
+test('of two boxes as close to an arrow key, the higher one, and then the one more to the left', () => {
+  const nearest = arrowsInNode();
+  for (const [places, way, expected] of [
+    [{ o: [0, 0], low: [400, 100], high: [400, -100] }, RIGHT, 'high'],
+    [{ o: [0, 0], right: [100, 400], left: [-100, 400] }, DOWN, 'left'],
+    // the same sum of ahead and twice across, 500: the higher one
+    [{ o: [0, 0], low: [300, 100], high: [500, 0] }, RIGHT, 'high'],
+  ]) {
+    const boxes = at(places);
+    assert.equal(nearest(boxes, 'o', way), expected);
+    assert.equal(nearest(boxes.reverse(), 'o', way), expected);
+  }
+});
+
+test('what differs only by rounding is a tie for an arrow key', () => {
+  const nearest = arrowsInNode();
+  for (const [places, way, expected] of [
+    // as far as each other: the higher one, and these are as high, so the one more to the left
+    [{ o: [0, 0], left: [-150.00000009, 138], right: [150, 137.99999991] }, DOWN, 'left'],
+    [{ o: [0, 0], left: [-150, 138], right: [149.99999991, 137.99999991] }, DOWN, 'left'],
+    // as far, at different heights: the higher one
+    [{ o: [0, 0], low: [137.99999991, 100], high: [138.00000009, -100] }, RIGHT, 'high'],
+  ]) {
+    const boxes = at(places);
+    assert.equal(nearest(boxes, 'o', way), expected);
+    assert.equal(nearest(boxes.reverse(), 'o', way), expected);
+  }
+});
+
+test('a diagonal box counts for an arrow key only when it is half the height of a box ahead', () => {
+  const nearest = arrowsInNode(),
+    half = Arc23.BOX_HEIGHT / 2;
+  assert.equal(nearest(at({ o: [0, 0], aside: [1200, 14] }), 'o', DOWN), undefined);
+  assert.equal(nearest(at({ o: [0, 0], aside: [1200, half - 1] }), 'o', DOWN), undefined);
+  assert.equal(nearest(at({ o: [0, 0], aside: [1200, half] }), 'o', DOWN), 'aside');
+  assert.equal(nearest(at({ o: [0, 0], aside: [half - 1, 1200] }), 'o', RIGHT), undefined);
+  // one in line needs only to be ahead
+  assert.equal(nearest(at({ o: [0, 0], below: [100, 14] }), 'o', DOWN), 'below');
+});
+
+test('in every level of the examples and of the test models, the arrow keys reach every box from any other', () => {
+  const nearest = arrowsInNode(),
+    // a copy of src alone has no tests folder
+    folders = ['example', '../tests/models', '../tests/tests'].map(f => path.join(__dirname, f)).filter(f => fs.existsSync(f));
+  let levels = 0;
+  for (const folder of folders)
+    for (const name of fs.readdirSync(folder).filter(f => f.endsWith('.arc'))) {
+      const M = Arc23.parse(fs.readFileSync(path.join(folder, name), 'utf8'));
+      for (const style of Arc23.STYLES)
+        for (const direction of ['horizontal', 'vertical'])
+          for (const level of Arc23.levelsOf(M)) {
+            const boxes = Arc23.compose(M, level, 1200, 750, direction, style).nodes,
+              steps = new Map(boxes.map(n => [n.id, [RIGHT, LEFT, DOWN, UP].map(d => nearest(boxes, n.id, d))]));
+            for (const { id } of boxes) {
+              const reached = new Set([id]);
+              for (const from of reached) for (const to of steps.get(from)) if (to) reached.add(to);
+              assert.equal(reached.size, boxes.length, `${name} ${style} ${direction} ${level} from ${id}`);
+            }
+            levels++;
+          }
+    }
+  console.log(`arrow keys checked in ${levels} levels`);
 });
 
 for (const f of ['texts-en', 'texts-pt', 'i18n']) require(`./src/editor/${f}.js`);

@@ -229,7 +229,7 @@
     'keys.redo': 'Refazer',
     'keys.open': 'Abrir uma caixa',
     'keys.tab': 'Percorrer as caixas',
-    'keys.linked': 'Da caixa em foco, ir para uma caixa conectada',
+    'keys.closest': 'Ir para a caixa mais próxima nessa direção',
     'keys.up': 'Sem nada selecionado, subir um nível',
     'keys.move': 'Mover a tela, ou selecionar caixas com Selecionar',
     'keys.zoom': 'Zoom',

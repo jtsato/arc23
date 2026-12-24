@@ -32,7 +32,7 @@
       [
         ['keys.doubleClick', 'keys.open'],
         ['Tab', 'keys.tab'],
-        ['keys.arrows', 'keys.linked'],
+        ['keys.arrows', 'keys.closest'],
         ['Esc', 'keys.up'],
         ['keys.drag', 'keys.move'],
         ['keys.scroll', 'keys.zoom'],

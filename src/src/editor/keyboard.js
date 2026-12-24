@@ -12,7 +12,7 @@
     updateCanvasClass,
     drawOverlay,
     boxElement,
-    linkedBeside,
+    nearestBox,
     goUp,
     deleteSelection,
     clearSelection,
@@ -38,7 +38,7 @@
       side = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (n && side && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       e.preventDefault();
-      const next = linkedBeside(n.dataset.id, side);
+      const next = nearestBox(state.scene.nodes, n.dataset.id, side);
       if (next) boxElement(next).focus({ preventScroll: true });
       return;
     }

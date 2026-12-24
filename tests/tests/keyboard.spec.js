@@ -61,7 +61,7 @@ test('Tab goes through every box, and each one shows the focus', async ({ editor
   await expect(ring(editor)).toHaveCount(1);
 });
 
-test('the arrow keys go to the linked box on that side, whatever the direction of the arrow', async ({ editor }) => {
+test('the arrow keys go to the closest box on that side', async ({ editor }) => {
   await editor.open(S);
   await enterDiagram(editor);
   await editor.box('Middle').focus();
@@ -77,10 +77,24 @@ test('the arrow keys go to the linked box on that side, whatever the direction o
     await press(editor, back);
     expect(await focused(editor)).toBe('Middle');
   }
-  // nothing linked on that side: stays
-  await press(editor, 'ArrowLeft', 'ArrowUp', 'ArrowLeft');
+  // nothing on that side: stays
+  await press(editor, 'ArrowLeft', 'ArrowLeft');
   expect(await focused(editor)).toBe('Left');
   expect(await editor.text()).toBe(S);
+});
+
+test('the arrow keys reach boxes that are not linked, in line before diagonal', async ({ editor }) => {
+  await editor.open('a = web "A"\nb = service "B"\nc = service "C"\nb right-of a\nc below b\n');
+  await enterDiagram(editor);
+  await editor.box('A').focus();
+  await press(editor, 'ArrowRight');
+  expect(await focused(editor)).toBe('B');
+  await press(editor, 'ArrowDown');
+  expect(await focused(editor)).toBe('C');
+  // nothing in line to the left of C: the diagonal one
+  await press(editor, 'ArrowLeft');
+  expect(await focused(editor)).toBe('A');
+  await showsRing(editor, 'A');
 });
 
 test('Enter opens the panel, and Esc goes back to the box', async ({ editor }) => {
@@ -139,6 +153,21 @@ test('a box out of the screen comes into view when it gets the focus', async ({ 
     await press(editor, key);
     await showsRing(editor, title);
   }
+});
+
+// the screen moves, and the zoom stays
+test('an arrow key brings a box out of the screen into view, without changing the zoom', async ({ editor }) => {
+  await editor.open('a = web "A"\nb = service "B"\nb right-of a\n');
+  for (let i = 0; i < 3; i++) await press(editor, 'Control+=');
+  await enterDiagram(editor);
+  await editor.box('A').focus();
+  await showsRing(editor, 'A');
+  const zoom = await editor.page.locator('#zoom-level').textContent(),
+    [b, canvas] = [await editor.box('B').boundingBox(), await editor.page.locator('#canvas').boundingBox()];
+  expect(b.x + b.width).toBeGreaterThan(canvas.x + canvas.width);
+  await press(editor, 'ArrowRight');
+  await showsRing(editor, 'B');
+  expect(await editor.page.locator('#zoom-level').textContent()).toBe(zoom);
 });
 
 test('with the mouse, a click on a box shows no ring', async ({ editor }) => {

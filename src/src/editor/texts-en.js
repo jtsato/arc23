@@ -229,7 +229,7 @@
     'keys.redo': 'Redo',
     'keys.open': 'Open a box',
     'keys.tab': 'Go through the boxes',
-    'keys.linked': 'From the focused box, go to a linked one',
+    'keys.closest': 'Go to the closest box in that direction',
     'keys.up': 'With nothing selected, go up a level',
     'keys.move': 'Move the screen, or select boxes with Select',
     'keys.zoom': 'Zoom',
