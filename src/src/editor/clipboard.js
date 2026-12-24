@@ -36,6 +36,8 @@
   });
 
   document.addEventListener('paste', e => {
+    // the middle button moves the screen: what it would paste adds no box
+    if (editor.middlePressed()) return e.preventDefault();
     if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
     const text = e.clipboardData.getData('text/plain');
     e.preventDefault();

@@ -563,3 +563,23 @@ test('the list of G does not wait, whatever the mouse waits for', async ({ edito
   await run(editor, 1000);
   expect(await seen(editor)).toEqual(NONE);
 });
+
+for (const button of ['right', 'middle'])
+  test(`moving the screen with the ${button} button ends the focus and its wait`, async ({ editor }) => {
+    await open(editor);
+    await editor.page.keyboard.press('v');
+    const { mouse } = editor.page;
+    for (const before of [300, 500]) {
+      await mouse.move(...(await blank(editor)));
+      await moveTo(editor, 'B');
+      await run(editor, before);
+      const [x, y] = await middle(editor, 'B');
+      await mouse.down({ button });
+      await mouse.move(x + 60, y + 40, { steps: 4 });
+      expect(await seen(editor)).toEqual(NONE);
+      await run(editor, 1000);
+      await mouse.up({ button });
+      await run(editor, 1000);
+      expect(await seen(editor), `after ${before} ms`).toEqual(NONE);
+    }
+  });

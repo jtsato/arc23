@@ -117,6 +117,7 @@
     toast,
     textOf,
     isNarrow,
+    isMac,
     THEME_ICONS,
     keysHtml,
     DIRECTIONS,

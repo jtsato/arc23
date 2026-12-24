@@ -397,6 +397,19 @@ const PROOFS = {
     await pull(e, e.drawing, 80, 40);
     expect(await viewOf(e)).not.toBe(v);
   },
+  'Right button': async e => {
+    await e.useSelect();
+    for (const button of ['right', 'middle']) {
+      const v = await viewOf(e),
+        b = await e.box('Shop').boundingBox();
+      await e.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await e.page.mouse.down({ button });
+      await e.page.mouse.move(b.x + b.width / 2 + 80, b.y + b.height / 2 + 40, { steps: 4 });
+      await e.page.mouse.up({ button });
+      expect(await viewOf(e)).not.toBe(v);
+      await expect(e.panel).toBeHidden();
+    }
+  },
   Scroll: async e => {
     const v = await viewOf(e);
     await e.drawing.hover();

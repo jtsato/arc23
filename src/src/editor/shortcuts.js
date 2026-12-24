@@ -38,6 +38,7 @@
         ['G', 'keys.linked'],
         ['Esc', 'keys.up'],
         ['keys.drag', 'keys.move'],
+        ['keys.rightButton', 'keys.moveAny'],
         ['keys.scroll', 'keys.zoom'],
         ['Ctrl++', 'keys.zoomIn'],
         ['Ctrl+-', 'keys.zoomOut'],

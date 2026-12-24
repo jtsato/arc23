@@ -580,6 +580,11 @@ dialog button {
 .hand #drawing:active {
   cursor: grabbing;
 }
+/* while the right or the middle button moves the screen, whatever the tool and what is under the pointer */
+#canvas #drawing.grabbed,
+#canvas #drawing.grabbed * {
+  cursor: grabbing !important;
+}
 #canvas .opener {
   cursor: zoom-in;
 }

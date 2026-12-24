@@ -168,8 +168,8 @@ test('the right and the middle buttons do not open with one click', async ({ edi
   await editor.open(SIDE);
   const p = await corner(editor, 'A');
   for (const button of ['right', 'middle']) {
-    // apart, or they would be a double click, which opens with any button
-    await editor.page.waitForTimeout(500);
+    // twice in a row: a double click of these buttons does nothing either
+    await editor.page.mouse.click(...p, { button });
     await editor.page.mouse.click(...p, { button });
     expect(await editor.level()).toBe('Overview');
   }
@@ -193,14 +193,20 @@ test('the click that closes a menu does not open the box under it', async ({ edi
   await levelIs(editor, 'Overview > A');
 });
 
-test('Ctrl and click, the right button of a Mac, does not open', async ({ editor }) => {
-  await editor.open(SIDE);
-  const page = editor.page;
-  await page.keyboard.down('Control');
-  await page.mouse.click(...(await corner(editor, 'A')));
-  await page.keyboard.up('Control');
-  expect(await editor.level()).toBe('Overview');
-});
+for (const [system, platform, level] of [
+  ['on a Mac, where it is the right button, does not open', 'MacIntel', 'Overview'],
+  ['on Windows is a click like any other', 'Win32', 'Overview > A'],
+  ['on Linux is a click like any other', 'Linux x86_64', 'Overview > A'],
+])
+  test(`Ctrl and click ${system}`, async ({ editor }) => {
+    const page = editor.page;
+    await page.addInitScript(p => Object.defineProperty(navigator, 'platform', { get: () => p }), platform);
+    await editor.open(SIDE);
+    await page.keyboard.down('Control');
+    await page.mouse.click(...(await corner(editor, 'A')));
+    await page.keyboard.up('Control');
+    await levelIs(editor, level);
+  });
 
 test('touch: a tap opens a box; panning, pinching and resting two fingers on it do not', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),

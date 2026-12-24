@@ -31,6 +31,7 @@
     describeSlot,
     findOwner,
     focusBox,
+    isMac,
   } = editor;
 
   const hitTest = el => ({
@@ -59,6 +60,51 @@
       },
       true,
     );
+
+  // on a Mac, Ctrl and click is the right button
+  const isCtrlClick = e => isMac && e.button === 0 && e.ctrlKey;
+  // The right and the middle buttons move the screen with any tool, and do nothing else. Gives the one of the press, as
+  // a bit of e.buttons, or 0
+  const grabButton = e =>
+    e.pointerType === 'touch' ? 0 : e.button === 2 ? 2 : e.button === 1 ? 4 : isCtrlClick(e) ? 1 : 0;
+
+  // The menu of the browser does not open for a press that began on the drawing, wherever the pointer is when it comes:
+  // Windows asks for it on the release, Mac and Linux on the press. Nor does it open over the drawing for one that began
+  // outside. The one asked for by the keyboard always opens, and a long press of a finger is as before
+  let menuPress = '',
+    // the middle button is down on the drawing, or has just been let go: what it pastes, as on Linux, is not for the
+    // editor
+    middle = false;
+  addEventListener(
+    'mousedown',
+    e => {
+      if (e.button === 2 || isCtrlClick(e)) menuPress = drawing.contains(e.target) ? 'drawing' : 'outside';
+      middle = e.button === 1 && drawing.contains(e.target);
+    },
+    true,
+  );
+  addEventListener('mouseup', e => e.button === 1 && setTimeout(() => (middle = false), 50), true);
+  addEventListener(
+    'keydown',
+    e => {
+      if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) menuPress = '';
+      middle = false;
+    },
+    true,
+  );
+  addEventListener('pointerdown', e => e.pointerType === 'touch' && (menuPress = ''), true);
+  addEventListener(
+    'contextmenu',
+    e => (menuPress === 'drawing' || (menuPress && drawing.contains(e.target))) && e.preventDefault(),
+    true,
+  );
+  const middlePressed = () => middle;
+
+  // neither the autoscroll of the middle button, nor the focus going away from where it is
+  drawing.addEventListener('mousedown', e => {
+    if (e.button === 1 || e.button === 2 || isCtrlClick(e)) e.preventDefault();
+  });
+  drawing.addEventListener('auxclick', e => e.preventDefault());
 
   // With the hand, one click opens a box. Another one this soon after it and this close to it is the second of a double
   // click: it does nothing, so only one level is entered, and it does not cut the animation short
@@ -128,7 +174,15 @@
   };
 
   drawing.addEventListener('pointerdown', e => {
-    if (!pointers.size) {
+    const grab = !pointers.size && grabButton(e);
+    if (grab) {
+      moved = 0;
+      state.press = { grab, id: e.pointerId, start: [e.clientX, e.clientY] };
+      // from the press on: the release is heard even outside the window
+      try {
+        drawing.setPointerCapture(e.pointerId);
+      } catch {}
+    } else if (!pointers.size) {
       moved = 0;
       // still on the way to another level: arrives first, and looks at what is under the pointer there
       const again = secondClick(e),
@@ -137,8 +191,7 @@
       state.press.end = state.mode === 'select' ? e.target.dataset?.end : undefined;
       state.press.start = [e.clientX, e.clientY];
       state.press.shift = e.shiftKey;
-      // on a Mac, Ctrl and click is the right button
-      state.press.button = e.ctrlKey && state.mode === 'hand' ? 2 : e.button;
+      state.press.button = e.button;
       state.press.again = again;
       // the space bar holds the hand for another tool: a click opens nothing. With the hand, neither does the click that
       // closes a menu
@@ -160,9 +213,25 @@
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
   });
 
+  const moveScreen = (from, to) => {
+    stopAnimation();
+    const a = toScene(...from),
+      b = toScene(...to);
+    setView([state.view[0] - b[0] + a[0], state.view[1] - b[1] + a[1], state.view[2], state.view[3]]);
+  };
+
   drawing.addEventListener('pointermove', e => {
     const q = [e.clientX, e.clientY],
       p = pointers.get(e.pointerId);
+    if (p && state.press && e.pointerType !== 'touch') {
+      // as a bit of e.buttons: of the left one, or of a side button or the eraser of a pen
+      const began = state.press.grab || [1, 4, 2, 8, 16, 32][state.press.button];
+      // the button that began it is no longer down: with another one still held, it was let go as usual; with none,
+      // the release was lost
+      if (!(e.buttons & began)) return release(e, e.buttons ? 'pointerup' : 'pointercancel');
+      // another button pressed on the way: this is not a click any more
+      if (e.buttons & ~began) state.press.chord = true;
+    }
     if (state.linkFrom && (e.pointerType !== 'touch' || p)) drawRubberBand(...q);
     if (!p) {
       if (e.pointerType !== 'touch' && !still) focusBox(hitTest(e.target).box, true);
@@ -175,6 +244,13 @@
     try {
       drawing.setPointerCapture(e.pointerId);
     } catch {}
+    if (state.press?.grab) {
+      // the cursor of dragging, over anything of the drawing
+      drawing.classList.add('panning', 'grabbed');
+      if (e.pointerId === state.press.id) moveScreen(p, q);
+      pointers.set(e.pointerId, q);
+      return;
+    }
     if (draggingLink) {
       pointers.set(e.pointerId, q);
       return;
@@ -319,10 +395,7 @@
     drawing.classList.add('panning');
     if (pointers.size === 1) {
       if (state.heldMode) state.press.pan = true;
-      stopAnimation();
-      const a = toScene(...p),
-        b = toScene(...q);
-      setView([state.view[0] - b[0] + a[0], state.view[1] - b[1] + a[1], state.view[2], state.view[3]]);
+      moveScreen(p, q);
     } else {
       const o = [...pointers].find(([k]) => k !== e.pointerId)[1],
         d = a => Math.hypot(a[0] - o[0], a[1] - o[1]) || 1;
@@ -381,24 +454,24 @@
     } else clearSelection();
   };
 
-  const release = e => {
+  const release = (e, type = e.type) => {
     const had = pointers.delete(e.pointerId);
-    if (had && state.press?.done) {
+    if (had && (state.press?.done || state.press?.grab)) {
     } else if (had && state.press?.lasso && moved >= 6) {
-      if (e.type === 'pointerup' && !(state.errorLine && !canEdit()))
+      if (type === 'pointerup' && !(state.errorLine && !canEdit()))
         selectIds([...new Set([...(state.press.shift ? selectedIds() : []), ...(state.press.picked || [])])]);
       else drawOverlay();
     } else if (had && state.press?.end) {
       $('toast').hidden = true;
-      if (e.type === 'pointerup' && moved >= 6 && state.press.over) moveEnd(state.press.end, state.press.over.id);
+      if (type === 'pointerup' && moved >= 6 && state.press.over) moveEnd(state.press.end, state.press.over.id);
       else drawOverlay();
-    } else if (had && e.type === 'pointerup' && state.press) {
+    } else if (had && type === 'pointerup' && state.press) {
       if (moved < 6) {
         if (state.press.first) {
           askForTarget();
         } else if (state.press.again) opened.time = performance.now();
-        // two fingers that did not move are not a click that opens
-        else if (!(state.press.multi && state.mode === 'hand')) tap(state.press);
+        // two fingers that did not move are not a click that opens, and nor are two buttons with any tool
+        else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) tap(state.press);
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;
         if (n && n !== state.linkFrom) connect(state.linkFrom, n);
@@ -410,9 +483,9 @@
     }
     if (state.drag) {
       const { box: x, slot: m, owner: d } = state.drag,
-        ok = e.type === 'pointerup' && m;
+        ok = type === 'pointerup' && m;
       cancelDrag();
-      if (e.type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
+      if (type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
       else if (ok) {
         clearSelection();
         if (dropInto(x, m)) toast(() => t('msg.placed', { box: x.title, place: describeSlot(m) }));
@@ -421,7 +494,7 @@
     if (!pointers.size) {
       state.press = null;
       draggingLink = false;
-      drawing.classList.remove('panning');
+      drawing.classList.remove('panning', 'grabbed');
     }
   };
 
@@ -438,5 +511,5 @@
     { passive: false },
   );
 
-  Object.assign(editor, { pointers, cancelDrag, tap });
+  Object.assign(editor, { pointers, cancelDrag, tap, middlePressed });
 })(globalThis.Arc23);
