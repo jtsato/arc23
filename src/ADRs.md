@@ -180,6 +180,12 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Decision:** the nine tones were picked together, as close as possible to the old ones, with a minimum difference in the three kinds of color blindness and enough contrast for text. A test keeps both.
 **Consequence:** changing one tone alone may bring it close to another, and the test fails.
 
+## 30. Convention before flexibility
+
+**Context:** each new option lets two people draw the same system in different ways, and gives everyone one more thing to decide.
+**Decision:** the person says what exists and how it connects, and the tool decides the place, the color and the role. Before creating an option, see if a better default solves it. The rule of the roles: if the client's request passes through the box, it is Entry. If the box only helps the others, it is Support.
+**Consequence:** every drawing comes out coherent. There will be no field to choose the role of each box. There will be no views declared in the code either: the levels come from the model by themselves, so no drawing gets out of date because someone forgot to include a box.
+
 ## Discarded ideas
 
 - **Moving several boxes together.** The automatic layout already keeps them in order, and the position is a relation between boxes.
