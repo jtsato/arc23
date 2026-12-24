@@ -2,6 +2,13 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 33
+
+- Dropping a box in a large level is fast. With 60 boxes in the level it took up to half a minute, and now takes less than half a second. With 100, it takes up to about 2 seconds
+- Opening a large level is faster too: with 100 boxes, less than a second
+
+The positions, the text and the images are the same as before.
+
 ## 32
 
 - In C4 and C4 Classic, the arrow between two aligned boxes is straight, even when several arrows share the side. The others spread around it

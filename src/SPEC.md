@@ -164,4 +164,4 @@ The ready-made tones were picked together: the ones that show side by side can b
 
 - When a box is dropped in a taken place, its neighbors are pushed, and sometimes two of them swap order.
 - In very crowded diagrams, the text of an arrow may cover another one.
-- Large levels are slow. With 30 boxes, the slowest step is dropping a box, usually under half a second. With 60, opening takes 3 to 5 seconds and dropping a box about 30. With 100, opening takes 20 to 50 seconds, each redraw about 10, and dropping a box more than a minute. Split a level before that.
+- Very large levels are slower. The slowest step is dropping a box: with 60 boxes in the level it takes less than half a second, and with 100, from half a second to 2 seconds, depending on how many arrows there are. Opening takes less than a second with 100. Measured in version 33, in Chromium, on one computer.

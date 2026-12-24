@@ -35,8 +35,8 @@
 
   // how many segments share one rectangle in countCrossings
   const PART = 8;
-  // the rectangles of a line: around each stretch of it and, last, around all of it. A line never changes once it is made,
-  // or only its order, which keeps the rectangle around all of it
+  // the rectangles of a line: around each stretch of it and, last, around all of it. They are kept, so a
+  // line cannot change after it is measured here
   const known = new WeakMap();
   const rectanglesOf = q => {
     let found = known.get(q);

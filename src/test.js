@@ -1147,6 +1147,18 @@ const small = (letters, ...lines) =>
 const written = (text, ...hints) =>
   text.replace('}\n', ['', 'direction vertical', ...hints].map(l => (l ? `  ${l}\n` : '\n')).join('') + '}\n');
 
+test('of the paths around a box that cost the same, the one found first stays', () => {
+  // the path of version 32. The other one, with the same cost, goes straight along the bottom of the box
+  assert.deepEqual(Arc23.routeAround([-50, 150], 'b', [850, 150], 't', [{ x: 0, y: 0 }]), [
+    [-50, 150],
+    [-50, 176],
+    [238, 176],
+    [238, 124],
+    [850, 124],
+    [850, 150],
+  ]);
+});
+
 test('writing the position of every box gives the text that version 32 gave, with ties between positions', () => {
   const { drop } = editorInNode();
   // what version 32 wrote for these drops, which have equally close positions to choose from

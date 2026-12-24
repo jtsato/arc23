@@ -2911,19 +2911,17 @@ if (typeof module !== 'undefined') module.exports = COLORS;
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
   const { ICONS } = Arc23;
+
   const BOX_WIDTH = 204,
     BOX_HEIGHT = 158;
+
   function slotBeside(x, y, side, scene, others = [], own = false) {
     if (own) {
       const v = slotBeside(x, y, side, scene, others);
       return side === 'below' || side === 'above' ? [x.x, v[1]] : [v[0], x.y];
     }
-    if (others.length) {
-      const v = [y, ...others].map(q => slotBeside(x, q, side, scene)),
-        i = side === 'below' || side === 'above' ? 1 : 0,
-        m = (side === 'below' || side === 'right' ? Math.max : Math.min)(...v.map(p => p[i]));
-      return i ? [v[0][0], m] : [m, v[0][1]];
-    }
+    if (others.length)
+      return [y, ...others].map(q => slotBeside(x, q, side, scene)).reduce((a, b) => alignedSpot(side, a, b));
     const l = scene.edges.some(e => (e.a === x.id && e.b === y.id) || (e.a === y.id && e.b === x.id)),
       gv = l || !scene.horizontal ? scene.verticalGap || 132 : 60,
       gh = l || scene.horizontal ? 196 : 84,
@@ -2934,8 +2932,88 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       ? [f ? f[2] + 150 : y.x + BOX_WIDTH + gh, y.y]
       : [f ? f[0] - 150 - BOX_WIDTH : y.x - BOX_WIDTH - gh, y.y];
   }
+
+  function alignedSpot(side, a, b) {
+    if (side === 'below') return [a[0], Math.max(a[1], b[1])];
+    if (side === 'above') return [a[0], Math.min(a[1], b[1])];
+    return [side === 'right' ? Math.max(a[0], b[0]) : Math.min(a[0], b[0]), a[1]];
+  }
+
+  const PART = 8;
+  const known = new WeakMap();
+  const rectanglesOf = q => {
+    let found = known.get(q);
+    if (found) return found;
+    const parts = [],
+      all = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 0; i + 1 < q.length; i += PART) {
+      const r = [q[i][0], q[i][1], q[i][0], q[i][1]];
+      for (let j = i + 1; j < q.length && j <= i + PART; j++) {
+        r[0] = Math.min(r[0], q[j][0]);
+        r[1] = Math.min(r[1], q[j][1]);
+        r[2] = Math.max(r[2], q[j][0]);
+        r[3] = Math.max(r[3], q[j][1]);
+      }
+      all[0] = Math.min(all[0], r[0]);
+      all[1] = Math.min(all[1], r[1]);
+      all[2] = Math.max(all[2], r[2]);
+      all[3] = Math.max(all[3], r[3]);
+      parts.push(r);
+    }
+    found = { parts, all };
+    known.set(q, found);
+    return found;
+  };
+
+  function queueOf() {
+    const costs = [],
+      orders = [],
+      items = [];
+    let count = 0;
+    const move = (to, from) => {
+      costs[to] = costs[from];
+      orders[to] = orders[from];
+      items[to] = items[from];
+    };
+    const put = (i, cost, order, item) => {
+      costs[i] = cost;
+      orders[i] = order;
+      items[i] = item;
+    };
+    return {
+      push(cost, item) {
+        let i = costs.length;
+        for (let up; i && cost < costs[(up = (i - 1) >> 1)]; i = up) move(i, up);
+        put(i, cost, count++, item);
+      },
+      pop() {
+        if (!costs.length) return;
+        const first = [costs[0], items[0]],
+          cost = costs.pop(),
+          order = orders.pop(),
+          item = items.pop(),
+          length = costs.length;
+        if (length) {
+          let i = 0;
+          for (let down = 1; down < length; down = 2 * i + 1) {
+            const other = down + 1;
+            if (other < length && (costs[other] - costs[down] || orders[other] - orders[down]) < 0) down = other;
+            if ((costs[down] - cost || orders[down] - order) >= 0) break;
+            move(i, down);
+            i = down;
+          }
+          put(i, cost, order, item);
+        }
+        return first;
+      },
+    };
+  }
+
   function countCrossings(p, q) {
     let c = 0;
+    const { parts, all } = rectanglesOf(q),
+      own = rectanglesOf(p).all;
+    if (own[2] < all[0] || own[0] > all[2] || own[3] < all[1] || own[1] > all[3]) return 0;
     const L = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     for (let i = 1; i < p.length; i++) {
       const a = p[i - 1],
@@ -2944,21 +3022,27 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         x1 = Math.max(a[0], b[0]),
         y0 = Math.min(a[1], b[1]),
         y1 = Math.max(a[1], b[1]);
-      for (let j = 1; j < q.length; j++) {
-        const u = q[j - 1],
-          v = q[j];
-        if (
-          Math.max(u[0], v[0]) < x0 ||
-          Math.min(u[0], v[0]) > x1 ||
-          Math.max(u[1], v[1]) < y0 ||
-          Math.min(u[1], v[1]) > y1
-        )
-          continue;
-        if (L(a, b, u) * L(a, b, v) < 0 && L(u, v, a) * L(u, v, b) < 0) c++;
+      if (all[2] < x0 || all[0] > x1 || all[3] < y0 || all[1] > y1) continue;
+      for (let k = 0; k < parts.length; k++) {
+        const r = parts[k];
+        if (r[2] < x0 || r[0] > x1 || r[3] < y0 || r[1] > y1) continue;
+        for (let j = k * PART + 1; j < q.length && j <= (k + 1) * PART; j++) {
+          const u = q[j - 1],
+            v = q[j];
+          if (
+            Math.max(u[0], v[0]) < x0 ||
+            Math.min(u[0], v[0]) > x1 ||
+            Math.max(u[1], v[1]) < y0 ||
+            Math.min(u[1], v[1]) > y1
+          )
+            continue;
+          if (L(a, b, u) * L(a, b, v) < 0 && L(u, v, a) * L(u, v, b) < 0) c++;
+        }
       }
     }
     return c;
   }
+
   const densify = p =>
     p.flatMap((a, i) => {
       const b = p[i + 1],
@@ -2971,6 +3055,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         ]),
       ];
     });
+
   const roundCorners = (k, q) =>
     k.flatMap((c, i) => {
       const a = k[i - 1],
@@ -2989,6 +3074,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         return [z * z * u[0] + 2 * z * t * c[0] + t * t * v[0], z * z * u[1] + 2 * z * t * c[1] + t * t * v[1]];
       });
     });
+
   function routeAround(A, la, B, lb, nodes) {
     const N = { r: [1, 0], l: [-1, 0], b: [0, 1], t: [0, -1] },
       model = 26,
@@ -2999,14 +3085,31 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       Y = un([a[1], b[1], (a[1] + b[1]) / 2, ...nodes.flatMap(n => [n.y - 34, n.y + BOX_HEIGHT + 34])]),
       nx = X.length,
       nearest = (l, v) => l.reduce((k, x, i) => (Math.abs(x - v) < Math.abs(l[k] - v) ? i : k), 0);
-    const isFree = (x0, y0, x1, y1) =>
-      !nodes.some(
-        n =>
-          Math.max(x0, x1) > n.x - 15 &&
-          Math.min(x0, x1) < n.x + BOX_WIDTH + 15 &&
-          Math.max(y0, y1) > n.y - 15 &&
-          Math.min(y0, y1) < n.y + BOX_HEIGHT + 15,
-      );
+    const ny = Y.length,
+      right = new Uint8Array(nx * ny),
+      below = new Uint8Array(nx * ny);
+    const after = (l, v) => {
+      let lo = 0,
+        hi = l.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (l[mid] > v) hi = mid;
+        else lo = mid + 1;
+      }
+      return lo;
+    };
+    for (const n of nodes) {
+      const x0 = n.x - 15,
+        x1 = n.x + BOX_WIDTH + 15,
+        y0 = n.y - 15,
+        y1 = n.y + BOX_HEIGHT + 15,
+        i0 = after(X, x0),
+        j0 = after(Y, y0);
+      for (let j = j0; j < ny && Y[j] < y1; j++)
+        for (let i = Math.max(0, i0 - 1); i + 1 < nx && X[i] < x1; i++) right[j * nx + i] = 1;
+      for (let i = i0; i < nx && X[i] < x1; i++)
+        for (let j = Math.max(0, j0 - 1); j + 1 < ny && Y[j] < y1; j++) below[j * nx + i] = 1;
+    }
     const D = [
         [1, 0],
         [0, 1],
@@ -3017,15 +3120,15 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       goal = nearest(Y, b[1]) * nx + nearest(X, b[0]),
       d0 = D.findIndex(d => d[0] === N[la][0] && d[1] === N[la][1]),
       d1 = D.findIndex(d => d[0] === -N[lb][0] && d[1] === -N[lb][1]);
-    const dist = new Map([[start * 4 + d0, 0]]),
-      de = new Map(),
-      queue = [[0, start * 4 + d0]];
+    const dist = new Float64Array(nx * ny * 4).fill(1e12),
+      de = new Int32Array(nx * ny * 4).fill(-1),
+      queue = queueOf();
+    dist[start * 4 + d0] = 0;
+    queue.push(0, start * 4 + d0);
     let g = null;
-    while (queue.length) {
-      let k = 0;
-      for (let i = 1; i < queue.length; i++) if (queue[i][0] < queue[k][0]) k = i;
-      const [c, e] = queue.splice(k, 1)[0];
-      if (c > dist.get(e)) continue;
+    for (let next = queue.pop(); next; next = queue.pop()) {
+      const [c, e] = next;
+      if (c > dist[e]) continue;
       const v = e >> 2,
         d = e & 3;
       if (v === goal && d === d1) {
@@ -3041,21 +3144,22 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         if (t === d) {
           const p = i + D[t][0],
             q = j + D[t][1];
-          if (p < 0 || q < 0 || p >= nx || q >= Y.length || !isFree(X[i], Y[j], X[p], Y[q])) continue;
+          if (p < 0 || q < 0 || p >= nx || q >= ny) continue;
+          if (D[t][0] ? right[j * nx + Math.min(i, p)] : below[Math.min(j, q) * nx + i]) continue;
           w = q * nx + p;
           cc += Math.abs(X[p] - X[i]) + Math.abs(Y[q] - Y[j]);
         }
         const s = w * 4 + t;
-        if (cc < (dist.get(s) ?? 1e12)) {
-          dist.set(s, cc);
-          de.set(s, e);
-          queue.push([cc, s]);
+        if (cc < dist[s]) {
+          dist[s] = cc;
+          de[s] = e;
+          queue.push(cc, s);
         }
       }
     }
     if (g === null) return null;
     const p = [];
-    for (let e = g; e !== undefined; e = de.get(e)) {
+    for (let e = g; e !== -1; e = de[e]) {
       const v = e >> 2;
       const c = [X[v % nx], Y[(v - (v % nx)) / nx]];
       if (!p.length || p[0][0] !== c[0] || p[0][1] !== c[1]) p.unshift(c);
@@ -3082,13 +3186,16 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       );
     });
   }
+
   const pathData = p => 'M' + p.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L');
+
   const arrowHead = p => {
     const [u, v] = p[p.length - 1],
       q = p[Math.max(0, p.length - 3)],
       t = Math.atan2(v - q[1], u - q[0]);
     return [0.45, -0.45].map(d => [u - 15 * Math.cos(t + d), v - 15 * Math.sin(t + d)]);
   };
+
   const iconSvg = (k, x, y, s) =>
     ICONS[k]
       .map(o =>
@@ -3099,10 +3206,12 @@ if (typeof module !== 'undefined') module.exports = COLORS;
             : `<rect x="${x + o[1] * s}" y="${y + o[2] * s}" width="${o[3] * s}" height="${o[4] * s}" rx="3"/>`,
       )
       .join('');
+
   Object.assign(Arc23, {
     BOX_WIDTH,
     BOX_HEIGHT,
     slotBeside,
+    alignedSpot,
     countCrossings,
     densify,
     roundCorners,
@@ -3322,6 +3431,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     SHAPE_INSET,
     EXPERIMENTS,
   } = Arc23;
+
   const centerArrows = EXPERIMENTS.centerArrows === true;
   const pairsOf = group => {
     const pairs = {};
@@ -3347,6 +3457,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       edges.some(q => q !== e && [q.pts[0], q.pts.at(-1)].some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1));
     return 0.5 + (shares(e.pts[0]) ? 0.12 : 0) - (shares(e.pts.at(-1)) ? 0.12 : 0);
   };
+
   const spreadPorts = (groups, sizeOf, isAligned, onlyDown, move) => {
     const sides = groups.map(group => {
         const first = group.findIndex(x => isAligned(x.e)),
@@ -3379,11 +3490,13 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       return [before, after];
     });
   };
+
   const sentenceLines = e =>
       e.labels.length > 2
         ? [...wrapEven(e.labels[0], 19), `+${e.labels.length - 1}`]
         : e.labels.flatMap(s => wrapEven(s, 19)),
     protocolText = (e, isC4) => [...e.techs, ...(isC4 && e.dash ? ['async'] : [])].join(', ');
+
   const protocolLines = tt =>
     tt
       ? ('[' + tt + ']')
@@ -3399,21 +3512,68 @@ if (typeof module !== 'undefined') module.exports = COLORS;
             return l;
           }, [])
       : [];
-  function layout(view, horizontal) {
+
+  const STRETCH = 8;
+  const stretchesOf = pts => {
+    const list = [];
+    for (let i = 0; i < pts.length; i += STRETCH) {
+      const r = [pts[i][0], pts[i][1], pts[i][0], pts[i][1], i];
+      for (let j = i + 1; j < pts.length && j < i + STRETCH; j++) {
+        r[0] = Math.min(r[0], pts[j][0]);
+        r[1] = Math.min(r[1], pts[j][1]);
+        r[2] = Math.max(r[2], pts[j][0]);
+        r[3] = Math.max(r[3], pts[j][1]);
+      }
+      list.push(r);
+    }
+    list.all = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const r of list)
+      list.all = [
+        Math.min(list.all[0], r[0]),
+        Math.min(list.all[1], r[1]),
+        Math.max(list.all[2], r[2]),
+        Math.max(list.all[3], r[3]),
+      ];
+    return list;
+  };
+  const someNear = (pts, stretches, x0, y0, x1, y1, test) => {
+    const a = stretches.all;
+    if (a[2] < x0 || a[0] > x1 || a[3] < y0 || a[1] > y1) return false;
+    for (const r of stretches) {
+      if (r[2] < x0 || r[0] > x1 || r[3] < y0 || r[1] > y1) continue;
+      for (let i = r[4]; i < pts.length && i < r[4] + STRETCH; i++) if (test(pts[i])) return true;
+    }
+    return false;
+  };
+
+  const looseBoxes = view => {
     const linkedOrHinted = new Set([
         ...view.hints.flatMap(d => [d.x, d.y, ...d.ys]),
         ...view.edges.flatMap(e => [e.a, e.b]),
       ]),
       inner = view.nodes.filter(n => !n.ext),
-      unlinked = inner.filter(n => !linkedOrHinted.has(n.id)),
-      loose = unlinked.length === inner.length ? unlinked.slice(3) : unlinked;
+      unlinked = inner.filter(n => !linkedOrHinted.has(n.id));
+    return unlinked.length === inner.length ? unlinked.slice(3) : unlinked;
+  };
+  const without = (view, loose) => ({ ...view, nodes: view.nodes.filter(n => !loose.includes(n)) });
+
+  function possibleBoxes(view, horizontal) {
+    const loose = looseBoxes(view);
+    if (!loose.length) return null;
+    const bare = { ...view, onlyBoxes: true };
+    return [layoutLayers(without(bare, loose), horizontal).nodes, layoutLayers(bare, horizontal).nodes];
+  }
+
+  function layout(view, horizontal) {
+    const loose = looseBoxes(view);
     if (!loose.length) return layoutLayers(view, horizontal);
-    const scene = layoutLayers({ ...view, nodes: view.nodes.filter(n => !loose.includes(n)) }, horizontal),
+    const whole = { ...view, onlyBoxes: false };
+    const scene = layoutLayers(without(whole, loose), horizontal),
       margin = view.style === 'c4' ? [26, 30, 26, 66] : [24, 60, 30, 36],
       order = new Map(view.nodes.map((n, i) => [n.id, i]));
     for (const n of loose) {
       const v = findFreeSpot(scene, horizontal, margin, view);
-      if (!v) return layoutLayers(view, horizontal);
+      if (!v) return layoutLayers(whole, horizontal);
       const [x, y, frame] = v;
       scene.nodes.push({ ...n, x, y });
       if (frame) scene.frame = frame;
@@ -3426,6 +3586,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     scene.nodes.sort((a, b) => order.get(a.id) - order.get(b.id));
     return scene;
   }
+
   function findFreeSpot(scene, horizontal, margin, view) {
     const nodes = scene.nodes.filter(n => !n.ext),
       outside = scene.nodes.filter(n => n.ext),
@@ -3442,6 +3603,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
             Math.max(...p.map(q => q[0])),
             Math.max(...p.map(q => q[1])),
           ];
+    const stretches = scene.edges.map(e => stretchesOf(e.pts));
     const hits = (x, y) =>
       scene.nodes.some(n => Math.abs(n.x - x) < BOX_WIDTH + 50 && Math.abs(n.y - y) < BOX_HEIGHT + 40) ||
       scene.labelBoxes.some(
@@ -3451,8 +3613,16 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           r[1] + r[3] + 8 > y &&
           r[1] - r[3] - 8 < y + BOX_HEIGHT,
       ) ||
-      scene.edges.some(e =>
-        e.pts.some(([u, v]) => u > x - 16 && u < x + BOX_WIDTH + 16 && v > y - 16 && v < y + BOX_HEIGHT + 16),
+      scene.edges.some((e, i) =>
+        someNear(
+          e.pts,
+          stretches[i],
+          x - 17,
+          y - 17,
+          x + BOX_WIDTH + 17,
+          y + BOX_HEIGHT + 17,
+          ([u, v]) => u > x - 16 && u < x + BOX_WIDTH + 16 && v > y - 16 && v < y + BOX_HEIGHT + 16,
+        ),
       );
     const unique = l => [...new Set(l.map(v => Math.round(v)))],
       columns = unique(nodes.map(n => n.x)),
@@ -3474,19 +3644,12 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       m = null;
     for (const x of xs)
       for (const y of ys) {
-        if (
-          x < area[0] - 1 ||
-          y < area[1] - 1 ||
-          x + BOX_WIDTH > area[2] + 1 ||
-          y + BOX_HEIGHT > area[3] + 1 ||
-          hits(x, y)
-        )
-          continue;
+        if (x < area[0] - 1 || y < area[1] - 1 || x + BOX_WIDTH > area[2] + 1 || y + BOX_HEIGHT > area[3] + 1) continue;
         const c =
           (rows.includes(y) ? 0 : 300) +
           (columns.includes(x) ? 0 : 60) +
           (horizontal ? x - area[0] + (y - area[1]) * 0.5 : y - area[1] + (x - area[0]) * 0.5) * 0.2;
-        if (c < best) {
+        if (c < best && !hits(x, y)) {
           best = c;
           m = [x, y];
         }
@@ -3512,6 +3675,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
         )
       )
         return;
+      view.usedSize = true;
       const w = Math.max(scene.bounds[0] + scene.bounds[2], q[2]) - Math.min(scene.bounds[0], q[0]),
         h = Math.max(scene.bounds[1] + scene.bounds[3], q[3]) - Math.min(scene.bounds[1], q[1]),
         c = -Math.min(view.w / w, view.h / h) * 1000 + (x < area[0] || y < area[1] ? 40 : 0) + i * 0.01;
@@ -3522,9 +3686,17 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     });
     return m;
   }
+
   const crossesRect = (pts, [x0, y0, x1, y1]) =>
     pts.some((p, i) => {
       const q = pts[i + 1] || p;
+      if (
+        (p[0] < x0 - 1 && q[0] < x0 - 1) ||
+        (p[0] > x1 + 1 && q[0] > x1 + 1) ||
+        (p[1] < y0 - 1 && q[1] < y0 - 1) ||
+        (p[1] > y1 + 1 && q[1] > y1 + 1)
+      )
+        return false;
       let from = 0,
         to = 1;
       for (const [a, b, lo, hi] of [
@@ -3541,6 +3713,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       }
       return from <= to;
     });
+
   function placeTitle(frame, width, isC4, edges, outer) {
     const half = width / 2,
       margin = 18,
@@ -3550,12 +3723,17 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       last = Math.max(first, frame[2] - margin - half),
       wanted = isC4 ? first : (frame[0] + frame[2]) / 2,
       covered = x => edges.filter(e => crossesRect(e.pts, [x - half - gap, top, x + half + gap, bottom])).length;
-    let best = wanted;
-    for (let x = first; x <= last && covered(wanted); x += 8) {
-      const d = covered(x) - covered(best);
-      if (d < 0 || (!d && Math.abs(x - wanted) < Math.abs(best - wanted))) best = x;
+    const atWanted = covered(wanted);
+    let best = wanted,
+      least = atWanted;
+    for (let x = first; atWanted && x <= last; x += 8) {
+      const c = covered(x);
+      if (c < least || (c === least && Math.abs(x - wanted) < Math.abs(best - wanted))) {
+        best = x;
+        least = c;
+      }
     }
-    if (covered(best)) {
+    if (least) {
       const options = [];
       for (const side of [2, 0])
         for (let d = 8; d < width + 2 * margin; d += 8) {
@@ -3584,6 +3762,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     }
     return isC4 ? best - half : best;
   }
+
   function layoutLayers(view, horizontal) {
     const nodeById = new Map(view.nodes.map(n => [n.id, n])),
       rankOf = new Map(),
@@ -3825,6 +4004,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           [x, y] = toPoint(rankStart(o.r), o.p - size / 2);
         return { ...n, x, y: y - (horizontal ? lift(n) : 0) };
       });
+    if (view.onlyBoxes && !view.hints.length) return { nodes, horizontal };
     const ports = new Map();
     es.forEach(e => {
       const z = e.ch.length - 1;
@@ -3871,6 +4051,12 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       Math.max(...a.map(p => p[2])),
       Math.max(...a.map(p => p[3])),
     ];
+    const paths = new Map(),
+      pathAround = (A, la, B, lb) => {
+        const key = `${A} ${la} ${B} ${lb}`;
+        if (!paths.has(key)) paths.set(key, routeAround(A, la, B, lb, nodes));
+        return paths.get(key);
+      };
     const inset = (n, v) => (isC4 ? (SHAPE_INSET[shapeOf(n.kind)] || [0, 0])[v] : 0),
       shadow = n => (n.kids && !isC4 ? 13 : 7),
       routes = [],
@@ -4244,6 +4430,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       if (frame) settleOuter();
       else separate(nodes);
       nodes.forEach(n => (n.y -= lift(n)));
+      if (view.onlyBoxes) return { nodes, horizontal };
       const hits = (p, e, m) =>
         p.some(([x, y]) =>
           nodes.some(
@@ -4314,7 +4501,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           elbow = [A, B],
           long = false;
         if (hits(pts, e, 10)) {
-          const k = routeAround(A, e.sideA, B, e.sideB, nodes);
+          const k = pathAround(A, e.sideA, B, e.sideB);
           if (k) {
             elbow = k;
             long = true;
@@ -4361,23 +4548,33 @@ if (typeof module !== 'undefined') module.exports = COLORS;
               : l === 'b'
                 ? [clampTo(v, frame[0], frame[2]), frame[1] - 7]
                 : [clampTo(v, frame[0], frame[2]), frame[3] + 7];
-      const score = (p, c) =>
-        c +
-        Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) * 0.2 +
-        edges.reduce(
-          (s, q) =>
-            s +
-            countCrossings(p, q.pts) * 80 +
-            (q.pts.some(
-              ([x, y]) =>
-                Math.hypot(x - p[0][0], y - p[0][1]) < 26 ||
-                Math.hypot(x - p[p.length - 1][0], y - p[p.length - 1][1]) < 26,
-            )
-              ? 90
-              : 0) +
-            Math.min(300, p.filter(([x, y]) => q.pts.some(([u, v]) => Math.hypot(x - u, y - v) < 16)).length * 25),
-          0,
+      const around = new Map(
+          edges.map(q => {
+            const stretches = stretchesOf(q.pts);
+            return [q, stretches];
+          }),
+        ),
+        meet = (a, b, slack) =>
+          a[2] >= b[0] - slack && a[0] <= b[2] + slack && a[3] >= b[1] - slack && a[1] <= b[3] + slack;
+      const score = (p, c) => {
+        const own = stretchesOf(p).all,
+          ends = [p[0], p[p.length - 1]];
+        return (
+          c +
+          Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) * 0.2 +
+          edges.reduce((s, q) => {
+            const stretches = around.get(q);
+            if (!meet(own, stretches.all, 30)) return s;
+            const crowded = ends.some(([u, v]) =>
+                someNear(q.pts, stretches, u - 27, v - 27, u + 27, v + 27, ([x, y]) => Math.hypot(x - u, y - v) < 26),
+              ),
+              along = p.filter(([x, y]) =>
+                someNear(q.pts, stretches, x - 17, y - 17, x + 17, y + 17, ([u, v]) => Math.hypot(x - u, y - v) < 16),
+              ).length;
+            return s + countCrossings(p, q.pts) * 80 + (crowded ? 90 : 0) + Math.min(300, along * 25);
+          }, 0)
         );
+      };
       for (const l in gapTo)
         if (gapTo[l] > 10)
           for (const t of centerArrows && !wholeEdges.some(q => q !== e && (q.a === n.id || q.b === n.id))
@@ -4437,6 +4634,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       );
     const firstLabel = labels.length;
     const labelsOverlap = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 3 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 3;
+    const stretches = new Map(edges.map(e => [e, stretchesOf(e.pts)]));
     edges.forEach(e => {
       const pq = protocolLines(e.techText);
       e.techLines = pq.length;
@@ -4467,9 +4665,12 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           for (const l of labels)
             if (Math.abs(l[0] - x) < l[2] + w - slack && Math.abs(l[1] - y) < l[3] + h - slack)
               c += 60 + Math.min(l[2] + w - Math.abs(l[0] - x), l[3] + h - Math.abs(l[1] - y));
-          for (const q of edges)
-            if (q !== e && q.pts.some(p => Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < h))
+          const under = p => Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < h;
+          for (const q of edges) {
+            if (c >= best) break;
+            if (q !== e && someNear(q.pts, stretches.get(q), x - w - 1, y - h - 1, x + w + 1, y + h + 1, under))
               c += parent.includes(q) ? 20 : 5;
+          }
           return c;
         };
       e.beside = false;
@@ -4541,7 +4742,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       bounds: [b[0] - 20, b[1] - 20, b[2] - b[0] + 40, b[3] - b[1] + 40],
     };
   }
-  Object.assign(Arc23, { layout, crossesRect });
+
+  Object.assign(Arc23, { layout, possibleBoxes, crossesRect });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
   const {
@@ -4862,6 +5064,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     themeColors,
     buildView,
     layout,
+    possibleBoxes,
     paintSketch,
     c4Title,
     paintC4,
@@ -4869,25 +5072,19 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     c4Legend,
     FONT_CSS,
   } = Arc23;
+
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '32, 2026-12-24';
+
+  const VERSION = '33, 2026-12-24';
+
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
-  function compose(model, level, w = 1200, h = 750, direction = 'auto', style = 'sketch', theme) {
-    const view = buildView(model, level),
-      finish = scene => {
-        scene.lost = view.lost;
-        scene.wholeOnly = view.wholeOnly;
-        scene.style = view.style;
-        scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
-        if (style !== view.style) scene.variant = style;
-        return scene;
-      };
+
+  function viewOf(model, level, style) {
+    const view = buildView(model, level);
     view.level = level;
     view.style = baseStyle(style);
-    view.w = w;
-    view.h = h;
     view.title = level ? model.nodes.get(level).title : '';
     if (level) {
       const n = model.nodes.get(level);
@@ -4902,16 +5099,48 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
         .filter(d => d.scope === level && visible(d.x) && visible(d.y))
         .map(d => ({ ...d, ys: d.ys.filter(visible) }));
     }
-    direction = model.directions.get(level) || direction;
-    const k = s => Math.min(w / s.bounds[2], h / s.bounds[3]);
-    if (direction !== 'auto') return finish(layout(view, direction === 'horizontal'));
-    const a = layout(view, true),
-      b = layout(view, false),
-      scene = k(a) * 1.1 >= k(b) ? a : b;
-    return finish(scene);
+    return view;
   }
+
+  const boxesMayBe = (model, level, direction, style) =>
+    possibleBoxes(viewOf(model, level, style), (model.directions.get(level) || direction) === 'horizontal');
+
+  function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false) {
+    const view = viewOf(model, level, style),
+      finish = scene => {
+        scene.lost = view.lost;
+        scene.wholeOnly = view.wholeOnly;
+        scene.style = view.style;
+        scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
+        if (style !== view.style) scene.variant = style;
+        return scene;
+      };
+    direction = model.directions.get(level) || direction;
+    view.onlyBoxes = onlyBoxes && direction !== 'auto';
+    const made = new Map();
+    return (w = 1200, h = 750) => {
+      const make = horizontal => {
+          if (made.has(horizontal)) return made.get(horizontal);
+          const sized = { ...view, w, h },
+            scene = layout(sized, horizontal);
+          if (!sized.usedSize) made.set(horizontal, scene);
+          return scene;
+        },
+        k = s => Math.min(w / s.bounds[2], h / s.bounds[3]);
+      if (direction !== 'auto') return finish(make(direction === 'horizontal'));
+      const a = make(true),
+        b = make(false);
+      return finish(k(a) * 1.1 >= k(b) ? a : b);
+    };
+  }
+
+  const compose = (model, level, w, h, direction, style, theme, onlyBoxes) =>
+    composer(model, level, direction, style, theme, onlyBoxes)(w, h);
+
   const levelsOf = model => ['', ...[...model.nodes.values()].filter(n => n.kids).map(n => n.id)];
+
   const C4_FONT = "system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
   function describe(scene, model, level) {
     const titleOf = id => model.nodes.get(id).title,
       inline = s => (/^\p{Lu}(?!\p{Lu})/u.test(s) ? s[0].toLowerCase() + s.slice(1) : s),
@@ -4927,6 +5156,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       ...new Set(sentences),
     ].join(' ');
   }
+
   function renderSvg(model, level, direction = 'auto', style = 'sketch', theme) {
     const scene = compose(model, level, 1200, 750, direction, style, theme),
       isC4 = scene.style === 'c4',
@@ -4945,7 +5175,8 @@ ${paint(scene, model, level, false)}${legend}
 </svg>
 `;
   }
-  Object.assign(Arc23, { compose, levelsOf, paint, renderSvg, STYLES, VERSION });
+
+  Object.assign(Arc23, { compose, composer, boxesMayBe, levelsOf, paint, renderSvg, STYLES, VERSION });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
   Arc23.editor = {
@@ -5317,13 +5548,15 @@ user -> main.site "Uses the system through" "HTTPS"
   Object.assign(editor, { undoStack, record, updateUndoButtons, undo });
 })(globalThis.Arc23);
 (Arc23 => {
-  const { editor, warnings, legendItems, escapeXml, compose, paint, themesOf } = Arc23;
+  const { editor, warnings, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTIONS, DIRECTION_ICONS } = editor;
+
   const setView = v => {
     state.view = v;
     drawing.setAttribute('viewBox', v.join(' '));
     $('zoom-level').textContent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
   };
+
   const stopAnimation = () => {
     cancelAnimationFrame(state.frameRequest);
     const arrive = state.arrive;
@@ -5334,6 +5567,7 @@ user -> main.site "Uses the system through" "HTTPS"
     setView(state.scene.bounds);
     return true;
   };
+
   const animateTo = (to, ms, done) => {
     cancelAnimationFrame(state.frameRequest);
     state.arrive = null;
@@ -5357,6 +5591,7 @@ user -> main.site "Uses the system through" "HTTPS"
     state.arrive = done;
     state.frameRequest = requestAnimationFrame(f);
   };
+
   const smoothly = change => {
     const positions = () =>
         new Map([...drawing.querySelectorAll('.n')].map(g => [g.dataset.id, g.getBoundingClientRect()])),
@@ -5381,13 +5616,16 @@ user -> main.site "Uses the system through" "HTTPS"
       .querySelectorAll('.g')
       .forEach(g => g.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 480 }));
   };
+
   const legendSpace = () => {
     const h = $('legend').hidden ? 12 : $('canvas').clientHeight - $('legend').offsetTop + 8;
     $('canvas').style.setProperty('--legend-space', h + 'px');
     return Math.max(62, h);
   };
+
   const updateCanvasClass = () =>
     ($('canvas').className = [state.style === 'sketch' ? state.style : 'c4', state.scene?.theme, state.mode].join(' '));
+
   function frameView(bounds, withPanel, max = 1.5) {
     const width = drawing.clientWidth || 600,
       height = drawing.clientHeight || 400,
@@ -5402,21 +5640,25 @@ user -> main.site "Uses the system through" "HTTPS"
       height / k,
     ];
   }
+
   const fitView = () => frameView(state.scene.content, !$('panel').hidden && !isNarrow());
+
   const isFitted = () =>
     [state.scene.bounds, frameView(state.scene.content, true)].some(q =>
       q.every((v, i) => Math.abs(v - state.view[i]) < 1),
     );
+
   function build() {
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
-    state.scene = compose(state.model, state.level, 600, 500, direction, state.style, state.theme);
+    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme);
+    state.scene = sceneFor(600, 500);
     updateLegend(); 
     const width = drawing.clientWidth || 600,
       height = drawing.clientHeight || 400,
       [left, top, bottom] = isNarrow() ? [8, 76, legendSpace()] : [98, 10, legendSpace()],
       freeWidth = Math.max(80, width - left - 10),
       freeHeight = Math.max(80, height - top - bottom);
-    state.scene = compose(state.model, state.level, freeWidth, freeHeight, direction, state.style, state.theme);
+    state.scene = sceneFor(freeWidth, freeHeight);
     state.scene.level = state.level;
     state.scene.content = state.scene.bounds;
     state.scene.margins = [left, top, bottom];
@@ -5466,23 +5708,28 @@ user -> main.site "Uses the system through" "HTTPS"
     $('direction').ariaLabel = $('direction').title;
     editor.drawOverlay();
   }
+
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
       h = l.map(x => `<span><i style="background:${x.color}"></i>${escapeXml(x.name)}</span>`).join('');
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };
+
   const toScene = (x, y) => {
     const p = new DOMPoint(x, y).matrixTransform(drawing.getScreenCTM().inverse());
     return [p.x, p.y];
   };
+
   const zoomBy = (k, cx, cy) => {
     stopAnimation();
     const w = Math.min(state.scene.bounds[2] * 6, Math.max(160, state.view[2] * k));
     k = w / state.view[2];
     setView([cx - (cx - state.view[0]) * k, cy - (cy - state.view[1]) * k, w, state.view[3] * k]);
   };
+
   const viewCenter = () => [state.view[0] + state.view[2] / 2, state.view[1] + state.view[3] / 2];
+
   Object.assign(editor, {
     setView,
     animateTo,
@@ -6534,7 +6781,8 @@ user -> main.site "Uses the system through" "HTTPS"
   });
 })(globalThis.Arc23);
 (Arc23 => {
-  const { editor, moveBox, slotBeside, BOX_WIDTH, BOX_HEIGHT, parse, compose } = Arc23;
+  const { editor, moveBox, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, compose, boxesMayBe } = Arc23;
+
   const {
     state,
     source,
@@ -6556,6 +6804,7 @@ user -> main.site "Uses the system through" "HTTPS"
     clearSelection,
     AXIS,
   } = editor;
+
   function pushedSpots(box, slot) {
     const list = state.scene.nodes
         .filter(n => !n.ext)
@@ -6579,6 +6828,7 @@ user -> main.site "Uses the system through" "HTTPS"
     }
     return new Map(list.map(n => [n.id, [n.x, n.y]]));
   }
+
   function dropExtraHints(text, isGood) {
     const hints = parse(text).hints.filter(d => d.scope === state.level);
     if (hints.length > 24) return text;
@@ -6594,6 +6844,7 @@ user -> main.site "Uses the system through" "HTTPS"
     }
     return lines.filter(l => l !== null).join('\n');
   }
+
   const countSwaps = (before, ns) => {
     const l = ns.filter(n => !n.ext && before.has(n.id));
     let c = 0;
@@ -6613,8 +6864,69 @@ user -> main.site "Uses the system through" "HTTPS"
     );
     return c;
   };
-  const composeText = t =>
-    compose(parse(t), state.level, 1200, 750, state.scene.horizontal ? 'horizontal' : 'vertical', state.style);
+
+  const attempts = rate => {
+    const made = new Map(),
+      direction = state.scene.horizontal ? 'horizontal' : 'vertical',
+      { level, style } = state;
+    return (t, isEnough) => {
+      try {
+        let m = made.get(t);
+        if (!m) {
+          const model = parse(t),
+            maybe = boxesMayBe(model, level, direction, style);
+          made.set(t, (m = { model, least: maybe && Math.min(...maybe.map(nodes => rate(nodes, maybe[1]))) }));
+        }
+        if (m.rating === undefined) {
+          if (m.least !== null && !isEnough(m.least)) return null;
+          const { nodes } = compose(m.model, level, 1200, 750, direction, style, undefined, true);
+          m.rating = rate(nodes, nodes);
+        }
+        return isEnough(m.rating) ? m.rating : null;
+      } catch {
+        return null;
+      }
+    };
+  };
+
+  function nearestSpots(pending) {
+    const placed = [],
+      sides = Object.keys(SIDE_LABELS),
+      tries = new Map(
+        pending.map(z => {
+          const scene = { ...state.scene, edges: state.scene.edges.filter(e => e.a === z.id || e.b === z.id) };
+          return [z, sides.map(l => ({ l, scene, spots: [], v: 1e9 }))];
+        }),
+      );
+    const take = (z, s, i, j) => {
+      const [a, c] = j ? alignedSpot(s.l, s.spots[i], s.spots[j - 1]) : s.spots[i],
+        v = Math.hypot(a - z.x, c - z.y) + (j ? 6 : 0);
+      if (v < s.v || (v === s.v && (i < s.i || (i === s.i && j < s.j)))) Object.assign(s, { v, i, j, a, c });
+    };
+    return {
+      add(p) {
+        const n = placed.push(p) - 1;
+        for (const z of pending)
+          for (const s of tries.get(z)) {
+            s.spots.push(slotBeside(z, p, s.l, s.scene));
+            for (let j = 0; j <= n; j++) take(z, s, n, j);
+            for (let i = 0; i < n; i++) take(z, s, i, n + 1);
+          }
+      },
+      next() {
+        let b = null,
+          k = null;
+        for (const z of pending)
+          for (const s of tries.get(z))
+            if (!b || s.v < b.v) {
+              b = s;
+              k = z;
+            }
+        return { z: k, l: b.l, y: placed[b.i], q: b.j ? placed[b.j - 1] : null, a: b.a, c: b.c };
+      },
+    };
+  }
+
   function fullyHintedText(spots, root) {
     const target = new Map(
         state.scene.nodes
@@ -6624,30 +6936,18 @@ user -> main.site "Uses the system through" "HTTPS"
             return [n.id, { ...n, x, y }];
           }),
       ),
-      placed = [target.get(root)],
       pending = [...target.values()].filter(n => n.id !== root),
+      nearest = nearestSpots(pending),
       hints = [],
       lines = sourceLines();
+    nearest.add(target.get(root));
     while (pending.length) {
-      let b = 1e9,
-        k = null;
-      for (const z of pending)
-        for (const l in SIDE_LABELS)
-          for (const y of placed)
-            for (const q of [null, ...placed]) {
-              if (q === y) continue;
-              const [a, c] = slotBeside(z, y, l, state.scene, q ? [q] : []),
-                v = Math.hypot(a - z.x, c - z.y) + (q ? 6 : 0);
-              if (v < b) {
-                b = v;
-                k = { z, l, y, q, a, c };
-              }
-            }
+      const k = nearest.next();
       hints.push(hintText(lines, k.z.id, k.l, k.y.id, k.q ? [k.q.id] : [], false));
       k.z.x = k.a;
       k.z.y = k.c;
-      placed.push(k.z);
       pending.splice(pending.indexOf(k.z), 1);
+      nearest.add(k.z);
     }
     const n = state.model.nodes.get(state.level),
       levelHints = state.model.hints.filter(d => d.scope === state.level),
@@ -6665,6 +6965,7 @@ user -> main.site "Uses the system through" "HTTPS"
     if (insertAt >= lines.length) out.push('', ...direction, ...hints);
     return out.join('\n');
   }
+
   function dropInto(box, slot) {
     if (!canEdit()) return;
     const spots = box.ext
@@ -6677,49 +6978,52 @@ user -> main.site "Uses the system through" "HTTPS"
     let best = 1e18,
       bestText = null,
       bestSlot = slot;
-    const score = t => {
-      let N;
-      try {
-        N = composeText(t);
-      } catch {
-        return 1e18;
-      }
-      const n = N.nodes.find(n => n.id === box.id),
-        y = N.nodes.find(n => n.id === slot.reference.id);
-      if (!n || !y) return 1e18;
-      const d = [n.x - y.x - (slot.x - reference[0]), n.y - y.y - (slot.y - reference[1])],
-        e =
-          slot.onEdge || (slot.others.length && !slot.gap)
-            ? slot.own
-              ? 0
-              : Math.abs(d[1 - vertical])
-            : Math.hypot(...d);
-      const o = N.nodes.filter(n => spots.has(n.id) && n.id !== box.id);
-      return (
-        countSwaps(spots, box.ext ? N.nodes.filter(n => n.ext).map(n => ({ ...n, ext: 0 })) : N.nodes) * 1000 +
-        (e > 6 ? e : 0) * 4 +
-        (o.reduce(
-          (s, q) =>
-            s +
-            Math.min(
-              300,
-              Math.hypot(
-                q.x - y.x - (spots.get(q.id)[0] - reference[0]),
-                q.y - y.y - (spots.get(q.id)[1] - reference[1]),
-              ),
-            ),
-          0,
-        ) /
-          (o.length || 1)) *
-          0.5
-      );
-    };
+    const rate = (nodes, all) => {
+        const has = id => all.some(n => n.id === id);
+        if (!has(box.id) || !has(slot.reference.id)) return 1e18;
+        const n = nodes.find(n => n.id === box.id),
+          y = nodes.find(n => n.id === slot.reference.id);
+        let e = 0;
+        if (n && y) {
+          const d = [n.x - y.x - (slot.x - reference[0]), n.y - y.y - (slot.y - reference[1])];
+          e =
+            slot.onEdge || (slot.others.length && !slot.gap)
+              ? slot.own
+                ? 0
+                : Math.abs(d[1 - vertical])
+              : Math.hypot(...d);
+        }
+        const others = m => spots.has(m.id) && m.id !== box.id,
+          moved = y
+            ? nodes
+                .filter(others)
+                .reduce(
+                  (s, q) =>
+                    s +
+                    Math.min(
+                      300,
+                      Math.hypot(
+                        q.x - y.x - (spots.get(q.id)[0] - reference[0]),
+                        q.y - y.y - (spots.get(q.id)[1] - reference[1]),
+                      ),
+                    ),
+                  0,
+                )
+            : 0;
+        return (
+          countSwaps(spots, box.ext ? nodes.filter(n => n.ext).map(n => ({ ...n, ext: 0 })) : nodes) * 1000 +
+          (e > 6 ? e : 0) * 4 +
+          (moved / (all.filter(others).length || 1)) * 0.5
+        );
+      },
+      attempt = attempts(rate);
     for (const q of [slot, ...slot.same].slice(0, 9))
       for (const release of [true, false]) {
         const t = placedText(box.id, q.side, q.reference.id, q.others, q.own, release),
-          c = score(t) + (q === slot ? 0 : 2);
-        if (c < best - 1) {
-          best = c;
+          extra = q === slot ? 0 : 2,
+          r = attempt(t, r => r + extra < best - 1);
+        if (r !== null) {
+          best = r + extra;
           bestText = t;
         }
       }
@@ -6727,14 +7031,14 @@ user -> main.site "Uses the system through" "HTTPS"
       let better = null;
       for (const root of [...spots.keys()].sort((a, b) => (a === box.id) - (b === box.id)).slice(0, 8)) {
         const t = fullyHintedText(spots, root),
-          c = score(t);
-        if (c < best - 1) {
-          best = c;
+          r = attempt(t, r => r < best - 1);
+        if (r !== null) {
+          best = r;
           better = t;
         }
         if (best < 20) break;
       }
-      if (better) bestText = dropExtraHints(better, q => score(q) <= best + 8);
+      if (better) bestText = dropExtraHints(better, q => attempt(q, r => r <= best + 8) !== null);
     }
     if (bestText === null) return toast('Could not place the box there.');
     if (state.selection?.type === 'arrow') state.selection = null;
@@ -6744,6 +7048,7 @@ user -> main.site "Uses the system through" "HTTPS"
     });
     return bestSlot;
   }
+
   function changeOwner(id, to) {
     if (!canEdit()) return;
     const box = state.model.nodes.get(id),
@@ -6775,19 +7080,20 @@ user -> main.site "Uses the system through" "HTTPS"
       if (state.level === levelBefore) {
         const spots = new Map([...before].filter(([i]) => state.scene.nodes.some(n => n.id === i && !n.ext)));
         if (spots.size > 1 && countSwaps(spots, state.scene.nodes)) {
+          const attempt = attempts(nodes => countSwaps(spots, nodes));
           let b = null,
             bv = 1e9;
           for (const root of [...spots.keys()].slice(0, 8)) {
             const t = fullyHintedText(spots, root),
-              v = countSwaps(spots, composeText(t).nodes);
-            if (v < bv) {
+              v = attempt(t, v => v < bv);
+            if (v !== null) {
               bv = v;
               b = t;
             }
-            if (!v) break;
+            if (!bv) break;
           }
           if (b && bv < countSwaps(spots, state.scene.nodes)) {
-            source.value = dropExtraHints(b, t => countSwaps(spots, composeText(t).nodes) <= bv);
+            source.value = dropExtraHints(b, t => attempt(t, v => v <= bv) !== null);
             undoStack.length = state.undoIndex + 1;
             undoStack[state.undoIndex] = source.value;
             update(false);
@@ -6818,6 +7124,7 @@ user -> main.site "Uses the system through" "HTTPS"
       8000,
     );
   }
+
   function findSlot(box, px, py) {
     const all = [];
     let best = null,
@@ -6940,6 +7247,7 @@ user -> main.site "Uses the system through" "HTTPS"
       );
     return best;
   }
+
   const describeSlot = slot =>
     slot.gap
       ? `in the empty spot in the ${AXIS[slot.side][0] ? 'column' : 'row'} of “${slot.reference.title}”`
@@ -6947,6 +7255,7 @@ user -> main.site "Uses the system through" "HTTPS"
         ? `in a new ${AXIS[slot.side][0] ? 'row' : 'column'}` +
           (slot.own ? '' : `, in the ${AXIS[slot.side][0] ? 'column' : 'row'} of “${slot.reference.title}”`)
         : `${SIDE_LABELS[slot.side].toLowerCase()} “${slot.reference.title}”`;
+
   function findOwner(box, px, py, u, v) {
     const frame = state.scene.frame,
       nearMiddle = (n, a, b) =>
@@ -6974,6 +7283,7 @@ user -> main.site "Uses the system through" "HTTPS"
       ? { to: state.level, refused: box.kind === 'person' }
       : null;
   }
+
   Object.assign(editor, { dropInto, changeOwner, findSlot, describeSlot, findOwner });
 })(globalThis.Arc23);
 (Arc23 => {
