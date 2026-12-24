@@ -7,11 +7,14 @@ const BASE =
 // an arrow between neighbors and one that goes around the boxes in the middle
 const SHORT_AND_LONG =
   'a = web "A"\nb = service "B"\nc = service "C"\nd = service "D"\ne = database "E"\na -> b "Calls"\nb -> c\nc -> d\nd -> e\na -> e "Reads"\n';
-// the arrows that have a pulse, and where they go
+// the arrows that have a pulse, and where they go. Found and read in one step: a pulse can be removed at any moment
 const moving = editor =>
-  editor.drawing
-    .locator('.comet')
-    .evaluateAll(l => l.map(p => `${p.closest('.g').dataset.a} > ${p.closest('.g').dataset.b}`));
+  editor.drawing.evaluate(drawing =>
+    [...drawing.querySelectorAll('.comet')].map(p => {
+      const { a, b } = p.closest('.g').dataset;
+      return `${a} > ${b}`;
+    }),
+  );
 // the strokes of each pulse, as they were set, beside the arrow they run along
 const comets = editor =>
   editor.drawing.locator('.comet').evaluateAll(l =>
