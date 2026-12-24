@@ -128,8 +128,8 @@ test('Enter on a person or an external system with nothing inside only says so',
 });
 
 for (const [width, code, title, what] of [
-  [1280, true, 'Full', 'moves the drawing from under the pointer'],
-  [1280, true, 'Beta', 'moves the drawing from under the pointer'],
+  [1180, true, 'Full', 'moves the drawing from under the pointer'],
+  [1180, true, 'Beta', 'moves the drawing from under the pointer'],
   [1000, false, 'Gamma', 'brings another box under the pointer'],
   [1000, true, 'Beta', 'comes over the spot'],
 ])

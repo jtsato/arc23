@@ -141,7 +141,21 @@
       ></div>
       <section id="canvas" aria-label="Diagram" data-i18n-label="bar.diagram">
         <svg id="drawing" tabindex="-1" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div id="toolbar" class="float" role="toolbar" aria-label="Tools" data-i18n-label="bar.tools"></div>
+        <!-- the toolbar and, below it, undo and redo -->
+        <div id="tools">
+          <div id="toolbar" class="float" role="toolbar" aria-label="Tools" data-i18n-label="bar.tools"></div>
+          <div id="history" class="float">
+            <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" data-i18n-label="bar.undo" data-i18n-title="bar.undoTitle">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                <path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" />
+              </svg></button
+            ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-i18n-label="bar.redo" data-i18n-title="bar.redoTitle">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                <path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" />
+              </svg>
+            </button>
+          </div>
+        </div>
         <div id="types" class="float" hidden>
           <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" role="combobox" aria-expanded="true" aria-controls="types-list" autocomplete="off" />
           <div id="types-list" role="listbox" aria-label="Types found" data-i18n-label="types.found"></div>
@@ -155,15 +169,7 @@
         </div>
         <div id="zoom-menu" class="float" role="menu" aria-label="Zoom" data-i18n-label="bar.zoom" hidden></div>
         <div id="controls" class="float">
-          <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" data-i18n-label="bar.undo" data-i18n-title="bar.undoTitle">
-            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-              <path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" />
-            </svg></button
-          ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-i18n-label="bar.redo" data-i18n-title="bar.redoTitle">
-            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-              <path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" />
-            </svg></button
-          ><button
+          <button
             id="auto-arrange"
             type="button"
             title="Return this level to the automatic layout. The direction and the positions you chose are removed."
@@ -172,7 +178,8 @@
           >
             Auto-arrange</button
           ><button id="direction" type="button"></button><span></span
-          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" data-i18n-label="bar.zoomOut" data-i18n-title="bar.zoomOutTitle">−</button
+          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" data-i18n-label="bar.zoomOut" data-i18n-title="bar.zoomOutTitle">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 12h14" /></svg></button
           ><button
             id="zoom-level"
             type="button"
@@ -185,7 +192,8 @@
             aria-controls="zoom-menu"
           >
             100%</button
-          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)" data-i18n-label="bar.zoomIn" data-i18n-title="bar.zoomInTitle">+</button><span></span
+          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)" data-i18n-label="bar.zoomIn" data-i18n-title="bar.zoomInTitle">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button><span></span
           ><button id="help" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-i18n-label="bar.help" data-i18n-title="bar.helpTitle">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />

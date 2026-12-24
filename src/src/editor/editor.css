@@ -10,6 +10,15 @@
   --on: light-dark(#ffffff, #0d1a26);
   --sel: light-dark(#e2eefa, #203448);
   --bad: light-dark(#b3141f, #ff8f8f);
+  /* the sizes, on a grid of 8, with 4 for the details */
+  --button: 40px;
+  --icon: 20px;
+  --pad: 4px;
+  --round: 12px;
+  --gap: 8px;
+  --edge: 12px;
+  /* a floating group of one row or column of buttons, and the strip of the code panel */
+  --group: calc(var(--button) + 2 * var(--pad));
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -49,7 +58,7 @@ button {
   background: none;
   border: 1px solid transparent;
   border-radius: 8px;
-  min-height: 40px;
+  min-height: var(--button);
   padding: 0 12px;
   cursor: pointer;
   white-space: nowrap;
@@ -86,13 +95,25 @@ button:disabled {
   position: absolute;
   background: var(--bg);
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--round);
   box-shadow: 0 4px 18px #0000002e;
   z-index: 2;
 }
+/* the line around the floating groups takes no room. The transparent outline is what shows in high contrast, where there
+   is no shadow */
+#toolbar,
+#history,
+#legend,
+#controls {
+  border: 0;
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 4px 18px #0000002e;
+  outline: 1px solid transparent;
+}
 button svg {
-  width: 22px;
-  height: 22px;
+  width: var(--icon);
+  height: var(--icon);
   display: block;
   flex: none;
   pointer-events: none;
@@ -173,23 +194,19 @@ nav i {
 #styles {
   display: flex;
   background: var(--soft);
-  border-radius: 9px;
-  padding: 3px;
+  border-radius: var(--round);
+  padding: var(--pad);
 }
 #styles button {
-  min-height: 34px;
-  border-radius: 7px;
+  min-height: calc(var(--button) - 2 * var(--pad));
+  border-radius: calc(var(--round) - var(--pad));
   display: flex;
   align-items: center;
   gap: 6px;
   position: relative;
 }
-#styles svg {
-  width: 18px;
-  height: 18px;
-}
 #theme {
-  width: 40px;
+  width: var(--button);
   padding: 0;
   display: grid;
   place-items: center;
@@ -203,7 +220,10 @@ nav i {
   position: relative;
 }
 #menu-button {
-  padding: 0 8px;
+  width: var(--button);
+  padding: 0;
+  display: grid;
+  place-items: center;
 }
 #menu {
   position: absolute;
@@ -336,7 +356,7 @@ nav i {
 }
 #find,
 #logo {
-  width: 40px;
+  width: var(--button);
   padding: 0;
   display: grid;
   place-items: center;
@@ -348,7 +368,7 @@ main {
   grid-template-columns: var(--code-width, 38%) 9px minmax(0, 1fr);
 }
 main.code-hidden {
-  grid-template-columns: 43px minmax(0, 1fr);
+  grid-template-columns: var(--group) minmax(0, 1fr);
 }
 main.code-hidden #divider,
 main.code-hidden .code,
@@ -361,25 +381,25 @@ main.code-hidden #code-panel {
 }
 #code-head {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  padding: 3px;
+  gap: var(--gap);
+  height: var(--group);
+  /* the border takes 1 px of the padding, so the button does not move when the panel opens */
+  padding: var(--pad) var(--pad) calc(var(--pad) - 1px);
   border-bottom: 1px solid var(--rule);
   font-size: 14px;
 }
 #code-head button {
-  min-height: 36px;
-  width: 36px;
+  width: var(--button);
   padding: 0;
   display: grid;
   place-items: center;
 }
-#code-head svg {
-  width: 20px;
-  height: 20px;
-}
+/* closed, it is the border of the panel, at the right, that takes the 1 px */
 main.code-hidden #code-head {
-  border: 0;
+  border-color: transparent;
+  padding-right: calc(var(--pad) - 1px);
 }
 #divider {
   cursor: col-resize;
@@ -682,32 +702,44 @@ dialog button {
 .connect .n {
   cursor: crosshair;
 }
-#toolbar {
-  left: 12px;
-  top: 12px;
+/* the column of the toolbar and of undo and redo, which ends above the legend */
+#tools {
+  position: absolute;
+  left: var(--edge);
+  top: var(--edge);
+  bottom: var(--legend-space, var(--edge));
   display: flex;
   flex-direction: column;
-  padding: 5px;
-  gap: 2px;
-  max-height: calc(100% - 12px - var(--legend-space, 12px));
+  align-items: flex-start;
+  gap: var(--gap);
+  z-index: 2;
+  pointer-events: none;
+}
+#toolbar,
+#history {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad);
+  pointer-events: auto;
+}
+/* where it lies in the row of the legend, on a narrow screen */
+#history {
+  bottom: var(--edge);
+}
+#toolbar {
+  min-height: 0;
   overflow: auto;
   scrollbar-width: none;
 }
-#toolbar button {
+#toolbar button,
+#history button {
   position: relative;
+  flex: none;
   display: grid;
-  justify-items: center;
-  gap: 1px;
-  width: 70px;
-  min-height: 47px;
-  padding: 4px 2px 3px;
-  font-size: 12px;
-  line-height: 1.15;
-}
-/* the longer names in Portuguese take two lines */
-html[lang="pt-BR"] #toolbar button {
-  white-space: normal;
-  text-align: center;
+  place-items: center;
+  width: var(--button);
+  padding: 0;
 }
 #toolbar [aria-pressed="true"],
 #toolbar [aria-expanded="true"] {
@@ -720,36 +752,45 @@ html[lang="pt-BR"] #toolbar button {
   content: "";
   position: absolute;
   left: 0;
-  top: 7px;
-  bottom: 7px;
+  top: 8px;
+  bottom: 8px;
   border-left: 3px solid var(--ac);
 }
 #toolbar hr {
+  align-self: stretch;
   border: 0;
   border-top: 1px solid var(--rule);
-  margin: 3px 6px;
+  margin: var(--pad);
 }
 #canvas {
   container-type: inline-size;
 }
 #legend {
-  left: 12px;
-  bottom: 12px;
-  max-width: calc(100% - 486px);
-  padding: 8px 12px;
-  font-size: 13px;
+  left: calc(var(--edge) + var(--undo-room, 0px));
+  bottom: var(--edge);
+  max-width: calc(100% - 406px - var(--undo-room, 0px));
+  padding: var(--pad);
+  font-size: 14px;
   display: flex;
-  gap: 4px 14px;
+  gap: 16px;
   line-height: 20px;
 }
+/* one line of the legend is as tall as a button, as the group at the right */
+#legend b,
+#legend-items {
+  min-height: var(--button);
+  align-content: center;
+}
 #legend b {
+  padding-left: var(--gap);
   font-weight: 600;
   flex: none;
 }
 #legend-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 0 16px;
+  padding-right: var(--gap);
 }
 #legend-items > span {
   display: flex;
@@ -778,14 +819,14 @@ html[lang="pt-BR"] #toolbar button {
   height: 15px;
 }
 #controls {
-  right: 12px;
-  bottom: 12px;
+  right: var(--edge);
+  bottom: var(--edge);
   display: flex;
-  padding: 4px;
+  padding: var(--pad);
   align-items: center;
 }
 #controls button {
-  min-width: 40px;
+  min-width: var(--button);
   padding: 0 9px;
   display: grid;
   place-items: center;
@@ -801,9 +842,16 @@ html[lang="pt-BR"] #toolbar button {
   font-variant-numeric: tabular-nums;
 }
 @container (max-width:760px) {
+  #legend,
+  #history {
+    bottom: calc(var(--edge) + var(--group) + var(--gap));
+  }
   #legend {
-    bottom: 70px;
-    max-width: calc(100% - 24px);
+    max-width: calc(100% - 2 * var(--edge) - var(--undo-room, 0px));
+  }
+  /* above the group at the right, also with no legend */
+  #tools {
+    bottom: max(var(--legend-space, var(--edge)), calc(var(--edge) + var(--group) + var(--gap)));
   }
 }
 @container (max-width:460px) {
@@ -815,22 +863,9 @@ html[lang="pt-BR"] #toolbar button {
     padding: 0 7px;
   }
 }
-@media (max-height: 760px) and (min-width: 861px) {
-  #toolbar button {
-    min-height: 38px;
-    padding: 2px 2px 1px;
-  }
-  #toolbar svg {
-    width: 19px;
-    height: 19px;
-  }
-  #toolbar hr {
-    margin: 2px 6px;
-  }
-}
 #zoom-menu {
-  right: 12px;
-  bottom: 70px;
+  right: var(--edge);
+  bottom: calc(var(--edge) + var(--group) + var(--gap));
   display: grid;
   padding: 6px;
   width: 270px;
@@ -872,8 +907,8 @@ html[lang="pt-BR"] #toolbar button {
   gap: 10px;
   width: 100%;
   text-align: left;
-  padding: 4px 8px;
-  min-height: 46px;
+  padding: 0 8px;
+  min-height: 48px;
 }
 #search-list span {
   overflow: hidden;
@@ -917,14 +952,16 @@ html[lang="pt-BR"] #toolbar button {
   gap: 10px;
   width: 100%;
   text-align: left;
-  padding: 6px 8px;
+  align-items: center;
+  padding: 3px 8px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
+#linked button:has(small) {
+  min-height: 48px;
+}
 #linked .icon {
   flex: none;
-  width: 18px;
-  height: 18px;
 }
 #linked small {
   display: block;
@@ -992,10 +1029,10 @@ main:has(#panel:not([hidden])) #toast {
   max-width: min(430px, calc(100% - 400px));
 }
 #types {
-  left: 98px;
-  top: 12px;
-  bottom: 12px;
-  width: min(330px, calc(100% - 104px));
+  left: calc(var(--edge) + var(--group) + var(--gap));
+  top: var(--edge);
+  bottom: var(--edge);
+  width: min(330px, calc(100% - var(--group) - 3 * var(--gap)));
   display: flex;
   flex-direction: column;
   padding: 12px;
@@ -1131,33 +1168,44 @@ main:has(#panel:not([hidden])) #toast {
     flex: 1;
     min-width: 8em;
   }
-  #toolbar {
-    flex-direction: row;
-    right: 12px;
-    max-width: calc(100% - 24px);
+  /* the toolbar lies at the top; undo and redo share the row of the legend, which takes nothing more of the drawing */
+  #tools {
+    display: contents;
   }
-  #toolbar button {
-    flex: none;
-    width: 70px;
+  #toolbar {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    top: var(--edge);
+    flex-direction: row;
   }
   #toolbar hr {
     border: 0;
     border-left: 1px solid var(--rule);
-    margin: 6px 2px;
+    margin: var(--pad);
   }
   #toolbar [aria-pressed="true"]::before,
   #toolbar [aria-expanded="true"]::before {
     top: auto;
     bottom: 0;
-    left: 12px;
-    right: 12px;
+    left: 8px;
+    right: 8px;
     border-left: 0;
     border-bottom: 3px solid var(--ac);
   }
+  #history {
+    position: absolute;
+    left: var(--edge);
+    flex-direction: row;
+    z-index: 2;
+  }
+  #canvas {
+    --undo-room: calc(2 * var(--button) + 2 * var(--pad) + var(--gap));
+  }
   #types {
-    left: 12px;
-    top: 78px;
-    width: calc(100% - 24px);
+    left: var(--edge);
+    top: calc(var(--edge) + var(--group) + var(--gap));
+    width: calc(100% - 2 * var(--edge));
   }
   #legend-items {
     flex-wrap: nowrap;
@@ -1177,7 +1225,7 @@ main:has(#panel:not([hidden])) #toast {
     border-radius: 14px 14px 0 0;
   }
   #toast {
-    top: 80px;
+    top: calc(var(--edge) + var(--group) + var(--gap) + 2px);
     max-width: calc(100% - 24px);
   }
 }

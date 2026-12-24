@@ -25,18 +25,18 @@
       more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
     },
     toolButton = id =>
-      `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg> </button>`;
+      `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg><span class="only-read"></span></button>`;
 
   $('toolbar').innerHTML =
     toolButton('select') +
     toolButton('connect') +
     '<hr>' +
     ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external']
-      .map(k => `<button type="button" data-kind="${k}">${kindIcon(k)} </button>`)
+      .map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`)
       .join('') +
     toolButton('more');
 
-  // the text of each button comes after its icon
+  // the name of each button, after its icon, is read and not shown
   const labelToolbar = () =>
     $('toolbar')
       .querySelectorAll('button')

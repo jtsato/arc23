@@ -68,19 +68,19 @@
   const place = (from, others) => {
     const list = $('linked'),
       canvas = $('canvas'),
-      toolbar = $('toolbar'),
       panel = $('panel'),
       narrow = isNarrow(),
       // the toolbar lies at the top of a narrow screen, and the panel comes from the bottom
-      left = narrow ? 8 : toolbar.offsetLeft + toolbar.offsetWidth + 8,
-      top = narrow ? toolbar.offsetTop + toolbar.offsetHeight + 8 : 8,
+      origin = canvas.getBoundingClientRect(),
+      toolbar = $('toolbar').getBoundingClientRect(),
+      left = narrow ? 8 : toolbar.right - origin.left + 8,
+      top = narrow ? toolbar.bottom - origin.top + 8 : 8,
       right = !panel.hidden && !narrow ? panel.offsetLeft - 8 : canvas.clientWidth - 8;
     let bottom = Math.min($('controls').offsetTop, $('legend').hidden ? canvas.clientHeight : $('legend').offsetTop);
     if (!panel.hidden && narrow) bottom = Math.min(bottom, panel.offsetTop);
     // on a very low screen, it goes over what is below
     bottom = Math.max(bottom - 8, top + 100);
-    const origin = canvas.getBoundingClientRect(),
-      rect = id => {
+    const rect = id => {
         const r = boxElement(id).getBoundingClientRect();
         return [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top];
       },
