@@ -82,6 +82,42 @@
     });
   }
 
+  // the lines of c4TextLines in a color; after(line, baseline) may add something next to one
+  const textSvg = (lines, cx, color, after = () => '') =>
+    lines
+      .map(
+        ([t, y, z, g]) =>
+          `<text x="${cx}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${z.toFixed(1)}"${g ? ' font-weight="700"' : ''} fill="${color}">${escapeXml(t)}</text>${after(t, y)}`,
+      )
+      .join('');
+
+  // shapes with a mark besides the outline, which is their first part: the prompt of a service, the bar of a browser...
+  const MARKED = ['service', 'web', 'mobile', 'component'];
+
+  // the mark of a shape, in the same place of a frame as of a box. The tabs of a component go across the left side
+  function marks(shape, [x0, y0, x1, y1], colors) {
+    if (!MARKED.includes(shape)) return '';
+    const out = shape === 'component' ? 13 : 0;
+    return shapeParts(shape, x0 - out, y0, x1 - x0 + out, y1 - y0)
+      .slice(1)
+      .map(p => partSvg(p, colors))
+      .join('');
+  }
+
+  // a level with nothing inside shows what its box shows from outside: the mark of its shape and, in the middle of its
+  // frame, the texts. With no fill behind them, they take the color of the frame
+  function emptyC4({ frame, own }, model, node, color, background) {
+    const shape = shapeOf(node.kind),
+      [a, b] = TEXT_AREA[shape],
+      // without a kept place, the middle of the area of the text, which depends on the shape, goes to the middle of the
+      // frame
+      [x, y] = own || [(frame[0] + frame[2] - BOX_WIDTH) / 2, (frame[1] + frame[3] - (a + BOX_HEIGHT - b)) / 2];
+    return (
+      marks(shape, frame, { fill: background, stroke: color }) +
+      textSvg(c4TextLines(model, { ...node, y }, ''), x + BOX_WIDTH / 2, color)
+    );
+  }
+
   function paintC4(scene, model, level, interactive) {
     const frame = scene.frame,
       o = [],
@@ -90,10 +126,18 @@
       lineColor = theme.line;
     if (frame) {
       const n = model.nodes.get(level),
-        c = colorOf(level).frame;
+        c = colorOf(level).frame,
+        empty = scene.nodes.every(n => n.ext),
+        // the bar of a browser has the corners of its box
+        radius = empty && shapeOf(n.kind) === 'web' ? 10 : 14;
       o.push(
-        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="14" fill="none" stroke="${c}" stroke-width="2"/><text x="${scene.titleAt}" y="${frame[3] - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${frame[3] - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
+        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="none" stroke="${c}" stroke-width="2"/>`,
       );
+      if (empty) o.push(emptyC4(scene, model, n, c, theme.background));
+      else
+        o.push(
+          `<text x="${scene.titleAt}" y="${frame[3] - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${frame[3] - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
+        );
     }
     for (const [i, e] of scene.edges.entries()) {
       const p = e.pts,
@@ -118,12 +162,11 @@
           n.y,
         )
           .map(p => partSvg(p, c))
-          .join('')}${c4TextLines(model, n, ab)
-          .map(
-            ([t, y, z, g]) =>
-              `<text x="${cx}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${z.toFixed(1)}"${g ? ' font-weight="700"' : ''} fill="${c.text}">${escapeXml(t)}</text>${ab && t === ab ? `<rect class="opener" x="${cx - 62}" y="${y - 18}" width="124" height="27" fill="transparent"/>` : ''}`,
-          )
-          .join('')}</g>`,
+          .join('')}${textSvg(c4TextLines(model, n, ab), cx, c.text, (t, y) =>
+          ab && t === ab
+            ? `<rect class="opener" x="${cx - 62}" y="${y - 18}" width="124" height="27" fill="transparent"/>`
+            : '',
+        )}</g>`,
       );
     }
     return o.join('');

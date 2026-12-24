@@ -1556,3 +1556,83 @@ test('the Sketch legend does not go out of the image', () => {
       for (const [, px] of group.matchAll(/(?:[ML]|cx="| x=")(-?[\d.]+)/g)) assert.ok(+px >= x && +px <= x + w, group);
   }
 });
+
+test('a level with nothing inside shows in its frame what its box shows from outside', () => {
+  const model = Arc23.parse('shop = system "Shop" "Sells to people all over the country and ships the orders" "Java"');
+  for (const style of Arc23.STYLES) {
+    const svg = Arc23.renderSvg(model, 'shop', 'auto', style),
+      drawing = svg.slice(svg.indexOf('<rect x='));
+    assert.equal(drawing.match(/>Shop</g).length, 1, `${style}: the name is written once`);
+    assert.match(drawing, /Sells to people/, style);
+    // in Sketch a description of two lines takes the place of the technology in the box, but not in the frame
+    assert.match(drawing, style === 'sketch' ? />Java</ : /\[Software System: Java\]/, style);
+  }
+});
+
+test('in a level with nothing inside, the arrows between outer boxes go around what the frame shows', () => {
+  const model = Arc23.parse(`customer = person "Customer"
+shop = system "Shop"
+pay = external "Payments"
+db = database "Database"
+box = service "Loose"
+box2 = service "Loose two"
+customer -> shop
+shop -> pay
+shop -> db
+box2 -> db
+box -> pay
+box2 -> customer`);
+  for (const style of ['sketch', 'c4'])
+    for (const direction of ['horizontal', 'vertical']) {
+      const scene = Arc23.compose(model, 'shop', 1200, 750, direction, style),
+        [x, y] = scene.own,
+        inside = ([u, v]) => u > x + 7 && u < x + 197 && v > y + 14 && v < y + 144;
+      assert.ok(!scene.nodes.some(n => !n.ext), 'no box was added');
+      for (const e of scene.edges)
+        e.pts.slice(1).forEach((q, i) => {
+          const p = e.pts[i];
+          for (let k = 0; k <= 20; k++)
+            assert.ok(
+              !inside([p[0] + ((q[0] - p[0]) * k) / 20, p[1] + ((q[1] - p[1]) * k) / 20]),
+              `${style} ${direction}: ${e.a} -> ${e.b}`,
+            );
+        });
+    }
+});
+
+test('the frame of a level with nothing inside has the mark of the shape, in the same place as in the box', () => {
+  const at = (svg, part) => svg.match(new RegExp(part))?.slice(1).map(Number),
+    drawn = (kind, style) => {
+      const model = Arc23.parse(`x = ${kind} "X"`),
+        scene = Arc23.compose(model, 'x', 1200, 750, 'auto', style);
+      return { svg: Arc23.paint(scene, model, 'x', false), frame: scene.frame };
+    };
+  // where the first mark of each shape is, from the left and the top of what has it
+  const marks = {
+    service: ['d="M(-?[\\d.]+) (-?[\\d.]+)L', 14, 13],
+    web: ['<ellipse cx="([\\d.-]+)" cy="([\\d.-]+)" rx="4"', 14, 12],
+    mobile: ['<ellipse cx="([\\d.-]+)" cy="([\\d.-]+)" rx="4.5"', null, null],
+    component: ['<rect x="([\\d.-]+)" y="([\\d.-]+)" width="26" height="15"', -13, 26],
+  };
+  for (const [kind, [part, left, top]] of Object.entries(marks))
+    for (const style of ['c4', 'c4-classic']) {
+      const { svg, frame } = drawn(kind, style),
+        found = at(svg, part);
+      assert.ok(found, `${kind} has its mark in ${style}`);
+      // the home button of a phone is at the middle of its right side
+      const [x, y] = left === null ? [frame[2] - 10, (frame[1] + frame[3]) / 2] : [frame[0] + left, frame[1] + top];
+      assert.deepEqual(found.map(Math.round), [x, y].map(Math.round), `${kind} in ${style}`);
+    }
+  for (const kind of ['system', 'database', 'queue', 'files'])
+    assert.doesNotMatch(drawn(kind, 'c4').svg, /<ellipse|<path/, `${kind} has no mark`);
+});
+
+test('in the Sketch frame of an empty level, the technology is apart from a description of two lines', () => {
+  const steps = description => {
+    const model = Arc23.parse(`x = system "X" "${description}" "Java"`),
+      y = [...Arc23.renderSvg(model, 'x').matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)"/g)].map(m => +m[1]);
+    return y.slice(1).map((v, i) => Math.round(v - y[i]));
+  };
+  assert.deepEqual(steps('Sells to people all over the country'), [17, 25]);
+  assert.deepEqual(steps('Sells'), [17]);
+});

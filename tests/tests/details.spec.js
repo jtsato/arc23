@@ -115,3 +115,34 @@ test('undoing the first box leaves the level empty and open', async ({ editor })
   expect(await editor.level()).toBe('Overview > Store on GCP > Order topic');
   expect(await editor.text()).toBe(model('store'));
 });
+
+const ABOUT = `shop = system "Shop" "Sells to people all over the country and ships the orders in two days" "Java"
+pay = external "Payments"
+shop -> pay "Charges with" "REST"
+`;
+for (const style of ['Sketch', 'C4', 'C4 Classic'])
+  test(`the empty frame repeats the box until something is inside, in ${style}`, async ({ editor }) => {
+    await editor.open(ABOUT, { style: style === 'Sketch' ? 'sketch' : 'c4' });
+    await editor.button(style).click();
+    await editor.select('Shop');
+    await details(editor);
+    const frame = editor.drawing.locator(':scope > rect').first(),
+      written = text => editor.drawing.locator(':scope > text, :scope > g:not(.n, .g) > text', { hasText: text }),
+      technology = style === 'Sketch' ? 'Java' : '[Software System: Java]';
+    for (const text of ['Shop', 'Sells to people', technology]) {
+      await expect(written(text)).toHaveCount(1);
+      const t = await written(text).boundingBox(),
+        f = await frame.boundingBox();
+      expect(Math.abs(t.x + t.width / 2 - f.x - f.width / 2), `${text} is in the middle`).toBeLessThan(f.width * 0.05);
+      expect(t.y > f.y && t.y + t.height < f.y + f.height, `${text} is in the frame`).toBe(true);
+    }
+    // it is not a box: only the outer one is
+    expect(await editor.titles()).toEqual(['Payments']);
+
+    await editor.button('Service').click();
+    await expect(written('Shop')).toHaveCount(1);
+    await expect(written('Sells to people')).toHaveCount(0);
+    await editor.panel.getByRole('button', { name: 'Delete' }).click();
+    await expect(written('Shop')).toHaveCount(1);
+    await expect(written('Sells to people')).toHaveCount(1);
+  });

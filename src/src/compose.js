@@ -34,8 +34,10 @@
     // how wide the title of the frame is, so that the arrows and it stay apart
     if (level) {
       const n = model.nodes.get(level);
-      view.titleWidth =
-        view.style === 'c4'
+      // with nothing inside, the frame has no title to keep the arrows away from, and does not grow for one
+      view.titleWidth = view.nodes.every(i => i.ext)
+        ? 0
+        : view.style === 'c4'
           ? Math.max(n.title.length * 10, (c4Type(model, n).length + (n.tech ? n.tech.length + 4 : 2)) * 6.4)
           : n.title.length * 12 + 12;
     }

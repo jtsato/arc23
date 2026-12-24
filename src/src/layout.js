@@ -167,6 +167,16 @@
 
   // With view.onlyBoxes, the scene may come without the arrows, the frame and the bounds: only the boxes, in the same places
   function layout(view, horizontal) {
+    // Nothing inside, but arrows between outer boxes, which would cross what the frame shows: a box that is not drawn
+    // holds its place while they are routed, and the style draws there (scene.own)
+    if (view.level && view.edges.length && view.nodes.every(n => n.ext)) {
+      const hole = { id: view.level + '._', ext: 0, kind: 'service', title: '', description: '', tech: '', kids: 0 },
+        scene = layoutLayers({ ...view, nodes: [hole, ...view.nodes] }, horizontal);
+      const at = scene.nodes.find(n => n.id === hole.id);
+      scene.own = [at.x, at.y];
+      scene.nodes = scene.nodes.filter(n => n !== at);
+      return scene;
+    }
     const loose = looseBoxes(view);
     if (!loose.length) return layoutLayers(view, horizontal);
     // the free spot of a loose box depends on where the arrows and their texts are: here the drawing is complete
