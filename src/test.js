@@ -19,8 +19,8 @@ test('the page and Node load the same core files, in the same order, and no file
       .match(/'[\w-]+',/g)
       .map(x => `src/${x.slice(1, -2)}.js`),
     editor = fs.readdirSync(path.join(__dirname, 'src/editor')).filter(f => f.endsWith('.js'));
-  assert.deepEqual(PAGE_FILES.slice(0, core.length + 1), ['colors.js', ...core]);
-  assert.deepEqual(PAGE_FILES.slice(core.length + 1).sort(), editor.map(f => `src/editor/${f}`).sort());
+  assert.deepEqual(PAGE_FILES.slice(0, core.length + 2), ['colors.js', 'clouds.js', ...core]);
+  assert.deepEqual(PAGE_FILES.slice(core.length + 2).sort(), editor.map(f => `src/editor/${f}`).sort());
   const all = fs.readdirSync(path.join(__dirname, 'src')).filter(f => f.endsWith('.js'));
   assert.deepEqual(all.sort(), [...core.map(f => f.slice(4)), 'index.js', 'namespace.js'].sort());
 });
@@ -1490,7 +1490,7 @@ test('every text the screen uses exists, and every text is used', () => {
       ...fs.readdirSync(path.join(__dirname, 'src/editor')).filter(f => f.endsWith('.js') && !f.startsWith('texts-')),
     ].map(f => read('src/editor/' + f)),
     used = new Set(
-      [...sources, read('src/language.js'), read('src/edit-model.js'), read('src/palette.js')].flatMap(s =>
+      [...sources, read('src/language.js'), read('src/edit-model.js'), read('src/palette.js'), read('src/equivalences.js')].flatMap(s =>
         [...s.matchAll(new RegExp(`'((?:${prefixes})\\.\\w+)'`, 'g'))].map(m => m[1]),
       ),
     );
@@ -1534,7 +1534,7 @@ test('in English, the page says what its texts say', () => {
 });
 
 test('every error of the core has a key, in both languages, with the English message of the command line', () => {
-  const sources = ['src/language.js', 'src/edit-model.js', 'src/palette.js'].map(read),
+  const sources = ['src/language.js', 'src/edit-model.js', 'src/palette.js', 'src/equivalences.js'].map(read),
     keys = new Set();
   for (const s of sources) {
     // nothing fails or warns without a key
@@ -1585,7 +1585,7 @@ test('every error of the core has a key, in both languages, with the English mes
   fails(() => Arc23.moveBox('s = system "S"', 's', 's'));
   fails(() => Arc23.moveBox('p = person "P"\ns = system "S"', 'p', 's'));
   fails(() => Arc23.pasteBoxes(boxes, '', ''));
-  // the warnings about colors.js, which is read when the core loads
+  // the warnings about colors.js and clouds.js, which are read when the core loads
   const core = { COLORS: {} };
   Object.assign(core.COLORS, {
     typo: 1,
@@ -1594,8 +1594,13 @@ test('every error of the core has a key, in both languages, with the English mes
     c4: { externals: 'red' },
     c4Arrows: 'wavy',
   });
+  core.CLOUDS = {
+    typo: 1,
+    concepts: { nothing: {}, cache: { oracle: 'x', aws: 'storage' } },
+    generic: { web: {}, service: 'gke' },
+  };
   vm.createContext(core);
-  for (const f of ['text', 'icons', 'kinds', 'palette']) vm.runInContext(read(`src/${f}.js`), core);
+  for (const f of ['text', 'icons', 'kinds', 'palette', 'equivalences']) vm.runInContext(read(`src/${f}.js`), core);
   const warnings = vm.runInContext('Arc23.warningDetails.map((w, i) => ({ ...w, printed: Arc23.warnings[i] }))', core);
   for (const w of warnings) {
     assert.equal(w.printed, w.m);
@@ -1979,4 +1984,376 @@ test('c4Arrows curved: smooth curves where the arrow is free, straight when alig
     }
     assert.ok(curves > 100 && aligned > 100, `${curves} curves, ${aligned} aligned`);
   }
+});
+
+// ---------- Change cloud: the table of equivalences and the rewriting of the text
+const CLOUDS = ['gcp', 'aws', 'azure'],
+  CLOUD_OF = { gcp: Arc23.GCP, aws: Arc23.AWS, azure: Arc23.AZURE },
+  NEVER_CHANGE = 'person system external web mobile component api rules repository publisher integration'.split(' ');
+const convert = (kind, cloud, core = Arc23) => core.convertCloud(`a = ${kind} "A"`, cloud);
+const kindAfter = (kind, ...clouds) => clouds.reduce((k, cloud) => convert(k, cloud).changed[0]?.to ?? k, kind);
+
+test('every type has a concept or a generic line, and every concept a target in each cloud or a generic', () => {
+  const generic = [
+    ...read('src/editor/page.js')
+      .match(/KIND_NAMES = \{([^}]+)\}/)[1]
+      .matchAll(/^\s*(\w+):/gm),
+  ].map(m => m[1]);
+  assert.deepEqual([...Object.keys(Arc23.GENERIC_TARGETS), ...NEVER_CHANGE].sort(), generic.sort());
+  for (const cloud of CLOUDS) {
+    for (const [name, row] of Object.entries(Arc23.CONCEPTS)) {
+      const kind = row[cloud].replace('≈', '');
+      assert.ok(Object.hasOwn(CLOUD_OF[cloud], kind), `${name}: ${kind} is not of ${cloud}`);
+      assert.ok(Object.hasOwn(Arc23.GENERIC_TARGETS, row.generic), `${name}: ${row.generic}`);
+    }
+    for (const [name, row] of Object.entries(Arc23.GENERIC_TARGETS))
+      assert.ok(Object.hasOwn(CLOUD_OF[cloud], row[cloud].replace('≈', '')), `${name} in ${cloud}`);
+  }
+  // every type of a cloud goes to the other two
+  for (const from of CLOUDS)
+    for (const kind of Object.keys(CLOUD_OF[from]))
+      for (const to of CLOUDS) {
+        const [change] = convert(kind, to).changed;
+        if (from === to) assert.equal(change, undefined, `${kind} stays in ${to}`);
+        else assert.ok(Object.hasOwn(CLOUD_OF[to], change.to), `${kind} to ${to}`);
+      }
+});
+
+test('a pair without ≈ goes and comes back as the same type', () => {
+  let pairs = 0;
+  for (const from of CLOUDS)
+    for (const kind of Object.keys(CLOUD_OF[from]))
+      for (const to of CLOUDS.filter(c => c !== from)) {
+        const [there] = convert(kind, to).changed;
+        if (there.reason) continue;
+        const [back] = convert(there.to, from).changed;
+        assert.deepEqual([back.to, back.reason], [kind, undefined], `${kind} to ${to} and back`);
+        pairs++;
+      }
+  assert.equal(pairs, 140);
+});
+
+test('queues, topics and tasks follow the line of the toolbar', () => {
+  assert.equal(kindAfter('queue', 'gcp'), 'pubsub');
+  assert.equal(kindAfter('queue', 'gcp', 'aws'), 'sqs');
+  for (const [kind, gcp, aws, azure] of [
+    ['pubsub', 'pubsub', 'sqs', 'servicebus'],
+    ['sqs', 'pubsub', 'sqs', 'servicebus'],
+    ['servicebus', 'pubsub', 'sqs', 'servicebus'],
+    ['sns', '≈pubsub', 'sns', '≈servicebus'],
+    ['tasks', 'tasks', '≈sqs', 'queuestorage'],
+    ['queuestorage', 'tasks', '≈sqs', 'queuestorage'],
+    ['bigtable', 'bigtable', '≈dynamodb', '≈cosmosdb'],
+    ['dynamodb', 'firestore', 'dynamodb', 'cosmosdb'],
+  ])
+    for (const [cloud, expected] of [
+      ['gcp', gcp],
+      ['aws', aws],
+      ['azure', azure],
+    ]) {
+      const [change] = convert(kind, cloud).changed;
+      assert.equal(change ? (change.reason ? '≈' : '') + change.to : kind, expected, `${kind} to ${cloud}`);
+    }
+  assert.equal(kindAfter('bigtable', 'aws', 'gcp'), 'firestore');
+});
+
+test('the types that only show with ≈ are changed and listed as approximate', () => {
+  for (const [kind, targets] of [
+    ['flink', { gcp: 'dataflow', azure: 'streamanalytics' }],
+    ['streamanalytics', { gcp: 'dataflow', aws: 'flink' }],
+    ['sagemaker', { gcp: 'agentplatform', azure: 'foundry' }],
+    ['foundry', { gcp: 'agentplatform', aws: 'sagemaker' }],
+  ])
+    for (const [cloud, to] of Object.entries(targets)) {
+      const { changed, approximate } = convert(kind, cloud);
+      assert.deepEqual(approximate, [{ id: 'a', from: kind, to, reason: 'approximate' }]);
+      assert.deepEqual(changed, approximate);
+    }
+  // and the way to them too
+  assert.equal(convert('ai', 'aws').approximate[0].to, 'sagemaker');
+  assert.equal(convert('dataflow', 'azure').approximate[0].to, 'streamanalytics');
+});
+
+test('generic types: with technology only service, worker and function change, and some types never do', () => {
+  for (const kind of Object.keys(Arc23.GENERIC_TARGETS))
+    for (const cloud of CLOUDS) {
+      const to = Arc23.GENERIC_TARGETS[kind][cloud].replace('≈', '');
+      assert.equal(convert(kind, cloud).changed[0].to, to, `${kind} to ${cloud}`);
+      const text = `a = ${kind} "A" "" "Kafka"`,
+        r = Arc23.convertCloud(text, cloud);
+      if (['service', 'worker', 'function'].includes(kind)) {
+        assert.equal(r.src, `a = ${to} "A" "" "Kafka"`);
+        assert.deepEqual(r.held, []);
+      } else {
+        assert.equal(r.src, text);
+        assert.deepEqual([r.changed, r.held], [[], [{ id: 'a', from: kind, to, reason: 'technology' }]]);
+      }
+    }
+  // an empty technology is none
+  assert.equal(Arc23.convertCloud('a = queue "A" "" ""', 'aws').src, 'a = sqs "A" "" ""');
+  for (const kind of NEVER_CHANGE)
+    for (const cloud of CLOUDS)
+      for (const tech of ['', ' "" "Java"']) {
+        const r = Arc23.convertCloud(`a = ${kind} "A"${tech}`, cloud);
+        assert.deepEqual([r.src, r.changed, r.held], [`a = ${kind} "A"${tech}`, [], []]);
+      }
+});
+
+test('a change of cloud rewrites only the types: all levels, all clouds, Portuguese names and line endings', () => {
+  const lines = [
+    '// queue = sqs "in a comment"',
+    'título "Shop: service = lambda"',
+    'direção horizontal',
+    '',
+    'banco = pessoa "Banco" // banco = banco "x"',
+    'shop = sistema "Shop" "a = queue \\ b" {',
+    '  api=Serviço "API" "service = lambda // no" "Java"   // worker',
+    '\tfila   =   FILA "fila" {  // open',
+    '    s3 = s3 "s3" "s3"',
+    '  }',
+    '  dados = banco "Data" "" "Postgres"',
+    '  fn = Cloud-Functions "Fn"',
+    '  lake = blobstorage "Lake"',
+    '  shop.fila right-of api',
+    '  api -> fila "queue" "sqs"',
+    '}',
+    'banco --> shop "uses the database"',
+  ];
+  const expected = [...lines];
+  expected[6] = '  api=fargate "API" "service = lambda // no" "Java"   // worker';
+  expected[7] = '\tfila   =   sqs "fila" {  // open';
+  expected[11] = '  fn = lambda "Fn"';
+  expected[12] = '  lake = s3 "Lake"';
+  for (const end of ['\n', '\r\n']) {
+    const r = Arc23.convertCloud(lines.join(end) + end, 'aws');
+    assert.equal(r.src, expected.join(end) + end);
+    assert.deepEqual(
+      r.changed.map(c => [c.id, c.from, c.to]),
+      [
+        ['shop.api', 'service', 'fargate'],
+        ['shop.fila', 'queue', 'sqs'],
+        ['shop.fn', 'functions', 'lambda'],
+        ['shop.lake', 'blobstorage', 's3'],
+      ],
+    );
+    assert.deepEqual(r.held, [{ id: 'shop.dados', from: 'database', to: 'rds', reason: 'technology' }]);
+    // one way: a converted box does not become generic again
+    assert.ok(!Arc23.convertCloud(r.src, 'gcp').src.includes('= service'));
+  }
+});
+
+test('change anyway writes the new type and takes the whole technology out', () => {
+  for (const [line, expected] of [
+    ['  q = queue "Q" "" "Kafka"', '  q = sqs "Q" ""'],
+    ['  q = queue "Q" "Sends \\"  "Kafka, 3" { // "x"', '  q = sqs "Q" "Sends \\" { // "x"'],
+  ])
+    for (const end of ['\n', '\r\n']) {
+      const wrap = l => ['s = system "S" {', l, ...(l.includes('{ //') ? ['  }'] : []), '}'].join(end);
+      assert.equal(Arc23.changeAnyway(wrap(line), 's.q', 'sqs'), wrap(expected));
+    }
+  assert.equal(Arc23.changeAnyway('a = web "A"', 'nothing', 'sqs'), 'a = web "A"');
+});
+
+// the core of a copy of the tool with this clouds.js, or without it
+const coreWithClouds = content => {
+  const d = newFolder();
+  fs.cpSync(path.join(__dirname, 'src'), path.join(d, 'src'), { recursive: true });
+  if (content !== null) fs.writeFileSync(path.join(d, 'clouds.js'), content);
+  return require(path.join(d, 'src/index.js'));
+};
+
+test('clouds.js: missing and as shipped change nothing and give no warning', () => {
+  for (const content of [null, read('clouds.js'), 'module.exports = {}']) {
+    const core = coreWithClouds(content);
+    assert.deepEqual(core.warnings, []);
+    assert.deepEqual(core.CONCEPTS, Arc23.CONCEPTS);
+    assert.deepEqual(core.GENERIC_TARGETS, Arc23.GENERIC_TARGETS);
+  }
+});
+
+test('clouds.js of the team changes lines of the two tables', () => {
+  const core = coreWithClouds(
+    "module.exports = { concepts: { 'wide-column': { aws: 'dynamodb' }, 'document-database': { aws: null, azure: null } }," +
+      " generic: { service: { gcp: 'gke' } } }",
+  );
+  assert.deepEqual(core.warnings, []);
+  assert.deepEqual(convert('bigtable', 'aws', core).changed, [
+    { id: 'a', from: 'bigtable', to: 'dynamodb', reason: 'approximate' },
+  ]);
+  assert.equal(convert('service', 'gcp', core).changed[0].to, 'gke');
+  assert.equal(convert('worker', 'gcp', core).changed[0].to, 'cloudrun');
+  // no type in the cloud: the generic one, with the old product in the technology
+  for (const [before, after] of [
+    ['a = firestore "A"', 'a = nosql "A" "" "Firestore"'],
+    ['a = firestore "A" "B" // c', 'a = nosql "A" "B" "Firestore" // c'],
+    ['a = firestore "A" "" "" {\r\n}', 'a = nosql "A" "" "Firestore" {\r\n}'],
+    ['a = firestore "A" "B"  "Native"', 'a = nosql "A" "B"  "Firestore, Native"'],
+    ['a = firestore "A" "" "Firestore"', 'a = nosql "A" "" "Firestore"'],
+  ]) {
+    const r = core.convertCloud(before, 'aws');
+    assert.equal(r.src, after);
+    assert.deepEqual(r.approximate, [{ id: 'a', from: 'firestore', to: 'nosql', reason: 'generic' }]);
+    assert.equal(
+      core.parse(r.src.replace(/\r/g, '')).nodes.get('a').tech,
+      after.includes('Native') ? 'Firestore, Native' : 'Firestore',
+    );
+  }
+});
+
+test('a wrong line of clouds.js warns, is ignored and does not take the right ones with it', () => {
+  const core = coreWithClouds(
+    "module.exports = { concept: {}, concepts: { 'wide-colum': { aws: 'rds' }, cache: { aws: 'redis', oracle: 'rds' }," +
+      " cdn: 'frontdoor', 'wide-column': { aws: 'rds' } }, generic: { web: { aws: 's3' }, service: { gcp: 'fargate', aws: null } } }",
+  );
+  assert.deepEqual(core.warnings, [
+    'clouds.js: unknown "concept" in CLOUDS. Use concepts, generic',
+    'clouds.js: unknown concept "wide-colum". Use a name from src/equivalences.js',
+    'clouds.js: "redis" in concepts.cache is not a type of AWS',
+    'clouds.js: unknown "oracle" in concepts.cache. Use gcp, aws, azure',
+    'clouds.js: concepts.cdn must be between { }',
+    `clouds.js: "web" in generic does not change. Use ${Object.keys(Arc23.GENERIC_TARGETS).join(', ')}`,
+    'clouds.js: "fargate" in generic.service is not a type of GCP',
+    'clouds.js: "null" in generic.service is not a type of AWS',
+  ]);
+  assert.deepEqual(core.CONCEPTS.cache, Arc23.CONCEPTS.cache);
+  assert.deepEqual(core.GENERIC_TARGETS, Arc23.GENERIC_TARGETS);
+  assert.equal(core.CONCEPTS['wide-column'].aws, 'rds');
+});
+
+test('the copy for Apps Script is made also without clouds.js', () => {
+  const d = newFolder(),
+    styles = [...read('editor.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
+  for (const f of ['editor.html', 'gas.js', ...PAGE_FILES.filter(f => f !== 'clouds.js'), ...styles])
+    fs.cpSync(path.join(__dirname, f), path.join(d, f));
+  const html = require(path.join(d, 'gas.js')).build()['index.html'];
+  assert.doesNotMatch(html, /<script src=/);
+});
+
+test('a change of cloud takes out a technology that only repeats the old product, and nothing else', () => {
+  for (const [kind, written, cloud, to] of [
+    ['cloudrun', 'Cloud Run', 'aws', 'fargate'],
+    ['s3', 'S3', 'gcp', 'storage'],
+    ['s3', 'Amazon S3', 'azure', 'blobstorage'],
+    ['managedkafka', 'Managed Service for Apache Kafka', 'aws', 'msk'],
+  ])
+    for (const end of ['\n', '\r\n'])
+      assert.equal(
+        Arc23.convertCloud(`a = ${kind} "A" "B" "${written}" { // ${written}${end}}`, cloud).src,
+        `a = ${to} "A" "B" { // ${written}${end}}`,
+      );
+  // the name among other words, or written in another way, stays as it is
+  for (const written of ['Cloud Run, Java', 'Java on Cloud Run', 'Cloud Run ', 'Fargate'])
+    assert.equal(Arc23.convertCloud(`a = cloudrun "A" "" "${written}"`, 'aws').src, `a = fargate "A" "" "${written}"`);
+  // a box that does not change keeps it
+  assert.equal(Arc23.convertCloud('a = cloudrun "A" "" "Cloud Run"', 'gcp').src, 'a = cloudrun "A" "" "Cloud Run"');
+});
+
+test('change anyway keeps the description of a box without technology', () => {
+  for (const [before, after] of [
+    ['a = queue "A" "Keeps the orders"', 'a = sqs "A" "Keeps the orders"'],
+    ['a = queue "A" "Keeps the orders" { // "x"\n}', 'a = sqs "A" "Keeps the orders" { // "x"\n}'],
+    ['a = queue "A"  // "x" "y" "z"', 'a = sqs "A"  // "x" "y" "z"'],
+  ])
+    assert.equal(Arc23.changeAnyway(before, 'a', 'sqs'), after);
+});
+
+test('the repeated name of a cloud type is found in any case', () => {
+  for (const written of ['cloud run', 'CLOUD RUN'])
+    assert.equal(Arc23.convertCloud(`a = cloudrun "A" "" "${written}"`, 'aws').src, 'a = fargate "A" ""');
+});
+
+test('service, worker and function: a product of theirs is taken out, another product holds the box', () => {
+  for (const [kind, written, cloud, to] of [
+    ['service', 'Cloud Run', 'aws', 'fargate'],
+    ['service', 'aws fargate', 'gcp', 'cloudrun'],
+    ['worker', 'Azure Container Apps', 'azure', 'containerapps'],
+    ['function', 'LAMBDA', 'gcp', 'functions'],
+    ['function', 'Azure Functions', 'aws', 'lambda'],
+  ]) {
+    const r = Arc23.convertCloud(`a = ${kind} "A" "B" "${written}"`, cloud);
+    assert.deepEqual([r.src, r.changed, r.held], [`a = ${to} "A" "B"`, [{ id: 'a', from: kind, to }], []]);
+  }
+  for (const [kind, written, to] of [
+    ['service', 'GKE', 'fargate'],
+    ['service', 'eks', 'fargate'],
+    ['worker', 'Amazon SQS', 'fargate'],
+    ['function', 'Cloud Run', 'lambda'],
+    ['service', 'AWS Lambda', 'fargate'],
+  ]) {
+    const text = `a = ${kind} "A" "" "${written}"`,
+      r = Arc23.convertCloud(text, 'aws');
+    assert.deepEqual([r.src, r.changed, r.held], [text, [], [{ id: 'a', from: kind, to, reason: 'technology' }]]);
+  }
+  // a language, or a name among other words, stays
+  for (const written of ['Java', 'Java on GKE', 'Cloud Run, Java'])
+    assert.equal(Arc23.convertCloud(`a = service "A" "" "${written}"`, 'aws').src, `a = fargate "A" "" "${written}"`);
+});
+
+test('a target of the team that does not come back as the same type is listed as approximate', () => {
+  const core = coreWithClouds(
+    "module.exports = { concepts: { 'wide-column': { aws: 'dynamodb' }, topic: { azure: 'eventgrid' }," +
+      " 'relational-database': { aws: 'aurora' } } }",
+  );
+  assert.deepEqual(core.warnings, []);
+  for (const [kind, cloud, to] of [
+    ['bigtable', 'aws', 'dynamodb'],
+    ['sns', 'azure', 'eventgrid'],
+    ['cloudsql', 'aws', 'aurora'],
+    ['rds', 'gcp', 'cloudsql'], // it would come back as aurora
+  ])
+    assert.deepEqual(convert(kind, cloud, core).approximate, [{ id: 'a', from: kind, to, reason: 'approximate' }]);
+  // the lines of the team did not touch these, and they come back
+  for (const [kind, cloud] of [
+    ['firestore', 'aws'],
+    ['dynamodb', 'gcp'],
+    ['aurora', 'gcp'],
+    ['redshift', 'gcp'],
+  ])
+    assert.deepEqual(convert(kind, cloud, core).approximate, [], kind);
+});
+
+test('every example in the comments of clouds.js changes something when it is written', () => {
+  const text = read('clouds.js'),
+    examples = text.match(/^ *\/\/ '?[\w-]+'?: \{.*\},$/gm);
+  assert.equal(examples.length, 4);
+  const results = core =>
+    ['gcp', 'aws', 'azure'].flatMap(cloud =>
+      [...Object.keys(Arc23.PRODUCTS), ...Object.keys(Arc23.GENERIC_TARGETS)].map(k => convert(k, cloud, core).src),
+    );
+  const shipped = results(Arc23);
+  for (const line of examples) {
+    const core = coreWithClouds(text.replace(line, line.replace('//', '')));
+    assert.deepEqual(core.warnings, [], line);
+    assert.notDeepEqual(results(core), shipped, line);
+  }
+});
+
+test('a wrong line of clouds.js warns on the command line and does not stop it, unlike one of colors.js', () => {
+  const d = newFolder();
+  for (const f of ['cli.js', 'src']) fs.cpSync(path.join(__dirname, f), path.join(d, f), { recursive: true });
+  fs.writeFileSync(path.join(d, 'clouds.js'), 'module.exports = { concepts: { nothing: {} } }');
+  fs.writeFileSync(path.join(d, 'm'), 'a = queue "A"');
+  const run = () =>
+    spawnSync('node', [path.join(d, 'cli.js'), path.join(d, 'm'), path.join(d, 's')], { encoding: 'utf8' });
+  let r = run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /Warning: clouds\.js: unknown concept "nothing"/);
+  assert.ok(fs.existsSync(path.join(d, 's/overview.svg')));
+  fs.writeFileSync(path.join(d, 'colors.js'), "module.exports = { sketch: { data: 'greenish' } }");
+  r = run();
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /"greenish" in sketch\.data/);
+});
+
+test('a type of clouds.js that is not a text warns and is ignored, in both tables', () => {
+  const core = coreWithClouds(
+    "module.exports = { concepts: { messaging: { aws: ['sqs'] } }, generic: { queue: { aws: ['sqs'] } } }",
+  );
+  assert.deepEqual(core.warnings, [
+    'clouds.js: "["sqs"]" in concepts.messaging is not a type of AWS',
+    'clouds.js: "["sqs"]" in generic.queue is not a type of AWS',
+  ]);
+  assert.deepEqual(core.CONCEPTS, Arc23.CONCEPTS);
+  assert.deepEqual(core.GENERIC_TARGETS, Arc23.GENERIC_TARGETS);
+  for (const kind of ['queue', 'pubsub']) assert.equal(convert(kind, 'aws', core).changed[0].to, 'sqs');
 });

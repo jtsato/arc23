@@ -211,5 +211,6 @@
     ROLE_NAMES,
     warnings,
     warningDetails,
+    warn,
   });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

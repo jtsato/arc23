@@ -37,7 +37,11 @@ if (theme !== undefined && knownStyle && !Arc23.themesOf(style).includes(theme))
 if (positional.length !== 2 || !['auto', 'horizontal', 'vertical'].includes(direction) || !knownStyle) fail(USAGE);
 const [input, target] = positional;
 
-if (Arc23.warnings.length) fail(Arc23.warnings.join('\n'));
+// clouds.js only counts in a change of cloud, which the command line does not do: a wrong line of it does not stop here
+const ofClouds = w => w.key.startsWith('warning.clouds'),
+  blocking = Arc23.warningDetails.filter(w => !ofClouds(w));
+for (const w of Arc23.warningDetails.filter(ofClouds)) console.error(`Warning: ${w.m}`);
+if (blocking.length) fail(blocking.map(w => w.m).join('\n'));
 
 const isFolder = f => fs.existsSync(f) && fs.statSync(f).isDirectory(),
   isModel = f => /\.arc$/i.test(f);

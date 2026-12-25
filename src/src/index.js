@@ -7,6 +7,7 @@ const files = [
   'palette',
   'language',
   'edit-model',
+  'equivalences',
   'view',
   'geometry',
   'shapes',

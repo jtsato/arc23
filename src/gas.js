@@ -108,6 +108,8 @@ function build() {
   let html = read('editor.html')
     .replace(/<link rel="stylesheet" href="([^"]+)"[^>]*>/, (_, file) => `<style>\n${read(file).trim()}\n</style>`)
     .replace(/[ \t]*<script src="([^"]+)"><\/script>\n/g, (_, file) => {
+      // the file of the team is optional
+      if (file === 'clouds.js' && !fs.existsSync(path.join(__dirname, file))) return '';
       const js = clean(read(file));
       new vm.Script(js, { filename: file });
       code.push(js);

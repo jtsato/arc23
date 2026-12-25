@@ -405,5 +405,10 @@
     'warning.notRole': 'colors.js: "{value}" is not a role. Use {roles}',
     'warning.c4Arrows': "colors.js: c4Arrows is 'straight' or 'curved', not \"{value}\"",
     'warning.externalsList': "colors.js: c4.externals must be a list, like ['red', 'purple']",
+    'warning.cloudsGroup': 'clouds.js: {where} must be between { }',
+    'warning.cloudsKey': 'clouds.js: unknown "{name}" in {where}. Use {known}',
+    'warning.cloudsConcept': 'clouds.js: unknown concept "{name}". Use a name from src/equivalences.js',
+    'warning.cloudsGeneric': 'clouds.js: "{name}" in generic does not change. Use {known}',
+    'warning.cloudsType': 'clouds.js: "{value}" in {where} is not a type of {cloud}',
   };
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
