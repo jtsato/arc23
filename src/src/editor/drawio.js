@@ -18,6 +18,7 @@
     roundCorners,
     themeColors,
     legendParts,
+    textSpot,
   } = Arc23;
 
   const { state } = editor;
@@ -346,6 +347,8 @@
       }
     }
 
+    // the line of an arrow in the copy, about: the one of the screen, or the straight stretches
+    const copied = q => ((isC4 ? q.bent : !((!isC4 || scene.curved) && goesAround(q))) ? q.pts : q.elbow);
     scene.edges.forEach((e, i) => {
       const around = (!isC4 || scene.curved) && goesAround(e),
         // what is a curve on the screen, in Sketch or in C4 with curved arrows, is a curve in draw.io too; the rest goes
@@ -378,12 +381,23 @@
         written = router ? [] : points,
         // draw.io places the text along the points, which a curve does not go through: then it also needs an offset
         line = curved ? [ends[0], ...points, ends[1]] : p,
+        // a text that left the border of the frame keeps a spot that is clear of it on this line, beside it if need be
+        kept =
+          e.moved &&
+          textSpot(
+            e,
+            curved ? curvedLine(line) : line,
+            scene.edges.filter(q => q !== e).map(copied),
+            [Math.max(...e.text.map(t => t.length)) * 4.2 + 3, e.text.length * 9 + 3],
+          ),
         // the text goes on the line, at the point closest to where it is on the screen
-        label = closest(curved ? curvedLine(line) : line, e.labelAt),
+        label = closest(curved ? curvedLine(line) : line, kept || e.labelAt),
         x = curved
           ? Math.round((closest(line, label.point).at * 2 - 1) * 1000) / 1000
           : round((label.at * 2 - 1) * 10) / 10,
-        offset = curved && pointAt(line, (x + 1) / 2).map((v, k) => round(label.point[k] - v)),
+        // a spot on the line is written as such; only the text of one of two arrows may be beside its own
+        target = kept && Math.hypot(kept[0] - label.point[0], kept[1] - label.point[1]) > 10 ? kept : label.point,
+        offset = (curved || kept) && pointAt(line, (x + 1) / 2).map((v, k) => round(target[k] - v)),
         shape = router
           ? router[0]
           : `edgeStyle=none;${curved ? 'curved=1' : around ? 'rounded=1;arcSize=60' : 'rounded=1'}`;

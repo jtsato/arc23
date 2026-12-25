@@ -19,6 +19,7 @@
     themeColors,
     legendParts,
     crossesRect,
+    textSpot,
   } = Arc23;
 
   const { state } = editor;
@@ -201,12 +202,11 @@
     // whether two texts touch, with some room between them
     const touch = (a, b) =>
       a.x < b.x + b.width + 2 && b.x < a.x + a.width + 2 && a.y < b.y + b.height + 2 && b.y < a.y + a.height + 2;
-    // how much of the head of an arrow a text leaves to be seen. Excalidraw leaves the line out behind an attached text
-    // and 5 px around it; a loose one covers only what is under it
-    const headShown = (e, line, words, middle) => {
+    // how much of the head of an arrow a text leaves to be seen where it is. Excalidraw leaves the line out behind an
+    // attached text and 5 px around it; a loose one covers only what is under it
+    const headShown = (line, { words, at: [x, y], loose }) => {
       const l = words.split('\n'),
-        [x, y] = e.beside ? e.labelAt : middle,
-        room = e.beside ? 0 : 5,
+        room = loose ? 0 : 5,
         w = (Math.max(...l.map(t => t.length)) * 15 * 0.55) / 2 + room,
         h = (l.length * 15 * 1.25) / 2 + room,
         [tx, ty] = line[line.length - 1],
@@ -258,21 +258,41 @@
         [mx, my] = bent
           ? e.pts[Math.round((((i + j) / 2) * (e.pts.length - 1)) / z)]
           : [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2];
-      // a text of Excalidraw has one size of line: an empty one keeps the blocks apart, unless it makes the text hide
-      // more of the head of the arrow
-      const apart = e.text.map((t, j) => (j && e.shift[j] !== e.shift[j - 1] ? '\n' + t : t)).join('\n'),
-        close = e.text.join('\n'),
-        words = apart !== close && headShown(e, line, apart, [mx, my]) < headShown(e, line, close, [mx, my]) ? close : apart,
-        half = words.split('\n').length * 9.4;
-      if (e.text.length && e.beside)
-        loose.push([Object.assign(text(words, e.labelAt[0], e.labelAt[1] - half, 15, c), c4Font), line]);
-      else if (e.text.length) {
-        const t = Object.assign(text(words, mx, my - half, 15, c), c4Font);
+      // where a text goes, by the middle of it, and whether loose or attached to its arrow
+      const placed = words => {
+        const l = words.split('\n'),
+          // half the size of the text of Excalidraw
+          w = (Math.max(...l.map(t => t.length)) * 15 * 0.55) / 2,
+          half = l.length * 9.4;
+        // a text that left the border of the frame stays where it went if the line of the copy passes there, which in
+        // an arrow that goes around a box it may not: then it stays with its arrow if it is clear there, or goes to
+        // another spot of the line of the copy
+        let at = e.beside && e.labelAt;
+        if (e.moved) {
+          const others = state.scene.edges.filter(q => q !== e).map(q => (isC4 && q.bent ? q.pts : q.elbow));
+          at = textSpot(e, line, others, [w, half], [mx, my]);
+          if (at && at[0] === mx && at[1] === my) at = null;
+        }
+        if (at) return { words, half, at, loose: true };
         // there it would cover the title: it stays loose, where the screen has it
-        if (titles.some(q => touch(t, q))) {
-          Object.assign(t, { x: e.labelAt[0] - t.width / 2, y: e.labelAt[1] - half });
-          loose.push([t, line]);
-        } else {
+        const box = { x: mx - w, y: my - half, width: w * 2, height: l.length * 15 * 1.25 };
+        return titles.some(q => touch(box, q))
+          ? { words, half, at: e.labelAt, loose: true }
+          : { words, half, at: [mx, my], loose: false };
+      };
+      if (e.text.length) {
+        // a text of Excalidraw has one size of line: an empty one keeps the blocks apart, unless it makes the text
+        // hide more of the head of the arrow, where each of the two would be
+        const apart = e.text.map((t, j) => (j && e.shift[j] !== e.shift[j - 1] ? '\n' + t : t)).join('\n'),
+          close = e.text.join('\n');
+        let found = placed(apart);
+        if (apart !== close) {
+          const tight = placed(close);
+          if (headShown(line, found) < headShown(line, tight)) found = tight;
+        }
+        const t = Object.assign(text(found.words, found.at[0], found.at[1] - found.half, 15, c), c4Font);
+        if (found.loose) loose.push([t, line]);
+        else {
           Object.assign(t, { containerId: a.id, verticalAlign: 'middle' });
           a.boundElements.push({ id: t.id, type: 'text' });
         }

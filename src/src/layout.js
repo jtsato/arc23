@@ -13,6 +13,7 @@
     wrapEven,
     shapeOf,
     SHAPE_INSET,
+    emWidth,
     EXPERIMENTS,
     C4_CURVED,
   } = Arc23;
@@ -204,6 +205,147 @@
 
   // With view.onlyBoxes, the scene may come without the arrows, the frame and the bounds: only the boxes, in the same places
   function layout(view, horizontal) {
+    const scene = arrange(view, horizontal);
+    // the last thing, when nothing else will change the frame
+    if (scene.frame && scene.edges) offFrame(scene, view);
+    return scene;
+  }
+
+  // the rectangle around the head of an arrow: the tip and the ends of its two strokes
+  const headOf = pts => {
+    const [tx, ty] = pts[pts.length - 1],
+      [fx, fy] = pts[Math.max(0, pts.length - 3)],
+      angle = Math.atan2(ty - fy, tx - fx),
+      p = [[tx, ty], ...[0.45, -0.45].map(a => [tx - 16 * Math.cos(angle + a), ty - 16 * Math.sin(angle + a)])],
+      x = p.map(q => q[0]),
+      y = p.map(q => q[1]);
+    return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
+  };
+
+  // half the width of the letters of a text of an arrow. In C4 its font is narrower than emWidth counts
+  const inkOf = (e, isC4) =>
+    Math.max(
+      0,
+      ...e.text.map((t, j) => emWidth(t) * (isC4 ? (e.isTech[j] ? 11.5 : 13.5) : e.isTech[j] ? 12.5 : 15)),
+    ) / 2;
+
+  // the distance from a point to a stretch of a line
+  const toSegment = (x, y, [ax, ay], [bx, by]) => {
+    const dx = bx - ax,
+      dy = by - ay,
+      t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+  };
+
+  // For a copy: where a text that moved goes on the line that the copy draws, or null if it has no clean spot there.
+  // liked is where the copy would rather have it. It is kept apart from the arrows and the scene, which are only data
+  const SPOTS = new WeakMap(),
+    textSpot = (e, line, lines, size, liked) => SPOTS.get(e)?.(line, lines, size, liked);
+
+  // A text over a side of the frame goes to another point of its own arrow, where it is whole on one side: outside if it
+  // can, or else inside. It only goes to a clean spot, over no box, title, text, head or other arrow; the text of one of
+  // two arrows between the same boxes may also lean on the side of its own. If there is no such spot, it stays. No other
+  // text moves, and the bounds do not grow, which would change the size of the image and maybe its direction
+  function offFrame(scene, view) {
+    const { frame, nodes, edges, labelBoxes } = scene,
+      isC4 = view.style === 'c4',
+      [left, top, right, bottom] = frame,
+      [bx, by, bw, bh] = scene.bounds,
+      // in a level with nothing inside, the frame is a box with texts of its own
+      empty = scene.own || nodes.every(n => n.ext),
+      meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
+      rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
+      outside = r => !meet(r, [left - 2, top - 2, right + 2, bottom + 2]),
+      inside = r => r[0] > left + 2 && r[2] < right - 2 && r[1] > top + 2 && r[3] < bottom - 2,
+      blocked = nodes.map(n => [n.x - 7, n.y - 7, n.x + BOX_WIDTH + 13, n.y + BOX_HEIGHT + 13]),
+      half = view.titleWidth / 2;
+    if (!empty && scene.titleAt !== null)
+      blocked.push(
+        isC4
+          ? rect(scene.titleAt + half, scene.titleBase - 29, half, 22)
+          : rect(scene.titleAt, scene.titleBase + 33, half, 16),
+      );
+    blocked.push(...edges.map(e => headOf(e.pts)));
+    const written = edges.filter(e => e.text.length),
+      // the room a text needs: the one kept for it, or more when its letters are wide
+      room = written.map((e, i) => Math.max(labelBoxes[i][2], inkOf(e, isC4) * 1.1 + 2));
+    written.forEach((e, i) => {
+      const label = labelBoxes[i],
+        [x, y, , h] = label,
+        w = room[i],
+        seen = rect(x, y, inkOf(e, isC4) * (isC4 ? 0.9 : 1) - 1, h - 4);
+      if (!meet(seen, frame) || (seen[0] > left && seen[2] < right && seen[1] > top && seen[3] < bottom)) return;
+      const others = edges.filter(q => q !== e),
+        paired = others.some(q => (q.a === e.a && q.b === e.b) || (q.a === e.b && q.b === e.a));
+      // the spot for the middle of a text of half size w by h along a line, clear of the lines of the other arrows: the
+      // nearest one to where the text is, outside the frame or inside it. Outside is preferred, unless it is more than
+      // twice as far. On the screen the lines are those of the drawing; a copy draws some arrows another way, and gives
+      // its own
+      const search = (line, lines, [w, h], [x, y], copy, liked) => {
+        // the nearest spot inside and the nearest outside, each with its distance
+        const nearest = [];
+        const attempt = (px, py, beside) => {
+          const r = rect(px, py, w, h),
+            out = +outside(r),
+            far = Math.hypot(px - x, py - y);
+          if ((!out && (empty || !inside(r))) || (nearest[out] && far >= nearest[out][0])) return;
+          if (!copy && (r[0] < bx || r[1] < by || r[2] > bx + bw || r[3] > by + bh)) return;
+          if (blocked.some(b => meet(r, b))) return;
+          if (labelBoxes.some((l, j) => j !== i && meet(r, rect(l[0], l[1], room[j], l[3])))) return;
+          if ((beside ? [line, ...lines] : lines).some(q => crossesRect(q, r))) return;
+          nearest[out] = [far, px, py];
+        };
+        // a copy first keeps the spot of the screen, if its line passes there about as the one of the screen does. Or
+        // else the one it likes, which it had before, if the text is not on the frame there, nor on another arrow, a
+        // box, the title or a head
+        if (copy) {
+          const away = l => Math.min(...l.slice(1).map((q, j) => toSegment(x, y, l[j], q)));
+          const through = Math.max(away(e.pts) + 4, h * 0.75);
+          if (away(line) <= through) attempt(x, y, away(e.pts) > 10);
+          const found = nearest[0] || nearest[1];
+          if (found) return [found[1], found[2]];
+          const r = liked && rect(...liked, w, h);
+          const clear = r && !blocked.some(q => meet(r, q)) && !lines.some(q => crossesRect(q, r));
+          if (clear && (outside(r) || inside(r))) return liked;
+        }
+        for (let j = 1; j < line.length; j++) {
+          const [ax, ay] = line[j - 1],
+            [zx, zy] = line[j],
+            steps = Math.max(1, Math.ceil(Math.hypot(zx - ax, zy - ay) / 4));
+          for (let k = 0; k < steps; k++) {
+            const px = ax + ((zx - ax) * k) / steps,
+              py = ay + ((zy - ay) * k) / steps;
+            attempt(px, py, false);
+            if (!paired) continue;
+            // beside this stretch of its own line, without covering it
+            const t = Math.hypot(zx - ax, zy - ay) || 1,
+              nx = Math.abs(zy - ay) / t,
+              ny = Math.abs(zx - ax) / t,
+              d = w * nx + h * ny + 3,
+              sx = (zx - ax) * (zy - ay) > 0 ? -1 : 1;
+            for (const s of [-1, 1]) attempt(px + s * d * nx, py + s * d * ny * sx, true);
+          }
+        }
+        const [within, without] = nearest,
+          best = without && (!within || without[0] <= 2 * within[0]) ? without : within;
+        return best ? [best[1], best[2]] : null;
+      };
+      const spot = search(
+        e.pts,
+        others.map(q => q.pts),
+        [w, h],
+        [x, y],
+      );
+      if (!spot) return;
+      e.labelAt = [label[0], label[1]] = spot;
+      // no longer where a text attached to its arrow would be: the copy to Excalidraw leaves it loose, at this spot
+      e.beside = true;
+      e.moved = true;
+      SPOTS.set(e, (line, lines, size, liked) => search(line, lines, size, e.labelAt, true, liked));
+    });
+  }
+
+  function arrange(view, horizontal) {
     // Nothing inside, but arrows between outer boxes, which would cross what the frame shows: a box that is not drawn
     // holds its place while they are routed, and the style draws there (scene.own)
     if (view.level && view.edges.length && view.nodes.every(n => n.ext)) {
@@ -1392,14 +1534,7 @@
       let best = 1e9;
       // in a vertical drawing, the head of a gathered arrow, which its taller text could hide: the tip and the ends of
       // its two strokes
-      let head = null;
-      if (!horizontal && e.shift[e.shift.length - 1]) {
-        const [tx, ty] = e.pts[e.pts.length - 1],
-          [fx, fy] = e.pts[Math.max(0, e.pts.length - 3)],
-          angle = Math.atan2(ty - fy, tx - fx),
-          ends = [0.45, -0.45].map(a => [tx - 16 * Math.cos(angle + a), ty - 16 * Math.sin(angle + a)]);
-        head = boundsOf([[tx, ty], ...ends].map(([x, y]) => [x, y, x, y]));
-      }
+      const head = !horizontal && e.shift[e.shift.length - 1] ? headOf(e.pts) : null;
       const parent = edges.filter(q => q !== e && ((q.a === e.a && q.b === e.b) || (q.a === e.b && q.b === e.a))),
         cost = (x, y, c) => {
           for (const n of nodes) {
@@ -1503,5 +1638,5 @@
     };
   }
 
-  Object.assign(Arc23, { layout, possibleBoxes, crossesRect });
+  Object.assign(Arc23, { layout, possibleBoxes, crossesRect, textSpot });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

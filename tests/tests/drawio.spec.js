@@ -304,7 +304,7 @@ const arrows = async editor => {
 };
 const isStraight = p => p.every(q => toSegment(q, p[0], p.at(-1)) < 1);
 // known limit: after a long drag, draw.io rounds the corners, and these texts, away from the middle, leave the line
-const AWAY_FROM_MIDDLE = ['Assists customers through the', 'Routes balance requests to the'];
+const AWAY_FROM_MIDDLE = ['Assists customers through the', 'Routes balance requests to the', 'Manages money in the'];
 
 test('with curved arrows in C4, the text of one that touches a queue is on its line', async ({ editor }) => {
   const folder = path.join(newFolder(), 'arc23');
@@ -404,7 +404,7 @@ test('in C4, the text of an arrow is at the same place along the line', async ({
   await editor.open(model('digital-bank'), { style: 'c4' });
   await editor.enter('Digital Bank');
   const a = (await arrows(editor)).list.find(a => String(a.ends) === 'box-bank-transfers,box-payments');
-  expect(a.x).toBeCloseTo(0.07, 5);
+  expect(a.x).toBeCloseTo(-0.49, 5);
 });
 
 // its straight stretch is tilted by less than a pixel, and it was taken for a single bend, over a box

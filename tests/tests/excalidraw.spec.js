@@ -132,6 +132,7 @@ for (const [style, arrows] of [
                 edges: Arc23.editor.state.scene.edges.map(e => ({
                   text: e.text.join('\n'),
                   beside: e.beside,
+                  moved: e.moved,
                   at: e.labelAt,
                 })),
               };
@@ -153,9 +154,14 @@ for (const [style, arrows] of [
         const texts = edges.flatMap((e, i) => {
           if (!e.text) return [];
           const a = arrowsDrawn[i],
+            // the line of the copy passes through a loose text, or by its side, where one of a pair of arrows has it
+            onLine = t => through(a, [t.x - 5, t.y - 5, t.x + t.width + 5, t.y + t.height + 5]),
             attached = elements.find(t => t.type === 'text' && t.containerId === a.id),
             t =
-              attached || loose.find(t => t.text === e.text && Math.abs(t.x + t.width / 2 - e.at[0]) < 1);
+              attached ||
+              loose.find(t => t.text === e.text && Math.abs(t.x + t.width / 2 - e.at[0]) < 1) ||
+              // one that left the border of the frame is on the line of the copy, which may not be that of the screen
+              (e.moved && loose.find(t => t.text === e.text && onLine(t)));
           return [{ ...e, a, t, r: attached ? attachedRect(a, t) : rect(t) }];
         });
         const boxes = elements.filter(

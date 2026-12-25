@@ -374,6 +374,7 @@
     routeAround,
     pathData,
     arrowHead,
+    emWidth,
     textGaps,
     iconSvg,
   });
