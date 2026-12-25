@@ -171,6 +171,12 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Recent drawings:** **Menu > Open recent** shows the last ten, with the open one on top. A new tab opens the last one used. Each tab remembers its own after a reload. With the same drawing in two tabs, the last change wins. An example that nobody changed does not stay in the list. Before removing the oldest, the editor asks. Undo starts over when the drawing changes.
 - **Opening:** an `.arc` or `.txt` file from the computer, with **Ctrl+O**. It goes into the list as a new drawing, and the current one is still kept.
 
+### Autocomplete in the code panel
+
+- In the code panel, `Ctrl+Space` (or `Alt+Esc`, where `Ctrl+Space` belongs to the system) lists what fits at the cursor: kinds after `=`, names of boxes after an arrow or a position, and words at the start of a line. It filters while typing and never opens by itself. The arrows move, `Enter` or `Tab` choose, and `Esc` closes.
+- Typing `sys`, `svc`, `link` or `props` alone in a line and pressing `Tab` writes the whole block, with the first text selected. The next `Tab` goes to the next text. Anywhere else, `Tab` leaves the field.
+- Each choice or block is one `Ctrl+Z`.
+
 ## Excalidraw
 
 **Menu > Export > Copy to Excalidraw** copies the open level, with editable shapes and arrows attached to the boxes. Text that sits beside an arrow, or that would cover the title of the frame in the middle of it, is loose and does not follow when you move the boxes. When it lies over its arrow, it has a background grouped with it.

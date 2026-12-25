@@ -62,7 +62,9 @@ customer -> store.api "Places orders using the" "JSON/HTTPS"
 - **Box:** `name = kind "Title" "Description" "Technology"`. What goes between braces is inside it.
 - **Arrow:** `source -> target "Sentence" "Protocol"`. Use `-->` for an asynchronous message.
 
-Write the sentence to be read with the two boxes: "API **reads and writes orders in the** Database". A box can also keep properties of the team, such as `squad` or `cost`, in a `props { }` block: they do not show in the drawing.
+Write the sentence to be read with the two boxes: "API **reads and writes orders in the** Database". In the code panel, `Ctrl+Space` (or `Alt+Esc`, where `Ctrl+Space` belongs to the system) lists what fits at the cursor, and `sys`, `svc`, `link` or `props` followed by `Tab` writes a block to fill in.
+
+A box can also keep properties of the team, such as `squad` or `cost`, in a `props { }` block: they do not show in the drawing.
 
 The complete language and the list of kinds are in the [manual of the language](src/LANGUAGE.md). To turn a picture of an architecture into a model, paste the [version for an AI](src/LANGUAGE-AI.md) and the picture into an AI.
 

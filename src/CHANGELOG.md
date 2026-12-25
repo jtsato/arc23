@@ -8,6 +8,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 - **The model in JSON:** `node cli.js <model> --json`, for pipelines and AIs
 - **Manual of the language**, also as a page, in **Menu > Language manual**, and a short version to paste into an AI with a picture of an architecture
 - Error messages of the text say what was expected
+- **Autocomplete** in the code panel: `Ctrl+Space` or `Alt+Esc` lists what fits, and `sys`, `svc`, `link` or `props` followed by `Tab` writes a block to fill in
 
 If you already use it, your models do not change.
 
