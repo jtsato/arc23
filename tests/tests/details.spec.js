@@ -150,3 +150,46 @@ for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
     await expect(written('Shop')).toHaveCount(1);
     await expect(written('Sells to people')).toHaveCount(1);
   });
+
+// Defect of version 40: a click on an empty level showed the outline of the browser around the whole drawing
+for (const colors of ['none', 'active'])
+  test(`a click never outlines the whole drawing, and the keyboard does, with forced colors ${colors}`, async ({
+    editor,
+  }) => {
+    await editor.page.emulateMedia({ forcedColors: colors });
+    await editor.open(ABOUT);
+    const outline = () =>
+        editor.drawing.evaluate(d => {
+          const s = getComputedStyle(d);
+          return s.outlineStyle === 'none' ? 'none' : [s.outlineStyle, s.outlineWidth, s.outlineOffset].join(' ');
+        }),
+      background = async () => {
+        const b = await editor.drawing.boundingBox();
+        await editor.page.mouse.click(b.x + b.width - 40, b.y + b.height / 2);
+        await expect(editor.drawing).toBeFocused();
+      };
+    for (const level of ['the Overview', 'an empty level']) {
+      await background();
+      expect(await outline(), `after a click on ${level}`).toBe('none');
+      // a key with the focus still there does not bring it
+      await editor.page.keyboard.press('Shift');
+      expect(await outline(), `after a key on ${level}`).toBe('none');
+      // the window loses the focus and gets it back, and the drawing has it all the time
+      await editor.drawing.evaluate(d => {
+        d.dispatchEvent(new FocusEvent('blur'));
+        d.dispatchEvent(new FocusEvent('focus'));
+      });
+      await editor.page.keyboard.press('Shift');
+      expect(await outline(), `after another window on ${level}`).toBe('none');
+      if (level === 'the Overview') {
+        await editor.generic();
+        await editor.select('Shop');
+        await details(editor);
+      }
+    }
+    // the focus that the keyboard gives has the outline of the tool, inside the drawing
+    await editor.code.focus();
+    await editor.page.keyboard.press('Shift');
+    await editor.drawing.focus();
+    expect(await outline()).toBe('solid 2px -2px');
+  });

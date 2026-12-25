@@ -211,6 +211,11 @@
     );
   };
 
+  // a click gives the drawing the focus, and no outline, also after a key pressed with the focus still there
+  addEventListener('pointerdown', e => drawing.contains(e.target) && drawing.classList.add('clicked'), true);
+  // when the whole window loses the focus, the drawing keeps it for the return
+  drawing.addEventListener('blur', () => document.activeElement !== drawing && drawing.classList.remove('clicked'));
+
   drawing.addEventListener('pointerdown', e => {
     const grab = !pointers.size && grabButton(e);
     if (grab) {

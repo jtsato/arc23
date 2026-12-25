@@ -320,8 +320,8 @@
     state.rebuilding = true;
     if (box) box.focus({ preventScroll: true });
     else {
-      // inside, where the edge of the canvas would not cut the outline
-      drawing.style.outlineOffset = '-2px';
+      // by the keyboard: it has an outline, also if a click gave it the focus before
+      drawing.classList.remove('clicked');
       drawing.focus({ preventScroll: true });
     }
     state.rebuilding = false;

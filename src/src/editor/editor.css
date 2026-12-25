@@ -704,6 +704,16 @@ dialog button {
 .n:focus {
   outline: none;
 }
+/* the browser outlines a focused picture even after a click, around the whole drawing. Only the keyboard shows an outline
+   there, the one of the tool, inside, where the edge of the canvas would not cut it. After a click (.clicked, pointer.js),
+   not even a key pressed later shows it */
+#drawing:focus:not(:focus-visible),
+#drawing.clicked:focus {
+  outline: none;
+}
+#drawing:focus-visible {
+  outline-offset: -2px;
+}
 /* the same width at any zoom, and a color that shows on the background of each theme, away from the one of the selection */
 .focus-ring {
   fill: none;
