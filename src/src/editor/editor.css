@@ -1222,6 +1222,79 @@ main:has(#panel:not([hidden])) #toast {
   left: calc(50% - 96px);
   max-width: min(430px, calc(100% - 400px));
 }
+/* what Change cloud has to check: at the right, beside the properties when both are open. It never covers the toolbar:
+   with no room beside, it goes under the properties */
+#change-cloud {
+  --clear: calc(var(--edge) + var(--group) + var(--gap));
+  --beside: 12px;
+  right: var(--beside);
+  top: 12px;
+  width: 300px;
+  max-width: calc(100% - var(--beside) - var(--clear));
+  max-height: calc(100% - 82px);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+#change-cloud[hidden] {
+  display: none;
+}
+main:has(#panel:not([hidden])) #change-cloud {
+  --beside: max(12px, min(296px, 100% - var(--clear) - 200px));
+}
+#change-cloud .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+#change-cloud h2 {
+  font-size: 15px;
+  margin: 0;
+}
+#change-cloud p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+#change-cloud-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: auto;
+}
+#change-cloud-list li {
+  border-top: 1px solid var(--rule);
+  padding: 4px 0;
+}
+#change-cloud-list .go {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 4px 6px;
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#change-cloud-list .go > span {
+  display: block;
+}
+#change-cloud-list small,
+#change-cloud-list .why {
+  color: var(--dim);
+  font-size: 13px;
+}
+#change-cloud-list div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  padding: 2px 6px 4px;
+  font-size: 14px;
+}
+/* inside the list, so that the ring of the focus is not cut */
+#change-cloud-list :focus-visible {
+  outline-offset: -2px;
+}
 #types {
   left: calc(var(--edge) + var(--group) + var(--gap));
   top: var(--edge);
@@ -1416,6 +1489,18 @@ main:has(#panel:not([hidden])) #toast {
     right: 0;
     width: auto;
     max-height: 62%;
+    border-radius: 14px 14px 0 0;
+  }
+  /* at the bottom, under the properties when both are open */
+  #change-cloud,
+  main:has(#panel:not([hidden])) #change-cloud {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    max-height: min(62%, 100% - var(--clear));
     border-radius: 14px 14px 0 0;
   }
   #toast {

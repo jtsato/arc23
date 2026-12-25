@@ -41,6 +41,7 @@
     example: '<path d="M5 8h14l-1 13H6zM9 11V7a3 3 0 016 0v4"/>',
     bank: '<path d="M3 9l9-6 9 6zM5 12v6M9.7 12v6M14.3 12v6M19 12v6M3 21h18"/>',
   };
+  MENU_ICONS.cloud = '<path d="M7 18h10.5a3.8 3.8 0 00.4-7.6 6 6 0 00-11.6-1A4.3 4.3 0 007 18z"/>';
   MENU_ICONS.drawio = MENU_ICONS.excalidraw;
   for (const [id, shape] of Object.entries(MENU_ICONS))
     $('menu-' + id).insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" class="icon" aria-hidden="true">${shape}</svg>`);
@@ -161,6 +162,7 @@
     if (on) $('menu-english').hidden = toEnglish(source.value) === source.value;
     if (on) listRecent();
     if (on) showPreferences();
+    if (on) $('menu-cloud').disabled = !editor.canChangeCloud();
     $('menu').hidden = !on;
     $('menu-button').setAttribute('aria-expanded', on);
     if (goBack) $('menu-button').focus();
@@ -219,6 +221,13 @@
 
   addEventListener('pointerdown', e => {
     if (!$('menu-area').contains(e.target)) toggleMenu(false);
+  });
+
+  $('change-cloud-menu').addEventListener('click', e => {
+    const cloud = e.target.closest('[data-change-cloud]')?.dataset.changeCloud;
+    if (!cloud) return;
+    toggleMenu(false);
+    editor.changeCloud(cloud);
   });
 
   $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), () => t('msg.levelCopiedExcalidraw'));

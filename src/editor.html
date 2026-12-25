@@ -49,6 +49,7 @@
             <button id="menu-download" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.download">Save model</span></button>
             <button id="menu-export" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="export"><span data-i18n="menu.export">Export</span></button>
             <button id="menu-english" type="button" role="menuitem" tabindex="-1" hidden><span data-i18n="menu.english">Convert keywords to English</span></button>
+            <button id="menu-cloud" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="change-cloud-menu"><span data-i18n="menu.cloud">Change cloud</span></button>
             <hr />
             <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences"><span data-i18n="menu.preferences">Preferences</span></button>
             <hr />
@@ -60,6 +61,11 @@
           <div id="examples" class="float" role="menu" aria-labelledby="menu-examples" hidden>
             <button id="menu-example" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.example">E-commerce</span></button>
             <button id="menu-bank" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.bank">Digital bank</span></button>
+          </div>
+          <div id="change-cloud-menu" class="float" role="menu" aria-labelledby="menu-cloud" hidden>
+            <button type="button" role="menuitem" tabindex="-1" data-change-cloud="gcp">GCP</button>
+            <button type="button" role="menuitem" tabindex="-1" data-change-cloud="aws">AWS</button>
+            <button type="button" role="menuitem" tabindex="-1" data-change-cloud="azure">Azure</button>
           </div>
           <div id="export" class="float" role="menu" aria-labelledby="menu-export" hidden>
             <button id="menu-png" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.png">PNG image</span></button>
@@ -204,6 +210,15 @@
             </svg>
           </button>
         </div>
+        <!-- after Change cloud, what to check. It blocks nothing: the drawing and the text go on working -->
+        <section id="change-cloud" class="float" role="dialog" aria-labelledby="change-cloud-title" aria-describedby="change-cloud-counts" tabindex="-1" hidden>
+          <div class="head">
+            <h2 id="change-cloud-title"></h2>
+            <button id="change-cloud-close" type="button" class="outline" data-i18n="change.close">Close</button>
+          </div>
+          <p id="change-cloud-counts"></p>
+          <ul id="change-cloud-list"></ul>
+        </section>
       </section>
     </main>
     <input id="file" type="file" accept=".arc,.txt,text/plain" hidden aria-label="Open a model file" data-i18n-label="bar.openFile" />
@@ -281,6 +296,7 @@
     <script src="src/editor/zoom.js"></script>
     <script src="src/editor/files.js"></script>
     <script src="src/editor/png.js"></script>
+    <script src="src/editor/change-cloud.js"></script>
     <script src="src/editor/menu.js"></script>
     <script src="src/editor/clipboard.js"></script>
     <script src="src/editor/search.js"></script>

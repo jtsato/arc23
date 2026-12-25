@@ -27,6 +27,7 @@ test('the items, in order, and nothing else', async ({ editor }) => {
     '---',
     'Save model',
     'Export',
+    'Change cloud',
     '---',
     'Preferences',
     '---',
@@ -241,7 +242,7 @@ for (const width of [1440, 390])
     }
     const withIcon = all.filter(o => o.icon);
     expect(withIcon.map(o => o.id.replace('menu-', ''))).toEqual(
-      ['new', 'open', 'recent', 'examples', 'download', 'export', 'preferences', 'png', 'excalidraw', 'drawio', 'copy'].concat(
+      ['new', 'open', 'recent', 'examples', 'download', 'export', 'cloud', 'preferences', 'png', 'excalidraw', 'drawio', 'copy'].concat(
         'example',
         'bank',
       ),

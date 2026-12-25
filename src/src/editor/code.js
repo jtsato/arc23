@@ -115,6 +115,7 @@
       if (main.classList.contains('code-hidden')) toggleCode(true);
     }
     highlight();
+    editor.checkChangeCloud?.();
   }
 
   source.addEventListener('input', () => {
