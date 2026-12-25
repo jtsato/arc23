@@ -33,7 +33,7 @@
     purple: ['#9579fe', '#6612bd', '#6612bd'],
     cyan: ['#13dedb', '#29777d', '#29777d'],
     yellow: ['#ffec57', '#6f5310', '#6f5310'],
-    gray: ['#bec4cb', '#64717e', '#64717e'],
+    gray: ['#a2adb3', '#363e4b', '#363e4b'],
   };
 
   // the message in English, for the command line, and its key and values, for the screen
@@ -45,6 +45,7 @@
     },
     DEFAULTS = {
       sketch: {
+        people: 'cyan',
         entry: 'blue',
         compute: 'pink',
         data: 'green',
@@ -182,6 +183,7 @@
     themeColors = scene => (scene.style === 'c4' ? C4_THEMES : SKETCH_THEMES)[scene.theme];
 
   const ROLE_NAMES = {
+    people: 'People',
     entry: 'Entry',
     compute: 'Compute',
     data: 'Data',

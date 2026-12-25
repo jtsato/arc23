@@ -6,13 +6,14 @@
 const COLORS = {
   // Sketch style: the color says the role of the box. The tone follows the light or dark theme
   sketch: {
-    entry: 'blue', // who uses it and where they arrive
+    people: 'cyan', // who uses it
+    entry: 'blue', // where people arrive
     compute: 'pink', // where the code runs
     data: 'green', // where things are stored
     messaging: 'orange', // queues and events, and the asynchronous arrows
     component: 'purple', // generic component
     external: 'red', // outside the system
-    support: 'gray', // AI, secrets, monitoring, build
+    support: 'gray', // authentication, AI, secrets, monitoring, build
   },
 
   // C4 style: the color says who owns the box
@@ -22,7 +23,7 @@ const COLORS = {
     externals: ['red', 'orange', 'purple', 'cyan', 'pink'], // one for each other system, in order
   },
 
-  // Changes the role of a kind in Sketch. Example: auth: 'support'
+  // Changes the role of a kind in Sketch. Example: auth: 'entry'
   roles: {},
 
   // Experiments: they may leave in a future version. Change to true to turn one on

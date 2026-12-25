@@ -3,7 +3,8 @@
   const { line, rect, ICONS } = Arc23;
 
   // the role of each kind; the color of each role comes from colors.js
-  const ENTRY = 'entry',
+  const PEOPLE = 'people',
+    ENTRY = 'entry',
     COMPUTE = 'compute',
     DATA = 'data',
     MESSAGING = 'messaging',
@@ -12,7 +13,7 @@
     SUPPORT = 'support';
 
   const KIND_COLORS = {
-    person: ENTRY,
+    person: PEOPLE,
     web: ENTRY,
     mobile: ENTRY,
     gateway: ENTRY,
@@ -26,7 +27,7 @@
     repository: DATA,
     publisher: MESSAGING,
     integration: EXTERNAL,
-    auth: ENTRY,
+    auth: SUPPORT,
     database: DATA,
     cache: DATA,
     files: DATA,
@@ -135,7 +136,7 @@
       ],
     ],
     apigee: ['Apigee', ENTRY, ICONS.gateway],
-    identity: ['Identity Platform', ENTRY, ICONS.auth],
+    identity: ['Identity Platform', SUPPORT, ICONS.auth],
     cloudrun: ['Cloud Run', COMPUTE, ICONS.service],
     functions: ['Cloud Run functions', COMPUTE, ICONS.function],
     gke: [

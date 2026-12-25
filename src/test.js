@@ -212,9 +212,29 @@ const withColors = c => {
 test('colors.js changes color and role, and the legend follows', () => {
   const p = withColors(null);
   assert.equal(p.r.status, 0);
-  assert.ok(p.x.includes('Entry') && !p.x.includes('Support'));
-  const { x } = withColors("{sketch:{data:'#00ffcc',support:'yellow'},roles:{auth:'support'}}");
-  assert.ok(x.includes('#00ffcc') && x.includes('#ffec57') && x.includes('Support') && !x.includes('Entry'));
+  assert.ok(p.x.includes('Support') && !p.x.includes('Entry'));
+  const { x } = withColors("{sketch:{data:'#00ffcc',entry:'yellow'},roles:{auth:'entry'}}");
+  assert.ok(x.includes('#00ffcc') && x.includes('#ffec57') && x.includes('Entry') && !x.includes('Support'));
+});
+
+test('in Sketch, people have a role of their own, and authentication is in Support', () => {
+  const { items } = sketchLegendOf('a = person "A"\nb = web "B"\nc = auth "C"\nd = identity "D"\ne = armor "E"');
+  assert.deepEqual(
+    items.map(i => [i.name, i.icons]),
+    [
+      ['People', ['person']],
+      ['Entry', ['web', 'armor']],
+      ['Support', ['auth']],
+    ],
+  );
+  assert.equal(items[0].color, Arc23.ROLE_COLORS.people[0]);
+});
+
+test('a colors.js from before the role of people gives no warning, and one with it is followed', () => {
+  assert.equal(withColors("{sketch:{entry:'blue',support:'gray'}}").r.status, 0);
+  const { r, x } = withColors("{sketch:{people:'#00ffcc'},roles:{auth:'people'}}");
+  assert.equal(r.status, 0);
+  assert.ok(x.includes('#00ffcc') && x.includes('People'));
 });
 
 test('a wrong color stops the pipeline with a clear message', () => {

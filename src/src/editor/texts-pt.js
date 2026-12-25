@@ -118,6 +118,7 @@
     'legend.component': 'Componente',
     'legend.externalSystem': 'Sistema externo',
     'legend.async': 'Assíncrona',
+    'role.people': 'Pessoas',
     'role.entry': 'Entrada',
     'role.compute': 'Computação',
     'role.data': 'Dados',
