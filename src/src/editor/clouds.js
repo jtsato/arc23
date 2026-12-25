@@ -3,10 +3,10 @@
 (Arc23 => {
   const { editor, GCP, escapeXml, parse } = Arc23;
 
-  const { state, $, source, t, onLanguage, isNarrow, showTypes, GENERIC_TYPES, toggleTypes, readRecent } = editor;
+  const { state, $, source, t, onLanguage, isNarrow, showTypes, GENERIC, toggleTypes, readRecent } = editor;
 
   // One entry for each cloud, and all that there is about it in the toolbar. Each type takes the place of the generic one
-  // most like it
+  // most like it. The ones in leaves go out in that order when the room is short, the least used first
   const CLOUDS = [
     {
       id: 'gcp',
@@ -15,6 +15,7 @@
       group: 'types.gcp',
       products: GCP,
       toolbar: ['person', 'system', 'storage', 'apigee', 'cloudrun', 'cloudsql', 'pubsub', 'bigquery', 'external'],
+      leaves: ['bigquery', 'apigee', 'storage', 'pubsub', 'cloudsql', 'cloudrun'],
     },
   ];
 
@@ -88,7 +89,7 @@
   const choose = id => {
     chosen = id;
     label();
-    showTypes(cloud()?.toolbar || GENERIC_TYPES);
+    showTypes(cloud() || GENERIC);
   };
 
   // when a drawing opens, and only then, the toolbar takes its cloud

@@ -1359,7 +1359,7 @@ main:has(#panel:not([hidden])) #toast {
   #toolbar hr {
     border: 0;
     border-left: 1px solid var(--rule);
-    margin: var(--pad);
+    margin: var(--pad) 2px;
   }
   #toolbar [aria-pressed="true"]::before,
   #toolbar [aria-expanded="true"]::before {

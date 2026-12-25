@@ -154,6 +154,12 @@ test('in Portuguese, with the names of the products as they are', async ({ edito
   await expect(editor.button('Cloud Run')).toBeVisible();
 });
 
+// the order in which the types leave the toolbar
+const LEAVES = {
+  '': ['mobile', 'web', 'queue', 'database', 'service'],
+  gcp: ['bigquery', 'apigee', 'storage', 'pubsub', 'cloudsql', 'cloudrun'],
+};
+
 for (const [w, h, code] of [
   [1440, 600],
   [1440, 700],
@@ -199,13 +205,23 @@ for (const [w, h, code] of [
             await expect(page.locator('#toolbar ' + i)).toBeInViewport({ ratio: 1 });
           for (const i of ['#undo', '#redo', '#toolbar [data-kind=external]'])
             await expect(page.locator(i)).toBeInViewport({ ratio: 1 });
-          // the ones that left are the last ones before External
+          // the ones that left are the least used ones, and the others keep their order
           const all = await page.locator('#toolbar [data-kind]').evaluateAll(l => l.map(b => b.dataset.kind)),
-            there = await kinds(editor);
-          expect(there).toEqual([...all.slice(0, there.length - 1), 'external']);
+            there = await kinds(editor),
+            left = LEAVES[cloud].slice(0, all.length - there.length);
+          expect(there).toEqual(all.filter(k => !left.includes(k)));
         }
       });
     });
+
+test('at 600 px of height, the most used types stay', async ({ editor }) => {
+  await editor.page.setViewportSize({ width: 1440, height: 600 });
+  await editor.open();
+  await editor.generic();
+  await expect.poll(() => kinds(editor)).toEqual(['person', 'system', 'service', 'external']);
+  await choose(editor, 'Google Cloud (GCP)');
+  await expect.poll(() => kinds(editor)).toEqual(['person', 'system', 'cloudrun', 'external']);
+});
 
 test('the types that do not fit leave one by one, and come back with the room', async ({ editor }) => {
   await editor.open(GCP);

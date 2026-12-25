@@ -29,7 +29,11 @@
     toolButton = id =>
       `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg><span class="only-read"></span></button>`;
 
-  const GENERIC_TYPES = ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external'];
+  // the types of the toolbar, and the order in which they leave it when the room is short, the least used first
+  const GENERIC = {
+    toolbar: ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external'],
+    leaves: ['mobile', 'web', 'queue', 'database', 'service'],
+  };
 
   $('toolbar').innerHTML = toolButton('select') + toolButton('connect') + '<hr>' + toolButton('more');
 
@@ -50,9 +54,11 @@
         if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
       });
 
-  // takes from the toolbar, one by one, the last types before External that do not fit in its room. It starts from all of
-  // them, so that the same size always gives the same toolbar. They are all in More types. Where not even that is enough,
-  // undo and redo go to the row of the legend
+  let leaves = [];
+
+  // takes from the toolbar, one by one, the types that do not fit in its room. It starts from all of them, so that the
+  // same size always gives the same toolbar. They are all in More types. Where not even that is enough, undo and redo go to
+  // the row of the legend. System and Person only leave a window too low for anything else
   const fitToolbar = () => {
     const bar = $('toolbar'),
       types = [...bar.querySelectorAll('[data-kind]')];
@@ -63,27 +69,27 @@
       $('canvas').style.setProperty('--controls-width', $('controls').offsetWidth + 'px');
       legendSpace();
       types.forEach(b => (b.hidden = false));
-      types
-        .filter(b => b.dataset.kind !== 'external')
-        .reverse()
-        .every(b => spills() && (b.hidden = true));
+      [...leaves, 'system', 'person'].every(k => spills() && (types.find(b => b.dataset.kind === k).hidden = true));
     };
     fit(false);
     if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
   };
 
-  const showTypes = kinds => {
+  const showTypes = types => {
+    leaves = types.leaves;
     $('toolbar')
       .querySelectorAll('[data-kind]')
       .forEach(b => b.remove());
     moreButton.insertAdjacentHTML(
       'beforebegin',
-      kinds.map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`).join(''),
+      types.toolbar
+        .map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`)
+        .join(''),
     );
     labelToolbar();
     fitToolbar();
   };
-  showTypes(GENERIC_TYPES);
+  showTypes(GENERIC);
   new ResizeObserver(fitToolbar).observe($('canvas'));
 
   // The tip of a button, at once: under the mouse, with the focus of the keyboard, and while a finger is held on it, which
@@ -264,5 +270,5 @@
     if (!$('types').hidden) listTypes();
   });
 
-  Object.assign(editor, { GENERIC_TYPES, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar });
+  Object.assign(editor, { GENERIC, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar });
 })(globalThis.Arc23);
