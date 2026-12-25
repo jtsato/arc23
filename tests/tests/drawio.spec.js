@@ -4,6 +4,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// The copy as draw.io draws it: the data of an object goes into its label, and its cell takes the id
+const DRAWN = () => {
+  window.drawioDoc = xml => {
+    const d = new DOMParser().parseFromString(xml, 'text/xml');
+    for (const o of d.querySelectorAll('object')) {
+      const c = o.querySelector('mxCell'),
+        value = o.getAttribute('label').replace(/%(\w+)%/g, (m, k) => o.getAttribute(k) ?? m);
+      c.setAttribute('id', o.getAttribute('id'));
+      c.setAttribute('value', value.replace(/\n/g, '<br>'));
+    }
+    return d;
+  };
+};
+test.beforeEach(({ editor }) => editor.page.addInitScript(DRAWN));
+
 test('the Menu shows it with nothing to turn on', async ({ editor }) => {
   await editor.open();
   await editor.menu('Export');
@@ -30,7 +45,7 @@ for (const style of STYLES)
         await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
         const cells = await editor.page.evaluate(
           xml => {
-            const d = new DOMParser().parseFromString(xml, 'text/xml');
+            const d = window.drawioDoc(xml);
             if (d.querySelector('parsererror')) throw new Error(d.querySelector('parsererror').textContent);
             if (d.documentElement.tagName !== 'mxGraphModel') throw new Error('not a draw.io model');
             return [...d.querySelectorAll('mxCell')].map(c => ({
@@ -54,7 +69,10 @@ for (const style of STYLES)
             expect(v >= 0 && v <= 1, `${a.id} ${k}`).toBe(true);
           }
         }
-        const boxes = cells.filter(c => c.vertex && c.id.startsWith('box-') && c.text);
+        // the frame of the level also has the id of a box
+        const boxes = cells.filter(
+          c => c.vertex && c.id.startsWith('box-') && c.text && !c.style.includes('container=1'),
+        );
         expect(boxes.length).toBe(titles.length);
         const texts = boxes.map(c => c.text).join('\n');
         for (const t of titles) expect(texts.replace(/\s/g, '')).toContain(t.replace(/\s/g, ''));
@@ -87,9 +105,12 @@ test('text of the model does not become markup in draw.io', async ({ editor }) =
   await editor.open('a = web "<img src=x onerror=alert(1)> & \'more\'"\n');
   await editor.menu('Export', /draw\.io/);
   const t = await editor.page.evaluate(async () => {
-    const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml'),
-      h = new DOMParser().parseFromString(d.querySelector('#box-a').getAttribute('value'), 'text/html').body;
-    return [h.textContent, h.querySelectorAll('img').length];
+    const d = window.drawioDoc(await navigator.clipboard.readText()),
+      h = new DOMParser().parseFromString(
+        d.querySelector('mxCell[id="box-a"]').getAttribute('value'),
+        'text/html',
+      ).body;
+    return [h.querySelector('b').textContent, h.querySelectorAll('img').length];
   });
   expect(t).toEqual(["<img src=x onerror=alert(1)> & 'more'", 0]);
 });
@@ -99,7 +120,7 @@ const copy = async editor => {
   await editor.menu('Export', /draw\.io/);
   await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
   return editor.page.evaluate(async () => {
-    const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml');
+    const d = window.drawioDoc(await navigator.clipboard.readText());
     return Object.fromEntries(
       [...d.querySelectorAll('mxCell')].map(c => [
         c.id,
@@ -111,7 +132,7 @@ const copy = async editor => {
     );
   });
 };
-const paintOf = c => [c.style.fillColor, c.style.strokeColor, ...c.colors];
+const paintOf = c => [c.style.fillColor, c.style.strokeColor, c.style.fontColor];
 
 const DRAWIO = {
   person: ['#083F75', '#06315C', '#ffffff'],
@@ -139,13 +160,13 @@ test('C4 Classic is copied in the colors of the C4 library of draw.io, at every 
   // a person is a person also outside the frame
   expect(paintOf(cells['box-customer'])).toEqual(DRAWIO.person);
   expect(cells['box-bank'].style.strokeColor).toBe(DRAWIO.system[1]);
-  expect(cells.title.colors).toEqual([DRAWIO.system[1]]);
+  expect(cells['box-bank'].style.fontColor).toBe(DRAWIO.system[1]);
 
   await editor.enter('Accounts');
   cells = await copy(editor);
   expect(paintOf(cells['box-bank-accounts-ledger'])).toEqual(DRAWIO.component);
   expect(cells['box-bank-accounts'].style.strokeColor).toBe(DRAWIO.container[1]);
-  expect(cells.title.colors).toEqual([DRAWIO.container[1]]);
+  expect(cells['box-bank-accounts'].style.fontColor).toBe(DRAWIO.container[1]);
   expect(await onScreen('Ledger')).toBe('#85bbf0');
 });
 
@@ -173,7 +194,10 @@ e = external "Bank" {
   expect(cells['box-w'].style.strokeColor2).toBe(DRAWIO.system[1]);
   await editor.enter('Bank');
   cells = await copy(editor);
-  expect([cells['box-e'].style.strokeColor, ...cells.title.colors]).toEqual([DRAWIO.external[1], DRAWIO.external[1]]);
+  expect([cells['box-e'].style.strokeColor, cells['box-e'].style.fontColor]).toEqual([
+    DRAWIO.external[1],
+    DRAWIO.external[1],
+  ]);
   await editor.button('Overview').click();
   await editor.enter('Shop');
   await editor.enter('Orders');
@@ -181,7 +205,7 @@ e = external "Bank" {
   expect(cells['box-s-c-p'].style.strokeColor2).toBe(DRAWIO.component[1]);
   await editor.enter('Cart');
   cells = await copy(editor);
-  expect([cells['box-s-c-k'].style.strokeColor, ...cells.title.colors]).toEqual([
+  expect([cells['box-s-c-k'].style.strokeColor, cells['box-s-c-k'].style.fontColor]).toEqual([
     DRAWIO.component[1],
     DRAWIO.component[1],
   ]);
@@ -253,7 +277,7 @@ const arrows = async editor => {
   await editor.menu('Export', /draw\.io/);
   await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
   const { boxes, list } = await editor.page.evaluate(async () => {
-    const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml'),
+    const d = window.drawioDoc(await navigator.clipboard.readText()),
       number = (e, k) => +(e?.getAttribute(k) || 0),
       boxes = {},
       turned = {};
@@ -455,3 +479,249 @@ for (const style of ['C4', 'C4 Classic'])
       expect(a.style.arcSize).toBeUndefined();
     }
   });
+
+// each object of the copy: its data, its label and the style of its cell
+const objects = async editor => {
+  await editor.menu('Export', /draw\.io/);
+  await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
+  return editor.page.evaluate(async () => {
+    const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml');
+    return Object.fromEntries(
+      [...d.querySelectorAll('object')].map(o => {
+        const { id, ...data } = Object.fromEntries([...o.attributes].map(a => [a.name, a.value]));
+        return [id, { ...data, style: o.querySelector('mxCell').getAttribute('style') }];
+      }),
+    );
+  });
+};
+const fields = ({ label, style, placeholders, ...data }) => data;
+
+for (const style of ['C4 Model', 'C4 Model Classic'])
+  test(`in ${style}, boxes, arrows and the frame are objects of the C4 library of draw.io`, async ({ editor }) => {
+    await editor.open(model('digital-bank'), { style: 'c4' });
+    if (style !== 'C4 Model') await editor.button(style).click();
+    await editor.enter('Digital Bank');
+    const cells = await objects(editor),
+      box = cells['box-bank-accounts'];
+    expect(box, 'a container is an object').toBeDefined();
+    expect(fields(box)).toEqual({
+      c4Name: 'Accounts',
+      c4Type: 'Container',
+      c4Technology: 'Java, Quarkus',
+      c4Description: 'Balances and statements',
+    });
+    expect(box.placeholders).toBe('1');
+    expect(box.style).toContain('metaEdit=1');
+    for (const k of ['c4Name', 'c4Type', 'c4Technology', 'c4Description']) expect(box.label).toContain(`%${k}%`);
+    expect(box.label).not.toContain('Accounts');
+
+    expect(fields(cells['box-customer'])).toEqual({
+      c4Name: 'Customer',
+      c4Type: 'Person',
+      c4Description: 'Has an account and a card',
+    });
+    expect(cells['box-customer'].label).not.toContain('%c4Technology%');
+    expect(cells['box-customer'].style).toContain('shape=mxgraph.c4.person2');
+    expect(cells['box-bank-app'].style).toContain('shape=mxgraph.c4.mobileDeviceContainer');
+    expect(cells['box-bank-backoffice'].style).toContain('shape=mxgraph.c4.webBrowserContainer2');
+
+    expect(fields(cells['box-bank'])).toEqual({
+      c4Name: 'Digital Bank',
+      c4Type: 'SystemScopeBoundary',
+      c4Application: 'Software System',
+    });
+    expect(cells['box-bank'].style).toContain('dashed=1');
+    expect(cells['box-bank'].label).toContain('%c4Application%');
+
+    const relationships = Object.entries(cells).filter(([id]) => id.startsWith('arrow-'));
+    expect(relationships.length).toBeGreaterThan(5);
+    for (const [id, r] of relationships) {
+      expect([r.c4Type, r.placeholders, r.style.includes('metaEdit=1')], id).toEqual(['Relationship', '1', true]);
+      expect(r.label.includes('%c4Description%'), id).toBe('c4Description' in r);
+      expect(r.label.includes('%c4Technology%'), id).toBe('c4Technology' in r);
+      expect(r.c4Technology || '', id).not.toMatch(/^\[|\]$/);
+    }
+    expect(relationships.some(([, r]) => r.c4Description && r.c4Technology)).toBe(true);
+
+    await editor.enter('Accounts');
+    const inside = await objects(editor);
+    expect([inside['box-bank-accounts'].c4Type, inside['box-bank-accounts'].c4Technology]).toEqual([
+      'ContainerScopeBoundary',
+      'Java, Quarkus',
+    ]);
+    expect(inside['box-bank-accounts-ledger'].c4Type).toBe('Component');
+    expect(inside['box-bank-accounts-ledger'].label).toContain('[%c4Type%]');
+  });
+
+test('in draw.io in C4, an arrow that gathers two sentences keeps its blocks, with no fields', async ({ editor }) => {
+  await editor.open(
+    'a = service "A"\nb = service "B"\nc = service "C"\na -> b "Reads" "SQL"\na -> b "Writes" "HTTP"\na -> c "Calls" "gRPC"\n',
+    { style: 'c4' },
+  );
+  const cells = await objects(editor);
+  expect(Object.values(cells).filter(c => c.c4Type === 'Relationship').length).toBe(1);
+  const gathered = await editor.page.evaluate(async () => {
+    const d = window.drawioDoc(await navigator.clipboard.readText());
+    return [...d.querySelectorAll('mxCell[edge][id^="arrow-"]')]
+      .filter(c => c.parentNode.tagName !== 'object')
+      .map(c => c.getAttribute('value'));
+  });
+  expect(gathered.length).toBe(1);
+  for (const t of ['Reads', 'Writes', 'SQL', 'HTTP']) expect(gathered[0]).toContain(t);
+});
+
+test('in draw.io, what was typed stays text in the fields, placeholders and markup included', async ({ editor }) => {
+  const name = "<img src=x onerror=alert(1)> R&D &copy; 'q' %c4Type%",
+    description = '%c4Name% </b> 100% &lt; a < b';
+  await editor.open(
+    `a = service "${name}" "${description}" "%c4Description%"\nb = service "B"\na -> b "%c4Type% <i>" "<&>"\n`,
+    { style: 'c4' },
+  );
+  const cells = await objects(editor);
+  // a & that starts no character reference stays as typed in the field
+  expect(cells['box-a']?.c4Name).toContain('R&D');
+  const shown = await editor.page.evaluate(async () => {
+    const d = window.drawioDoc(await navigator.clipboard.readText());
+    return Object.fromEntries(
+      [...d.querySelectorAll('object > mxCell')].map(c => {
+        const h = new DOMParser().parseFromString(c.getAttribute('value'), 'text/html').body;
+        return [c.id, { text: h.textContent, tags: h.querySelectorAll('img, i').length }];
+      }),
+    );
+  });
+  expect(shown['box-a'].tags + shown['arrow-1'].tags).toBe(0);
+  for (const t of [name, description, '%c4Description%']) expect(shown['box-a'].text).toContain(t);
+  for (const t of ['%c4Type% <i>', '<&>']) expect(shown['arrow-1'].text).toContain(t);
+});
+
+// how far the end of each arrow that touches a box is from the outline of the bucket of draw.io
+const fromBucket = async (editor, id) => {
+  await editor.menu('Export', /draw\.io/);
+  await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
+  return editor.page.evaluate(async id => {
+    const d = window.drawioDoc(await navigator.clipboard.readText()),
+      cell = d.querySelector(`mxCell[id="${id}"]`),
+      [bx, by, w, h] = ['x', 'y', 'width', 'height'].map(k => +cell.querySelector('mxGeometry').getAttribute(k)),
+      style = Object.fromEntries(
+        cell
+          .getAttribute('style')
+          .split(';')
+          .map(v => v.split('=')),
+      ),
+      s = +style.size,
+      t = style.taper * w;
+    return [...d.querySelectorAll('mxCell[edge]')].flatMap(edge =>
+      [
+        ['source', 'exit'],
+        ['target', 'entry'],
+      ]
+        .filter(([side]) => edge.getAttribute(side) === id)
+        .map(([, end]) => {
+          const value = k => +edge.getAttribute('style').match(new RegExp(`${end}${k}=([^;]+)`))[1],
+            x = value('X') * w,
+            y = value('Y') * h,
+            arc = radius => s * Math.sqrt(Math.max(0, 1 - ((x - w / 2) / radius) ** 2));
+          if (y <= s && Math.abs(x - w / 2) < w / 2 - 1) return Math.abs(y - (s - arc(w / 2)));
+          if (y >= h - s && Math.abs(x - w / 2) < w / 2 - t) return Math.abs(y - (h - s + arc(w / 2 - t)));
+          const lean = (t * (y - s)) / (h - 2 * s);
+          return Math.abs(x - (x < w / 2 ? lean : w - lean));
+        }),
+    );
+  }, id);
+};
+
+for (const direction of ['horizontal', 'vertical'])
+  test(`in draw.io in C4, the arrows of a ${direction} drawing touch the bucket`, async ({ editor }) => {
+    await editor.open(
+      `p = person "P"\nf = storage "Files"\na = service "A"\np -> f "Sends"\nf -> a "Is read by"\ndirection ${direction}\n`,
+      { style: 'c4' },
+    );
+    const gaps = await fromBucket(editor, 'box-f');
+    expect(gaps.length).toBe(2);
+    for (const gap of gaps) expect(gap).toBeLessThan(1);
+  });
+
+// the room of the text in each shape of draw.io: what its label margins leave of the box (mxC4.js, and the lid of a
+// cylinder), and for the browser what keeps a centered text below its bar
+const ROOM = {
+  person: [156, 102],
+  web: [204, 114],
+  mobile: [156, 142],
+  blobStore: [163, 128],
+  database: [204, 123],
+  queue: [169, 122],
+  folder: [204, 144],
+  box: [204, 158],
+};
+// the boxes whose text, laid out as draw.io does it, is wider or taller than its shape
+const overflowing = async (editor, room) => {
+  await editor.menu('Export', /draw\.io/);
+  await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
+  return editor.page.evaluate(async room => {
+    const d = window.drawioDoc(await navigator.clipboard.readText());
+    return [...d.querySelectorAll('object > mxCell[vertex]')]
+      .filter(c => !c.getAttribute('style').includes('container=1'))
+      .flatMap(c => {
+        const style = c.getAttribute('style'),
+          // the queue is a cylinder too: it is told first
+          key =
+            [
+              ['direction=south', 'queue'],
+              ['c4.person', 'person'],
+              ['webBrowser', 'web'],
+              ['mobileDevice', 'mobile'],
+              ['blobStore', 'blobStore'],
+              ['cylinder3', 'database'],
+              ['shape=folder', 'folder'],
+            ].find(([mark]) => style.includes(mark))?.[1] || 'box',
+          [w, h] = room[key],
+          top = +(style.match(/spacingTop=(\d+)/)?.[1] || 0),
+          div = document.createElement('div');
+        div.style.cssText = `position:absolute;width:${w - 6}px;font:11px/1.2 Helvetica,Arial,sans-serif;text-align:center;white-space:normal`;
+        div.innerHTML = c.getAttribute('value');
+        document.body.append(div);
+        const over = [div.scrollWidth > div.clientWidth && 'wide', div.offsetHeight + top > h && 'tall'].filter(
+          Boolean,
+        );
+        div.remove();
+        return over.map(o => `${c.id} (${key}) ${o}`);
+      });
+  }, room);
+};
+
+test('in draw.io in C4, a name with no spaces stays in its shape, whole in the field', async ({ editor }) => {
+  const names = {
+    s: ['service', 'CustomerAuthenticationController'],
+    d: ['database', 'customer_transactions_history'],
+    q: ['queue', 'PaymentNotificationsTopic'],
+    b: ['storage', 'InvoiceAttachmentsBucket'],
+    m: ['mobile', 'CustomerSelfServiceApp'],
+    w: ['web', 'CustomerSelfServicePortal'],
+    p: ['person', 'RegionalOperationsSupervisor'],
+    f: ['files', 'MonthlyReconciliationReports'],
+    r: ['service', 'RulesEngineWithNoSpacesInItsName'],
+    u: ['service', 'Short" "https://example.com/a/very/long/address/with/no/space/at/all'],
+  };
+  await editor.open(
+    Object.entries(names)
+      .map(([id, [kind, name]]) => `${id} = ${kind} "${name}"\n`)
+      .join(''),
+    { style: 'c4' },
+  );
+  expect(await overflowing(editor, ROOM)).toEqual([]);
+  const cells = await objects(editor);
+  for (const [id, [, name]] of Object.entries(names)) expect(cells['box-' + id].c4Name).toBe(name.split('"')[0]);
+});
+
+test('in draw.io in C4, a description of a hundred characters stays in every shape', async ({ editor }) => {
+  const description =
+    'Keeps the record of every request of the customers and tells the other teams when one of them is late';
+  expect(description.length).toBeGreaterThanOrEqual(100);
+  await editor.open(
+    ['person', 'service', 'database', 'queue', 'storage', 'mobile', 'web', 'files', 'component']
+      .map(kind => `${kind}1 = ${kind} "A ${kind} with a name" "${description}" "Java"\n`)
+      .join(''),
+    { style: 'c4' },
+  );
+  expect(await overflowing(editor, ROOM)).toEqual([]);
+});

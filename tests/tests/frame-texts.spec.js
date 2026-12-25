@@ -128,6 +128,21 @@ test('with no clean spot outside, the text goes to one inside', async ({ page })
 });
 
 // the text of the copy of a level, the arrow it belongs to as a list of points, and the frame of the level
+// The copy as draw.io draws it: the data of an object goes into its label, and its cell takes the id
+const DRAWN = () => {
+  window.drawioDoc = xml => {
+    const d = new DOMParser().parseFromString(xml, 'text/xml');
+    for (const o of d.querySelectorAll('object')) {
+      const c = o.querySelector('mxCell'),
+        value = o.getAttribute('label').replace(/%(\w+)%/g, (m, k) => o.getAttribute(k) ?? m);
+      c.setAttribute('id', o.getAttribute('id'));
+      c.setAttribute('value', value.replace(/\n/g, '<br>'));
+    }
+    return d;
+  };
+};
+test.beforeEach(({ editor }) => editor.page.addInitScript(DRAWN));
+
 async function copied(editor, name, kind, to, first = '') {
   await editor.open(first + model(name), { style: 'c4' });
   await editor.enter(name === 'ecommerce' ? 'E-commerce Platform' : name === 'round-trip' ? 'Shop' : 'Digital Bank');
@@ -182,7 +197,7 @@ for (const [name, from, to, direction] of [
     // the middle of the text: the point of the line that draw.io takes, moved by the offset
     const at = await editor.page.evaluate(
       ([xml, id]) => {
-        const d = new DOMParser().parseFromString(xml, 'text/xml'),
+        const d = window.drawioDoc(xml),
           cell = d.querySelector(`mxCell[id="${id}"]`),
           style = Object.fromEntries(cell.getAttribute('style').split(';').map(v => v.split('='))),
           geometry = cell.querySelector('mxGeometry'),

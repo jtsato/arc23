@@ -50,7 +50,7 @@ const rectOf = e => {
 
 const cellsOf = (editor, xml) =>
   editor.page.evaluate(xml => {
-    const d = new DOMParser().parseFromString(xml, 'text/xml');
+    const d = window.drawioDoc(xml);
     if (d.querySelector('parsererror')) throw new Error(d.querySelector('parsererror').textContent);
     return [...d.querySelectorAll('mxCell')].map(c => {
       const g = c.querySelector('mxGeometry'),
@@ -66,6 +66,21 @@ const cellsOf = (editor, xml) =>
       };
     });
   }, xml);
+
+// The copy as draw.io draws it: the data of an object goes into its label, and its cell takes the id
+const DRAWN = () => {
+  window.drawioDoc = xml => {
+    const d = new DOMParser().parseFromString(xml, 'text/xml');
+    for (const o of d.querySelectorAll('object')) {
+      const c = o.querySelector('mxCell'),
+        value = o.getAttribute('label').replace(/%(\w+)%/g, (m, k) => o.getAttribute(k) ?? m);
+      c.setAttribute('id', o.getAttribute('id'));
+      c.setAttribute('value', value.replace(/\n/g, '<br>'));
+    }
+    return d;
+  };
+};
+test.beforeEach(({ editor }) => editor.page.addInitScript(DRAWN));
 
 for (const style of STYLES)
   test(`both copies have the legend below the drawing, in one group, in ${style}`, async ({ editor }) => {
