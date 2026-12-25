@@ -4,8 +4,6 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 
 ## Backlog
 
-- [ ] **Copy to draw.io in the format of their C4 library.** Native boxes, with name, type, technology and description in separate fields. What has no pair goes as the closest shape
-- [ ] **Animated demo in the README.** A short GIF, recorded with Playwright, that shows the editor in use: adding components, writing the texts, connecting, aligning and opening a level. It waits until the look is more stable. The script stays in the tests, and does not go into the pipeline
 - [ ] **Text of gathered connections.** In rare crowded vertical drawings, the arrow head of a gathered arrow is partly covered, or its text leans on a neighbor arrow to leave the head free. In the copy to Excalidraw, part of the head may be hidden
 - [ ] **Text off the frame in the copies.** In the copies, a text moved off the border of the frame may still cross it, lie over a box, a text or an arrow head, or sit loose beside its arrow. In draw.io it stays on the border when the straight parts of the arrow have no clean spot. The drawing on screen and in the images is not affected
 - [ ] **Official C4 example.** The banking example of c4model.com as an example of Arc23, with the same titles, descriptions, technologies and arrow texts, in its three levels, to compare the two drawings. Positions are adjusted by hand in the editor. It carries a credit to the site, whose license (CC BY 4.0) asks for it. Colors and legend are ours

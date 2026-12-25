@@ -2,6 +2,8 @@
 
 **[Open the editor](https://jtsato.github.io/arc23/)**
 
+![Arc23 editor: a service and a database are placed, named and connected, the service is opened to add a part inside it, and the diagram changes from the hand-drawn style to C4](docs/demo.gif)
+
 Architecture diagrams in levels, from a text file. Draw in the browser, keep the model in Git and generate the images for your documentation with one command.
 
 ![Containers of an e-commerce platform in the C4 style](src/example/c4/ecommerce/ecommerce.svg)

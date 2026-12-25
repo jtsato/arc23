@@ -142,7 +142,7 @@ The icon at the top of the panel, or `Ctrl+B`, folds or opens the code; the edit
 ## Copies to other tools
 
 - **Excalidraw:** **Menu > Export > Copy to Excalidraw** copies the open level, with editable shapes and arrows attached to the boxes. Text beside an arrow, or that would cover the frame title in the middle of it, is loose and does not follow moved boxes. Lying over its arrow, it has a background grouped with it.
-- **draw.io:** **Menu > Export > Copy to draw.io** copies the open level, with editable shapes, attached arrows and the boxes inside the frame, which moves them along. Always in light colors; there is no way back. C4 Classic has the colors of the C4 library of draw.io, Sketch and C4 those of the editor. Sketch arrows are curved, the straight ones straight; dragging a box there draws them again, and only a long arrow, or one around a box, keeps its middle. C4 and C4 Classic arrows are straight, or curved with `c4Arrows`.
+- **draw.io:** **Menu > Export > Copy to draw.io** copies the open level, with editable shapes, attached arrows and the boxes inside the frame, which moves them along. Always in light colors; there is no way back. C4 Classic has the colors of the C4 library of draw.io, Sketch and C4 those of the editor. In C4 and C4 Classic, boxes, arrows and the frame are objects of the C4 library of draw.io, and a double click edits their fields: name, type, technology and description. Services, functions, workers and gateways are the Container of the library; APIs, rules, repositories and other parts are its Component; the frame is its system or container boundary, with a technology field of our own when there is one; an external system keeps the type "External System". A box without technology has no technology field. An arrow that gathers different sentences stays one text, without fields. To stay whole inside its box, a long name or description gets smaller letters, down to 6 px for a description. Sketch arrows are curved, the straight ones straight; dragging a box there draws them again, and only a long arrow, or one around a box, keeps its middle. C4 and C4 Classic arrows are straight, or curved with `c4Arrows`.
 - **Legend:** both take the legend of the images, in English, below the drawing, editable and in one group. In draw.io with C4 Classic, in the colors of their library.
 
 ## Command line
@@ -171,7 +171,7 @@ The options are in the [README](../README.md#command-line).
 ```
 
 - The whole model, with no positions or colors. `id`, `parent`, `from` and `to` are full names, `type` the English kind. A box can also have `description`.
-- Empty fields do not show, except `boxes` and `links`, which are always there, as `[]` in a model without them. The order is that of the text, and the same model gives the same file.
+- Empty fields do not show, except `boxes` and `links`, which are always there: `links` is `[]` in a model without connections. The order is that of the text, and the same model gives the same file.
 - `format` changes only for a change that breaks who reads it, not for new fields.
 - A model with an error writes nothing. A `.json` that the tool did not make is never overwritten.
 

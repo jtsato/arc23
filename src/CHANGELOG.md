@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 45
+
+- **Copy to draw.io**, in C4 Model and C4 Model Classic: boxes, arrows and the frame are now the objects of the C4 library of draw.io. A double click edits name, type, technology and description, each in its own field. Sketch copies as before
+- **`--json`:** a model without connections now has `"links": []`. Its saved `.json` changes once, and `--check` asks you to generate it again and commit
+- Animation of the editor at the start of the README
+
 ## 44
 
 - Architecture diagrams in levels, from an `.arc` text file, with components of GCP, AWS and Azure
