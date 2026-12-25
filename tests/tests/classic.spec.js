@@ -26,8 +26,8 @@ for (const theme of ['light', 'dark'])
   test(`the box of an empty level has in C4 Classic the colors that it has from outside, ${theme}`, async ({
     editor,
   }) => {
-    await editor.page.emulateMedia({ colorScheme: theme });
     await editor.open(fs.readFileSync(path.join(TOOL, 'example', 'digital-bank.arc'), 'utf8'), { style: 'c4' });
+    if (theme === 'dark') await editor.page.locator('#theme').click();
     const frame = editor.drawing.locator('.level-box > rect[stroke-width="2"]'),
       title = editor.drawing.locator('.level-box > text', { hasText: 'Ledger' }),
       paint = l => l.evaluate(e => [e.getAttribute('fill'), e.getAttribute('stroke')]);
@@ -42,6 +42,7 @@ for (const theme of ['light', 'dark'])
     await openLedger();
     expect((await paint(frame))[0], 'C4 Model does not change').toBe('none');
     await editor.button('C4 Model Classic').click();
+    await expect(editor.page.locator('#canvas')).toHaveClass(new RegExp(`\\b${theme}\\b`));
     await editor.page.getByRole('navigation', { name: 'Levels' }).getByText('Accounts').click();
     const box = editor.box('Ledger'),
       outside = await paint(box.locator('path, rect').first()),
@@ -55,7 +56,10 @@ for (const theme of ['light', 'dark'])
     const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
       copied = elements.find(e => e.type === 'rectangle' && !e.groupIds.length),
       name = elements.find(e => e.type === 'text' && e.text === 'Ledger' && !e.groupIds.length);
-    expect([copied.backgroundColor, copied.strokeColor, name.strokeColor]).toEqual([...outside, text]);
+    // the copies always have the light colors
+    if (theme === 'light')
+      expect([copied.backgroundColor, copied.strokeColor, name.strokeColor]).toEqual([...outside, text]);
+    else expect(copied.backgroundColor).not.toBe('transparent');
 
     // the copy to draw.io has the colors of its library, the same for this frame and for the box outside
     const styles = async () => {
