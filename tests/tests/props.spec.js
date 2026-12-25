@@ -177,8 +177,9 @@ test('Escape and Ctrl+Z with a key half typed leave it as it was, without errors
   await field(editor, 'Key squad').press('Escape');
   await expect(editor.panel).toBeHidden();
   expect(await editor.text()).toBe(PROPS);
-  // not the second click of a double click, which would open the box
-  await editor.page.waitForTimeout(600);
+  // not the second click of a double click, which would open the box. And past the 900 ms in which the editor joins
+  // two changes into one step of Undo: the value written below must not join the text that was opened
+  await editor.page.waitForTimeout(900);
   await editor.select('API');
   await field(editor, 'Value of squad').fill('Core');
   await field(editor, 'Key squad').fill('tea');
