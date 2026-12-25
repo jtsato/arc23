@@ -4,6 +4,8 @@ What changed for whoever uses it, from the newest version to the oldest.
 
 ## 42
 
+Fixed after the release: in C4 and C4 Classic, the background behind a long text of an arrow now covers all of it also with the fonts of Linux. The C4 images change in the width of that background.
+
 **Images change** where two connections share an arrow, where a text fell on the border of a frame, and in the legend of an empty level in the editor.
 
 - Kinds of AWS and Azure, grouped by cloud in **More types**, which also finds them by the full name, such as "Amazon S3". The language has no new word
