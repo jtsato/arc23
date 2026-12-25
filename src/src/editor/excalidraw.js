@@ -16,6 +16,8 @@
     shapeBody,
     c4TextLines,
     c4Type,
+    themeColors,
+    legendParts,
   } = Arc23;
 
   const { state } = editor;
@@ -95,6 +97,48 @@
       round = radius(26),
       GRAY = '#5c636a',
       INK = '#1e1e1e';
+    const drawIcon = (l, ox, oy, s, c, g) =>
+      l.forEach(o =>
+        o[0] === 'L'
+          ? poly(
+              'line',
+              o[1].map(([a, b]) => [ox + a * s, oy + b * s]),
+              c,
+              g,
+              { roughness: 0 },
+            )
+          : o[0] === 'C'
+            ? el('ellipse', ox + (o[1] - o[3]) * s, oy + (o[2] - o[4]) * s, 2 * o[3] * s, 2 * o[4] * s, c, g, {
+                roughness: 0,
+              })
+            : el('rectangle', ox + o[1] * s, oy + o[2] * s, o[3] * s, o[4] * s, c, g, {
+                roughness: 0,
+                ...radius(3),
+              }),
+      );
+    // the parts of a shape of C4, as shapeParts gives them
+    const drawShape = (path, c, g) =>
+      path.forEach(([t, d, f, tr]) => {
+        const fill = f === '-' ? {} : { backgroundColor: f === 'c' ? c.stroke : c.fill },
+          o = { roughness: 0, strokeWidth: tr || 1, ...fill },
+          q = tr ? c.stroke : 'transparent';
+        if (t === 'R' && d[4] > Math.min(d[2], d[3]) * 0.25)
+          poly(
+            'line',
+            roundedPolygon([
+              [d[0], d[1], d[4]],
+              [d[0] + d[2], d[1], d[4]],
+              [d[0] + d[2], d[1] + d[3], d[4]],
+              [d[0], d[1] + d[3], d[4]],
+            ]),
+            q,
+            g,
+            o,
+          );
+        else if (t === 'R') el('rectangle', d[0], d[1], d[2], d[3], q, g, { ...o, ...radius(d[4]) });
+        else if (t === 'C') el('ellipse', d[0] - d[2], d[1] - d[3], 2 * d[2], 2 * d[3], q, g, o);
+        else poly('line', d, q, g, o);
+      });
     if (state.scene.frame && isC4) {
       const n = state.model.nodes.get(state.level),
         c = paintOf(state.level).frame,
@@ -115,31 +159,11 @@
           g = 'g' + i,
           k = shapeOf(n.kind),
           path = shapeParts(k, n.x, n.y),
-          cx = n.x + BOX_WIDTH / 2,
-          fl = f => (f === '-' ? {} : { backgroundColor: f === 'c' ? c.stroke : c.fill });
+          cx = n.x + BOX_WIDTH / 2;
         // the arrows are attached to the body of the shape, in an invisible rectangle
         const [bx, by, bw, bh] = shapeBody(k, n.x, n.y);
         box[n.id] = el('rectangle', bx, by, bw, bh, 'transparent', g, { roughness: 0 });
-        path.forEach(([t, d, f, tr]) => {
-          const o = { roughness: 0, strokeWidth: tr || 1, ...fl(f) },
-            q = tr ? c.stroke : 'transparent';
-          if (t === 'R' && d[4] > Math.min(d[2], d[3]) * 0.25)
-            poly(
-              'line',
-              roundedPolygon([
-                [d[0], d[1], d[4]],
-                [d[0] + d[2], d[1], d[4]],
-                [d[0] + d[2], d[1] + d[3], d[4]],
-                [d[0], d[1] + d[3], d[4]],
-              ]),
-              q,
-              g,
-              o,
-            );
-          else if (t === 'R') el('rectangle', d[0], d[1], d[2], d[3], q, g, { ...o, ...radius(d[4]) });
-          else if (t === 'C') el('ellipse', d[0] - d[2], d[1] - d[3], 2 * d[2], 2 * d[3], q, g, o);
-          else poly('line', d, q, g, o);
-        });
+        drawShape(path, c, g);
         c4TextLines(state.model, n, '').forEach(([t, y, z]) =>
           Object.assign(text(t, cx, y - z * 0.98, Math.round(z), c.text, g), c4Font),
         );
@@ -153,26 +177,7 @@
           ox = cx - 18,
           oy = n.y + 20;
         box[n.id] = el('rectangle', n.x, n.y, BOX_WIDTH, BOX_HEIGHT, c, g, { ...round, roughness: 0 });
-        const drawIcon = (l, ox, oy, s, c) =>
-          l.forEach(o =>
-            o[0] === 'L'
-              ? poly(
-                  'line',
-                  o[1].map(([a, b]) => [ox + a * s, oy + b * s]),
-                  c,
-                  g,
-                  { roughness: 0 },
-                )
-              : o[0] === 'C'
-                ? el('ellipse', ox + (o[1] - o[3]) * s, oy + (o[2] - o[4]) * s, 2 * o[3] * s, 2 * o[4] * s, c, g, {
-                    roughness: 0,
-                  })
-                : el('rectangle', ox + o[1] * s, oy + o[2] * s, o[3] * s, o[4] * s, c, g, {
-                    roughness: 0,
-                    ...radius(3),
-                  }),
-          );
-        drawIcon(ICONS[n.kind], ox, oy, s, c);
+        drawIcon(ICONS[n.kind], ox, oy, s, c, g);
         text(n.title, cx, n.y + 66, Math.round(fitFontSize(n.title, 20, BOX_WIDTH - 26)), INK, g);
         if (sketchTextLines(n).length) text(sketchTextLines(n).join('\n'), cx, n.y + 96, 14, GRAY, g);
       });
@@ -223,6 +228,82 @@
         a.boundElements.push({ id: t.id, type: 'text' });
       }
     });
+    // the legend of the images, below the drawing and as one group, in the colors of the copy
+    const light = themeColors({ ...state.scene, theme: 'light' }),
+      theme = isC4 ? light : { ...light, tone: 1, label: INK },
+      // wide enough for the fonts of Excalidraw
+      textWidth = (s, size) => s.length * size * 0.6,
+      // content: what is drawn. The bounds of the scene on the screen are the view
+      [left, top, width, height] = state.scene.content,
+      { parts } = legendParts(
+        state.scene,
+        state.model,
+        state.level,
+        left,
+        top + height,
+        isC4 ? Math.max(width, 560) : width,
+        textWidth,
+        theme,
+      ),
+      flat = { roughness: 0 },
+      LEGEND = 'legend';
+    const draw = {
+      square: ({ x, y, color }) => el('rectangle', x, y, 17, 17, color, LEGEND, { ...flat, ...radius(5) }),
+      dashed: ({ x, y, color }) =>
+        poly(
+          'line',
+          [
+            [x, y + 9],
+            [x + 30, y + 9],
+          ],
+          color,
+          LEGEND,
+          { ...flat, strokeStyle: 'dashed' },
+        ),
+      swatch: ({ x, y, color }) =>
+        el('rectangle', x, y, 16, 16, color, LEGEND, { ...flat, ...radius(4), backgroundColor: color }),
+      text: ({ x, y, size, color, text: s }) =>
+        Object.assign(text(s, x, y - size * 0.98, size, color, LEGEND, 'left'), c4Font, { width: textWidth(s, size) }),
+      icon: ({ x, y, kind, color }) => drawIcon(ICONS[kind], x, y, 0.75, color, LEGEND),
+      shape: ({ x, y, shape }) => {
+        const at = ([a, b]) => [x + a * 0.19, y + b * 0.19],
+          small = ([t, d, f, tr]) => [
+            t,
+            t === 'R' || t === 'C'
+              ? [...(t === 'R' ? at(d) : at([d[0], d[1]])), ...d.slice(2).map(v => v * 0.19)]
+              : d.map(at),
+            f,
+            tr && 1.7,
+          ];
+        drawShape(shapeParts(shape, 0, 0).map(small), { fill: theme.background, stroke: theme.gray }, LEGEND);
+      },
+      // a line and its head, and not an arrow, which in the drawing links two boxes
+      relationship: ({ x, y, color }) => {
+        poly(
+          'line',
+          [
+            [x, y + 15],
+            [x + 30, y + 15],
+          ],
+          color,
+          LEGEND,
+          { ...flat, strokeStyle: 'dashed' },
+        );
+        poly(
+          'line',
+          [
+            [x + 42, y + 15],
+            [x + 29, y + 10],
+            [x + 29, y + 20],
+            [x + 42, y + 15],
+          ],
+          color,
+          LEGEND,
+          { ...flat, strokeWidth: 1, backgroundColor: color },
+        );
+      },
+    };
+    parts.forEach(p => draw[p.type](p));
     return JSON.stringify({ type: 'excalidraw/clipboard', elements: elements, files: {} });
   }
 

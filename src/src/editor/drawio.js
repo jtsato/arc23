@@ -17,6 +17,8 @@
     shapeOf,
     densify,
     roundCorners,
+    themeColors,
+    legendParts,
   } = Arc23;
 
   const { state } = editor;
@@ -180,6 +182,87 @@
     return [p[k][0] + (p[k + 1][0] - p[k][0]) * t, p[k][1] + (p[k + 1][1] - p[k][1]) * t];
   }
 
+  // the legend of the images, below the drawing and in a group, in the colors of the copy. Adds its cells
+  function legendCells(cells, vertex, place) {
+    const { scene, model, level } = state,
+      isC4 = scene.style === 'c4',
+      light = themeColors({ ...scene, theme: 'light' }),
+      theme = isC4 ? light : { ...light, label: INK },
+      // wide enough for Comic Sans MS and Helvetica
+      textWidth = (s, size) => s.length * size * 0.62,
+      // content: what is drawn. The bounds of the scene on the screen are the view
+      [left, top, width, height] = scene.content,
+      { parts } = legendParts(
+        scene,
+        model,
+        level,
+        left,
+        top + height,
+        isC4 ? Math.max(width, 560) : width,
+        textWidth,
+        theme,
+      );
+    if (!parts.length) return;
+    // the swatches of C4 Classic take the colors of the boxes
+    const colorOf = ({ name, color }) => {
+      const type = Object.keys(DRAWIO_C4).find(k => k.toLowerCase() === name.toLowerCase());
+      return scene.variant === 'c4-classic' && type ? DRAWIO_C4[type][0] : color;
+    };
+    const line = (x0, x1, y, color, style) => (id, [px, py]) =>
+      `<mxCell id="${id}" value="" style="html=1;${style};dashed=1;strokeColor=${color};" edge="1" parent="legend"><mxGeometry relative="1" as="geometry"><mxPoint x="${round(x0 - px)}" y="${round(y - py)}" as="sourcePoint"/><mxPoint x="${round(x1 - px)}" y="${round(y - py)}" as="targetPoint"/></mxGeometry></mxCell>`;
+    // for each part, the rectangle it takes and what adds its cell
+    const shape = (rect, style, value = '') => [rect, id => vertex(id, value, style, rect, 'legend')],
+      DRAW = {
+        square: ({ x, y, color }) =>
+          shape([x, y, 17, 17], `rounded=1;absoluteArcSize=1;arcSize=10;fillColor=none;strokeColor=${color};strokeWidth=2.4`),
+        swatch: p =>
+          shape([p.x, p.y, 16, 16], `rounded=1;absoluteArcSize=1;arcSize=8;fillColor=${colorOf(p)};strokeColor=none`),
+        text: ({ x, y, size, color, text, bold }) =>
+          shape(
+            [x, y - size * 0.98, textWidth(text, size), size * 1.25],
+            'text;align=left;verticalAlign=middle;spacing=0',
+            html([[text, size, color, bold]]),
+          ),
+        icon: ({ x, y, kind, color }) =>
+          shape([x, y, 18, 18], `shape=image;imageAspect=0;image=${iconImage(kind, color)}`),
+        // the shape of the boxes, smaller
+        shape: ({ x, y, shape: k }) => {
+          const [style, [dx, dy] = [0, 0]] = SHAPES[k] || [BLOCK],
+            small = style.replace(/\b(size|arcSize|tabWidth|tabHeight|jettyWidth|jettyHeight)=(\d+)/g, (_, key, v) => {
+              return `${key}=${round(v * 0.19)}`;
+            });
+          return shape(
+            [x + dx * 0.19, y + dy * 0.19, (BOX_WIDTH - 2 * dx) * 0.19, (BOX_HEIGHT - 2 * dy) * 0.19],
+            `${small};fillColor=${theme.background};strokeColor=${theme.gray};strokeWidth=1.7` +
+              (scene.variant === 'c4-classic' && k === 'web' ? `;strokeColor2=${theme.gray}` : ''),
+          );
+        },
+        dashed: ({ x, y, color }) => [
+          [x, y + 9, 30, 0],
+          id => cells.push(line(x, x + 30, y + 9, color, 'endArrow=none;strokeWidth=1.8')(id, place.get('legend'))),
+        ],
+        relationship: ({ x, y, color }) => [
+          [x, y + 10, 42, 10],
+          id =>
+            cells.push(
+              line(x, x + 42, y + 15, color, 'endArrow=block;endFill=1;endSize=8;strokeWidth=1.7')(id, place.get('legend')),
+            ),
+        ],
+      };
+    const drawn = parts.map(p => DRAW[p.type](p)),
+      x0 = Math.min(...drawn.map(([r]) => r[0])),
+      y0 = Math.min(...drawn.map(([r]) => r[1])),
+      size = [
+        Math.max(...drawn.map(([r]) => r[0] + r[2])) - x0,
+        Math.max(...drawn.map(([r]) => r[1] + r[3])) - y0,
+      ];
+    cells.push(
+      `<mxCell id="legend" value="" style="group" vertex="1" connectable="0" parent="1"><mxGeometry x="${round(x0)}" y="${round(y0)}" width="${round(size[0])}" height="${round(size[1])}" as="geometry"/></mxCell>`,
+    );
+    place.set('legend', [x0, y0, ...size]);
+    drawn.forEach(([, add], i) => add('legend-' + (i + 1)));
+  }
+
   function drawioXml() {
     const { scene, model, level } = state,
       isC4 = scene.style === 'c4',
@@ -315,8 +398,12 @@
       );
     });
 
+    legendCells(cells, vertex, place);
+
     return `<mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>`;
   }
+
+  Object.assign(editor, { drawioXml });
 
   document.getElementById('menu-drawio').onclick = () =>
     editor.copyText(drawioXml(), () => editor.t('msg.levelCopiedDrawio'));

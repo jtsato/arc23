@@ -39,7 +39,7 @@ for (const style of STYLES)
       const byId = new Map(cells.map(c => [c.id, c]));
       expect(byId.size, 'repeated ids').toBe(cells.length);
       for (const c of cells) if (c.id !== '0') expect(byId.has(c.parent), `${c.id} has a parent`).toBe(true);
-      const arrows = cells.filter(c => c.edge);
+      const arrows = cells.filter(c => c.edge && c.parent !== 'legend');
       expect(arrows.length).toBe(drawn);
       for (const a of arrows) {
         expect(byId.get(a.source)?.vertex && byId.get(a.target)?.vertex, `${a.id} is attached`).toBeTruthy();
@@ -257,7 +257,7 @@ const arrows = async editor => {
         parent = boxes[c.getAttribute('parent')] || [0, 0];
       boxes[c.id] = ['x', 'y', 'width', 'height'].map((k, i) => number(g, k) + (i < 2 ? parent[i] : 0));
     }
-    const list = [...d.querySelectorAll('mxCell[edge]')].map((c, i) => {
+    const list = [...d.querySelectorAll('mxCell[edge][source]')].map((c, i) => {
       const style = Object.fromEntries(
           c
             .getAttribute('style')

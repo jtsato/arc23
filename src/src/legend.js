@@ -30,10 +30,10 @@
   }
 
   // colors shown in the level: by role in Sketch, by owner in C4
-  function legendItems(scene, model) {
+  function legendItems(scene, model, tone = themeColors(scene).tone) {
     if (scene.variant === 'c4-classic') return classicLegend(scene, model);
     if (scene.style === 'c4') {
-      const c = ownerColors(model, themeColors(scene).tone),
+      const c = ownerColors(model, tone),
         m = new Map();
       for (const n of scene.nodes) {
         const t = model.nodes.get(n.id.split('.')[0]);
@@ -42,8 +42,7 @@
       return [...m].map(([name, colorOf]) => ({ name, color: colorOf }));
     }
     const present = new Set(scene.nodes.map(n => KIND_ROLES[n.kind]));
-    const { tone } = themeColors(scene),
-      items = Object.keys(ROLE_NAMES)
+    const items = Object.keys(ROLE_NAMES)
         .filter(p => present.has(p))
         .map(p => ({ name: ROLE_NAMES[p], color: ROLE_COLORS[p][tone], icons: roleKinds(scene, p) }));
     // the sample of the dashed line, in the color it has in the drawing
@@ -51,80 +50,102 @@
     return items;
   }
 
-  function sketchLegend(scene, model, x, y, w) {
+  // The legend as parts at their places, from which the images and both copies draw it. It starts at (x, y), below the
+  // drawing, and breaks into rows within w. textWidth(text, size) says how wide a text is where it is drawn, and theme
+  // the colors, by default the ones of the scene. Gives { parts, height }
+  function sketchParts(scene, model, x, y, w, textWidth, theme) {
     let a = x + 22,
       b = y + 6;
-    const o = [];
-    for (const { name, color: colorOf, icons = [], dashed } of legendItems(scene, model)) {
+    const parts = [];
+    for (const { name, color, icons = [], dashed } of legendItems(scene, model, theme.tone)) {
       // the sample: a square of the color, or a piece of the dashed line
       const start = dashed ? 38 : 25,
-        end = start + name.length * 8.6,
+        end = start + textWidth(name, 15),
         l = end + 19 + icons.length * 21;
       if (a + l > x + w - 8 && a > x + 22) {
         a = x + 22;
         b += 28;
       }
-      o.push(
-        dashed
-          ? `<path d="M${a} ${b + 9}H${a + 30}" stroke="${colorOf}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="7 8"/>`
-          : `<rect x="${a}" y="${b}" width="17" height="17" rx="5" fill="none" stroke="${colorOf}" stroke-width="2.4"/>`,
-        `<text x="${a + start}" y="${b + 14}" font-size="15" fill="${themeColors(scene).label}">${escapeXml(name)}</text>`,
-        ...icons.map(
-          (k, i) =>
-            `<g class="legend-icon" data-kind="${k}" fill="none" stroke="${colorOf}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${iconSvg(k, a + end + 4 + i * 21, b - 0.5, 0.75)}</g>`,
-        ),
+      parts.push(
+        { type: dashed ? 'dashed' : 'square', x: a, y: b, color },
+        { type: 'text', x: a + start, y: b + 14, size: 15, color: theme.label, text: name },
+        ...icons.map((kind, i) => ({ type: 'icon', kind, x: a + end + 4 + i * 21, y: b - 0.5, color })),
       );
       a += l;
     }
-    return [o.join(''), b + 36 - y];
+    return { parts, height: b + 36 - y };
   }
 
-  // title and legend of the shapes in use, below the image; returns [svg, height]
-  function c4Legend(scene, model, level, x, y, w) {
-    const theme = themeColors(scene),
-      o = [
-        `<text x="${x + 20}" y="${y + 24}" font-size="19" font-weight="700" fill="${theme.label}">${escapeXml(c4Title(model, level))}</text>`,
-      ],
+  // in C4: the title, the shapes in use and the sample of an arrow, and below them the colors
+  function c4Parts(scene, model, level, x, y, w, textWidth, theme) {
+    const parts = [{ type: 'text', x: x + 20, y: y + 24, size: 19, color: theme.label, text: c4Title(model, level), bold: true }],
       fs = [...new Set(scene.nodes.map(n => shapeOf(n.kind)))],
       ns = [...new Map(fs.map(k => [SHAPE_NAMES[k], k])).entries()];
     let a = x + 20,
       b = y + 42;
     const add = (l, g) => {
-      if (a + l > x + w - 10 && a > x + 20) {
-        a = x + 20;
-        b += 42;
-      }
-      o.push(g(a, b));
-      a += l;
-    };
+        if (a + l > x + w - 10 && a > x + 20) {
+          a = x + 20;
+          b += 42;
+        }
+        parts.push(...g(a, b));
+        a += l;
+      },
+      name = (a, b, text) => ({ type: 'text', x: a, y: b + 20, size: 13, color: theme.label, text });
     const onlySystems = scene.nodes.every(
       n => shapeOf(n.kind) !== 'box' || ['Software System', 'External System'].includes(c4Type(model, n)),
     );
     for (const [t0, k] of ns) {
       const t = k === 'box' ? (onlySystems ? 'Software system' : 'System or service') : t0;
-      add(
-        60 + t.length * 7.4,
-        (a, b) =>
-          `<g transform="translate(${a} ${b}) scale(.19)">${shapeParts(k, 0, 0)
-            .map(p => partSvg(p, { fill: theme.background, stroke: theme.gray }, p[3] ? 9 : 0))
-            .join('')}</g><text x="${a + 47}" y="${b + 20}" font-size="13" fill="${theme.label}">${t}</text>`,
-      );
+      add(60 + textWidth(t, 13), (a, b) => [{ type: 'shape', shape: k, x: a, y: b }, name(a + 47, b, t)]);
     }
-    add(
-      150,
-      (a, b) =>
-        `<path d="M${a} ${b + 15}H${a + 30}" stroke="${theme.line}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="M${a + 42} ${b + 15}l-13 -5v10Z" fill="${theme.line}"/><text x="${a + 50}" y="${b + 20}" font-size="13" fill="${theme.label}">Relationship</text>`,
-    );
+    add(Math.max(150, 61 + textWidth('Relationship', 13)), (a, b) => [
+      { type: 'relationship', x: a, y: b, color: theme.line },
+      name(a + 50, b, 'Relationship'),
+    ]);
     a = x + 20;
     b += 38;
-    for (const { name, color: colorOf } of legendItems(scene, model))
-      add(
-        44 + name.length * 7.4,
-        (a, b) =>
-          `<rect x="${a + 1}" y="${b + 7}" width="16" height="16" rx="4" fill="${colorOf}"/><text x="${a + 25}" y="${b + 20}" font-size="13" fill="${theme.label}">${escapeXml(name)}</text>`,
-      );
-    return [o.join(''), b + 44 - y];
+    for (const item of legendItems(scene, model, theme.tone))
+      add(44 + textWidth(item.name, 13), (a, b) => [
+        { type: 'swatch', x: a + 1, y: b + 7, color: item.color, name: item.name },
+        name(a + 25, b, item.name),
+      ]);
+    return { parts, height: b + 44 - y };
   }
 
-  Object.assign(Arc23, { sketchLegend, c4Legend, legendItems });
+  const legendParts = (scene, model, level, x, y, w, textWidth, theme = themeColors(scene)) =>
+    scene.style === 'c4'
+      ? c4Parts(scene, model, level, x, y, w, textWidth, theme)
+      : sketchParts(scene, model, x, y, w, textWidth, theme);
+
+  const PART_SVG = {
+    square: ({ x, y, color }) =>
+      `<rect x="${x}" y="${y}" width="17" height="17" rx="5" fill="none" stroke="${color}" stroke-width="2.4"/>`,
+    dashed: ({ x, y, color }) =>
+      `<path d="M${x} ${y + 9}H${x + 30}" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="7 8"/>`,
+    text: ({ x, y, size, color, text, bold }) =>
+      `<text x="${x}" y="${y}" font-size="${size}"${bold ? ' font-weight="700"' : ''} fill="${color}">${escapeXml(text)}</text>`,
+    icon: ({ x, y, kind, color }) =>
+      `<g class="legend-icon" data-kind="${kind}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${iconSvg(kind, x, y, 0.75)}</g>`,
+    shape: ({ x, y, shape }, theme) =>
+      `<g transform="translate(${x} ${y}) scale(.19)">${shapeParts(shape, 0, 0)
+        .map(p => partSvg(p, { fill: theme.background, stroke: theme.gray }, p[3] ? 9 : 0))
+        .join('')}</g>`,
+    relationship: ({ x, y, color }) =>
+      `<path d="M${x} ${y + 15}H${x + 30}" stroke="${color}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="M${x + 42} ${y + 15}l-13 -5v10Z" fill="${color}"/>`,
+    swatch: ({ x, y, color }) => `<rect x="${x}" y="${y}" width="16" height="16" rx="4" fill="${color}"/>`,
+  };
+
+  // the legend of the images; returns [svg, height]. The widths of the texts are the ones of their fonts
+  function drawnLegend(scene, model, level, x, y, w) {
+    const theme = themeColors(scene),
+      perLetter = scene.style === 'c4' ? 7.4 : 8.6,
+      { parts, height } = legendParts(scene, model, level, x, y, w, t => t.length * perLetter, theme);
+    return [parts.map(p => PART_SVG[p.type](p, theme)).join(''), height];
+  }
+
+  const sketchLegend = (scene, model, x, y, w) => drawnLegend(scene, model, '', x, y, w),
+    c4Legend = drawnLegend;
+
+  Object.assign(Arc23, { sketchLegend, c4Legend, legendItems, legendParts });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
