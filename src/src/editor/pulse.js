@@ -48,8 +48,8 @@
       return `<path class="pulse ${kind}" d="${route.getAttribute('d')}" stroke-width="${(wide * width).toFixed(2)}" stroke-opacity="${opacity}" stroke-dasharray="${dash.toFixed(2)} ${(length + tail + 4 * margin).toFixed(2)}" style="--from:${from.toFixed(2)}px;--to:${to.toFixed(2)}px;--tone:${tone}%"/>`;
     };
     light.innerHTML = GLOW.map(layer('glow')).join('') + LAYERS.map(layer('core')).join('');
-    // under the text of the arrow, so that it can be read
-    g.insertBefore(light, g.querySelector('text'));
+    // under the text of the arrow and the space behind it, so that it can be read
+    g.insertBefore(light, g.querySelector('rect, text'));
   };
 
   // how long, in ms, a comet takes to go out, as long as the fading of the rest

@@ -72,12 +72,10 @@ for (const style of ['sketch', 'c4'])
     await editor.focusOn('B');
     expect((await moving(editor)).sort()).toEqual(['a > b', 'b > c', 'b > d']);
     expect(await arrows(), 'the arrow stays as it was').toEqual(before);
-    // drawn under the text, which can be read
+    // drawn under the text, which can be read, and under the space behind it
     expect(
-      await editor.drawing
-        .locator('.comet')
-        .evaluateAll(l => l.map(c => c.nextElementSibling?.tagName ?? c.closest('.g').querySelector('text'))),
-    ).toEqual(['text', 'text', 'text']);
+      await editor.drawing.locator('.comet').evaluateAll(l => l.map(c => !!c.nextElementSibling?.matches('rect, text'))),
+    ).toEqual([true, true, true]);
     // each stroke follows the arrow from the origin to the tip, and advances along it
     for (const c of await comets(editor))
       for (const s of c.strokes) {

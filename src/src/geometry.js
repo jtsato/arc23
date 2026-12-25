@@ -315,6 +315,41 @@
     return [0.45, -0.45].map(d => [u - 15 * Math.cos(t + d), v - 15 * Math.sin(t + d)]);
   };
 
+  // How wide each kind of letter is, in ems, which fits Comic Relief and the fonts of C4. The first that fits counts
+  const LETTER_WIDTHS = [
+    [/[ !'(),.:;I[\]ijl|{}]/, 0.32],
+    [/[frt"\-/]/, 0.43],
+    [/[mw]/, 0.83],
+    [/[MW@%]/, 0.95],
+    // the half-width letters of East Asia, and then the ones that fill a whole em
+    [/[\uff61-\uffdc]/, 0.54],
+    [/[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}\p{sc=Hang}\u3000-\u303f\uff01-\uff60]/u, 1],
+    [/[\p{Lu}0-9&#+<=>_~]/u, 0.68],
+    [/./su, 0.54],
+  ];
+  // An accent does not change the width of its letter. The syllables of Korean come apart with the accents, and join again
+  const emWidth = text =>
+    [...text.normalize('NFD').replace(/\p{Mn}/gu, '').normalize('NFC')].reduce(
+      (w, c) => w + LETTER_WIDTHS.find(([letters]) => letters.test(c))[1],
+      0,
+    );
+
+  // The outline of the letters leaves holes in the text of an arrow, between two words and between two lines, where its
+  // line would show through. A rectangle for each line of the text closes them, from the top of its letters to the
+  // bottom, and on to the lines next to it, as wide as the line and 2 px more at each side.
+  // Each line comes as its text, baseline and font size
+  const textGaps = (x, lines, fill) =>
+    lines
+      .map(([text, y, size], i) => {
+        const above = lines[i - 1],
+          below = lines[i + 1],
+          top = above ? above[1] + above[2] * 0.25 : y - size * 0.75,
+          bottom = below ? below[1] - below[2] * 0.75 : y + size * 0.25,
+          width = emWidth(text) * size + 4;
+        return `<rect x="${(x - width / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${width.toFixed(1)}" height="${(bottom - top).toFixed(1)}" fill="${fill}"/>`;
+      })
+      .join('');
+
   const iconSvg = (k, x, y, s) =>
     ICONS[k]
       .map(o =>
@@ -339,6 +374,7 @@
     routeAround,
     pathData,
     arrowHead,
+    textGaps,
     iconSvg,
   });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
