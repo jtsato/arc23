@@ -88,6 +88,11 @@
       const v = state.view,
         P = state.scene?.level === state.level && new Map(state.scene.nodes.map(n => [n.id, n]));
       build();
+      // the box of an empty level is a frame again with the first box inside: what was on it ends
+      if (!state.scene.self) {
+        if (state.linkFrom === state.level) state.linkFrom = null;
+        if (selectedIds().includes(state.level)) clearSelection();
+      }
       // editing a field without moving anything keeps the screen still; if the boxes were rearranged, the drawing is centered again
       const same =
         state.selection &&

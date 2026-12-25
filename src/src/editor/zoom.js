@@ -1,6 +1,6 @@
 // The zoom menu and its buttons.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { editor } = Arc23;
 
   const {
     state,
@@ -10,6 +10,7 @@
     toast,
     isNarrow,
     sceneBox,
+    sizeOf,
     selectedIds,
     frameView,
     fitView,
@@ -29,7 +30,7 @@
         .filter(Boolean)
         .flatMap(n => [
           [n.x, n.y],
-          [n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
+          [n.x + sizeOf(n)[0], n.y + sizeOf(n)[1]],
         ]),
       ...(selectedArrow()?.pts || []),
     ];

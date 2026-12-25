@@ -8,6 +8,7 @@
     toast,
     smoothly,
     selectedArrow,
+    sceneBox,
     drawOverlay,
     update,
     canEdit,
@@ -46,9 +47,9 @@
   // why the end cannot go there, or ''. The text is a function, for the toast
   const endProblem = (end, id) => {
     const arrow = selectedArrow(),
-      box = state.scene.nodes.find(n => n.id === id);
+      box = sceneBox(id);
     if (!arrow || !box) return '';
-    const other = state.scene.nodes.find(q => q.id === (end === 'a' ? arrow.b : arrow.a));
+    const other = sceneBox(end === 'a' ? arrow.b : arrow.a);
     const level = state.model.nodes.get(state.level)?.title;
     if (!other) return box.ext ? '' : () => t('msg.alreadyInside', { box: box.title, level });
     return other.id === id

@@ -3,7 +3,13 @@
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
   const { state, $, drawing, animateTo, isNarrow, fitView, isFitted, t } = editor;
 
-  const sceneBox = id => state.scene.nodes.find(n => n.id === id),
+  // The frame of an empty level repeats the box of that level, and on screen it is that box (boxTheFrame): everything
+  // that asks for the boxes of the screen finds it here. The layout and the copies go on with scene.nodes, without it
+  const boxes = () => (state.scene.self ? [state.scene.self, ...state.scene.nodes] : state.scene.nodes);
+  // the frame has its own size and corners
+  const sizeOf = n => [n.w || BOX_WIDTH, n.h || BOX_HEIGHT];
+
+  const sceneBox = id => boxes().find(n => n.id === id),
     boxElement = id => drawing.querySelector(`.n[data-id="${id}"]`);
 
   // the chosen boxes: one (type box) or several (type boxes)
@@ -53,6 +59,30 @@
     runPulses();
   };
 
+  // What the style draws for the frame of an empty level, the border and what is inside it, becomes one group like the
+  // one of a box, the first in the order of Tab. Called with each new drawing
+  function boxTheFrame() {
+    const scene = state.scene,
+      frame = state.level && scene.frame;
+    scene.self = null;
+    if (!frame || !scene.nodes.every(n => n.ext)) return;
+    const [x, y, right, bottom] = frame,
+      border = drawing.querySelector(':scope > rect'),
+      group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    scene.self = { id: state.level, x, y, w: right - x, h: bottom - y, r: +border.getAttribute('rx') };
+    for (const [name, value] of [
+      ['class', 'n level-box'],
+      ['data-id', state.level],
+      ['tabindex', '0'],
+      ['role', 'button'],
+      ['aria-label', state.model.nodes.get(state.level).title],
+    ])
+      group.setAttribute(name, value);
+    const parts = [...drawing.children].filter(el => !el.matches('.n, .g, #overlay'));
+    border.before(group);
+    group.append(...parts);
+  }
+
   // how long, in ms, the mouse or the focus of the keyboard stays on a box before it gets the focus on screen
   const FOCUS_WAIT = 500;
 
@@ -70,8 +100,13 @@
     drawnLink = state.linkFrom;
     let html = '';
     // each state has its own outline, told apart without the color: solid, double and dashed
+    // around a box, at a distance from it; on the frame of an empty level, the corners follow its own
+    const around = (n, gap) => {
+      const [w, h] = sizeOf(n);
+      return `x="${n.x - gap}" y="${n.y - gap}" width="${w + 2 * gap}" height="${h + 2 * gap}"`;
+    };
     const ring = (n, mark, gap, c, width, dash = '') =>
-        `<rect class="${mark}" x="${n.x - gap}" y="${n.y - gap}" width="${BOX_WIDTH + 2 * gap}" height="${BOX_HEIGHT + 2 * gap}" rx="${gap + 7}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
+        `<rect class="${mark}" ${around(n, gap)} rx="${gap + (n.r || 7)}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
       outline = (id, draw) => {
         const n = sceneBox(id);
         return n ? draw(n) : '';
@@ -83,8 +118,7 @@
     if (state.found && state.found !== state.linkFrom && !selectedIds().includes(state.found))
       html += outline(state.found, n => ring(n, 'mark-found', 9, '#e8590c', 2.5) + ring(n, 'mark-found', 17, '#e8590c', 2.5));
     const ringed = ringedBox && sceneBox(ringedBox);
-    if (ringed)
-      html += `<rect class="focus-ring" x="${ringed.x - 15}" y="${ringed.y - 15}" width="${BOX_WIDTH + 30}" height="${BOX_HEIGHT + 30}" rx="20"/>`;
+    if (ringed) html += `<rect class="focus-ring" ${around(ringed, 15)} rx="${ringed.r ? ringed.r + 15 : 20}"/>`;
     const arrow = selectedArrow();
     if (arrow)
       html +=
@@ -132,7 +166,7 @@
     editor.scrollToSelection();
     const n = s.type === 'box' && sceneBox(s.id),
       rightEdge = n
-        ? n.x + BOX_WIDTH + 14
+        ? n.x + sizeOf(n)[0] + 14
         : selectedArrow()
           ? Math.max(...selectedArrow().pts.map(p => p[0]), selectedArrow().labelAt[0] + 75)
           : 0;
@@ -242,13 +276,14 @@
   const showBox = (id, ms = 160) => {
     const n = sceneBox(id),
       k = state.view[2] / drawing.clientWidth,
+      [w, h] = sizeOf(n),
       [left, top, bottom] = state.scene.margins,
       right = !$('panel').hidden && !isNarrow() ? 296 : 10,
       // a box larger than the free area shows its beginning
       move = (at, from, size, start, end, total) =>
         Math.min(from - 20 - start * k, Math.max(from + size + 20 - (total - end) * k, at)),
-      x = move(state.view[0], n.x, BOX_WIDTH, left, right, drawing.clientWidth),
-      y = move(state.view[1], n.y, BOX_HEIGHT, top, bottom, drawing.clientHeight);
+      x = move(state.view[0], n.x, w, left, right, drawing.clientWidth),
+      y = move(state.view[1], n.y, h, top, bottom, drawing.clientHeight);
     if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], ms);
   };
 
@@ -259,11 +294,18 @@
       size = dx ? BOX_HEIGHT : BOX_WIDTH,
       // what differs only by the rounding of the computer is equal. The values are rounded, instead of compared with a
       // tolerance, so that the order stays consistent
-      round = v => Math.round(v * 100) / 100;
+      round = v => Math.round(v * 100) / 100,
+      // from middle to middle: the frame of an empty level is larger than a box
+      middle = n => {
+        const [w, h] = sizeOf(n);
+        return [n.x + w / 2, n.y + h / 2];
+      },
+      [fx, fy] = middle(from);
     return boxes
       .map(n => {
-        const x = round(n.x - from.x),
-          y = round(n.y - from.y),
+        const [mx, my] = middle(n),
+          x = round(mx - fx),
+          y = round(my - fy),
           ahead = x * dx + y * dy,
           across = Math.abs(dx ? y : x);
         return { n, ahead, diagonal: across >= size, far: round(ahead + across * 2), top: round(n.y), left: round(n.x) };
@@ -314,9 +356,11 @@
   const giveFocus = (old, from, moved) => {
     const holds = id => n => n.id === id || id.startsWith(n.id + '.'),
       up = moved && (!state.level || from.startsWith(state.level + '.')),
-      same = up ? state.scene.nodes.find(holds(from)) : !moved && state.scene.nodes.find(holds(old)),
-      // the first box, in the order of Tab
-      box = same ? boxElement(same.id) : drawing.querySelector('.n');
+      same = up
+        ? state.scene.nodes.find(holds(from))
+        : !moved && (old === state.scene.self?.id ? state.scene.self : state.scene.nodes.find(holds(old))),
+      // the box of an empty level, or the first one, in the order of Tab
+      box = same || state.scene.self ? boxElement((same || state.scene.self).id) : drawing.querySelector('.n');
     state.rebuilding = true;
     if (box) box.focus({ preventScroll: true });
     else {
@@ -328,6 +372,9 @@
   };
 
   Object.assign(editor, {
+    boxes,
+    sizeOf,
+    boxTheFrame,
     sceneBox,
     boxElement,
     nearestBox,

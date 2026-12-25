@@ -23,7 +23,7 @@ for (const style of ['sketch', 'c4'])
     expect(await editor.level()).toBe('Overview > Shop > API');
     expect(hash(editor)).toBe('#n-shop-api');
     expect(await editor.text(), 'nothing was written').toBe(BASE);
-    expect(await editor.titles()).toEqual(['Database', 'Site']);
+    expect(await editor.titles()).toEqual(['API', 'Database', 'Site']);
     await expect(editor.status).toHaveText('Nothing here yet. Pick a box from the toolbar.');
     const frame = await editor.frame();
     for (const title of ['Site', 'Database']) {
@@ -53,12 +53,12 @@ test('what is deleted does not come back, and the level stays open', async ({ ed
   await editor.panel.getByRole('button', { name: 'Delete' }).click();
   expect(await editor.level()).toBe('Overview > Shop > API');
   expect(hash(editor)).toBe('#n-shop-api');
-  expect(await editor.titles()).toEqual(['Database', 'Site']);
+  expect(await editor.titles()).toEqual(['API', 'Database', 'Site']);
   await editor.button('Shop').click();
   expect(await editor.level()).toBe('Overview > Shop');
   await editor.select('API');
   await details(editor);
-  expect(await editor.titles()).toEqual(['Database', 'Site']);
+  expect(await editor.titles()).toEqual(['API', 'Database', 'Site']);
   expect(await editor.lines(/service "Service"/)).toEqual([]);
 });
 
@@ -101,7 +101,7 @@ test('a system alone in the drawing can be detailed; people and external systems
   await editor.select('Alone');
   await details(editor);
   expect(await editor.level()).toBe('Overview > Alone');
-  expect(await editor.titles()).toEqual([]);
+  expect(await editor.titles()).toEqual(['Alone']);
   await editor.button('C4 Model').click();
   await editor.button('Web').click();
   expect(await editor.titles()).toEqual(['Web app']);
@@ -130,8 +130,11 @@ for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
     await editor.button(style).click();
     await editor.select('Shop');
     await details(editor);
-    const frame = editor.drawing.locator(':scope > rect').first(),
-      written = text => editor.drawing.locator(':scope > text, :scope > g:not(.n, .g) > text', { hasText: text }),
+    const frame = editor.drawing.locator(':scope > rect, :scope > .level-box > rect').first(),
+      written = text =>
+        editor.drawing.locator(':scope > text, :scope > g:not(.n, .g) > text, :scope > .level-box text', {
+          hasText: text,
+        }),
       technology = style === 'Sketch' ? 'Java' : '[Software System: Java]';
     for (const text of ['Shop', 'Sells to people', technology]) {
       await expect(written(text)).toHaveCount(1);
@@ -140,8 +143,8 @@ for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
       expect(Math.abs(t.x + t.width / 2 - f.x - f.width / 2), `${text} is in the middle`).toBeLessThan(f.width * 0.05);
       expect(t.y > f.y && t.y + t.height < f.y + f.height, `${text} is in the frame`).toBe(true);
     }
-    // it is not a box: only the outer one is
-    expect(await editor.titles()).toEqual(['Payments']);
+    // it is the box of the level, and the only other one is the outer one
+    expect(await editor.titles()).toEqual(['Payments', 'Shop']);
 
     await editor.button('Service').click();
     await expect(written('Shop')).toHaveCount(1);
@@ -193,3 +196,239 @@ for (const colors of ['none', 'active'])
     await editor.drawing.focus();
     expect(await outline()).toBe('solid 2px -2px');
   });
+
+// The frame of an empty level repeats the box one is in, and reacts as a box does
+const BANK = `bank = system "Bank" {
+  api = api "Accounts API"
+  ledger = rules "Ledger" "Double-entry bookkeeping"
+  entries = repository "Entries"
+  api -> ledger "Posts to the"
+  ledger -> entries "Stores through the"
+}
+`;
+const inLedger = async (editor, style = 'sketch') => {
+  await editor.open(BANK, { style });
+  await editor.generic();
+  await editor.enter('Bank');
+  await editor.select('Ledger');
+  await details(editor);
+  expect(await editor.level()).toBe('Overview > Bank > Ledger');
+};
+// a place of the frame with no text, so that the click is on what is not painted
+const inside = { position: { x: 30, y: 30 } };
+const choose = async editor => {
+  await editor.useSelect();
+  await editor.box('Ledger').click(inside);
+  await expect(editor.panel).toBeVisible();
+};
+const title = editor => editor.panel.getByLabel('Title');
+const chosen = editor => editor.drawing.locator('.mark-selected');
+
+for (const style of ['sketch', 'c4'])
+  test(`a click selects the box of an empty level, and its panel edits it, in ${style}`, async ({ editor }) => {
+    await inLedger(editor, style);
+    await choose(editor);
+    await expect(title(editor)).toHaveValue('Ledger');
+    await expect(editor.panel.getByLabel('Description')).toHaveValue('Double-entry bookkeeping');
+    await expect(editor.panel.getByLabel('Type')).toHaveValue('rules');
+    await expect(editor.panel.getByRole('button', { name: 'Details' })).toHaveCount(0);
+    await expect(chosen(editor)).toHaveCount(1);
+    await expect(editor.page.locator('#highlight .current')).toContainText('ledger = rules');
+    // the double click does nothing
+    await editor.box('Ledger').dblclick(inside);
+    expect(await editor.level()).toBe('Overview > Bank > Ledger');
+    await expect(title(editor)).toHaveValue('Ledger');
+    // the drawing and the path follow the field, which keeps the focus
+    await title(editor).fill('General ledger');
+    await expect(editor.box('General ledger')).toContainText('General ledger');
+    expect(await editor.level()).toBe('Overview > Bank > General ledger');
+    await expect(title(editor)).toBeFocused();
+    await expect(chosen(editor)).toHaveCount(1);
+    expect(await editor.text()).toContain('ledger = rules "General ledger"');
+    // Esc clears the selection first, and only then goes up
+    await editor.box('General ledger').click(inside);
+    await editor.page.keyboard.press('Escape');
+    await expect(editor.panel).toBeHidden();
+    await expect(chosen(editor)).toHaveCount(0);
+    expect(await editor.level()).toBe('Overview > Bank > General ledger');
+    await editor.page.keyboard.press('Escape');
+    expect(await editor.level()).toBe('Overview > Bank');
+  });
+
+test('the box of an empty level is reached and used with the keyboard', async ({ editor }) => {
+  await inLedger(editor);
+  const page = editor.page,
+    ledger = editor.box('Ledger');
+  // with the hand, a click does nothing, as on a box with nothing inside. Select, pressed again, gives the hand
+  await editor.button('Select').click();
+  await ledger.click(inside);
+  await expect(editor.panel).toBeHidden();
+  // by Tab, it comes first
+  await editor.button('Zoom out').focus();
+  await editor.drawing.focus();
+  await page.keyboard.press('Tab');
+  await expect(ledger).toBeFocused();
+  await expect(editor.drawing.locator('.focus-ring')).toHaveCount(1);
+  for (const key of ['Enter', 'Space']) {
+    await page.keyboard.press(key);
+    expect(await editor.level()).toBe('Overview > Bank > Ledger');
+    await expect(editor.panel).toBeHidden();
+    await expect(editor.toast).not.toContainText('Nothing inside');
+  }
+  // the arrows of the keyboard go to the neighbors and come back
+  await page.keyboard.press('ArrowDown');
+  await expect(editor.box('Entries')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(ledger).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(editor.box('Accounts API')).toBeFocused();
+  // it is in the list of G of a neighbor, and has a list of its own
+  await page.keyboard.press('g');
+  await page.getByRole('option', { name: /Ledger/ }).click();
+  await expect(ledger).toBeFocused();
+  await page.keyboard.press('g');
+  await expect(page.getByRole('option')).toHaveText([/Entries/, /Accounts API/]);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+Enter');
+  await expect(title(editor)).toHaveValue('Ledger');
+  await expect(title(editor)).toBeFocused();
+});
+
+test('the box of an empty level is the source or the target of a connection', async ({ editor }) => {
+  await inLedger(editor);
+  await editor.button('Connect').click();
+  await editor.box('Ledger').click(inside);
+  await expect(editor.drawing.locator('.mark-link')).toHaveCount(1);
+  await editor.box('Accounts API').click();
+  expect(await editor.text()).toContain('ledger -> api');
+  await editor.button('Connect').click();
+  await editor.box('Entries').click();
+  await editor.box('Ledger').click(inside);
+  expect(await editor.text()).toContain('entries -> ledger');
+  // and drawn with a drag
+  await editor.button('Connect').click();
+  const b = await editor.box('Ledger').boundingBox();
+  await editor.page.mouse.move(b.x + 30, b.y + 30);
+  await editor.page.mouse.down();
+  const to = await editor.box('Entries').boundingBox();
+  await editor.page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  await editor.page.mouse.up();
+  expect((await editor.lines(/^ledger -> entries/)).length).toBe(2);
+});
+
+test('the box of an empty level is not dragged, and a rectangle around its middle selects it', async ({ editor }) => {
+  await inLedger(editor);
+  await editor.useSelect();
+  const before = await editor.text(),
+    b = await editor.box('Ledger').boundingBox(),
+    drag = async (from, to) => {
+      await editor.page.mouse.move(...from);
+      await editor.page.mouse.down();
+      await editor.page.mouse.move(...to, { steps: 6 });
+      await editor.page.mouse.up();
+    };
+  await drag([b.x + 30, b.y + 30], [b.x + 130, b.y + 90]);
+  expect(await editor.text()).toBe(before);
+  expect((await editor.box('Ledger').boundingBox()).x).toBeCloseTo(b.x, 0);
+  await expect(editor.panel).toBeHidden();
+  await drag([b.x + 30, b.y + 30], [b.x + b.width * 0.8, b.y + b.height * 0.8]);
+  await expect(title(editor)).toHaveValue('Ledger');
+  // with another box, as several boxes do
+  await editor.box('Entries').click({ modifiers: ['Shift'] });
+  await expect(editor.panel).toContainText('2 boxes');
+  await expect(chosen(editor)).toHaveCount(2);
+});
+
+test('deleting the box of an empty level goes up, and one undo brings it back with its connections', async ({
+  editor,
+}) => {
+  await inLedger(editor);
+  const before = await editor.text();
+  for (const remove of [
+    () => editor.panel.getByRole('button', { name: 'Delete' }).click(),
+    () => editor.page.keyboard.press('Delete'),
+  ]) {
+    await choose(editor);
+    await remove();
+    expect(await editor.level()).toBe('Overview > Bank');
+    expect(hash(editor)).toBe('#n-bank');
+    expect(await editor.titles()).toEqual(['Accounts API', 'Entries']);
+    expect(await editor.text()).not.toContain('ledger');
+    await expect(editor.panel).toBeHidden();
+    await editor.undo();
+    expect(await editor.text()).toBe(before);
+    // not by a double click, which the tool ignores when it comes right after another one at the same spot
+    await editor.select('Ledger');
+    await details(editor);
+  }
+});
+
+test('with the first box inside, the box of the level is a frame again, and its selection ends', async ({ editor }) => {
+  await inLedger(editor);
+  const page = editor.page,
+    frameOnly = async () => {
+      await expect(editor.drawing.locator('.level-box')).toHaveCount(0);
+      await expect(editor.box('Ledger')).toHaveCount(0);
+      await expect(chosen(editor)).toHaveCount(0);
+    };
+  // by the toolbar: the new box is the selected one
+  await choose(editor);
+  await editor.button('Service').click();
+  await expect(editor.drawing.locator('.level-box')).toHaveCount(0);
+  await expect(title(editor)).toHaveValue('Service');
+  await expect(chosen(editor)).toHaveCount(1);
+  // the last one leaves: it is a box again. Deleted, the drawing has nothing selected
+  await editor.panel.getByRole('button', { name: 'Delete' }).click();
+  await choose(editor);
+  // by redo, after an undo that left the level empty
+  await editor.undo();
+  await expect(title(editor)).toHaveCount(0);
+  await frameOnly();
+  await editor.undo();
+  await choose(editor);
+  await page.keyboard.press('Control+y');
+  await frameOnly();
+  await expect(editor.panel).toBeHidden();
+  // by paste: what was pasted is the selection
+  await editor.undo();
+  await choose(editor);
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Control+v');
+  await expect(editor.drawing.locator('.level-box')).toHaveCount(0);
+  await expect(chosen(editor)).toHaveCount(1);
+  expect((await editor.lines(/= rules "Ledger"/)).length).toBe(2);
+  // by a box from outside dropped on it
+  await editor.undo();
+  await choose(editor);
+  const from = await editor.box('Accounts API').boundingBox(),
+    onto = await editor.box('Ledger').boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(onto.x + onto.width / 2, onto.y + onto.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await frameOnly();
+  await expect(editor.panel).toBeHidden();
+  // by the code
+  await editor.undo();
+  await choose(editor);
+  await editor.write((await editor.text()).replace('"Double-entry bookkeeping"', '"Books" {\n    x = service "X"\n  }'));
+  await expect(editor.panel).toBeHidden();
+  await frameOnly();
+});
+
+test('in Connect, the first box inside ends a connection that began on the box of the level', async ({ editor }) => {
+  await inLedger(editor);
+  await editor.button('Connect').click();
+  await editor.box('Ledger').click(inside);
+  await editor.button('Service').click();
+  await expect(editor.drawing.locator('.mark-link')).toHaveCount(0);
+});
+
+test('changing the box of an empty level to a type that does not open goes up, still selected', async ({ editor }) => {
+  await inLedger(editor);
+  await choose(editor);
+  await editor.panel.getByLabel('Type').selectOption('external');
+  expect(await editor.level()).toBe('Overview > Bank');
+  await expect(title(editor)).toHaveValue('Ledger');
+  await expect(chosen(editor)).toHaveCount(1);
+});

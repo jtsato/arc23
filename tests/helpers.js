@@ -179,7 +179,8 @@ export class Editor {
   }
   // frame of the open system, on the screen
   frame() {
-    return this.drawing.locator(':scope > rect').first().boundingBox();
+    // the one of an empty level is a box, in its group
+    return this.drawing.locator(':scope > rect, :scope > .level-box > rect').first().boundingBox();
   }
   // drags to a point of the screen; `before` runs with the box in the air
   async drag(target, x, y, before, { release = true } = {}) {

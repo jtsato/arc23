@@ -28,8 +28,8 @@ for (const theme of ['light', 'dark'])
   }) => {
     await editor.page.emulateMedia({ colorScheme: theme });
     await editor.open(fs.readFileSync(path.join(TOOL, 'example', 'digital-bank.arc'), 'utf8'), { style: 'c4' });
-    const frame = editor.drawing.locator(':scope > rect[stroke-width="2"]'),
-      title = editor.drawing.locator(':scope > text', { hasText: 'Ledger' }),
+    const frame = editor.drawing.locator('.level-box > rect[stroke-width="2"]'),
+      title = editor.drawing.locator('.level-box > text', { hasText: 'Ledger' }),
       paint = l => l.evaluate(e => [e.getAttribute('fill'), e.getAttribute('stroke')]);
     // an empty component is opened with the keyboard
     const openLedger = async () => {

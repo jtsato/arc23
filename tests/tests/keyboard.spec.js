@@ -263,12 +263,12 @@ test('with Connect, Enter chooses the origin and then the target', async ({ edit
   await expect.poll(() => editor.lines(/->/)).toEqual([expect.stringContaining('a -> b')]);
 });
 
-// after Details, with only the boxes from outside that are linked to it, or with no box at all
-for (const [what, text, title] of [
-  ['the focus goes to a box from outside', 'a = web "Middle"\nb = service "Other"\na -> b "Calls"\n', 'Other'],
-  ['with no box, the focus stays on the diagram', 'a = web "Middle"\n', null],
+// after Details, with boxes from outside that are linked to it, or with no other box at all
+for (const [what, text] of [
+  ['with a box from outside', 'b = service "Other"\na = web "Middle"\na -> b "Calls"\n'],
+  ['with no other box', 'a = web "Middle"\n'],
 ])
-  test(`a level still empty: ${what}, and Esc goes back to the box`, async ({ editor }) => {
+  test(`a level still empty, ${what}: the focus goes to its box, and one Esc goes back`, async ({ editor }) => {
     await editor.open(text);
     await enterDiagram(editor);
     await editor.box('Middle').focus();
@@ -276,9 +276,23 @@ for (const [what, text, title] of [
     await editor.panel.getByRole('button', { name: 'Details', exact: true }).focus();
     await press(editor, 'Enter');
     await expect.poll(() => editor.level()).toBe('Overview > Middle');
-    if (title) await expect(editor.box(title)).toBeFocused();
-    else await expect(editor.drawing).toBeFocused();
-    // one Esc goes up
+    await at(editor, 'Overview > Middle', 'Middle');
+    // with nothing selected, only one Esc goes up
+    await expect(editor.panel).toBeHidden();
+    await expect(editor.drawing.locator('.mark-selected')).toHaveCount(0);
+    await press(editor, 'Escape');
+    await at(editor, 'Overview', 'Middle');
+    // the same with its box selected first: one Esc for the selection, and one to go up
+    await press(editor, 'Control+Enter');
+    await editor.panel.getByRole('button', { name: 'Details', exact: true }).focus();
+    await press(editor, 'Enter');
+    await at(editor, 'Overview > Middle', 'Middle');
+    await press(editor, 'Control+Enter');
+    await expect(editor.panel).toBeVisible();
+    await press(editor, 'Escape');
+    await expect(editor.panel).toBeHidden();
+    await expect(editor.drawing.locator('.mark-selected')).toHaveCount(0);
+    await at(editor, 'Overview > Middle', 'Middle');
     await press(editor, 'Escape');
     await at(editor, 'Overview', 'Middle');
   });

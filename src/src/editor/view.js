@@ -195,6 +195,7 @@
     editor.keepFocus(() => {
       drawing.innerHTML =
         paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
+      editor.boxTheFrame();
     });
     updateCanvasClass();
     // the icon shows the current theme; it goes away when the style has only one

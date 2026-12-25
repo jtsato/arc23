@@ -12,6 +12,7 @@
     updateCanvasClass,
     drawOverlay,
     boxElement,
+    boxes,
     nearestBox,
     goUp,
     goTo,
@@ -47,7 +48,7 @@
       side = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (n && side && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       e.preventDefault();
-      const next = nearestBox(state.scene.nodes, n.dataset.id, side);
+      const next = nearestBox(boxes(), n.dataset.id, side);
       if (next) boxElement(next).focus({ preventScroll: true });
       return;
     }
@@ -71,7 +72,10 @@
           state.panelFromKeyboard = true;
           $('panel').querySelector('input')?.focus();
         }
-      } else if (canOpen(state.model.nodes.get(id))) {
+      }
+      // the box of an empty level: the person is inside it already
+      else if (id === state.level) return;
+      else if (canOpen(state.model.nodes.get(id))) {
         setLevelByKeys(true);
         goTo(id);
       } else toast(() => t('msg.nothingInside'));

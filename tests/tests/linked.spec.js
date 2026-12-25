@@ -352,7 +352,7 @@ async function byHand(editor) {
   return frames;
 }
 
-test('G pressed on the way into a level is for the box that has the focus there, if any has it', async ({
+test('G pressed on the way into a level is for the box that has the focus there', async ({
   editor,
 }) => {
   const frames = await byHand(editor);
@@ -363,7 +363,7 @@ test('G pressed on the way into a level is for the box that has the focus there,
   await press(editor, 'Escape');
   await expect(editor.box('B')).toBeFocused();
 
-  // into a level with nothing inside, by its address: no box takes the focus, and the key is for none
+  // into a level with nothing inside, by its address: the box of the level takes the focus, and has no connections
   await press(editor, 'Escape');
   await frames.run();
   await expect.poll(() => editor.level()).toBe('Overview');
@@ -373,9 +373,9 @@ test('G pressed on the way into a level is for the box that has the focus there,
   await press(editor, 'g');
   await frames.run();
   expect(await editor.level()).toBe('Overview > Void');
-  await expect(editor.drawing.locator('.n:focus')).toHaveCount(0);
+  await expect(editor.box('Void')).toBeFocused();
   await expect(list(editor)).toBeHidden();
-  await expect(editor.toast).toBeHidden();
+  await expect(editor.toast).toHaveText('No connections');
 });
 
 test('a key that arrives at the level of the Back button finds the list closed', async ({ editor }) => {

@@ -10,6 +10,8 @@
     stopAnimation,
     toast,
     sceneBox,
+    boxes,
+    sizeOf,
     selectedIds,
     selectIds,
     selectedArrow,
@@ -145,6 +147,9 @@
     e.clientY >= place.top &&
     e.clientY <= place.bottom;
 
+  // a box can be opened; the one of an empty level is open already
+  const opensFromHere = id => id !== state.level && canOpen(state.model.nodes.get(id));
+
   // With Select, the first click of a double click opens the panel, which may move the drawing or come over the spot:
   // the second one is still for the box of the first, if it is where that box was. Gives that box
   const clickedBefore = e => {
@@ -156,7 +161,7 @@
       twiceInTime() &&
       near(e, at) &&
       within(box, e) &&
-      canOpen(state.model.nodes.get(id))
+      opensFromHere(id)
       ? id
       : undefined;
   };
@@ -205,9 +210,10 @@
   const drawRubberBand = (x, y) => {
     const n = sceneBox(state.linkFrom);
     if (!n) return;
-    const [a, b] = toScene(x, y);
+    const [a, b] = toScene(x, y),
+      [w, h] = sizeOf(n);
     drawOverlay(
-      `<path d="M${n.x + BOX_WIDTH / 2} ${n.y + BOX_HEIGHT / 2}L${a} ${b}" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>`,
+      `<path d="M${n.x + w / 2} ${n.y + h / 2}L${a} ${b}" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>`,
     );
   };
 
@@ -242,8 +248,12 @@
       // closes a menu
       state.press.held =
         !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
+      // the box of an empty level is not dragged: a drag that starts on it draws the rectangle, as on the background
       state.press.lasso =
-        state.mode === 'select' && !state.press.box && state.press.arrow === undefined && !state.press.end;
+        state.mode === 'select' &&
+        (!state.press.box || state.press.box === state.level) &&
+        state.press.arrow === undefined &&
+        !state.press.end;
       if (state.found) {
         state.found = '';
         drawOverlay();
@@ -309,14 +319,13 @@
         y = Math.min(b, d),
         w = Math.abs(c - a),
         h = Math.abs(d - b),
-        l = (state.press.picked = state.scene.nodes
-          .filter(
-            n =>
-              n.x + BOX_WIDTH / 2 > x &&
-              n.x + BOX_WIDTH / 2 < x + w &&
-              n.y + BOX_HEIGHT / 2 > y &&
-              n.y + BOX_HEIGHT / 2 < y + h,
-          )
+        l = (state.press.picked = boxes()
+          .filter(n => {
+            const [width, height] = sizeOf(n),
+              cx = n.x + width / 2,
+              cy = n.y + height / 2;
+            return cx > x && cx < x + w && cy > y && cy < y + h;
+          })
           .map(n => n.id));
       drawOverlay(
         `<rect class="lasso" x="${x}" y="${y}" width="${w}" height="${h}" fill="#4a9ae0" fill-opacity=".1" stroke="#4a9ae0" stroke-width="${(1.5 * state.view[2]) / drawing.clientWidth}"/>` +
@@ -324,7 +333,7 @@
             .map(sceneBox)
             .map(
               n =>
-                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${BOX_WIDTH + 18}" height="${BOX_HEIGHT + 18}" rx="16" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
+                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${sizeOf(n)[0] + 18}" height="${sizeOf(n)[1] + 18}" rx="${n.r ? n.r + 9 : 16}" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
             )
             .join(''),
       );
@@ -340,8 +349,8 @@
       const s = selectedArrow();
       if (!s) return;
       const [a, b] = toScene(...q),
-        n = (state.press.over = state.scene.nodes.find(
-          n => a > n.x - 8 && a < n.x + BOX_WIDTH + 8 && b > n.y - 8 && b < n.y + BOX_HEIGHT + 8,
+        n = (state.press.over = boxes().find(
+          n => a > n.x - 8 && a < n.x + sizeOf(n)[0] + 8 && b > n.y - 8 && b < n.y + sizeOf(n)[1] + 8,
         )),
         o = state.press.end === 'a' ? s.pts[s.pts.length - 1] : s.pts[0],
         m = n && endProblem(state.press.end, n.id),
@@ -349,7 +358,7 @@
       drawOverlay(
         `<path d="M${o[0]} ${o[1]}L${a} ${b}" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" fill="none"/><circle cx="${a}" cy="${b}" r="7" fill="${c}"/>` +
           (n
-            ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${BOX_WIDTH + 16}" height="${BOX_HEIGHT + 16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
+            ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${sizeOf(n)[0] + 16}" height="${sizeOf(n)[1] + 16}" rx="${n.r ? n.r + 8 : 22}" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
             : ''),
       );
       const key = !n ? 'drop.dragEnd' : state.press.end === 'a' ? 'drop.arrowStarts' : 'drop.arrowPoints';
@@ -485,7 +494,7 @@
       const oneClick = state.mode === 'hand' && hit.button === 0,
         twice = state.lastTap[1] === hit.box && twiceInTime();
       // one click opens only what has something inside; two open any box that "Details" would
-      const opens = k ? oneClick || hit.opener || direct || twice : twice && canOpen(state.model.nodes.get(hit.box));
+      const opens = k ? oneClick || hit.opener || direct || twice : twice && opensFromHere(hit.box);
       if (opens && !hit.held) {
         if (!k) {
           state.lastTap = [0, ''];
