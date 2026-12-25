@@ -18,6 +18,7 @@
     c4Type,
     themeColors,
     legendParts,
+    crossesRect,
   } = Arc23;
 
   const { state } = editor;
@@ -139,19 +140,23 @@
         else if (t === 'C') el('ellipse', d[0] - d[2], d[1] - d[3], 2 * d[2], 2 * d[3], q, g, o);
         else poly('line', d, q, g, o);
       });
+    // the lines of the title of the frame, which the texts of the arrows leave clear
+    const titles = [];
     if (state.scene.frame && isC4) {
       const n = state.model.nodes.get(state.level),
         c = paintOf(state.level).frame,
         f = state.scene.frame;
       box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...radius(14), roughness: 0 });
-      Object.assign(text(n.title, state.scene.titleAt, state.scene.titleBase - 50, 18, c, 0, 'left'), c4Font);
-      Object.assign(text(`[${c4Type(state.model, n)}]`, state.scene.titleAt, state.scene.titleBase - 26, 12, c, 0, 'left'), c4Font);
+      titles.push(
+        Object.assign(text(n.title, state.scene.titleAt, state.scene.titleBase - 50, 18, c, 0, 'left'), c4Font),
+        Object.assign(text(`[${c4Type(state.model, n)}]`, state.scene.titleAt, state.scene.titleBase - 26, 12, c, 0, 'left'), c4Font),
+      );
     } else if (state.scene.frame) {
       const n = state.model.nodes.get(state.level),
         c = KIND_COLORS[n.kind][1],
         f = state.scene.frame;
       box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...round, roughness: 0 });
-      text(n.title, state.scene.titleAt, state.scene.titleBase + 18, 22, INK, 0);
+      titles.push(text(n.title, state.scene.titleAt, state.scene.titleBase + 18, 22, INK, 0));
     }
     if (isC4)
       state.scene.nodes.forEach((n, i) => {
@@ -186,6 +191,11 @@
       const n = Math.max(4, Math.round(p.length / 6));
       return Array.from({ length: n + 1 }, (_, i) => p[Math.round((i * (p.length - 1)) / n)]);
     };
+    // whether two texts touch, with some room between them
+    const touch = (a, b) =>
+      a.x < b.x + b.width + 2 && b.x < a.x + a.width + 2 && a.y < b.y + b.height + 2 && b.y < a.y + a.height + 2;
+    // the texts not attached to their arrows, each with the line of its arrow
+    const loose = [];
     // no loose points in the middle: the arrow follows when the box moves. Only a curved arrow of C4 needs them
     state.scene.edges.forEach(e => {
       const bent = isC4 && e.bent,
@@ -216,17 +226,36 @@
         endBinding: bd(e.b, p[z]),
       });
       for (const q of new Set([e.a, e.b])) box[q].boundElements.push({ id: a.id, type: 'arrow' });
+      const line = bent ? e.pts : p;
       if (e.text.length && e.beside)
-        Object.assign(text(e.text.join('\n'), e.labelAt[0], e.labelAt[1] - e.text.length * 9.4, 15, c), c4Font);
+        loose.push([Object.assign(text(e.text.join('\n'), e.labelAt[0], e.labelAt[1] - e.text.length * 9.4, 15, c), c4Font), line]);
       else if (e.text.length) {
+        // where Excalidraw shows an attached text: the middle point, or the middle of the middle segment, which in a
+        // bent arrow is on its curve
         const i = Math.floor(z / 2),
           j = z % 2 ? i + 1 : i,
-          mx = (p[i][0] + p[j][0]) / 2,
-          my = (p[i][1] + p[j][1]) / 2,
-          t = text(e.text.join('\n'), mx, my - e.text.length * 9.4, 15, c);
-        Object.assign(t, { containerId: a.id, verticalAlign: 'middle', ...c4Font });
-        a.boundElements.push({ id: t.id, type: 'text' });
+          [mx, my] = bent
+            ? e.pts[Math.round((((i + j) / 2) * (e.pts.length - 1)) / z)]
+            : [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2],
+          t = Object.assign(text(e.text.join('\n'), mx, my - e.text.length * 9.4, 15, c), c4Font);
+        // there it would cover the title: it stays loose, where the screen has it
+        if (titles.some(q => touch(t, q))) {
+          Object.assign(t, { x: e.labelAt[0] - t.width / 2, y: e.labelAt[1] - e.text.length * 9.4 });
+          loose.push([t, line]);
+        } else {
+          Object.assign(t, { containerId: a.id, verticalAlign: 'middle' });
+          a.boundElements.push({ id: t.id, type: 'text' });
+        }
       }
+    });
+    // Excalidraw clears the line behind an attached text only. A loose one that lies over its line gets a background,
+    // as on the screen. Both come after all the arrows, which would run over them
+    loose.forEach(([t, line], i) => {
+      if (!crossesRect(line, [t.x, t.y, t.x + t.width, t.y + t.height])) return;
+      elements.splice(elements.indexOf(t), 1);
+      t.groupIds = [prefix + 't' + i];
+      el('rectangle', t.x, t.y, t.width, t.height, 'transparent', 't' + i, { backgroundColor: '#ffffff', roughness: 0 });
+      elements.push(t);
     });
     // the legend of the images, below the drawing and as one group, in the colors of the copy
     const light = themeColors({ ...state.scene, theme: 'light' }),

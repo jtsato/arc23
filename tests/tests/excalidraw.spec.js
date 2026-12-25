@@ -1,4 +1,7 @@
-import { test, expect, model, STYLES } from '../helpers.js';
+import { test, expect, model, newFolder, MODELS, STYLES, TOOL } from '../helpers.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 for (const style of STYLES)
   for (const [name, levelTitle] of [
@@ -55,3 +58,153 @@ test('in the copy of a C4 level, the title stands in its band as in the drawing'
   expect(boxes.length).toBeGreaterThan(0);
   expect(title.y).toBeGreaterThanOrEqual(Math.max(...boxes));
 });
+
+const TEXTS = [
+  ...MODELS.map(model),
+  ...fs
+    .readdirSync(path.join(TOOL, 'example'))
+    .filter(f => f.endsWith('.arc'))
+    .map(f => fs.readFileSync(path.join(TOOL, 'example', f), 'utf8')),
+];
+const rect = (e, x = e.x, y = e.y) => [x, y, x + e.width, y + e.height];
+const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+// whether the line of an arrow goes through a rectangle
+const through = (a, r) =>
+  a.points.slice(1).some((q, i) => {
+    const p = a.points[i],
+      n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])) || 1;
+    return Array.from({ length: n + 1 }, (_, k) => [0, 1].map(j => p[j] + ((q[j] - p[j]) * k) / n)).some(
+      ([x, y]) => a.x + x >= r[0] && a.x + x <= r[2] && a.y + y >= r[1] && a.y + y <= r[3],
+    );
+  });
+// where Excalidraw shows a text attached to an arrow: at its middle point, or at the middle of its middle segment, which
+// is on the curve when the arrow is round
+const attachedRect = (a, t) => {
+  const p = a.points,
+    i = Math.floor((p.length - 1) / 2),
+    at = k => p[Math.max(0, Math.min(p.length - 1, k))],
+    mid = [0, 1].map(k =>
+      p.length % 2
+        ? p[i][k]
+        : a.roundness
+          ? (9 * (at(i)[k] + at(i + 1)[k]) - at(i - 1)[k] - at(i + 2)[k]) / 16
+          : (p[i][k] + p[i + 1][k]) / 2,
+    );
+  return rect(t, a.x + mid[0] - t.width / 2, a.y + mid[1] - t.height / 2);
+};
+
+for (const [style, arrows] of [
+  ['sketch', 'straight'],
+  ['c4', 'straight'],
+  ['c4', 'curved'],
+  ['c4-classic', 'straight'],
+])
+  test(`in the copy, a text of an arrow comes loose if, and only if, it would cover the title of the frame, in ${style} with ${arrows} arrows`, async ({
+    editor,
+  }) => {
+    const folder = path.join(newFolder(), 'arc23');
+    fs.cpSync(TOOL, folder, { recursive: true });
+    const colors = path.join(folder, 'colors.js');
+    fs.writeFileSync(
+      colors,
+      fs.readFileSync(colors, 'utf8').replace("c4Arrows: 'straight'", `c4Arrows: '${arrows}'`),
+    );
+    await editor.open('a = web "A"', {
+      style: style === 'sketch' ? 'sketch' : 'c4',
+      url: pathToFileURL(path.join(folder, 'editor.html')).href,
+    });
+    if (style === 'c4-classic') await editor.button('C4 Model Classic').click();
+    let levels = 0,
+      freed = 0,
+      backed = 0;
+    for (const text of TEXTS) {
+      await editor.write(text);
+      await expect(editor.status).not.toHaveClass(/error/);
+      const copies = await editor.page.evaluate(
+        text =>
+          Arc23.levelsOf(Arc23.parse(text))
+            .filter(Boolean)
+            .map(level => {
+              Arc23.editor.goTo(level);
+              return {
+                level,
+                elements: JSON.parse(Arc23.editor.excalidrawJson()).elements,
+                edges: Arc23.editor.state.scene.edges.map(e => ({
+                  text: e.text.join('\n'),
+                  beside: e.beside,
+                  at: e.labelAt,
+                })),
+              };
+            }),
+        text,
+      );
+      for (const { level, elements, edges } of copies) {
+        const E = new Map(elements.map(e => [e.id, e])),
+          // the texts of the drawing that are not in a box, an arrow or the legend; the group t is of a text with a background
+          loose = elements.filter(
+            e => e.type === 'text' && !e.containerId && (!e.groupIds.length || /t\d+$/.test(e.groupIds[0])),
+          ),
+          titles = loose.filter(t => t.fontSize !== 15),
+          arrowsDrawn = elements.filter(e => e.type === 'arrow');
+        if (!titles.length) continue;
+        levels++;
+        expect(arrowsDrawn.length).toBe(edges.length);
+        // the text of each arrow, where it shows
+        const texts = edges.flatMap((e, i) => {
+          if (!e.text) return [];
+          const a = arrowsDrawn[i],
+            attached = elements.find(t => t.type === 'text' && t.containerId === a.id),
+            t =
+              attached || loose.find(t => t.text === e.text && Math.abs(t.x + t.width / 2 - e.at[0]) < 1);
+          return [{ ...e, a, t, r: attached ? attachedRect(a, t) : rect(t) }];
+        });
+        const boxes = elements.filter(
+          e =>
+            e.type === 'rectangle' &&
+            e.groupIds.length &&
+            // not the background of a loose text
+            !/t\d+$/.test(e.groupIds[0]) &&
+            (style === 'sketch' ? e.width === 204 && e.height === 158 : e.strokeColor === 'transparent'),
+        );
+        for (const { beside, a, t, r, text } of texts) {
+          const where = `${level}, ${text}`,
+            covers = titles.some(title => meet(attachedRect(a, t), rect(title)));
+          for (const title of titles) expect(meet(r, rect(title)), `${where}: over the title`).toBe(false);
+          // a text beside its line is loose on the screen already
+          if (!t.containerId) {
+            // over its line, a loose text has a background of its size behind it, after all the arrows
+            const group = t.groupIds[0],
+              behind = elements.find(e => e.type === 'rectangle' && group && e.groupIds[0] === group);
+            expect(!!behind, `${where}: background`).toBe(through(a, rect(t)));
+            if (behind) {
+              backed++;
+              expect(rect(behind), where).toEqual(rect(t));
+              expect([behind.strokeColor, behind.backgroundColor], where).toEqual(['transparent', '#ffffff']);
+              const at = elements.indexOf(behind);
+              expect(at, where).toBeGreaterThan(Math.max(...arrowsDrawn.map(q => elements.indexOf(q))));
+              expect(at, where).toBeLessThan(elements.indexOf(t));
+              for (const b of [...boxes, ...titles])
+                expect(meet(rect(behind), rect(b)), `${where}: background over a box or the title`).toBe(false);
+              for (const u of texts)
+                if (u.t !== t) expect(meet(rect(behind), u.r), `${where}: background over ${u.text}`).toBe(false);
+            }
+          }
+          if (beside) continue;
+          expect(!t.containerId, `${where}: loose`).toBe(covers);
+          if (t.containerId) continue;
+          freed++;
+          for (const b of boxes) expect(meet(r, rect(b)), `${where}: over a box`).toBe(false);
+          for (const u of texts)
+            if (u.t !== t) expect(meet(r, u.r), `${where}: over ${u.text}`).toBe(false);
+        }
+        for (const e of elements) {
+          if (e.containerId) expect(E.get(e.containerId)?.boundElements.map(b => b.id)).toContain(e.id);
+          for (const b of e.boundElements) expect(E.has(b.id), `${level}: bound to nothing`).toBe(true);
+        }
+      }
+    }
+    expect(levels).toBeGreaterThan(20);
+    expect(freed).toBeGreaterThan(0);
+    expect(backed).toBeGreaterThan(0);
+    test.info().annotations.push({ type: 'count', description: `freed ${freed}, backed ${backed}` });
+  });
