@@ -121,3 +121,111 @@ test('a wrong value of c4Arrows is told on the screen, in both languages, and th
   await page.getByRole('menuitemradio', { name: 'Português', exact: true }).click();
   await expect(editor.status).toContainText(`c4Arrows é 'straight' ou 'curved', e não "wavy"`);
 });
+
+const CHOICE = 'Curved arrows in C4';
+const option = page => page.getByRole('menuitemcheckbox', { name: CHOICE });
+
+// opens the Preferences, says if the option is checked, clicks it if asked, and closes the Menu
+const preference = async (editor, click) => {
+  await editor.button('Menu').click();
+  await editor.menuItem('Preferences').click();
+  const before = await option(editor.page).getAttribute('aria-checked');
+  if (click) {
+    await option(editor.page).click();
+    await expect(option(editor.page)).toHaveAttribute('aria-checked', String(before !== 'true'));
+  }
+  await editor.button('Menu').click();
+  return before === 'true';
+};
+
+const download = async editor => {
+  const d = editor.page.waitForEvent('download');
+  await editor.menu('Export', 'PNG image');
+  return fs.readFileSync(await (await d).path());
+};
+
+const bent = editor => bend(editor.arrow('store.gateway', 'store.orders'));
+
+// opens the page once more, with the same model: what the browser keeps of the choice is still there
+const again = async (editor, url) => {
+  await editor.open(model('store'), { style: 'c4', url });
+  await editor.enter('Store on GCP');
+  await editor.hideCode();
+};
+
+test('the option of the Preferences curves the arrows on the screen, the PNG and the copies, and stays', async ({
+  page,
+}) => {
+  const editor = new Editor(page);
+  await editor.open(model('store'), { style: 'c4' });
+  await editor.enter('Store on GCP');
+  const text = await editor.text(),
+    undo = await editor.button('Undo').isEnabled();
+  await editor.hideCode();
+  expect(await bent(editor)).toBeLessThan(1);
+  const straight = await download(editor);
+  await editor.useSelect();
+  const at = await editor
+    .arrow('store.gateway', 'store.orders')
+    .locator('.hit-path')
+    .evaluate(h => {
+      const p = h.getPointAtLength(h.getTotalLength() / 4).matrixTransform(h.getScreenCTM());
+      return [p.x, p.y];
+    });
+  await page.mouse.click(...at);
+  await expect(editor.drawing.locator('#overlay path')).toHaveCount(1);
+
+  expect(await preference(editor, true)).toBe(false);
+  expect(await bent(editor)).toBeGreaterThan(8);
+  // the selection, the text and the undo stay as they were
+  await expect(editor.drawing.locator('#overlay path')).toHaveCount(1);
+  expect(await editor.button('Undo').isEnabled()).toBe(undo);
+  expect((await download(editor)).equals(straight), 'the PNG has the curves').toBe(false);
+  await editor.menu('Export', 'Copy to Excalidraw');
+  const { elements } = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+  expect(elements.filter(e => e.type === 'arrow' && e.roundness && e.points.length > 3).length).toBeGreaterThan(0);
+  await editor.menu('Export', 'Copy to draw.io');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('curved=1');
+  await editor.showCode();
+  expect(await editor.text()).toBe(text);
+
+  // it can be changed in another style too, and it stays when the page is opened again
+  await editor.button('Sketch').click();
+  expect(await preference(editor, true)).toBe(true);
+  await again(editor);
+  expect(await bent(editor)).toBeLessThan(1);
+  expect(await preference(editor, true)).toBe(false);
+  await again(editor);
+  expect(await bent(editor)).toBeGreaterThan(8);
+  expect(await preference(editor)).toBe(true);
+});
+
+test('the option starts with c4Arrows of colors.js, and the choice of the person wins', async ({ page }) => {
+  const editor = new Editor(page);
+  await editor.open(model('store'), { style: 'c4', url: page_of(CURVED) });
+  await editor.enter('Store on GCP');
+  await editor.hideCode();
+  expect(await preference(editor)).toBe(true);
+  expect(await bent(editor)).toBeGreaterThan(8);
+  // a value that is not known is no choice
+  await page.evaluate(() => localStorage.setItem('c4-arrows-v1', 'wavy'));
+  await again(editor, page_of(CURVED));
+  expect(await preference(editor, true)).toBe(true);
+  await again(editor, page_of(CURVED));
+  expect(await bent(editor)).toBeLessThan(1);
+});
+
+test('with the storage of the browser blocked, the option still works', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', {
+      get: () => {
+        throw new Error('blocked');
+      },
+    }),
+  );
+  const editor = new Editor(page);
+  await editor.open(model('store'), { style: 'c4' });
+  await editor.enter('Store on GCP');
+  expect(await preference(editor, true)).toBe(false);
+  expect(await bent(editor)).toBeGreaterThan(8);
+});

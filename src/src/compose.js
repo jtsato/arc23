@@ -14,6 +14,7 @@
     sketchLegend,
     c4Legend,
     FONT_CSS,
+    C4_CURVED,
   } = Arc23;
 
   // Picks horizontal or vertical: whichever is larger in an area of width w and height h
@@ -55,13 +56,15 @@
     possibleBoxes(viewOf(model, level, style), (model.directions.get(level) || direction) === 'horizontal');
 
   // Composes a level for any size of screen: gives (w, h) => scene. The size only counts to pick the direction and to place
-  // a box with no connection outside the frame, so otherwise each layout is made once
-  function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false) {
+  // a box with no connection outside the frame, so otherwise each layout is made once. curved says if the arrows of C4
+  // are curved; without it, colors.js does
+  function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false, curved = C4_CURVED) {
     const view = viewOf(model, level, style),
       finish = scene => {
         scene.lost = view.lost;
         scene.wholeOnly = view.wholeOnly;
         scene.style = view.style;
+        scene.curved = curved;
         scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
         if (style !== view.style) scene.variant = style;
         return scene;
@@ -69,6 +72,7 @@
     direction = model.directions.get(level) || direction;
     // to pick the direction it takes the bounds, which only the complete drawing has
     view.onlyBoxes = onlyBoxes && direction !== 'auto';
+    view.curved = curved;
     const made = new Map();
     return (w = 1200, h = 750) => {
       const make = horizontal => {
@@ -87,8 +91,8 @@
   }
 
   // onlyBoxes is for the attempts of the editor: the boxes are where the complete drawing puts them, and the rest may be missing
-  const compose = (model, level, w, h, direction, style, theme, onlyBoxes) =>
-    composer(model, level, direction, style, theme, onlyBoxes)(w, h);
+  const compose = (model, level, w, h, direction, style, theme, onlyBoxes, curved) =>
+    composer(model, level, direction, style, theme, onlyBoxes, curved)(w, h);
 
   const levelsOf = model => ['', ...[...model.nodes.values()].filter(n => n.kids).map(n => n.id)];
 
@@ -114,8 +118,8 @@
   }
 
   // Complete, standalone SVG of a level, with the font embedded
-  function renderSvg(model, level, direction = 'auto', style = 'sketch', theme) {
-    const scene = compose(model, level, 1200, 750, direction, style, theme),
+  function renderSvg(model, level, direction = 'auto', style = 'sketch', theme, curved) {
+    const scene = compose(model, level, 1200, 750, direction, style, theme, false, curved),
       isC4 = scene.style === 'c4',
       [x, y, w0, h0] = scene.bounds.map(v => +v.toFixed(1)),
       w = isC4 ? Math.max(w0, 560) : w0,

@@ -3,7 +3,6 @@
   const {
     editor,
     KIND_COLORS,
-    C4_CURVED,
     MESSAGE_COLORS,
     BOX_WIDTH,
     BOX_HEIGHT,
@@ -348,7 +347,7 @@
     }
 
     scene.edges.forEach((e, i) => {
-      const around = (!isC4 || C4_CURVED) && goesAround(e),
+      const around = (!isC4 || scene.curved) && goesAround(e),
         // what is a curve on the screen, in Sketch or in C4 with curved arrows, is a curve in draw.io too; the rest goes
         // in straight stretches
         // an arrow to the frame says nothing about being bent, hence the !!

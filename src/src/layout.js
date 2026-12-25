@@ -711,7 +711,7 @@
       return curve(swap(A), swap(B), n).map(swap);
     };
     // with curved arrows in C4, a straight one that is not aligned becomes a curve, unless that runs into something
-    const curvedC4 = isC4 && C4_CURVED,
+    const curvedC4 = isC4 && (view.curved ?? C4_CURVED),
       bend = (A, B, down, blocked) => {
         const cross = down ? 0 : 1;
         if (!curvedC4 || Math.abs(A[cross] - B[cross]) < 1) return null;

@@ -18,6 +18,7 @@
     'menu.drawio': 'Copiar para o draw.io',
     'menu.copy': 'Copiar código do modelo',
     'menu.animate': 'Animar setas',
+    'menu.curved': 'Setas curvas no C4',
     'menu.language': 'Idioma',
     'menu.back': 'Voltar',
     'menu.version': 'Arc23, versão {version}',

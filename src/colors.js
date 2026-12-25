@@ -23,7 +23,8 @@ const COLORS = {
     externals: ['red', 'orange', 'purple', 'cyan', 'pink'], // one for each other system, in order
   },
 
-  // The arrows of C4 Model and C4 Model Classic: 'straight' or 'curved'
+  // The arrows of C4 Model and C4 Model Classic: 'straight' or 'curved'. On the page, each person can change it in the
+  // Preferences, for that browser; the images of the pipeline only follow this file
   c4Arrows: 'straight',
 
   // Changes the role of a kind in Sketch. Example: auth: 'entry'

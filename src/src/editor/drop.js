@@ -106,7 +106,18 @@
         }
         if (m.rating === undefined) {
           if (m.least !== null && !isEnough(m.least)) return null;
-          const { nodes } = compose(m.model, level, 1200, 750, direction, style, undefined, true);
+          const { nodes } = compose(
+            m.model,
+            level,
+            1200,
+            750,
+            direction,
+            style,
+            undefined,
+            true,
+            // the code tests load this file without the view
+            editor.curvesArrows?.(),
+          );
           m.rating = rate(nodes, nodes);
         }
         return isEnough(m.rating) ? m.rating : null;

@@ -1,6 +1,6 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
-  const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
+  const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf, C4_CURVED } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage } =
     editor;
 
@@ -151,9 +151,28 @@
   };
   addEventListener('resize', fitBar);
 
+  // Curved arrows in C4, in the Preferences: until the person chooses, it follows colors.js, and so it does with another
+  // value in the storage
+  let curveChoice = '';
+  try {
+    curveChoice = localStorage.getItem('c4-arrows-v1');
+  } catch {}
+
+  const curvesArrows = () => curveChoice === 'curved' || (curveChoice !== 'straight' && C4_CURVED);
+
+  const setCurvedArrows = on => {
+    curveChoice = on ? 'curved' : 'straight';
+    try {
+      localStorage.setItem('c4-arrows-v1', curveChoice);
+    } catch {}
+    build();
+    // the view stays where the person left it
+    animateTo(state.view, 0);
+  };
+
   function build() {
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
-    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme);
+    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme, false, curvesArrows());
     state.scene = sceneFor(600, 500);
     updateLegend(); // the height of the legend counts in the free space
     const width = drawing.clientWidth || 600,
@@ -283,6 +302,8 @@
   });
 
   Object.assign(editor, {
+    curvesArrows,
+    setCurvedArrows,
     legendSpace,
     setView,
     animateTo,

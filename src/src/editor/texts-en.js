@@ -18,6 +18,7 @@
     'menu.drawio': 'Copy to draw.io',
     'menu.copy': 'Copy model code',
     'menu.animate': 'Animate arrows',
+    'menu.curved': 'Curved arrows in C4',
     'menu.language': 'Language',
     'menu.back': 'Back',
     'menu.version': 'Arc23, version {version}',

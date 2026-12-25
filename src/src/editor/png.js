@@ -14,6 +14,7 @@
         state.scene.horizontal ? 'horizontal' : 'vertical',
         state.style,
         state.scene.theme,
+        editor.curvesArrows(),
       ),
       image = new Image();
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
