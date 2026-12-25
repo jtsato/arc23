@@ -13,7 +13,7 @@ user = person "User"
 user -> shop.api "Uses the"
 `;
 
-test('adding from the toolbar writes in the code and asks for the name', async ({ editor }) => {
+test('adding from the toolbar writes in the code and asks for the name', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open('');
   await editor.generic();
   await editor.button('Service').click();
@@ -40,17 +40,21 @@ test('more types finds a GCP service', async ({ editor }) => {
   expect(await editor.lines(/= spanner/)).toEqual(['spanner = spanner "Spanner"']);
 });
 
-test('editing in the panel changes only the line of the box and keeps the comment', async ({ editor }) => {
-  await editor.open(BASE);
-  await editor.enter('Shop');
-  await editor.select('API');
-  await editor.panel.getByLabel('Title').fill('API for "orders"');
-  await editor.panel.getByLabel('Description').fill('Receives and checks');
-  await editor.panel.getByLabel('Technology').fill('Go');
-  expect(await editor.text()).toBe(
-    BASE.replace('"API" "Receives" "Java"', `"API for 'orders'" "Receives and checks" "Go"`),
-  );
-});
+test(
+  'editing in the panel changes only the line of the box and keeps the comment',
+  { tag: '@browsers' },
+  async ({ editor }) => {
+    await editor.open(BASE);
+    await editor.enter('Shop');
+    await editor.select('API');
+    await editor.panel.getByLabel('Title').fill('API for "orders"');
+    await editor.panel.getByLabel('Description').fill('Receives and checks');
+    await editor.panel.getByLabel('Technology').fill('Go');
+    expect(await editor.text()).toBe(
+      BASE.replace('"API" "Receives" "Java"', `"API for 'orders'" "Receives and checks" "Go"`),
+    );
+  },
+);
 
 test('changing the kind changes only the kind', async ({ editor }) => {
   await editor.open(BASE);
@@ -73,7 +77,7 @@ test('deleting a box takes its contents, arrows and hints', async ({ editor }) =
   expect(await editor.lines(/shop|->/)).toEqual([]);
 });
 
-test('undo and redo go back letter by letter', async ({ editor }) => {
+test('undo and redo go back letter by letter', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(BASE);
   await editor.generic();
   const steps = [await editor.text()];

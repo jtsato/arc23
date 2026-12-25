@@ -67,7 +67,7 @@ test('Change cloud is disabled with nothing to convert and with an error in the 
   await expect(option(e)).toBeEnabled();
 });
 
-test('it changes every level and every cloud, and only the types', async ({ editor: e }) => {
+test('it changes every level and every cloud, and only the types', { tag: '@browsers' }, async ({ editor: e }) => {
   await openEmpty(e, MIXED);
   await change(e, 'Azure');
   expect(await e.text()).toBe(
@@ -76,22 +76,29 @@ test('it changes every level and every cloud, and only the types', async ({ edit
   await expect(e.page.locator('#cloud')).toHaveAccessibleName('Cloud: Azure');
 });
 
-test('one Ctrl+Z undoes all, keeping what was typed just before, and Redo does it again', async ({ editor: e }) => {
-  await openEmpty(e, SURE);
-  const typed = SURE + 'extra = lambda "Extra"\n';
-  // still waiting for the drawing when the Menu is used
-  await e.code.fill(typed);
-  await change(e, 'AWS');
-  const changed = typed.replace('cloudrun', 'fargate').replace('cloudsql', 'rds');
-  await expect(e.code).toHaveValue(changed);
-  await e.button('Undo').click();
-  await expect(e.code).toHaveValue(typed);
-  await e.button('Redo').click();
-  await expect(e.code).toHaveValue(changed);
-  await e.button('Undo').click();
-  await e.button('Undo').click();
-  await expect(e.code).toHaveValue(SURE);
-});
+test(
+  'one Ctrl+Z undoes all, keeping what was typed just before, and Redo does it again',
+  { tag: '@browsers' },
+  async ({ editor: e, browserName }) => {
+    await openEmpty(e, SURE);
+    const typed = SURE + 'extra = lambda "Extra"\n';
+    // In Chromium the Menu is used while the text still waits for its drawing, and the change has to keep it as a step.
+    // In the other browsers the clicks are slower and the drawing may come first: what was typed less than 900 ms after
+    // the last change then joins it in one step of Undo, so there this timer lets that time go by
+    if (browserName !== 'chromium') await e.page.evaluate(() => new Promise(r => setTimeout(r, 900)));
+    await e.code.fill(typed);
+    await change(e, 'AWS');
+    const changed = typed.replace('cloudrun', 'fargate').replace('cloudsql', 'rds');
+    await expect(e.code).toHaveValue(changed);
+    await e.button('Undo').click();
+    await expect(e.code).toHaveValue(typed);
+    await e.button('Redo').click();
+    await expect(e.code).toHaveValue(changed);
+    await e.button('Undo').click();
+    await e.button('Undo').click();
+    await expect(e.code).toHaveValue(SURE);
+  },
+);
 
 test('the toolbar passes to the chosen cloud, also when no box changes', async ({ editor: e }) => {
   await openEmpty(e, 'a = lambda "A"\n');

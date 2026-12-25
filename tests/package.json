@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "setup": "playwright install chromium",
-    "test": "playwright test",
+    "test": "playwright test --project=chromium",
+    "setup:browsers": "playwright install chromium firefox webkit",
+    "test:browsers": "playwright test",
     "reference": "node reference.js",
     "report": "playwright show-report"
   },

@@ -32,7 +32,7 @@ const times = ({ change, end }) => ({ change, end });
 
 const doubleClick = async (editor, title) => editor.box(title).dblclick(await editor.point(title));
 
-test('every way of entering takes the same two stages', async ({ editor }) => {
+test('every way of entering takes the same two stages', { tag: '@browsers' }, async ({ editor }) => {
   const frames = await start(editor);
   const page = editor.page;
   const ways = {
@@ -151,7 +151,7 @@ test('after arriving at once, a click keeps the zoom of the person', async ({ ed
   expect((await frames.look()).view).toEqual(zoomed);
 });
 
-test('every way of leaving takes the same two stages', async ({ editor }) => {
+test('every way of leaving takes the same two stages', { tag: '@browsers' }, async ({ editor }) => {
   const frames = await start(editor);
   const page = editor.page;
   const ways = {

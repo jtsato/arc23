@@ -10,14 +10,14 @@ for (const style of STYLES)
     ['hints', 'Shop'],
     ['cycle', null],
   ])
-    test(`copy of ${name} in ${style}`, async ({ editor }) => {
+    test(`copy of ${name} in ${style}`, { tag: name === 'store' ? '@browsers' : [] }, async ({ editor }) => {
       await editor.open(model(name), { style });
       if (levelTitle) await editor.enter(levelTitle);
       const drawn = await editor.drawing.locator('.g').count(),
         titles = await editor.titles();
       await editor.menu('Export', 'Copy to Excalidraw');
       await expect(editor.toast).toHaveText('Level copied. Paste it into Excalidraw.');
-      const c = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText()));
+      const c = JSON.parse(await editor.copied());
       expect(c.type).toBe('excalidraw/clipboard');
       const E = new Map(c.elements.map(e => [e.id, e]));
       expect(E.size, 'repeated ids').toBe(c.elements.length);

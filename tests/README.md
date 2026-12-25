@@ -19,9 +19,25 @@ npm test
 - Another folder of the tool: `ARC23=../other npm test`
 - One of four parts, as in the pipeline of the repository: `npm test -- --shard=1/4`
 
+`npm test` runs in Chromium. `npx playwright test` alone runs in the three browsers, so add `--project=chromium` to it when Firefox and WebKit are not installed.
+
+## Firefox and Safari
+
+The main actions also run in Firefox and in WebKit, the engine of Safari. They are the tests tagged `@browsers`: opening an example, creating, editing, connecting and dragging boxes, levels, keyboard, undo, style and theme, change of cloud, PNG, and the copies to Excalidraw and draw.io.
+
+```
+npm run setup:browsers     # downloads the three browsers
+npm run test:browsers      # everything in Chromium, and the tagged tests in Firefox and WebKit
+npx playwright test --project=firefox --project=webkit     # only the tagged tests
+```
+
+- To add a test to the group: `test('...', { tag: '@browsers' }, ...)`.
+- Only Chromium lets a test read the clipboard. In the others, the tests read what the page wrote there, with `editor.copied()`: there the test proves what the page writes, not what reaches the system clipboard.
+- WebKit on Linux, as in the pipeline, or on Windows is close to Safari but not the same.
+
 ## In the pipeline of the repository
 
-`node --test src/test.js` runs in a job of its own. The browser tests run in four machines. The last job joins the four parts in one report, the file `report` of the run.
+`node --test src/test.js` runs in a job of its own. The browser tests run in Chromium in four machines, and Firefox and WebKit each in one more. The last job joins them all in one report, the file `report` of the run.
 
 ## What is tested
 

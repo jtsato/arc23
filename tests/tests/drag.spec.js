@@ -3,7 +3,7 @@ import { test, expect, model, random, limits, STYLES } from '../helpers.js';
 const AGENT = model('agent'),
   SYSTEM = 'Always-on agent';
 
-test('dragging writes the position, and Automatic undoes it', async ({ editor }) => {
+test('dragging writes the position, and Automatic undoes it', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(AGENT);
   await editor.hideCode();
   await editor.enter(SYSTEM);

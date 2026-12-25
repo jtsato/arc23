@@ -25,31 +25,35 @@ const read = (page, file) =>
     return { width: c.width, height: c.height, corner: hex, share: drawn / (c.width * c.height) };
   }, fs.readFileSync(file).toString('base64'));
 
-test('downloads the open level, with the style, the theme and the direction of the screen', async ({ editor }) => {
-  await editor.open(model('ecommerce'));
-  let d = await download(editor);
-  expect(d.suggestedFilename()).toBe('architecture-overview.png');
-  await expect(editor.toast).toHaveText('Image downloaded as architecture-overview.png.');
-  await editor.enter('E-commerce Platform');
-  d = await download(editor);
-  expect(d.suggestedFilename()).toBe('architecture-ecommerce.png');
-  const sketch = await read(editor.page, await d.path());
-  // the browser may round the color of the very first point by one
-  expect(['#121212', '#111111']).toContain(sketch.corner);
-  expect(sketch.share, 'there is a drawing in it').toBeGreaterThan(0.02);
-  const direction = editor.page.locator('#direction'),
-    onScreen = async () =>
-      (await direction.getAttribute('title')).startsWith('Direction: horizontal') ? 'wide' : 'tall',
-    shape = i => (i.width > i.height ? 'wide' : 'tall'),
-    before = await onScreen();
-  expect(shape(sketch)).toBe(before);
-  await editor.button('C4 Model').click();
-  await direction.click();
-  expect(await onScreen()).not.toBe(before);
-  const c4 = await read(editor.page, await (await download(editor)).path());
-  expect(c4.corner).toBe('#ffffff');
-  expect(shape(c4)).toBe(await onScreen());
-});
+test(
+  'downloads the open level, with the style, the theme and the direction of the screen',
+  { tag: '@browsers' },
+  async ({ editor }) => {
+    await editor.open(model('ecommerce'));
+    let d = await download(editor);
+    expect(d.suggestedFilename()).toBe('architecture-overview.png');
+    await expect(editor.toast).toHaveText('Image downloaded as architecture-overview.png.');
+    await editor.enter('E-commerce Platform');
+    d = await download(editor);
+    expect(d.suggestedFilename()).toBe('architecture-ecommerce.png');
+    const sketch = await read(editor.page, await d.path());
+    // the browser may round the color of the very first point by one
+    expect(['#121212', '#111111']).toContain(sketch.corner);
+    expect(sketch.share, 'there is a drawing in it').toBeGreaterThan(0.02);
+    const direction = editor.page.locator('#direction'),
+      onScreen = async () =>
+        (await direction.getAttribute('title')).startsWith('Direction: horizontal') ? 'wide' : 'tall',
+      shape = i => (i.width > i.height ? 'wide' : 'tall'),
+      before = await onScreen();
+    expect(shape(sketch)).toBe(before);
+    await editor.button('C4 Model').click();
+    await direction.click();
+    expect(await onScreen()).not.toBe(before);
+    const c4 = await read(editor.page, await (await download(editor)).path());
+    expect(c4.corner).toBe('#ffffff');
+    expect(shape(c4)).toBe(await onScreen());
+  },
+);
 
 test('a very large drawing still fits in an image', async ({ editor }) => {
   const n = 60,

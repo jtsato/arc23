@@ -6,28 +6,30 @@ const background = e => e.page.locator('#canvas').evaluate(c => getComputedStyle
 const WHITE = 'rgb(255, 255, 255)',
   BLACK = 'rgb(18, 18, 18)';
 
-test('changing the theme of Sketch does not touch the code, the positions or the zoom, and it is kept', async ({
-  editor,
-}) => {
-  await editor.open(model('store'));
-  await editor.enter('Store on GCP');
-  expect(await background(editor)).toBe(BLACK);
-  await expect(button(editor)).toHaveAttribute('title', 'Diagram in dark theme. Switch to light');
-  await editor.button('Zoom in').click();
-  const v = await editor.drawing.getAttribute('viewBox'),
-    l = await editor.places();
-  await button(editor).click();
-  expect(await background(editor)).toBe(WHITE);
-  expect(await editor.drawing.getAttribute('viewBox')).toBe(v);
-  expect(await editor.places()).toEqual(l);
-  expect(await editor.text()).toBe(model('store'));
-  await editor.page.reload();
-  expect(await background(editor)).toBe(WHITE);
-  await button(editor).click();
-  expect(await background(editor)).toBe(BLACK);
-});
+test(
+  'changing the theme of Sketch does not touch the code, the positions or the zoom, and it is kept',
+  { tag: '@browsers' },
+  async ({ editor }) => {
+    await editor.open(model('store'));
+    await editor.enter('Store on GCP');
+    expect(await background(editor)).toBe(BLACK);
+    await expect(button(editor)).toHaveAttribute('title', 'Diagram in dark theme. Switch to light');
+    await editor.button('Zoom in').click();
+    const v = await editor.drawing.getAttribute('viewBox'),
+      l = await editor.places();
+    await button(editor).click();
+    expect(await background(editor)).toBe(WHITE);
+    expect(await editor.drawing.getAttribute('viewBox')).toBe(v);
+    expect(await editor.places()).toEqual(l);
+    expect(await editor.text()).toBe(model('store'));
+    await editor.page.reload();
+    expect(await background(editor)).toBe(WHITE);
+    await button(editor).click();
+    expect(await background(editor)).toBe(BLACK);
+  },
+);
 
-test('the three styles have both themes; C4 and C4 Classic start light', async ({ editor }) => {
+test('the three styles have both themes; C4 and C4 Classic start light', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(model('store'));
   for (const e of ['C4 Model', 'C4 Model Classic']) {
     await editor.button(e).click();
@@ -39,7 +41,7 @@ test('the three styles have both themes; C4 and C4 Classic start light', async (
   expect(await background(editor)).toBe(BLACK);
   expect(await editor.text()).toBe(model('store'));
   await editor.menu('Export', 'Copy to Excalidraw');
-  expect(await editor.page.evaluate(() => navigator.clipboard.readText())).not.toContain('#121212');
+  expect(await editor.copied()).not.toContain('#121212');
 });
 
 const luminance = h =>

@@ -45,17 +45,21 @@ test('new, example and switching: nothing is lost, and the open one stays on top
   expect((await list(editor)).map(x => x[0])).toEqual(['Cycle', 'Second', 'Third']);
 });
 
-test('the Menu has the two examples, and one that nobody changed does not stay in the list', async ({ editor }) => {
-  await editor.open('title "Mine"\n');
-  for (const [item, title] of [
-    ['Digital bank', 'Digital Bank'],
-    ['E-commerce', 'E-commerce Platform'],
-  ]) {
-    await editor.menu('Examples', item);
-    await expect(editor.page.getByRole('heading', { level: 1 })).toHaveText(title);
-    expect((await list(editor)).map(x => x[0])).toEqual([title, 'Mine']);
-  }
-});
+test(
+  'the Menu has the two examples, and one that nobody changed does not stay in the list',
+  { tag: '@browsers' },
+  async ({ editor }) => {
+    await editor.open('title "Mine"\n');
+    for (const [item, title] of [
+      ['Digital bank', 'Digital Bank'],
+      ['E-commerce', 'E-commerce Platform'],
+    ]) {
+      await editor.menu('Examples', item);
+      await expect(editor.page.getByRole('heading', { level: 1 })).toHaveText(title);
+      expect((await list(editor)).map(x => x[0])).toEqual([title, 'Mine']);
+    }
+  },
+);
 
 test('a new tab opens the last one, and each tab keeps its own after a reload', async ({ editor }) => {
   await editor.open('title "One"\n');

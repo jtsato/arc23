@@ -45,7 +45,7 @@ const showsRing = async (e, title) => {
     .toBe(true);
 };
 
-test('Tab goes through every box, and each one shows the focus', async ({ editor }) => {
+test('Tab goes through every box, and each one shows the focus', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(S);
   await enterDiagram(editor);
   const seen = [];
@@ -61,7 +61,7 @@ test('Tab goes through every box, and each one shows the focus', async ({ editor
   await expect(ring(editor)).toHaveCount(1);
 });
 
-test('the arrow keys go to the closest box on that side', async ({ editor }) => {
+test('the arrow keys go to the closest box on that side', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(S);
   await enterDiagram(editor);
   await editor.box('Middle').focus();
@@ -97,7 +97,7 @@ test('the arrow keys reach boxes that are not linked, in line before diagonal', 
   await showsRing(editor, 'A');
 });
 
-test('Ctrl+Enter opens the panel, and Esc goes back to the box', async ({ editor }) => {
+test('Ctrl+Enter opens the panel, and Esc goes back to the box', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(S);
   await enterDiagram(editor);
   await editor.box('Middle').focus();
@@ -169,7 +169,7 @@ for (const tool of ['the hand', 'Select'])
     await expect(editor.button('Select')).toHaveAttribute('aria-pressed', String(tool === 'Select'));
   });
 
-test('several levels down and up with the keyboard only', async ({ editor }) => {
+test('several levels down and up with the keyboard only', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(
     'a = service "A" {\n b = service "B"\n c = service "C" {\n  d = service "D" {\n   e = service "E"\n  }\n }\n}\n',
   );

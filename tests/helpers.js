@@ -53,6 +53,17 @@ export const random = seed => {
 // ends after the drawing, however slow the machine is
 export const waitDrawing = page => page.evaluate(() => new Promise(r => setTimeout(r, 200)));
 
+// Only Chromium lets a test read the clipboard. In the other browsers, what the page writes there is also noted, once
+// the write of the browser has accepted it
+const noteCopies = page =>
+  page.addInitScript(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = text =>
+      write(text).then(() => {
+        window.copied_ = text;
+      });
+  });
+
 export class Editor {
   constructor(page) {
     this.page = page;
@@ -82,6 +93,10 @@ export class Editor {
     await this.showCode();
     await this.code.fill(t);
     await this.waitDrawing();
+  }
+  // the text that the editor has just copied
+  copied() {
+    return this.page.evaluate(() => window.copied_ ?? navigator.clipboard.readText());
   }
   // the whole text at once, for the tests that go through many models: to type the larger ones with fill takes Chromium
   // half a second each
@@ -275,7 +290,8 @@ export async function handFrames(page) {
 
 // every screen test fails if the page has an error
 export const test = base.extend({
-  editor: async ({ page }, use) => {
+  editor: async ({ page, browserName }, use) => {
+    if (browserName !== 'chromium') await noteCopies(page);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));

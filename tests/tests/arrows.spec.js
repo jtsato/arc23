@@ -16,7 +16,7 @@ shop.api -> mail "Notifies by" "SMTP"
 shop.api -> bank "Charges through"
 `;
 
-test('connecting with two clicks and completing the sentence', async ({ editor }) => {
+test('connecting with two clicks and completing the sentence', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(BASE);
   await editor.enter('Shop');
   await editor.button('Connect').click();
@@ -28,7 +28,7 @@ test('connecting with two clicks and completing the sentence', async ({ editor }
   expect(await editor.lines(/-> cache/)).toEqual(['api --> cache "Looks up in the" "RESP"']);
 });
 
-test('connecting by dragging from one box to another', async ({ editor }) => {
+test('connecting by dragging from one box to another', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(BASE);
   await editor.enter('Shop');
   await editor.page.keyboard.press('l');
