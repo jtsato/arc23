@@ -398,7 +398,7 @@ test('where eight buttons of types fit, they are the same in the four bars', asy
     // the first height, going down, where no more than eight stay
     for (let height = 1000; (await kinds(editor)).length > 8; height -= 10) {
       await editor.page.setViewportSize({ width: 1440, height });
-      await editor.page.waitForTimeout(100);
+      await editor.painted();
     }
     const there = editor.page.locator(TYPES).filter({ visible: true });
     await expect(there).toHaveText([0, 1, 2, 3, 4, 5, 6, 10].map(n => names[n]));
@@ -513,7 +513,7 @@ for (const [w, h, code] of [
     await page.setViewportSize({ width: w, height: h });
     await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
     if (code) await page.locator('#code-toggle').click();
-    await page.waitForTimeout(300);
+    await editor.painted();
     const boxes = () =>
       Promise.all(['#toolbar', '#history', '#legend', '#controls'].map(i => page.locator(i).boundingBox()));
     const apart = async () => {
@@ -541,7 +541,7 @@ test('the same size gives the same place to undo and redo, whatever was before',
   const page = editor.page,
     at = async (width, height) => {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(300);
+      await editor.painted();
       return Promise.all(['#toolbar', '#history', '#legend'].map(i => page.locator(i).boundingBox()));
     };
   const low = await at(1440, 420),

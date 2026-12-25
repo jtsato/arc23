@@ -73,7 +73,7 @@ for (const style of STYLES)
     if (style === 'c4-classic') await editor.button('C4 Model Classic').click();
     let levels = 0;
     for (const text of MODEL_TEXTS) {
-      await editor.write(text);
+      await editor.load(text);
       await expect(editor.status).not.toHaveClass(/error/);
       for (const { level, drawio, excalidraw, items, bounds } of await copies(editor, text)) {
         const where = `${text.split('\n')[0]}, level ${level}`,

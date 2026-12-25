@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { test, expect, TOOL } from '../helpers.js';
+import { test, expect, waitDrawing, TOOL } from '../helpers.js';
 
 const require = createRequire(import.meta.url),
   Arc23 = require(path.join(TOOL, 'src/index.js'));
@@ -22,7 +22,7 @@ async function open(page, text = MODEL) {
   await page.goto(URL);
   await page.locator('#code-toggle').click();
   await page.locator('#source').fill(text);
-  await page.waitForTimeout(260);
+  await waitDrawing(page);
 }
 
 async function choose(page, name, preferences) {

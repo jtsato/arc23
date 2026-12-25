@@ -49,6 +49,10 @@ export const random = seed => {
   };
 };
 
+// the tool draws 200 ms after the last change of the text. This timer of the page is as long and set after it, so it
+// ends after the drawing, however slow the machine is
+export const waitDrawing = page => page.evaluate(() => new Promise(r => setTimeout(r, 200)));
+
 export class Editor {
   constructor(page) {
     this.page = page;
@@ -77,7 +81,24 @@ export class Editor {
   async write(t) {
     await this.showCode();
     await this.code.fill(t);
-    await this.page.waitForTimeout(260);
+    await this.waitDrawing();
+  }
+  // the whole text at once, for the tests that go through many models: to type the larger ones with fill takes Chromium
+  // half a second each
+  async load(t) {
+    await this.showCode();
+    await this.code.evaluate((e, t) => {
+      e.value = t;
+      e.dispatchEvent(new Event('input'));
+    }, t);
+    await this.waitDrawing();
+  }
+  waitDrawing() {
+    return waitDrawing(this.page);
+  }
+  // two frames of the screen: what follows the size of the window has run by then
+  painted() {
+    return this.page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   }
   text() {
     return this.code.inputValue();

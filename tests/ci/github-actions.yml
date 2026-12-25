@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       - run: node --test arc23/test.js
-      - run: npm install
+      - run: npm ci
         working-directory: arc23-tests
       - run: npx playwright install --with-deps chromium
         working-directory: arc23-tests

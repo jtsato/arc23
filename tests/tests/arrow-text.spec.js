@@ -85,10 +85,10 @@ for (const style of ['c4', 'c4-classic'])
     page,
   }) => {
     let spots = 0;
+    await page.setContent('');
+    await page.addScriptTag({ path: path.join(TOOL, 'src', 'geometry.js') });
     for (const file of FILES)
       for (const [name, svg] of Object.entries(render(file, style, 'auto', 'light'))) {
-        await page.setContent('');
-        await page.addScriptTag({ path: path.join(TOOL, 'src', 'geometry.js') });
         const found = await holes(page, svg, '', 1.125);
         spots += found.length;
         expect([...new Set(found.filter(Boolean))], name).toEqual([]);
@@ -152,12 +152,12 @@ for (const [what, name] of [
   test(`the wider background of C4 does not hide ${name}`, async ({ page }) => {
     let points = 0;
     const found = [];
+    await page.setContent('');
+    await page.addScriptTag({ path: path.join(TOOL, 'src', 'geometry.js') });
     for (const file of [modelPath('agent'), modelPath('three-levels'), path.join(TOOL, 'example', 'always-on-agent.arc')])
       for (const style of ['c4', 'c4-classic'])
         for (const direction of ['auto', ...DIRECTIONS])
           for (const [level, svg] of Object.entries(render(file, style, direction, 'light'))) {
-            await page.setContent('');
-            await page.addScriptTag({ path: path.join(TOOL, 'src', 'geometry.js') });
             const r = await hidden(page, svg, what);
             points += r.points;
             found.push(...r.found.map(text => `${level}, ${style}, ${direction}: ${text}`));

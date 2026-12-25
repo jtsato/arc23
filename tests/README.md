@@ -9,7 +9,7 @@ The rules for a change are in [CONTRIBUTING.md](../src/CONTRIBUTING.md).
 Keep this folder next to the one of the tool, which is `src` in this repository:
 
 ```
-npm install
+npm ci
 npm run setup     # downloads the browser, only the first time
 npm test
 ```
@@ -17,6 +17,11 @@ npm test
 - A single group: `npm test -- drag`
 - Watching the browser: `npm test -- arrows --headed`
 - Another folder of the tool: `ARC23=../other npm test`
+- One of four parts, as in the pipeline of the repository: `npm test -- --shard=1/4`
+
+## In the pipeline of the repository
+
+`node --test src/test.js` runs in a job of its own. The browser tests run in four machines. The last job joins the four parts in one report, the file `report` of the run.
 
 ## What is tested
 
@@ -63,7 +68,7 @@ npm test
 | `legend-copy` | The legend in the copies to Excalidraw and draw.io |
 | `drawio` | The copy to draw.io: boxes, arrows and colors. Pasting there is still checked by hand |
 | `png` | The image of the open level, made by the browser |
-| `pipeline` | The pipeline of the repository points to files that exist, and the images and the site wait for the tests |
+| `pipeline` | The pipeline of the repository points to files that exist, runs every part of the tests, and the images and the site wait for them |
 | `props` | The free properties: in the text, in the panel, and nothing in the drawing |
 | `complete` | The list of what fits in the code panel, the templates of `Tab`, and `Tab` leaving the field |
 | `json` | The output of the command line in JSON |

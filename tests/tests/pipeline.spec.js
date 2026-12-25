@@ -34,3 +34,11 @@ test('the images and the site wait for the tests to pass', () => {
     expect(text, f).toContain("github.event.workflow_run.conclusion == 'success'");
   }
 });
+
+// with fewer parts in the matrix than in --shard, some tests would never run, and without any error
+test('every part of the browser tests runs', () => {
+  const text = read(FIRST),
+    parts = text.match(/shard: \[(.+)\]/)?.[1].split(', ').map(Number),
+    total = +text.match(/--shard=\$\{\{ matrix\.shard \}\}\/(\d+)/)?.[1];
+  expect(parts).toEqual(Array.from({ length: total }, (_, i) => i + 1));
+});

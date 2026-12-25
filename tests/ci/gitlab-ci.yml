@@ -9,7 +9,7 @@ arc23:tests:
   script:
     - node --test arc23/test.js
     - cd arc23-tests
-    - npm install
+    - npm ci
     - npx playwright install --with-deps chromium
     - npm test
   artifacts:

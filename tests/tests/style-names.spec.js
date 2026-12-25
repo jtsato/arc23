@@ -1,7 +1,7 @@
 // The names of the styles on screen, and the room they take in the bar.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { test, expect, TOOL } from '../helpers.js';
+import { test, expect, waitDrawing, TOOL } from '../helpers.js';
 
 const URL = pathToFileURL(path.join(TOOL, 'editor.html')).href;
 const STYLES = ['sketch', 'c4', 'c4-classic'],
@@ -23,7 +23,7 @@ async function open(page, text) {
   await page.goto(URL);
   await page.locator('#code-toggle').click();
   await page.locator('#source').fill(text);
-  await page.waitForTimeout(260);
+  await waitDrawing(page);
 }
 
 async function expectNames(page, names) {

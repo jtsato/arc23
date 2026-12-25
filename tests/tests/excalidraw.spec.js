@@ -118,7 +118,7 @@ for (const [style, arrows] of [
       freed = 0,
       backed = 0;
     for (const text of TEXTS) {
-      await editor.write(text);
+      await editor.load(text);
       await expect(editor.status).not.toHaveClass(/error/);
       const copies = await editor.page.evaluate(
         text =>
