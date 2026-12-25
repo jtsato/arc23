@@ -19,6 +19,37 @@
     classicPaints,
   } = Arc23;
 
+  // The font of C4 is the one of the computer. The one of Linux, DejaVu Sans, is about 1.125 times as wide as emWidth
+  // counts at most: with this much more, the background reaches what the outline of the letters does not cover
+  const C4_STRETCH = 1.08;
+
+  // the three points of the head of an arrow
+  const headOf = p => {
+    const z = p[p.length - 1],
+      q = p[Math.max(0, p.length - 3)],
+      t = Math.atan2(z[1] - q[1], z[0] - q[0]);
+    return [z, ...[0.36, -0.36].map(a => [z[0] - 16 * Math.cos(t + a), z[1] - 16 * Math.sin(t + a)])];
+  };
+
+  // What the wider part of the background of a text never hides: the heads of the arrows and the border of the frame,
+  // each as [left, top, right, bottom]
+  function inSight({ edges, frame }) {
+    const heads = edges.map(e => {
+      const x = headOf(e.pts).map(p => p[0]),
+        y = headOf(e.pts).map(p => p[1]);
+      return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
+    });
+    if (!frame) return heads;
+    const [l, t, r, b] = frame;
+    return [
+      ...heads,
+      [l - 1, t - 1, l + 1, b + 1],
+      [r - 1, t - 1, r + 1, b + 1],
+      [l - 1, t - 1, r + 1, t + 1],
+      [l - 1, b - 1, r + 1, b + 1],
+    ];
+  }
+
   // fill of the box and stroke
   const partSvg = ([t, d, f, tr], { fill, stroke: c }, sw = tr) => {
     const a = `fill="${f === 'b' ? fill : f === 'c' ? c : 'none'}" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -124,7 +155,8 @@
       o = [],
       colorOf = c4Paints(model, scene),
       theme = themeColors(scene),
-      lineColor = theme.line;
+      lineColor = theme.line,
+      keep = inSight(scene);
     if (frame) {
       const n = model.nodes.get(level),
         c = colorOf(level).frame,
@@ -146,14 +178,10 @@
     }
     for (const [i, e] of scene.edges.entries()) {
       const p = e.pts,
-        z = p[p.length - 1],
-        q = p[Math.max(0, p.length - 3)],
-        t = Math.atan2(z[1] - q[1], z[0] - q[0]),
-        d = [0.36, -0.36].map(a => [z[0] - 16 * Math.cos(t + a), z[1] - 16 * Math.sin(t + a)]),
         k = e.text.length,
         lines = e.text.map((x, j) => [x, e.labelAt[1] + 4.5 + (j - (k - 1) / 2) * 16 + e.shift[j], e.isTech[j] ? 11.5 : 13.5]);
       o.push(
-        `<g class="g" data-a="${e.a}" data-b="${e.b}" data-i="${i}">${interactive ? `<path class="hit-path" d="${pathData(e.pts)}" fill="none" stroke="transparent" stroke-width="20"/>` : ''}<path d="${pathData(p)}" fill="none" stroke="${lineColor}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="${pathData([z, ...d])}Z" fill="${lineColor}"/>${textGaps(e.labelAt[0], lines, theme.background)}<text text-anchor="middle" fill="${theme.label}" stroke="${theme.background}" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${lines.map(([x, y, size]) => `<tspan x="${e.labelAt[0]}" y="${y}" font-size="${size}">${escapeXml(x)}</tspan>`).join('')}</text></g>`,
+        `<g class="g" data-a="${e.a}" data-b="${e.b}" data-i="${i}">${interactive ? `<path class="hit-path" d="${pathData(e.pts)}" fill="none" stroke="transparent" stroke-width="20"/>` : ''}<path d="${pathData(p)}" fill="none" stroke="${lineColor}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="${pathData(headOf(p))}Z" fill="${lineColor}"/>${textGaps(e.labelAt[0], lines, theme.background, C4_STRETCH, keep)}<text text-anchor="middle" fill="${theme.label}" stroke="${theme.background}" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${lines.map(([x, y, size]) => `<tspan x="${e.labelAt[0]}" y="${y}" font-size="${size}">${escapeXml(x)}</tspan>`).join('')}</text></g>`,
       );
     }
     for (const n of scene.nodes) {

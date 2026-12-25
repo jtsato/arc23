@@ -337,16 +337,26 @@
   // The outline of the letters leaves holes in the text of an arrow, between two words and between two lines, where its
   // line would show through. A rectangle for each line of the text closes them, from the top of its letters to the
   // bottom, and on to the lines next to it, as wide as the line and 2 px more at each side.
-  // Each line comes as its text, baseline and font size
-  const textGaps = (x, lines, fill) =>
+  // Each line comes as its text, baseline and font size. A font wider than emWidth counts stretches the width, but what
+  // it adds stops at what must stay in sight: each of "keep" is [left, top, right, bottom]
+  const textGaps = (x, lines, fill, stretch = 1, keep = []) =>
     lines
       .map(([text, y, size], i) => {
         const above = lines[i - 1],
           below = lines[i + 1],
           top = above ? above[1] + above[2] * 0.25 : y - size * 0.75,
           bottom = below ? below[1] - below[2] * 0.75 : y + size * 0.25,
-          width = emWidth(text) * size + 4;
-        return `<rect x="${(x - width / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${width.toFixed(1)}" height="${(bottom - top).toFixed(1)}" fill="${fill}"/>`;
+          plain = (emWidth(text) * size + 4) / 2,
+          wide = (emWidth(text) * size * stretch + 4) / 2;
+        // how far the rectangle goes to each side
+        let left = wide,
+          right = wide;
+        for (const [x0, y0, x1, y1] of keep) {
+          if (y1 <= top || y0 >= bottom) continue;
+          if (x0 < x + right && x1 > x + plain) right = Math.max(plain, x0 - x);
+          if (x1 > x - left && x0 < x - plain) left = Math.max(plain, x - x1);
+        }
+        return `<rect x="${(x - left).toFixed(1)}" y="${top.toFixed(1)}" width="${(left + right).toFixed(1)}" height="${(bottom - top).toFixed(1)}" fill="${fill}"/>`;
       })
       .join('');
 
