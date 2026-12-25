@@ -1,0 +1,277 @@
+// Layers and order of the boxes: where each one is when there is no position hint.
+(Arc23 => {
+  const { BOX_WIDTH, BOX_HEIGHT, textBlocks, textLines, textHeight, headRoom } = Arc23;
+
+  function placeLayers(view, horizontal) {
+    const nodeById = new Map(view.nodes.map(n => [n.id, n])),
+      rankOf = new Map(),
+      innerNodes = view.nodes.filter(n => !n.ext),
+      out = new Map(innerNodes.map(n => [n.id, []])),
+      wholeEdges = view.wholeEdges,
+      allLinks = [...view.edges, ...wholeEdges],
+      wholeOnlyIds = new Set(view.wholeOnly.map(p => p.id));
+    for (const e of view.edges) if (!nodeById.get(e.a).ext && !nodeById.get(e.b).ext) out.get(e.a).push(e.b);
+    const indegree = n => view.edges.filter(e => e.b === n.id && !nodeById.get(e.a).ext).length,
+      mark = {},
+      topo = [],
+      dag = new Map(innerNodes.map(n => [n.id, []]));
+    const dfs = u => {
+      mark[u] = 1;
+      for (const v of out.get(u)) {
+        if (mark[v] === 1) continue;
+        dag.get(u).push(v);
+        if (!mark[v]) dfs(v);
+      }
+      mark[u] = 2;
+      topo.unshift(u);
+    };
+    [...innerNodes].sort((a, b) => indegree(a) - indegree(b)).forEach(n => mark[n.id] || dfs(n.id));
+    topo.forEach(u => rankOf.set(u, 0));
+    topo.forEach(u => dag.get(u).forEach(v => rankOf.set(v, Math.max(rankOf.get(v), rankOf.get(u) + 1))));
+    let lastRank = Math.max(0, ...rankOf.values());
+    const leading = view.nodes.filter(
+      n => n.ext && allLinks.filter(e => e.a === n.id).length >= allLinks.filter(e => e.b === n.id).length,
+    );
+    const depth = new Map(view.nodes.filter(n => n.ext).map(n => [n.id, 1])),
+      before = new Map(view.nodes.filter(n => n.ext).map(n => [n.id, leading.includes(n)])),
+      between = view.edges.filter(e => depth.has(e.a) && depth.has(e.b)),
+      firstSide = new Map(
+        view.nodes
+          .filter(n => n.ext === 1)
+          .map(n => [
+            n.id,
+            allLinks.filter(e => e.a === n.id && !nodeById.get(e.b)?.ext).length >=
+              allLinks.filter(e => e.b === n.id && !nodeById.get(e.a)?.ext).length,
+          ]),
+      );
+    if (between.length) {
+      firstSide.forEach((v, k) => before.set(k, v));
+      const done = new Set(firstSide.keys());
+      for (let m = true; m;) {
+        m = false;
+        for (const e of between)
+          for (const [p, q] of [
+            [e.a, e.b],
+            [e.b, e.a],
+          ])
+            if (done.has(p) && !done.has(q)) {
+              done.add(q);
+              before.set(q, before.get(p));
+              depth.set(q, depth.get(p) + 1);
+              m = true;
+            }
+      }
+      for (let t = 0; t < 6; t++)
+        for (const e of between)
+          if (before.get(e.a) === before.get(e.b) && depth.get(e.a) === depth.get(e.b))
+            depth.set(e.b, depth.get(e.b) + 1);
+    }
+    const offset = Math.max(0, ...[...depth].filter(([k]) => before.get(k)).map(([, v]) => v));
+    if (offset) for (const [k, v] of rankOf) rankOf.set(k, v + offset);
+    view.nodes.forEach(n => {
+      if (n.ext) rankOf.set(n.id, before.get(n.id) ? offset - depth.get(n.id) : lastRank + offset + depth.get(n.id));
+    });
+    const layers = Array.from({ length: Math.max(0, ...rankOf.values()) + 1 }, () => []),
+      size = horizontal ? BOX_HEIGHT : BOX_WIDTH,
+      dummySize = horizontal ? 46 : 130,
+      gap = horizontal ? 60 : 84,
+      mainSize = horizontal ? BOX_WIDTH : BOX_HEIGHT,
+      isC4 = view.style === 'c4',
+      verticalGap = Math.max(
+        132,
+        ...view.edges.map(e => {
+          const lines = textLines(textBlocks(e, isC4));
+          return textHeight(lines) + headRoom(lines, horizontal) + 24;
+        }),
+      ),
+      mainGap = horizontal ? 196 : verticalGap,
+      // room that the text of an arrow to the frame needs, beyond what is already there
+      needed = Math.max(
+        0,
+        ...wholeEdges.map(e => {
+          const lines = textLines(textBlocks(e, isC4));
+          return horizontal
+            ? Math.max(0, ...lines.map(([t, isTech]) => t.length * (isTech ? 7 : 8.4))) + 48
+            : // the frame leaves less of the arrow than a box does: 4 more for the head
+              textHeight(lines) + headRoom(lines, horizontal) + (headRoom(lines, horizontal) && 4) + 40;
+        }),
+      ),
+      ex = wholeEdges.length ? Math.max(0, needed - (horizontal ? 166 : mainGap - 66)) : 0;
+    const newCell = (r, d, n) => {
+        const o = { r, s: d ? dummySize : size, d, n, p: 0, nb: [[], []] };
+        layers[r].push(o);
+        return o;
+      },
+      cellOf = new Map(view.nodes.map(n => [n.id, newCell(rankOf.get(n.id), 0, n)]));
+    const es = view.edges.map(e => {
+      let a = cellOf.get(e.a),
+        b = cellOf.get(e.b),
+        rev = a.r > b.r;
+      if (rev) [a, b] = [b, a];
+      const ch = [a];
+      for (let r = a.r + 1; r < b.r; r++) ch.push(newCell(r, 1));
+      ch.push(b);
+      for (let i = 1; i < ch.length; i++) {
+        ch[i - 1].nb[1].push(ch[i]);
+        ch[i].nb[0].push(ch[i - 1]);
+      }
+      return { ...e, ch, rev };
+    });
+    const reindex = () => layers.forEach(l => l.forEach((o, i) => (o.i = i))),
+      crossings = () => {
+        let c = 0;
+        layers.forEach(l => {
+          const E = l.flatMap(o => o.nb[1].map(q => [o.i, q.i]));
+          for (let i = 0; i < E.length; i++)
+            for (let j = 0; j < i; j++) if ((E[i][0] - E[j][0]) * (E[i][1] - E[j][1]) < 0) c++;
+        });
+        return c;
+      };
+    reindex();
+    let best = crossings(),
+      saved = layers.map(l => [...l]);
+    const keepBest = () => {
+      const c = crossings();
+      if (c < best) {
+        best = c;
+        saved = layers.map(l => [...l]);
+      }
+      return c;
+    };
+    for (let t = 0; t < 24 && best; t++) {
+      const f = t % 2;
+      (f ? [...layers].reverse() : layers).forEach(l => {
+        l.forEach(o => {
+          const b = o.nb[f];
+          o.k = b.length ? b.reduce((s, q) => s + q.i, 0) / b.length : o.i;
+        });
+        l.sort((a, b) => a.k - b.k || a.i - b.i);
+        l.forEach((o, i) => (o.i = i));
+      });
+      keepBest();
+    }
+    saved.forEach((l, i) => (layers[i] = l));
+    reindex();
+    if (es.length <= 60)
+      for (let t = 0, c = best, m = true; t < 4 && m && c; t++) {
+        m = false;
+        for (const l of layers)
+          for (let i = 1; i < l.length; i++) {
+            const flip = () => {
+              [l[i - 1], l[i]] = [l[i], l[i - 1]];
+              l[i - 1].i = i - 1;
+              l[i].i = i;
+            };
+            flip();
+            const d = crossings();
+            if (d < c) {
+              c = d;
+              m = true;
+            } else flip();
+          }
+      }
+    saved = layers.map(l => [...l]);
+    saved.forEach((l, i) => (layers[i] = l));
+    reindex();
+    layers.forEach(l => {
+      let p = 0;
+      l.forEach(o => {
+        o.p = p + o.s / 2;
+        p += o.s + gap;
+      });
+      l.forEach(o => (o.p -= (p - gap) / 2));
+    });
+    for (let t = 0; t < 30; t++)
+      (t % 2 ? [...layers].reverse() : layers).forEach(l => {
+        const w = l.map(o => {
+            const b = [...o.nb[0], ...o.nb[1]];
+            const g = q => (o.d && q.d ? 6 : o.d || q.d ? 2 : 1);
+            return b.length
+              ? b.reduce((s, q) => s + q.p * g(q), 0) / b.reduce((s, q) => s + g(q), 0)
+              : o.n && wholeOnlyIds.has(o.n.id) && innerNodes.length
+                ? innerNodes.reduce((s, n) => s + cellOf.get(n.id).p, 0) / innerNodes.length
+                : o.p;
+          }),
+          p = [];
+        w.forEach((v, i) => (p[i] = i ? Math.max(v, p[i - 1] + (l[i - 1].s + l[i].s) / 2 + gap) : v));
+        const sh = w.reduce((s, v, i) => s + v - p[i], 0) / w.length;
+        l.forEach((o, i) => (o.p = p[i] + sh));
+      });
+    // lanes: a long connection goes through a single free lane, without waving from column to column
+    const lanes = [],
+      laneGap = horizontal ? 30 : 64,
+      isFree = (L, e, me) => {
+        for (let r = e.ch[0].r + 1; r < e.ch[e.ch.length - 1].r; r++)
+          if (layers[r].some(o => !o.d && Math.abs(o.p - L) < size / 2 + dummySize / 2 - 1)) return false;
+        return !lanes.some(
+          l => l.e !== me && l.a < e.ch[e.ch.length - 1].r && l.b > e.ch[0].r && Math.abs(l.L - L) < laneGap,
+        );
+      };
+    // no box in the way of a long connection, in the layer of one of its points
+    const isClear = o => layers[o.r].every(q => q.d || Math.abs(q.p - o.p) >= size / 2 + 12);
+    const fits = (o, p) =>
+      layers[o.r].every(q => q === o || q.d || Math.abs(q.p - p) >= size + gap) &&
+      !lanes.some(l => l.a < o.r && l.b > o.r && Math.abs(l.L - p) < size / 2 + dummySize / 2);
+    es.filter(e => e.ch.length > 2)
+      .sort((a, b) => a.ch.length - b.ch.length)
+      .forEach(e => {
+        const a = e.ch[0],
+          z = e.ch[e.ch.length - 1],
+          c = [a.p, z.p, e.ch[1].p];
+        for (let r = a.r + 1; r < z.r; r++)
+          layers[r].forEach(o => {
+            if (!o.d) c.push(o.p - (size + dummySize) / 2, o.p + (size + dummySize) / 2);
+          });
+        lanes.forEach(l => c.push(l.L - laneGap, l.L + laneGap));
+        const cost = L =>
+            Math.abs(L - z.p) +
+            Math.abs(L - a.p) * 0.8 +
+            (Math.abs(L - z.p) > 1 ? 40 : 0) +
+            (Math.abs(L - a.p) > 1 ? 40 : 0),
+          ok = c.filter(L => isFree(L, e, e)).sort((x, y) => cost(x) - cost(y));
+        const L = ok.length ? ok[0] : e.ch[1].p;
+        e.L = L;
+        e.ch.slice(1, -1).forEach(o => (o.p = L));
+        lanes.push({ e, a: a.r, b: z.r, L });
+        for (const o of [z, a])
+          if (o.nb[0].length + o.nb[1].length === 1 && fits(o, L)) {
+            o.p = L;
+            break;
+          }
+      });
+    // in C4 the arrow enters a person below the head; the figure goes up by as much, so the line is straight
+    const lift = n => (isC4 && n.kind === 'person' ? 5 : 0);
+    const rankStart = r =>
+        r * (mainSize + mainGap) + (offset && r >= offset ? ex : 0) + (r > offset + lastRank ? ex : 0),
+      toPoint = (m, c) => (horizontal ? [m, c] : [c, m]),
+      nodes = view.nodes.map(n => {
+        const o = cellOf.get(n.id),
+          [x, y] = toPoint(rankStart(o.r), o.p - size / 2);
+        return { ...n, x, y: y - (horizontal ? lift(n) : 0) };
+      });
+    return {
+      layers,
+      es,
+      size,
+      mainSize,
+      mainGap,
+      verticalGap,
+      wholeOnlyIds,
+      innerNodes,
+      offset,
+      lastRank,
+      depth,
+      before,
+      needed,
+      isFree,
+      isClear,
+      lift,
+      rankStart,
+      toPoint,
+      cellOf,
+      nodes,
+    };
+  }
+
+  Object.assign(Arc23, { placeLayers });
+})(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
