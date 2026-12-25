@@ -182,6 +182,7 @@
           ],
         ],
       ],
+      'Google Kubernetes Engine',
     ],
     vm: [
       'Compute Engine',

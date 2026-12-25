@@ -2312,3 +2312,14 @@ test('a type of clouds.js that is not a text warns and is ignored, in both table
   assert.deepEqual(core.GENERIC_TARGETS, Arc23.GENERIC_TARGETS);
   for (const kind of ['queue', 'pubsub']) assert.equal(convert(kind, 'aws', core).changed[0].to, 'sqs');
 });
+
+test('GKE is known also by its full name: the technology says it once, and a generic type that names it is not converted', () => {
+  assert.equal(boxOf('gke', 'Google Kubernetes Engine').tech, 'GKE');
+  const src = 'a = service "A" "B" "Google Kubernetes Engine"\n',
+    r = Arc23.convertCloud(src, 'aws');
+  assert.equal(r.src, src);
+  assert.deepEqual(
+    r.held.map(h => h.reason),
+    ['technology'],
+  );
+});
