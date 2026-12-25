@@ -86,7 +86,7 @@ test('a folder of models gives a folder of images for each one, and an error in 
   fs.writeFileSync(path.join(models, 'zoo.arc'), 'a = lion "A"');
   const r = cli(models, out, '--style', 'c4');
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /pay\.arc:2: "x" is not defined\n.*zoo\.arc:1: unknown type "lion"/);
+  assert.match(r.stderr, /pay\.arc:2: "x" is not defined.*\n.*zoo\.arc:1: unknown type "lion"/);
   assert.deepEqual(list(out), ['shop/a.svg', 'shop/overview.svg', 'team/pay/overview.svg']);
   // a model that is gone: its images stay, with a note
   fs.rmSync(path.join(models, 'team'), { recursive: true });
@@ -191,7 +191,7 @@ test('wrong hints point to the line', () => {
   };
   assert.match(errorOf(' a below b\n b below a'), /lines 8 and 9 contradict/);
   assert.match(errorOf(' a below b\n a above c'), /^9: .*line 8/);
-  assert.match(errorOf(' a below e'), /outer one/);
+  assert.match(errorOf(' a below e'), /cannot be placed by "e", outside it/);
   assert.match(errorOf(' a below zz'), /is not defined/);
 });
 
@@ -1546,6 +1546,19 @@ test('every error of the core has a key, in both languages, with the English mes
     boxes + 'b below a own-row',
     boxes + 'b right-of a own-column',
     '???',
+    'title “Store”',
+    '{',
+    'a = web "A" { }',
+    'a -> b calls',
+    'a b = web "A"',
+    'a = web A',
+    'title Store',
+    'direction up',
+    'a under b below',
+    'a = web "A" {\nprops {\n: "1"\n}\n}',
+    'a = web "A" {\nprops {\nk: "1" }\n}',
+    boxes + 'c below a\nc right-of b',
+    boxes + 'c below a\nc below b',
     's = system "S" {',
     's = system "S" {\n x = web "X"\n}\nt = system "T" {\n x = web "X"\n}\na = web "A"\na -> x',
     'a -> b',
@@ -2448,4 +2461,215 @@ test('adding, changing and deleting a property writes only its lines', () => {
     Arc23.addProp('a = web "A" {\n  c = web "C"\n}', 'a', 'k', ['1']),
     'a = web "A" {\n  props {\n    k: "1"\n  }\n  c = web "C"\n}',
   );
+});
+
+// The language manual: LANGUAGE.md, LANGUAGE-AI.md and the source of both
+
+const manual = require('./manual.js'),
+  manualText = file => read(file).replace(/\r\n/g, '\n'),
+  examplesOf = file => [...manualText(file).matchAll(/^```arc\n([\s\S]*?)^```$/gm)].map(m => m[1]),
+  valid = text => {
+    const model = Arc23.parse(text);
+    Arc23.renderSvg(model, '');
+    return model;
+  };
+
+test('the lists of the manuals are up to date with the code: node manual.js writes them', () => {
+  assert.deepEqual(manual.FILES, ['LANGUAGE.md', 'LANGUAGE-AI.md']);
+  for (const file of manual.FILES) {
+    const text = manualText(file);
+    assert.equal(manual.build(text), text, file);
+    // as git may check it out on Windows
+    const crlf = text.replace(/\n/g, '\r\n');
+    assert.equal(manual.build(crlf), crlf, file + ' with CRLF');
+  }
+  const old = manualText('LANGUAGE.md').replace('| `cloudrun` |', '| `cloudrunn` |');
+  assert.notEqual(manual.build(old), old);
+});
+
+test('no list block is missing from a manual', () => {
+  assert.deepEqual(Object.keys(manual.EXPECTED_LISTS), manual.FILES);
+  for (const file of manual.FILES) {
+    const text = manualText(file),
+      expected = manual.EXPECTED_LISTS[file];
+    assert.deepEqual(manual.listsOf(text), expected, file);
+    // the check sees a block taken out whole, or left without its end
+    for (const name of expected) {
+      const block = new RegExp(`<!-- list:${name} -->[\\s\\S]*?<!-- /list -->`),
+        end = new RegExp(`(<!-- list:${name} -->[\\s\\S]*?)<!-- /list -->`);
+      for (const broken of [text.replace(block, ''), text.replace(end, '$1')])
+        assert.notDeepEqual(manual.listsOf(broken), expected, `${file}: ${name}`);
+    }
+  }
+});
+
+test('LANGUAGE.html is up to date with LANGUAGE.md: node manual.js writes it', () => {
+  const source = manualText('LANGUAGE.md');
+  assert.equal(manualText('LANGUAGE.html'), manual.page(source));
+  // as git may check it out on Windows
+  assert.equal(manual.page(source.replace(/\n/g, '\r\n')), manual.page(source));
+  assert.notEqual(manual.page(source.replace('## Comments', '## Notes')), manual.page(source));
+});
+
+test('the page of the manual has what the Markdown has, escaped', () => {
+  const html = manual.page(
+    [
+      '# A <title> & more',
+      '',
+      'Some **bold** text, `a < b && "c"`, a [link](#part-two) and 1 < 2 & 3,',
+      'on two lines.',
+      '',
+      '<!-- list:words -->',
+      '',
+      '## Part two',
+      '',
+      '- one `-->` item',
+      '- **two**',
+      '',
+      '### Part two',
+      '',
+      '| Head | `<x>` |',
+      '| --- | --- |',
+      '| a & b | **c** |',
+      '',
+      '```arc',
+      'a = web "<script>" // & **not bold** [no](link)',
+      '',
+      '## not a heading',
+      '```',
+    ].join('\n'),
+  );
+  for (const part of [
+    '<title>A &lt;title&gt; &amp; more</title>',
+    '<h1 id="a-title--more">A &lt;title&gt; &amp; more</h1>',
+    '<p>Some <strong>bold</strong> text, <code>a &lt; b &amp;&amp; &quot;c&quot;</code>, a <a href="#part-two">link</a> and 1 &lt; 2 &amp; 3, on two lines.</p>',
+    '<li><a href="#part-two">Part two</a></li>',
+    '<li class="sub"><a href="#part-two-1">Part two</a></li>',
+    '<h2 id="part-two">Part two</h2>',
+    '<li>one <code>--&gt;</code> item</li>\n<li><strong>two</strong></li>',
+    '<thead><tr><th>Head</th><th><code>&lt;x&gt;</code></th></tr></thead>',
+    '<tr><td>a &amp; b</td><td><strong>c</strong></td></tr>',
+    '<pre><code>a = web &quot;&lt;script&gt;&quot; // &amp; **not bold** [no](link)\n\n## not a heading</code></pre>',
+    'prefers-color-scheme: dark',
+  ])
+    assert.ok(html.includes(part), part);
+  assert.ok(!html.includes('<script>') && !html.includes('list:words'));
+});
+
+test('the page of the manual has every example, section and link of LANGUAGE.md, and nothing from outside', () => {
+  const source = manualText('LANGUAGE.md'),
+    html = manualText('LANGUAGE.html'),
+    escaped = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  for (const example of examplesOf('LANGUAGE.md')) assert.ok(html.includes(`<pre><code>${escaped(example.trimEnd())}</code></pre>`), example);
+  const ids = [...html.matchAll(/ id="([^"]*)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal([...html.matchAll(/<h[23] /g)].length, source.replace(/^```[\s\S]*?^```$/gm, '').match(/^##+ /gm).length);
+  for (const [, id] of html.matchAll(/href="#([^"]*)"/g)) assert.ok(ids.includes(id), id);
+  for (const [, id] of source.matchAll(/\]\(#([^)]*)\)/g)) assert.ok(ids.includes(id), id);
+  // no Markdown left in the text
+  assert.doesNotMatch(html.replace(/<pre>[\s\S]*?<\/pre>|<code>[^<]*<\/code>/g, ''), /\*\*|`|\]\(|^\||^#/m);
+  assert.doesNotMatch(html, /<(script|link|img)\b|url\(|@import/);
+});
+
+test('every example of the manuals is a valid model', () => {
+  for (const file of manual.FILES) {
+    const examples = examplesOf(file);
+    assert.ok(examples.length, file);
+    for (const example of examples) assert.doesNotThrow(() => valid(example), example);
+    // no other kind of block, which nothing would check
+    assert.equal(manualText(file).match(/^```/gm).length, examples.length * 2, file);
+  }
+  const lines = [...manualText('LANGUAGE.md').matchAll(/\| `([a-z0-9]+ = [^`]+)` \|$/gm)].map(m => m[1]);
+  assert.equal(lines.length, Object.keys(Arc23.ICONS).length);
+  for (const line of lines) assert.doesNotThrow(() => valid(line), line);
+});
+
+test('the short manual for an AI fits in one message and names every type', () => {
+  const text = manualText('LANGUAGE-AI.md');
+  assert.ok(text.split(/\s+/).filter(Boolean).length <= 1500);
+  const listed = new Set([...text.matchAll(/^- ([a-z0-9][a-z0-9, ]*):/gm)].flatMap(m => m[1].split(', ')));
+  assert.deepEqual([...listed].sort(), Object.keys(Arc23.ICONS).sort());
+});
+
+test('the source of the manuals describes every word, type and template, in both languages', () => {
+  const { words, kinds, templates, kindInfo } = Arc23.REFERENCE;
+  for (const kind of Object.keys(Arc23.ICONS)) assert.ok(kindInfo(kind), kind);
+  for (const kind in kinds) assert.ok(kind in Arc23.ICONS && !Arc23.PRODUCTS[kind]?.[4], kind);
+  for (const side of Object.values(Arc23.SIDE_KEYWORDS)) assert.ok(words.some(w => w.word === side), side);
+  for (const { about } of [...words, ...Object.values(kinds), ...templates]) assert.ok(about.en && about.pt);
+  assert.deepEqual(templates.map(t => t.name), ['sys', 'svc', 'link', 'props']);
+  const inside = { link: t => `from = service "A"\nto = service "B"\n${t}`, props: t => `a = service "A" {\n${t}\n}` };
+  for (const t of templates) assert.doesNotThrow(() => valid((inside[t.name] || (x => x))(t.text)), t.name);
+});
+
+test('the error of a name that is not defined says what was expected', () => {
+  for (const text of ['a = web "Shop"\na -> Shop', 'a = web "A"\na -> c']) {
+    const e = errorOf(text);
+    assert.match(e.m, /is not defined\. Declare .*title.*capitals.*path/);
+    assert.equal(translate('en', e.key, e.values), e.m);
+    assert.match(translate('pt', e.key, e.values), /não foi definido\. Declare .*título.*maiúsculas.*caminho/);
+  }
+  // the editor gives the same message when the box it moves is gone
+  assert.throws(
+    () => Arc23.moveBox('a = web "A"', 'zz', ''),
+    e => e.key === 'error.undefined' && translate('en', e.key, e.values) === e.m,
+  );
+});
+
+test('the manual lists every error of the core, and no other', () => {
+  for (const [file, errors] of Object.entries(manual.ERRORS)) {
+    const used = new Set([...read('src/' + file).matchAll(/'(error\.\w+)'/g)].map(m => m[1]));
+    assert.deepEqual(Object.keys(errors).sort(), [...used].sort(), file);
+  }
+});
+
+const errorOf = text => {
+  try {
+    Arc23.parse(text);
+  } catch (e) {
+    return e;
+  }
+  assert.fail('no error: ' + text);
+};
+
+test('each error says its line, what is wrong and what was expected, in both languages', () => {
+  const box = 'a = service "A"\n';
+  for (const [text, key, line] of [
+    ['a = service "A" {\n  props {\n    squad: "X" }\n}', 'error.propsClose', 3],
+    ['a = service "A" {\n  props {\n    : "1"\n  }\n}', 'error.propsNoKey', 3],
+    ['title “Store”', 'error.curlyQuotes', 1],
+    [box + '{', 'error.braceAlone', 2],
+    ['a = service "A" { }', 'error.braceClose', 1],
+    [box + 'a -> a calls', 'error.linkLine', 2],
+    [box + 'a => b', 'error.linkLine', 2],
+    [box + 'a → b', 'error.linkLine', 2],
+    ['a = service "A" {\n  props = {\n  }\n}', 'error.propsOpen', 2],
+    ['a = service "A" {\n  props: {\n  }\n}', 'error.propsOpen', 2],
+    ['a = service "A" {\n  props\n  {\n  }\n}', 'error.propsOpen', 2],
+    ['a = service "A"\n{\n}', 'error.braceAlone', 2],
+    ['a = service "A" {\n  props {\n    squad: “X”\n  }\n}', 'error.curlyQuotes', 3],
+    ['a = service "A" {\n  props {\n    “squad”: "X"\n  }\n}', 'error.curlyQuotes', 3],
+    ['a = web "A"\nb = web "B"\nc = web "C"\nc below a\nc below b', 'error.hintTwice', 5],
+    ['a = web "A"\nb = web "B"\nc = web "C"\nc below a\nc right-of b', 'error.hintSides', 5],
+    ['api gateway = apigee "G"', 'error.boxName', 1],
+    ['a = service A', 'error.boxLine', 1],
+    ['title Store', 'error.titleLine', 1],
+    ['direction up', 'error.directionLine', 1],
+    [box + 'a under a below', 'error.hintLine', 2],
+    ['hello', 'error.unreadable', 1],
+    [box + '}', 'error.extraBrace', 2],
+    ['a = service "A" {\n', 'error.missingBrace', 2],
+    [box + 'a = service "B"', 'error.duplicateName', 2],
+    [box + 'a -> b', 'error.undefined', 2],
+    [box + 'a below a', 'error.relativeSelf', 2],
+    ['o = service "O"\ns = system "S" {\n  a = service "A"\n  a below o\n}', 'error.innerOuter', 4],
+  ]) {
+    const e = errorOf(text);
+    assert.deepEqual([e.key, e.line], [key, line], text);
+    // boxes separated by commas are advised only when the side is the same
+    if (key === 'error.hintSides') assert.doesNotMatch(e.m, /comma/);
+    // the message of the core is the English one, with its values in place
+    for (const language of ['en', 'pt']) assert.ok(!/\{\w+\}/.test(translate(language, e.key, e.values)), key);
+    assert.equal(translate('en', e.key, e.values), e.m, key);
+  }
 });

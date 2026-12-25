@@ -1,6 +1,7 @@
 // The Menu: its submenus with the mouse, with the keyboard and on a small screen.
+import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test, expect, model, Editor, TOOL } from '../helpers.js';
 
 const S = 'a = web "A"\nb = service "B"\na -> b "Calls"\n';
@@ -31,6 +32,7 @@ test('the items, in order, and nothing else', async ({ editor }) => {
     '---',
     'Preferences',
     '---',
+    'Language manual',
   ]);
   await editor.menuItem('Examples').click();
   expect(await shown(menu(editor, 'Examples'))).toEqual(['E-commerce', 'Digital bank']);
@@ -47,12 +49,60 @@ test('the items, in order, and nothing else', async ({ editor }) => {
   expect((await editor.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')).toBe(S);
 });
 
+test('the manual of the language is a link by the version, to the file beside the editor', async ({ editor }) => {
+  await editor.open(S);
+  // what the link would open, without leaving the editor
+  await editor.page.evaluate(() => {
+    window.followed = [];
+    addEventListener('click', e => {
+      const a = e.target.closest('a');
+      if (!a) return;
+      e.preventDefault();
+      followed.push(a.href);
+    });
+  });
+  await editor.button('Menu').click();
+  const link = editor.menuItem('Language manual');
+  await expect(link).toHaveAttribute('href', 'LANGUAGE.html');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await link.click();
+  await expect(menu(editor, 'Menu')).toBeHidden();
+  // with the keyboard, Enter and the space bar follow it
+  for (const key of ['Enter', 'Space']) {
+    await editor.button('Menu').focus();
+    await press(editor, 'Enter', 'ArrowUp', 'ArrowUp');
+    await expect(link).toBeFocused();
+    await press(editor, key);
+    await expect(menu(editor, 'Menu')).toBeHidden();
+  }
+  const followed = await editor.page.evaluate(() => window.followed);
+  expect(followed).toHaveLength(3);
+  expect(fs.existsSync(fileURLToPath(followed[0]))).toBe(true);
+});
+
+test('the manual opens from the folder, with its contents, and follows the theme of the system', async ({ editor }) => {
+  const { page } = editor;
+  await editor.open(S);
+  await page.goto(new URL('LANGUAGE.html', page.url().split(/[?#]/)[0]).href);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Arc23 language');
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.emulateMedia({ colorScheme: 'light' });
+  expect(await background()).toBe('rgb(255, 255, 255)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await background()).toBe('rgb(21, 24, 29)');
+  await page.getByRole('navigation', { name: 'Contents' }).getByRole('link', { name: 'Error messages' }).click();
+  await expect(page.getByRole('heading', { name: 'Error messages' })).toBeInViewport();
+  // the wide tables scroll inside themselves on a narrow screen
+  await page.setViewportSize({ width: 390, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test('the option of the Preferences is a checkbox: it changes with the keyboard, and the Menu stays open', async ({
   editor,
 }) => {
   await editor.open(S);
   await editor.button('Menu').focus();
-  await press(editor, 'ArrowUp', 'ArrowUp', 'ArrowRight');
+  await press(editor, 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight');
   const option = menu(editor, 'Preferences').getByRole('menuitemcheckbox', { name: 'Animate arrows' });
   await expect(option).toBeFocused();
   await expect(option).toHaveAttribute('aria-checked', 'false');
@@ -204,7 +254,7 @@ const SUBMENUS = ['Export', 'Examples', 'Preferences', 'Open recent'];
 // every option that shows, with where its parts are
 const options = m =>
   m.evaluate(m =>
-    [...m.querySelectorAll('button')]
+    [...m.querySelectorAll('button, a')]
       .filter(b => b.offsetParent)
       .map(b => {
         const range = document.createRange(),
@@ -242,7 +292,7 @@ for (const width of [1440, 390])
     }
     const withIcon = all.filter(o => o.icon);
     expect(withIcon.map(o => o.id.replace('menu-', ''))).toEqual(
-      ['new', 'open', 'recent', 'examples', 'download', 'export', 'cloud', 'preferences', 'png', 'excalidraw', 'drawio', 'copy'].concat(
+      ['new', 'open', 'recent', 'examples', 'download', 'export', 'cloud', 'preferences', 'manual', 'png', 'excalidraw', 'drawio', 'copy'].concat(
         'example',
         'bank',
       ),

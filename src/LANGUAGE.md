@@ -1,0 +1,414 @@
+# The Arc23 language
+
+A model is a text file, `.arc`, with one element on each line. The editor draws it as you type, and `node cli.js` draws it from the command line. For an AI to write it, there is a [short version](LANGUAGE-AI.md).
+
+## A first model
+
+```arc
+title "Store"
+
+customer = person "Customer"
+
+store = system "Store" {
+  site = web "Web Shop" "Where people buy" "React"
+  api = cloudrun "Order API" "Receives the orders" "Java"
+  db = cloudsql "Orders" "Orders and payments" "PostgreSQL"
+
+  site -> api "Sends orders to" "JSON/HTTPS"
+  api -> db "Reads and writes in" "JDBC"
+}
+
+customer -> store.site "Buys in"
+```
+
+## Boxes
+
+A box is written as `name = type "Title" "Description" "Technology"`.
+
+- The **name** is how the rest of the model reaches the box. It starts with a letter and takes letters, digits and `_`, without spaces or accents.
+- The **type** is one of the [list below](#types). It gives the box its color, shape and icon.
+- The **title** is required. The description and the technology are optional. A text goes between straight quotes and cannot contain a quote.
+- A type of a cloud already puts the name of the product in the technology. What you write is added to it.
+
+A box with something inside ends its line with `{`, and `}` alone on a line closes it. Each of these boxes is a level of its own in the drawing. Boxes can be inside boxes at any depth.
+
+```arc
+store = system "Store" {
+  api = service "Order API" {
+    orders = api "Orders"
+    checkout = rules "Checkout"
+    orders -> checkout "Calls"
+  }
+}
+```
+
+## Connections
+
+`from -> to "Sentence" "Protocol"` is a direct call, and `from --> to` is an asynchronous message, drawn dashed. The sentence and the protocol are optional. Both ends are names of boxes.
+
+```arc
+api = service "Order API"
+events = queue "Order Events"
+mail = worker "Mailer"
+
+api --> events "Publishes to"
+mail -> events "Reads from" "AMQP"
+```
+
+## Names and paths
+
+Two boxes of the same level cannot share a name, but boxes inside different boxes can. A name is looked up in the level where the line is written, then in the levels above it, and then anywhere, if only one box has it. When more than one has it, write the path: the names from an outer box, joined by dots, as in `store.api`.
+
+```arc
+store = system "Store" {
+  api = service "Store API"
+}
+billing = system "Billing" {
+  api = service "Billing API"
+}
+
+store.api -> billing.api "Charges through" "HTTPS"
+```
+
+## Positions
+
+Boxes arrange themselves. A position line changes where one box goes in relation to another: `box below other`, with `above`, `below`, `left-of` or `right-of`.
+
+- With more boxes after the side, separated by commas, the box lines up with the first and clears all of them.
+- At the end of the line, `own-column` (with `above` and `below`) or `own-row` (with `left-of` and `right-of`) gives the box a column or a row of its own.
+- A position belongs to the level where it is written. Each box takes one of them there, and they must not contradict each other.
+- Inside a box, a position can also move a box shown outside the frame, one linked to something inside. An inner box cannot be placed by an outer one.
+
+```arc
+store = system "Store" {
+  api = service "API"
+  cache = cache "Cache"
+  db = database "Database"
+
+  db below api
+  cache right-of api
+}
+```
+
+Here the position, written inside the store, moves the bank, which shows outside its frame:
+
+```arc
+store = system "Store" {
+  api = service "API"
+  bank right-of api
+  api -> bank "Charges through"
+}
+bank = external "Bank"
+```
+
+## Direction
+
+`direction horizontal` or `direction vertical` sets the direction of the level where it is written. Without it, the drawing takes the one that fits better.
+
+```arc
+direction horizontal
+
+site = web "Site"
+api = service "API"
+site -> api "Calls"
+```
+
+## Properties
+
+A box can keep information for other programs to read, such as a team, an owner or a cost, in a `props` block. Each line is `key: "value"`. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.
+
+```arc
+api = cloudrun "Payments API" {
+  props {
+    squad: "Payments"
+    cost: "US$ 1,000"
+    tags: "pci", "critical"
+  }
+}
+```
+
+## Comments
+
+`//` starts a comment, which goes to the end of the line. Inside quotes, `//` is text.
+
+```arc
+// the public entry of the store
+site = web "Store" "https://example.com"   // made-up address
+```
+
+## Words
+
+<!-- list:words -->
+
+| Word | Written as | What it does |
+| --- | --- | --- |
+| `title` | `title "Store"` | The name of the diagram |
+| `=` | `api = cloudrun "Orders"` | Declares a box: name = type "Title" |
+| `{` | `store = system "Store" {` | Opens a box that has something inside, at the end of its line |
+| `}` | `}` | Closes a box or a props block, alone on its line |
+| `->` | `api -> db "Reads from"` | A direct call |
+| `-->` | `api --> events "Publishes to"` | An asynchronous message, drawn dashed |
+| `above` | `cache above db` | Places a box above another |
+| `below` | `db below api` | Places a box below another |
+| `left-of` | `api left-of db` | Places a box to the left of another |
+| `right-of` | `db right-of api` | Places a box to the right of another |
+| `own-column` | `db below cache own-column` | With above or below: in a column of its own |
+| `own-row` | `db right-of cache own-row` | With left-of or right-of: in a row of its own |
+| `direction` | `direction horizontal` | The direction of this level |
+| `horizontal` | `direction horizontal` | Boxes follow from left to right |
+| `vertical` | `direction vertical` | Boxes follow from top to bottom |
+| `props` | `props {` | Free information about a box; it does not change the drawing |
+| `//` | `// a note` | A comment, up to the end of the line |
+
+<!-- /list -->
+
+## Types
+
+The name on the screen is the one in the menus of the editor. The role gives the color in the Sketch style. Capitals, accents, `-`, `_` and `/` make no difference in a type.
+
+<!-- list:types -->
+
+### Generic
+
+| Type | Name on the screen | Role in Sketch | Example |
+| --- | --- | --- | --- |
+| `person` | Person | People | `customer = person "Customer"` |
+| `system` | System | Compute | `store = system "Online Store"` |
+| `web` | Web app | Entry | `site = web "Web App"` |
+| `mobile` | Mobile app | Entry | `app = mobile "Mobile App"` |
+| `gateway` | API Gateway | Entry | `gateway = gateway "API Gateway"` |
+| `service` | Service | Compute | `orders = service "Order Service"` |
+| `function` | Function | Compute | `resize = function "Resize Image"` |
+| `worker` | Worker | Compute | `sender = worker "Email Sender"` |
+| `auth` | Authentication | Support | `iam = auth "Sign-in"` |
+| `database` | Database | Data | `db = database "Order Database"` |
+| `nosql` | NoSQL Database | Data | `catalog = nosql "Catalog"` |
+| `warehouse` | Data Warehouse | Data | `sales = warehouse "Sales Analytics"` |
+| `cache` | Cache | Data | `cache = cache "Session Cache"` |
+| `files` | Files | Data | `docs = files "Documents"` |
+| `queue` | Queue | Messaging | `jobs = queue "Job Queue"` |
+| `streaming` | Streaming | Messaging | `clicks = streaming "Click Stream"` |
+| `external` | External system | External | `bank = external "Bank"` |
+| `ai` | AI model | Support | `model = ai "Language Model"` |
+
+### Inside a service
+
+| Type | Name on the screen | Role in Sketch | Example |
+| --- | --- | --- | --- |
+| `component` | Component | Component | `mailer = component "Mailer"` |
+| `api` | API | Entry | `api = api "Order API"` |
+| `rules` | Business rules | Compute | `checkout = rules "Checkout"` |
+| `repository` | Repository | Data | `repo = repository "Order Repository"` |
+| `publisher` | Publisher | Messaging | `events = publisher "Event Publisher"` |
+| `integration` | Integration | External | `client = integration "Payment Client"` |
+
+### Google Cloud
+
+| Type | Name on the screen | Role in Sketch | Example |
+| --- | --- | --- | --- |
+| `loadbalancer` | Cloud Load Balancing | Entry | `lb = loadbalancer "Load Balancer"` |
+| `cdn` | Cloud CDN | Entry | `cdn = cdn "Content Delivery"` |
+| `armor` | Cloud Armor | Entry | `waf = armor "Firewall"` |
+| `apigee` | Apigee | Entry | `apis = apigee "API Management"` |
+| `identity` | Identity Platform | Support | `login = identity "Customer Sign-in"` |
+| `cloudrun` | Cloud Run | Compute | `orders = cloudrun "Order Service"` |
+| `functions` | Cloud Run functions | Compute | `resize = functions "Resize Image"` |
+| `gke` | GKE | Compute | `cluster = gke "Cluster"` |
+| `vm` | Compute Engine | Compute | `server = vm "Server"` |
+| `dataflow` | Dataflow | Compute | `pipeline = dataflow "Data Pipeline"` |
+| `cloudsql` | Cloud SQL | Data | `db = cloudsql "Order Database"` |
+| `alloydb` | AlloyDB | Data | `db = alloydb "Order Database"` |
+| `spanner` | Spanner | Data | `ledger = spanner "Ledger"` |
+| `firestore` | Firestore | Data | `catalog = firestore "Catalog"` |
+| `bigtable` | Bigtable | Data | `metrics = bigtable "Metrics"` |
+| `memorystore` | Memorystore | Data | `cache = memorystore "Session Cache"` |
+| `storage` | Cloud Storage | Data | `docs = storage "Documents"` |
+| `bigquery` | BigQuery | Data | `sales = bigquery "Sales Analytics"` |
+| `pubsub` | Pub/Sub | Messaging | `events = pubsub "Order Events"` |
+| `eventarc` | Eventarc | Messaging | `router = eventarc "Event Router"` |
+| `tasks` | Cloud Tasks | Messaging | `jobs = tasks "Job Queue"` |
+| `scheduler` | Cloud Scheduler | Messaging | `nightly = scheduler "Nightly Job"` |
+| `workflows` | Workflows | Messaging | `flow = workflows "Order Flow"` |
+| `secrets` | Secret Manager | Support | `vault = secrets "Secrets"` |
+| `monitoring` | Cloud Monitoring | Support | `logs = monitoring "Monitoring"` |
+| `build` | Cloud Build | Support | `pipeline = build "Build Pipeline"` |
+| `registry` | Artifact Registry | Support | `images = registry "Image Registry"` |
+| `agentplatform` | Agent Platform | Support | `agents = agentplatform "AI Agents"` |
+| `managedkafka` | Managed Kafka | Messaging | `kafka = managedkafka "Event Stream"` |
+
+### AWS
+
+| Type | Name on the screen | Role in Sketch | Example |
+| --- | --- | --- | --- |
+| `elb` | Elastic Load Balancing | Entry | `lb = elb "Load Balancer"` |
+| `cloudfront` | CloudFront | Entry | `cdn = cloudfront "Content Delivery"` |
+| `awswaf` | AWS WAF | Entry | `waf = awswaf "Firewall"` |
+| `apigateway` | Amazon API Gateway | Entry | `apis = apigateway "API Management"` |
+| `cognito` | Cognito | Support | `login = cognito "Customer Sign-in"` |
+| `fargate` | Fargate | Compute | `orders = fargate "Order Service"` |
+| `lambda` | Lambda | Compute | `resize = lambda "Resize Image"` |
+| `eks` | EKS | Compute | `cluster = eks "Cluster"` |
+| `ec2` | EC2 | Compute | `server = ec2 "Server"` |
+| `flink` | Managed Flink | Compute | `pipeline = flink "Data Pipeline"` |
+| `rds` | RDS | Data | `db = rds "Order Database"` |
+| `aurora` | Aurora | Data | `db = aurora "Order Database"` |
+| `auroradsql` | Aurora DSQL | Data | `ledger = auroradsql "Ledger"` |
+| `dynamodb` | DynamoDB | Data | `catalog = dynamodb "Catalog"` |
+| `elasticache` | ElastiCache | Data | `cache = elasticache "Session Cache"` |
+| `s3` | S3 | Data | `docs = s3 "Documents"` |
+| `redshift` | Redshift | Data | `sales = redshift "Sales Analytics"` |
+| `sns` | SNS | Messaging | `events = sns "Order Events"` |
+| `msk` | MSK | Messaging | `kafka = msk "Event Stream"` |
+| `eventbridge` | EventBridge | Messaging | `router = eventbridge "Event Router"` |
+| `sqs` | SQS | Messaging | `events = sqs "Order Events"` |
+| `eventscheduler` | EventBridge Scheduler | Messaging | `nightly = eventscheduler "Nightly Job"` |
+| `stepfunctions` | Step Functions | Messaging | `flow = stepfunctions "Order Flow"` |
+| `secretsmanager` | Secrets Manager | Support | `vault = secretsmanager "Secrets"` |
+| `cloudwatch` | CloudWatch | Support | `logs = cloudwatch "Monitoring"` |
+| `codebuild` | CodeBuild | Support | `pipeline = codebuild "Build Pipeline"` |
+| `ecr` | ECR | Support | `images = ecr "Image Registry"` |
+| `sagemaker` | SageMaker AI | Support | `agents = sagemaker "AI Agents"` |
+
+### Azure
+
+| Type | Name on the screen | Role in Sketch | Example |
+| --- | --- | --- | --- |
+| `azurelb` | Azure Load Balancer | Entry | `lb = azurelb "Load Balancer"` |
+| `frontdoor` | Azure Front Door | Entry | `cdn = frontdoor "Content Delivery"` |
+| `azurewaf` | Azure WAF | Entry | `waf = azurewaf "Firewall"` |
+| `apim` | Azure API Management | Entry | `apis = apim "API Management"` |
+| `entra` | Entra External ID | Support | `login = entra "Customer Sign-in"` |
+| `containerapps` | Container Apps | Compute | `orders = containerapps "Order Service"` |
+| `azurefunctions` | Azure Functions | Compute | `resize = azurefunctions "Resize Image"` |
+| `aks` | AKS | Compute | `cluster = aks "Cluster"` |
+| `azurevm` | Azure Virtual Machines | Compute | `server = azurevm "Server"` |
+| `streamanalytics` | Azure Stream Analytics | Compute | `pipeline = streamanalytics "Data Pipeline"` |
+| `azuresql` | Azure SQL | Data | `db = azuresql "Order Database"` |
+| `cosmosdb` | Cosmos DB | Data | `catalog = cosmosdb "Catalog"` |
+| `azureredis` | Azure Managed Redis | Data | `cache = azureredis "Session Cache"` |
+| `blobstorage` | Blob Storage | Data | `docs = blobstorage "Documents"` |
+| `synapse` | Synapse | Data | `sales = synapse "Sales Analytics"` |
+| `servicebus` | Service Bus | Messaging | `events = servicebus "Order Events"` |
+| `eventhubs` | Event Hubs | Messaging | `kafka = eventhubs "Event Stream"` |
+| `eventgrid` | Event Grid | Messaging | `router = eventgrid "Event Router"` |
+| `queuestorage` | Azure Queue Storage | Messaging | `jobs = queuestorage "Job Queue"` |
+| `logicapps` | Logic Apps | Messaging | `flow = logicapps "Order Flow"` |
+| `keyvault` | Key Vault | Support | `vault = keyvault "Secrets"` |
+| `azuremonitor` | Azure Monitor | Support | `logs = azuremonitor "Monitoring"` |
+| `azuredevops` | Azure DevOps | Support | `pipeline = azuredevops "Build Pipeline"` |
+| `acr` | Azure Container Registry | Support | `images = acr "Image Registry"` |
+| `foundry` | Microsoft Foundry | Support | `agents = foundry "AI Agents"` |
+
+<!-- /list -->
+
+### Other names of types
+
+<!-- list:aliases -->
+
+| Also accepted | Same as |
+| --- | --- |
+| `db` | `database` |
+| `cloudfunctions` | `functions` |
+| `cloudrunfunctions` | `functions` |
+| `computeengine` | `vm` |
+| `cloudstorage` | `storage` |
+| `gcs` | `storage` |
+| `cloudtasks` | `tasks` |
+| `cloudscheduler` | `scheduler` |
+| `secretmanager` | `secrets` |
+| `cloudmonitoring` | `monitoring` |
+| `cloudbuild` | `build` |
+| `artifactregistry` | `registry` |
+| `vertexai` | `agentplatform` |
+| `cloudarmor` | `armor` |
+| `cloudcdn` | `cdn` |
+| `identityplatform` | `identity` |
+| `cloudloadbalancing` | `loadbalancer` |
+
+<!-- /list -->
+
+## Portuguese words
+
+The Portuguese words of the first versions still work: `título`, `direção`, `acima-de`, `abaixo-de`, `direita-de`, `esquerda-de` and the types below. **Menu > Convert keywords to English** rewrites them, without touching titles or names.
+
+<!-- list:portuguese -->
+
+| Portuguese | Same as |
+| --- | --- |
+| `pessoa` | `person` |
+| `sistema` | `system` |
+| `servico` | `service` |
+| `componente` | `component` |
+| `regras` | `rules` |
+| `repositorio` | `repository` |
+| `publicador` | `publisher` |
+| `integracao` | `integration` |
+| `funcao` | `function` |
+| `banco` | `database` |
+| `arquivos` | `files` |
+| `fila` | `queue` |
+| `externo` | `external` |
+| `ia` | `ai` |
+
+<!-- /list -->
+
+## Error messages
+
+An error shows its line number, and the editor keeps the last valid drawing. A word between `<` and `>` below stands for something of your model.
+
+<!-- list:errors -->
+
+| Message | Why, and what to do |
+| --- | --- |
+| `could not read this line. Write a box (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, props, } or a // comment` | The line fits no form of the language. Compare it with the forms above. |
+| `write straight quotes, like "text", and not curly ones` | Text copied from a document often has curly quotes. Replace them with straight ones. |
+| `write a box as name = type "Title" "Description" "Technology", with { at the end if it has something inside` | A line with = declares a box, and something in it is missing or out of place: a quote, the title, or a fourth text. |
+| `"<name>" cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces` | A name is how links reach a box. Write it without spaces, hyphens or accents; the title can have them. |
+| `write a connection as from -> to "Sentence" "Protocol", or --> for a message. One on each line, texts in quotes` | A line with an arrow is a connection. Check the two names, the quotes and that there is only one arrow. |
+| `write the title as title "Name of the diagram"` | The title takes one text between quotes. |
+| `write direction horizontal or direction vertical` | A level is drawn either horizontally or vertically. |
+| `write a position as box below other, with above, below, right-of or left-of, then own-column or own-row if needed` | A position names the box to move, the side and the box it is placed by. |
+| `{ goes at the end of the line that it opens, as in store = system "Store" { or props {, and not on a line of its own` | Move the { to the end of the line above. |
+| `write the } that closes a box alone on its line` | Put the } on a line of its own. |
+| `this } closes nothing. Remove it, or write { at the end of the line of the box` | There is one } more than there are boxes opened with {. |
+| `"<name>", opened on line <open>, is missing its closing }. Write } alone on a line after what is inside` | A box or a props block was opened and never closed. |
+| `unknown type "<type>". Write a type such as system, service or database: all are under More types, in the editor` | The type is not in the list of types above. Use the closest one, or a generic one. |
+| `"<name>" already names a box at this level, on line <line>. Give this one another name` | Two boxes side by side cannot share a name. Boxes inside different boxes can. |
+| `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api` | A connection or a position uses a name that no box has: the box was not declared, the title was written instead of the name, the capitals differ, or the path is wrong. |
+| `"<name>" exists in more than one place. Write the path, like <path>` | More than one box has this name. Write the path from an outer box, such as store.api. |
+| `with above and below, write own-column, not own-row` | own-row is for the sides left-of and right-of. |
+| `with right-of and left-of, write own-row, not own-column` | own-column is for the sides above and below. |
+| `"<name>" cannot be placed relative to itself. Name another box after the side` | The same box is on both sides of the position. |
+| `"<name>" is not shown at this level. Write the hint at its own level` | A position moves a box of its level, or one shown outside the frame: never the box of the frame, what contains it, or what is deeper inside. |
+| `"<name>" is inside the frame and cannot be placed by "<other>", outside it. Name a box inside, or move "<other>" instead` | An outer box can be placed by an inner one, but an inner box cannot be placed by an outer one. |
+| `"<name>" already has a hint on line <line>. Keep one, with its boxes separated by commas` | Each box takes one position line at each level. With the same side, one line takes several boxes. |
+| `"<name>" already has a hint on line <line>, with another side. Keep only one of the two` | Each box takes one position line at each level, with a single side. |
+| `the hints on lines <lines> contradict each other. Change or remove one of them` | The positions ask for places that cannot all be true. |
+| `props goes inside a box: write it between the { } of a box` | Properties belong to a box. |
+| `write props { in lower case and alone on its line, then one key: "value" per line, and } on its own line` | The word props and its { stay alone on the line, in lower case. |
+| `this box already has a props block, on line <line>. Keep all the keys in that one` | A box has a single props block. |
+| `inside props, each line is key: "value". Close the block with }` | The line is not a key and a value. This is also what a missing } shows. |
+| `write the key before ":", like squad: "Payments"` | Each value needs a key. |
+| `"<name>" cannot be a key. Start with a letter and use only letters, digits and _, without accents or spaces` | Keys follow the rule of names. The value can have spaces and accents. |
+| `write the value of "<name>" in quotes: "one value", or "one", "two" for a list` | Every value is a text between quotes, even a number or a date. |
+| `put the } that closes props alone on the line after "<name>"` | The } cannot share the line with a key. |
+| `the key "<name>" is already on line <line>. Write it once, with its values separated by commas` | For more than one value, write them on one line, separated by commas. |
+
+<!-- /list -->
+
+### Messages when moving and pasting
+
+The editor also writes in the text what you do in the drawing, and may refuse to.
+
+<!-- list:editor-errors -->
+
+| Message | Why, and what to do |
+| --- | --- |
+| `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api` | The box was removed from the text in the meantime. |
+| `a box cannot go inside itself` | Drop the box outside what it contains. |
+| `people always stay in the Overview` | A person is not moved into another box. |
+| `could not move this box without changing its connections. Move it in the code` | The names in the connections would point elsewhere. Write the paths and move the lines by hand. |
+| `there are no boxes to paste` | Copy a box before pasting. |
+| `could not paste these boxes here` | The copy would not be a valid model at this level. Paste at another level. |
+
+<!-- /list -->

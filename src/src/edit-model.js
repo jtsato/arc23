@@ -70,8 +70,8 @@
         throw { line: n ? n.lineIndex + 1 : 1, m, key, values };
       },
       inside = i => i === id || i.startsWith(id + '.');
-    if (!n) fail('error.undefined', `"${id}" is not defined`, { name: id });
-    if (to && !model.nodes.has(to)) fail('error.undefined', `"${to}" is not defined`, { name: to });
+    if (!n) fail('error.undefined', `"${id}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api`, { name: id });
+    if (to && !model.nodes.has(to)) fail('error.undefined', `"${to}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api`, { name: to });
     if (inside(to)) fail('error.insideItself', 'a box cannot go inside itself');
     if (to && n.kind === 'person') fail('error.peopleOverview', 'people always stay in the Overview');
     const links = model.rels.filter(r => inside(r.a) !== inside(r.b)).length;

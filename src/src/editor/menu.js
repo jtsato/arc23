@@ -43,6 +43,7 @@
   };
   MENU_ICONS.cloud = '<path d="M7 18h10.5a3.8 3.8 0 00.4-7.6 6 6 0 00-11.6-1A4.3 4.3 0 007 18z"/>';
   MENU_ICONS.drawio = MENU_ICONS.excalidraw;
+  MENU_ICONS.manual = '<path d="M12 6.5C10 4.5 7 4 4 4.5v14c3-.5 6 0 8 2 2-2 5-2.5 8-2v-14c-3-.5-6 0-8 2zM12 6.5v14"/>';
   for (const [id, shape] of Object.entries(MENU_ICONS))
     $('menu-' + id).insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" class="icon" aria-hidden="true">${shape}</svg>`);
 
@@ -212,6 +213,10 @@
     } else if (e.key === 'ArrowLeft' && openItem) {
       e.preventDefault();
       closeSubmenu(true);
+    } else if (e.key === ' ' && e.target.matches('a')) {
+      // a link is an option like the others, and a link does not take the space bar by itself
+      e.preventDefault();
+      e.target.click();
     } else if (e.key === 'Tab') {
       // the focus goes on from the button
       toggleMenu(false);
@@ -222,6 +227,8 @@
   addEventListener('pointerdown', e => {
     if (!$('menu-area').contains(e.target)) toggleMenu(false);
   });
+
+  $('menu-manual').addEventListener('click', () => toggleMenu(false));
 
   $('change-cloud-menu').addEventListener('click', e => {
     const cloud = e.target.closest('[data-change-cloud]')?.dataset.changeCloud;

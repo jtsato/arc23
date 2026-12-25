@@ -124,9 +124,9 @@ test.describe('a browser in Portuguese', () => {
 
   test('an error on a line shows in Portuguese, and follows the choice', async ({ editor: { page } }) => {
     await open(page, 'a = web "A"\na -> b\n');
-    await expect(page.locator('#status')).toHaveText('Linha 2: "b" não foi definido.');
+    await expect(page.locator('#status')).toContainText('Linha 2: "b" não foi definido. Declare');
     await choose(page, 'English', 'Preferências');
-    await expect(page.locator('#status')).toHaveText('Line 2: "b" is not defined.');
+    await expect(page.locator('#status')).toContainText('Line 2: "b" is not defined. Declare');
   });
 
   test('plurals', async ({ editor: { page } }) => {

@@ -250,7 +250,8 @@ nav i {
   left: calc(100% - 2px);
 }
 /* icon, or the mark of chosen, or nothing, in one column, so that all the texts start at the same place */
-#menu button {
+#menu button,
+#menu a {
   display: flex;
   align-items: center;
   gap: var(--gap);
@@ -260,7 +261,19 @@ nav i {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-#menu button > .icon {
+/* the link to the manual looks like the options, which are buttons */
+#menu a {
+  color: inherit;
+  text-decoration: none;
+  min-height: var(--button);
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+#menu a:hover {
+  background: var(--soft);
+}
+#menu button > .icon,
+#menu a > .icon {
   flex: none;
   width: var(--icon);
   height: var(--icon);

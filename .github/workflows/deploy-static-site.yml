@@ -41,7 +41,7 @@ jobs:
         run: |
           mkdir site
           cp src/editor.html site/index.html
-          cp -r src/colors.js src/src site/
+          cp -r src/colors.js src/src src/LANGUAGE.html src/LANGUAGE.md src/LANGUAGE-AI.md site/
           if [ -f src/clouds.js ]; then cp src/clouds.js site/; fi
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.pages.outputs.on
