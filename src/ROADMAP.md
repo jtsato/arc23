@@ -35,6 +35,7 @@ These are large changes.
   - A box with only `props` is still empty: it does not get "Open: N parts"
 
 - [ ] **Text of gathered connections.** In rare crowded vertical drawings, the arrow head of a gathered arrow is partly covered, or its text leans on a neighbor arrow to leave the head free. In the copy to Excalidraw, part of the head may be hidden
+- [ ] **Text off the frame in the copies.** In the copies, a text moved off the border of the frame may still cross it, lie over a box, a text or an arrow head, or sit loose beside its arrow. In draw.io it stays on the border when the straight parts of the arrow have no clean spot. The drawing on screen and in the images is not affected
 
 ## Outside the code
 
