@@ -14,6 +14,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 - The texts of two connections in one arrow are apart, each one a block
 - The text of an arrow no longer falls on the border of the frame when there is a clean spot
 - The box of a level with nothing inside counts in the legend
+- **The copy for Google Apps Script is gone**, with the `gas/` folder and `gas.js`. A project already published at Google keeps working, but gets no new versions. To build one, use version 41
 
 If you already use it:
 

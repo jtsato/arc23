@@ -15,7 +15,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - Every text of the screen is in `texts-en.js` and in `texts-pt.js`, with the same key. A new error of the core has a key too, besides the message in English. A test checks both.
 - An idea that may not stay comes in as an experiment: off, isolated and with its own tests. The rule is in decision 21.
 - Code, comments, tests and documentation are in English.
-- Each version updates the CHANGELOG, the ROADMAP and the `gas/` folder, and the zip has the number in its name.
+- Each version updates the CHANGELOG and the ROADMAP, and the zip has the number in its name.
 
 ## Tests
 
@@ -35,7 +35,6 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `clouds.js` | The team lines of the table of Change cloud. Optional |
 | `src/` | The core: reads the model, places the boxes and draws |
 | `src/editor/` | The editor: one file for each part of the page |
-| `gas.js` | Writes the `gas/` folder |
 | `ci/` | Ready-made pipelines, for GitHub and GitLab, for whoever uses the tool |
 | `example/` | Example models and the generated images. The pipeline of the repository, in `.github/`, draws them again |
 
@@ -76,12 +75,3 @@ The editor opens with a double-click, without a server, and browsers do not load
 - A file takes, on its first lines, what comes from the files before it. What comes from a file after it is called as `editor.name()`, when it is time to use it.
 - What changes and is read by more than one file goes in `state`.
 
-## Google copy
-
-Do not edit the `gas/` folder. After changing the editor, the drawing or the colors, run:
-
-```
-node gas.js
-```
-
-`node gas.js --check` fails if the copy is outdated, and the test does this check.

@@ -9,7 +9,7 @@
       await navigator.clipboard.writeText(text);
       return toast(message);
     } catch {}
-    // inside another site, as in Apps Script, the new way is blocked and the old one works
+    // inside another site the new way may be blocked, and the old one works
     const area = document.createElement('textarea');
     area.value = text;
     area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';

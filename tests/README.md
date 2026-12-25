@@ -63,7 +63,6 @@ npm test
 | `legend-copy` | The legend in the copies to Excalidraw and draw.io |
 | `drawio` | The copy to draw.io: boxes, arrows and colors. Pasting there is still checked by hand |
 | `png` | The image of the open level, made by the browser |
-| `gas` | The copy for Apps Script, in a frame with the same restrictions. It does not replace checking in Google |
 | `experiment-centerArrows` | The arrows from the middle of each side, in a copy of the tool with the experiment on |
 | `pipeline` | The pipeline of the repository points to files that exist, and the images and the site wait for the tests |
 | `images` | The models in both styles and both directions, the reference images and the command line |

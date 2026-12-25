@@ -167,10 +167,6 @@ Everything done in the diagram becomes text, and everything can be undone.
 
 The copies to Excalidraw and draw.io take the legend of the images, in English, below the drawing. Its shapes and texts can be edited, and are in one group. In draw.io with C4 Classic, it has the colors of their library.
 
-## Google Apps Script
-
-`node gas.js` writes to `gas/` a copy of the editor in a single file, with the team colors. `node gas.js --check` fails if the copy is outdated.
-
 ## Command line
 
 ```

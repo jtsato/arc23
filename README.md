@@ -16,7 +16,7 @@ The same tool, in the Sketch style:
 
 ![Containers of a digital bank in the Sketch style](src/example/sketch/digital-bank/bank.svg)
 
-[Install](#install) · [First steps](#first-steps) · [The model](#the-model) · [The editor](#the-editor) · [Command line](#command-line) · [CI/CD](#cicd) · [Google Apps Script](#google-apps-script) · [Colors](#team-colors)
+[Install](#install) · [First steps](#first-steps) · [The model](#the-model) · [The editor](#the-editor) · [Command line](#command-line) · [CI/CD](#cicd) · [Colors](#team-colors)
 
 ## Install
 
@@ -156,20 +156,9 @@ node arc23/cli.js docs/architecture.arc docs/diagrams --style c4 --check
 
 The two ready-made pipelines have not been tested in a real repository yet.
 
-## Google Apps Script
-
-The `arc23/gas/` folder is a copy of the editor to publish at a Google link:
-
-1. At [script.google.com](https://script.google.com), create a project.
-2. Copy `Code.js` to the `Code.gs` file, and create an HTML file called `index` with the contents of `index.html`.
-3. In **Project settings**, show `appsscript.json` and copy the one from the folder. With `clasp`, the three files go at once.
-4. Deploy it as a web app. The configuration only lets people from the same domain open it.
-
-The copy has not been tested inside Google yet.
-
 ## Team colors
 
-Change them in `arc23/colors.js`. The editor, the images and the copies to Excalidraw and draw.io use the same file. The tone adjusts itself to the light or dark theme. If you use the Google copy, run `node arc23/gas.js` after changing the colors.
+Change them in `arc23/colors.js`. The editor, the images and the copies to Excalidraw and draw.io use the same file. The tone adjusts itself to the light or dark theme.
 
 The same file has `c4Arrows`, for the arrows of the C4 styles: `'straight'`, the default, or `'curved'`. It applies to every drawing. Each person can also change it in **Menu > Preferences > Curved arrows in C4**, only for their browser. The images of the pipeline follow `colors.js`.
 

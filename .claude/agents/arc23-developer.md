@@ -18,10 +18,10 @@ You develop one item of Arc23. The coordinator, who is the main session, joins t
 
 - Work only inside your worktree, on this one item.
 - Change only the files on your list. If you need another one, stop and say which and why.
-- These belong to the coordinator, even when `CONTRIBUTING.md` asks to update them: the version in `src/src/compose.js`, the CHANGELOG, the SPEC, the READMEs, the ROADMAP, the reference images and `src/gas/`. In your summary, say what should change in them.
+- These belong to the coordinator, even when `CONTRIBUTING.md` asks to update them: the version in `src/src/compose.js`, the CHANGELOG, the SPEC, the READMEs, the ROADMAP and the reference images. In your summary, say what should change in them.
 - Every fixed defect gets a test. Show that it fails without the fix: run it before the fix, or with the fix undone for a moment.
 - Run only the tests linked to the item, never the full browser suite. In `tests/`, run `npm ci` once, and `npm run setup` only if the browser is missing.
-- Two failures are expected, and the coordinator solves them: `src/gas` out of date in `src/test.js`, and the reference images when the drawing changes on purpose. Report them. Any other failure is yours.
+- One failure is expected, and the coordinator solves it: the reference images when the drawing changes on purpose. Report it. Any other failure is yours.
 - A decision about the product, the look or the behavior is not yours. Stop and report the question with the options.
 
 ## Delivering

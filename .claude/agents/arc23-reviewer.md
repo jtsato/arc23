@@ -20,7 +20,7 @@ You review one commit of Arc23. The coordinator, who is the main session, gives 
 3. The rules in `src/CONTRIBUTING.md`. In particular: the tool has no dependencies, it runs on Node 18, and the editor opens through `file://`.
 4. Defects: behavior that breaks, cases left out, and what the summary of the developer says that the code does not do.
 
-Two failures are expected, and the coordinator solves them: `src/gas` out of date in `src/test.js`, and the reference images when the drawing changes on purpose. Run only the tests linked to the item, never the full browser suite.
+One failure is expected, and the coordinator solves it: the reference images when the drawing changes on purpose. Run only the tests linked to the item, never the full browser suite.
 
 ## Limits
 

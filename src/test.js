@@ -720,35 +720,6 @@ test('in C4, the arrow between a person and another box in the same row is strai
         }
 });
 
-test('the copy for Apps Script is up to date and behaves the same', () => {
-  const G = require('./gas.js'),
-    r = spawnSync('node', [path.join(__dirname, 'gas.js'), '--check'], { encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
-  const html = G.build()['index.html'],
-    scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-  assert.equal(scripts.length, 1);
-  assert.doesNotMatch(scripts[0], /\/\//, 'Google takes // as a comment inside a text');
-  assert.doesNotMatch(html, /src="(?!data:)|<link(?![^>]*href="data:)/, 'everything is in a single file');
-  const page = PAGE_FILES.filter(f => !f.startsWith('src/editor/')),
-    copy = new Function(page.map(f => G.clean(read(f))).join('\n') + '\nreturn Arc23;')();
-  delete globalThis.Arc23;
-  const M = Arc23.parse(read('example/ecommerce.arc'));
-  for (const e of Arc23.STYLES)
-    for (const l of Arc23.levelsOf(M)) assert.equal(copy.renderSvg(M, l, 'auto', e), Arc23.renderSvg(M, l, 'auto', e));
-});
-
-test('the copy for Apps Script is the same with the line endings of Windows', () => {
-  const d = newFolder(),
-    files = ['editor.html', 'gas.js', 'gas/index.html', 'gas/Code.js', 'gas/appsscript.json', ...PAGE_FILES],
-    styles = [...read('editor.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
-  for (const f of [...files, ...styles]) {
-    fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true });
-    fs.writeFileSync(path.join(d, f), read(f).replace(/\r?\n/g, '\r\n'));
-  }
-  const r = spawnSync('node', [path.join(d, 'gas.js'), '--check'], { encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
-});
-
 test('images made with the old name are still updated', () => {
   const d = newFolder();
   fs.writeFileSync(path.join(d, 'overview.svg'), '<svg><!-- gerado por niveis: x --></svg>');
@@ -1614,13 +1585,6 @@ test('every error of the core has a key, in both languages, with the English mes
   assert.deepEqual([...seen].sort(), [...keys].sort());
 });
 
-test('the script that hides the page before the translation is safe for Apps Script too', () => {
-  const guard = require('./gas.js')
-    .build()
-    ['index.html'].match(/<script data-guard="language">([\s\S]*?)<\/script>/)[1];
-  assert.doesNotMatch(guard, /\/\//);
-});
-
 test('the names written in two places agree: the types, the roles and the legend of C4 Classic', () => {
   const block = (file, name) => read(file)
       .replace(/\r\n/g, '\n')
@@ -1811,16 +1775,13 @@ test('in the Sketch frame of an empty level, the technology is apart from a desc
   assert.deepEqual(steps('Sells'), [17]);
 });
 
-test('the tab icon and the logo of the bar are src/logo.svg, inside the page and in the copy for Apps Script', () => {
+test('the tab icon and the logo of the bar are src/logo.svg, inside the page', () => {
   const logo = read('logo.svg').trim(),
-    G = require('./gas.js');
-  for (const html of [read('editor.html'), G.build()['index.html']]) {
-    const icons = [...html.matchAll(/(?:href|src)="data:image\/svg\+xml,([^"]+)"/g)].map(m => m[1]);
-    assert.equal(icons.length, 2);
-    for (const data of icons) {
-      assert.doesNotMatch(data, /[<>#]/, 'encoded, so that neither a browser nor Apps Script reads it as its own');
-      assert.equal(decodeURIComponent(data), logo);
-    }
+    icons = [...read('editor.html').matchAll(/(?:href|src)="data:image\/svg\+xml,([^"]+)"/g)].map(m => m[1]);
+  assert.equal(icons.length, 2);
+  for (const data of icons) {
+    assert.doesNotMatch(data, /[<>#]/, 'encoded, so that a browser does not read it as its own');
+    assert.equal(decodeURIComponent(data), logo);
   }
 });
 
@@ -2221,15 +2182,6 @@ test('a wrong line of clouds.js warns, is ignored and does not take the right on
   assert.deepEqual(core.CONCEPTS.cache, Arc23.CONCEPTS.cache);
   assert.deepEqual(core.GENERIC_TARGETS, Arc23.GENERIC_TARGETS);
   assert.equal(core.CONCEPTS['wide-column'].aws, 'rds');
-});
-
-test('the copy for Apps Script is made also without clouds.js', () => {
-  const d = newFolder(),
-    styles = [...read('editor.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
-  for (const f of ['editor.html', 'gas.js', ...PAGE_FILES.filter(f => f !== 'clouds.js'), ...styles])
-    fs.cpSync(path.join(__dirname, f), path.join(d, f));
-  const html = require(path.join(d, 'gas.js')).build()['index.html'];
-  assert.doesNotMatch(html, /<script src=/);
 });
 
 test('a change of cloud takes out a technology that only repeats the old product, and nothing else', () => {
