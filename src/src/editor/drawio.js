@@ -286,12 +286,14 @@
     if (scene.frame) {
       const n = model.nodes.get(level),
         [x0, y0, x1, y1] = scene.frame,
-        color = isC4 ? paintOf(level).frame : KIND_COLORS[n.kind][2],
+        // in C4 Classic the box of a level with nothing inside is filled, as it is from outside
+        filled = scene.variant === 'c4-classic' && scene.nodes.every(q => q.ext) && paintOf(level),
+        color = filled ? filled.text : isC4 ? paintOf(level).frame : KIND_COLORS[n.kind][2],
         width = Math.max(n.title.length * 12, 180);
       vertex(
         frameId,
         '',
-        `rounded=1;absoluteArcSize=1;arcSize=${isC4 ? 28 : 68};fillColor=none;strokeColor=${color};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
+        `rounded=1;absoluteArcSize=1;arcSize=${isC4 ? 28 : 68};fillColor=${filled ? filled.fill : 'none'};strokeColor=${filled ? filled.stroke : color};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
         [x0, y0, x1 - x0, y1 - y0],
       );
       if (isC4)

@@ -106,16 +106,16 @@
   }
 
   // a level with nothing inside shows what its box shows from outside: the mark of its shape and, in the middle of its
-  // frame, the texts. With no fill behind them, they take the color of the frame
-  function emptyC4({ frame, own }, model, node, color, background) {
+  // frame, the texts, in the colors of paint
+  function emptyC4({ frame, own }, model, node, paint) {
     const shape = shapeOf(node.kind),
       [a, b] = TEXT_AREA[shape],
       // without a kept place, the middle of the area of the text, which depends on the shape, goes to the middle of the
       // frame
       [x, y] = own || [(frame[0] + frame[2] - BOX_WIDTH) / 2, (frame[1] + frame[3] - (a + BOX_HEIGHT - b)) / 2];
     return (
-      marks(shape, frame, { fill: background, stroke: color }) +
-      textSvg(c4TextLines(model, { ...node, y }, ''), x + BOX_WIDTH / 2, color)
+      marks(shape, frame, paint) +
+      textSvg(c4TextLines(model, { ...node, y }, ''), x + BOX_WIDTH / 2, paint.text)
     );
   }
 
@@ -130,11 +130,15 @@
         c = colorOf(level).frame,
         empty = scene.nodes.every(n => n.ext),
         // the bar of a browser has the corners of its box
-        radius = empty && shapeOf(n.kind) === 'web' ? 10 : 14;
+        radius = empty && shapeOf(n.kind) === 'web' ? 10 : 14,
+        // in C4 Classic the box of a level with nothing inside is filled, as it is from outside. With no fill, its texts
+        // take the color of the frame
+        filled = empty && scene.variant === 'c4-classic',
+        paint = filled ? colorOf(level) : { fill: theme.background, stroke: c, text: c };
       o.push(
-        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="none" stroke="${c}" stroke-width="2"/>`,
+        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="${filled ? paint.fill : 'none'}" stroke="${paint.stroke}" stroke-width="2"/>`,
       );
-      if (empty) o.push(emptyC4(scene, model, n, c, theme.background));
+      if (empty) o.push(emptyC4(scene, model, n, paint));
       else
         o.push(
           `<text x="${scene.titleAt}" y="${scene.titleBase - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${scene.titleBase - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,

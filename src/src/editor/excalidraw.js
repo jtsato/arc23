@@ -144,9 +144,16 @@
     const titles = [];
     if (state.scene.frame && isC4) {
       const n = state.model.nodes.get(state.level),
-        c = paintOf(state.level).frame,
-        f = state.scene.frame;
-      box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...radius(14), roughness: 0 });
+        f = state.scene.frame,
+        paint = paintOf(state.level),
+        // in C4 Classic the box of a level with nothing inside is filled, as it is from outside
+        filled = state.scene.variant === 'c4-classic' && state.scene.nodes.every(q => q.ext),
+        c = filled ? paint.text : paint.frame;
+      box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], filled ? paint.stroke : c, 0, {
+        ...radius(14),
+        roughness: 0,
+        ...(filled ? { backgroundColor: paint.fill } : {}),
+      });
       titles.push(
         Object.assign(text(n.title, state.scene.titleAt, state.scene.titleBase - 50, 18, c, 0, 'left'), c4Font),
         Object.assign(text(`[${c4Type(state.model, n)}]`, state.scene.titleAt, state.scene.titleBase - 26, 12, c, 0, 'left'), c4Font),

@@ -1,4 +1,6 @@
-import { test, expect, model } from '../helpers.js';
+import { test, expect, model, TOOL } from '../helpers.js';
+import fs from 'node:fs';
+import path from 'node:path';
 
 test('C4 Classic: blue by level, gray for external, and the same shapes', async ({ editor }) => {
   await editor.open(model('store'), { style: 'c4' });
@@ -19,3 +21,59 @@ test('C4 Classic: blue by level, gray for external, and the same shapes', async 
   await editor.page.reload();
   await expect(editor.button('C4 Model Classic')).toHaveAttribute('aria-pressed', 'true');
 });
+
+for (const theme of ['light', 'dark'])
+  test(`the box of an empty level has in C4 Classic the colors that it has from outside, ${theme}`, async ({
+    editor,
+  }) => {
+    await editor.page.emulateMedia({ colorScheme: theme });
+    await editor.open(fs.readFileSync(path.join(TOOL, 'example', 'digital-bank.arc'), 'utf8'), { style: 'c4' });
+    const frame = editor.drawing.locator(':scope > rect[stroke-width="2"]'),
+      title = editor.drawing.locator(':scope > text', { hasText: 'Ledger' }),
+      paint = l => l.evaluate(e => [e.getAttribute('fill'), e.getAttribute('stroke')]);
+    // an empty component is opened with the keyboard
+    const openLedger = async () => {
+      await editor.box('Ledger').focus();
+      await editor.page.keyboard.press('Enter');
+      await expect.poll(() => editor.level()).toContain('Accounts > Ledger');
+    };
+    await editor.enter('Digital Bank');
+    await editor.enter('Accounts');
+    await openLedger();
+    expect((await paint(frame))[0], 'C4 Model does not change').toBe('none');
+    await editor.button('C4 Model Classic').click();
+    await editor.page.getByRole('navigation', { name: 'Levels' }).getByText('Accounts').click();
+    const box = editor.box('Ledger'),
+      outside = await paint(box.locator('path, rect').first()),
+      text = await box.locator('text').first().getAttribute('fill');
+    await openLedger();
+    expect(await paint(frame)).toEqual(outside);
+    expect(await title.getAttribute('fill')).toBe(text);
+
+    await editor.menu('Export', 'Copy to Excalidraw');
+    await expect(editor.toast).toHaveText('Level copied. Paste it into Excalidraw.');
+    const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
+      copied = elements.find(e => e.type === 'rectangle' && !e.groupIds.length),
+      name = elements.find(e => e.type === 'text' && e.text === 'Ledger' && !e.groupIds.length);
+    expect([copied.backgroundColor, copied.strokeColor, name.strokeColor]).toEqual([...outside, text]);
+
+    // the copy to draw.io has the colors of its library, the same for this frame and for the box outside
+    const styles = async () => {
+      await editor.menu('Export', /draw\.io/);
+      await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
+      return editor.page.evaluate(async () => {
+        const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml'),
+          cell = [...d.querySelectorAll('mxCell[vertex]')].find(
+            c => c.id.startsWith('box-') && c.getAttribute('style').includes('rounded=1'),
+          ),
+          box = [...d.querySelectorAll('mxCell[vertex]')].find(c => c.id === 'box-bank-accounts-ledger'),
+          title = d.querySelector('mxCell[id="title"]'),
+          colors = c => ['fillColor', 'strokeColor'].map(k => c.getAttribute('style').match(`${k}=([^;]+)`)[1]);
+        return { frame: cell && colors(cell), box: box && colors(box), title: title?.getAttribute('value') };
+      });
+    };
+    const inside = await styles();
+    await editor.page.getByRole('navigation', { name: 'Levels' }).getByText('Accounts').click();
+    const from = await styles();
+    expect(inside.box, 'the frame of the level is its box').toEqual(from.box);
+  });
