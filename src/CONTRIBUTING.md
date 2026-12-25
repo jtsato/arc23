@@ -49,7 +49,10 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `kinds`, `icons`, `palette`, `text`, `font` | Kinds of box, icons, colors, texts and the font of Sketch |
 | `view` | Decides what a level shows |
 | `equivalences` | The table of what matches what between the clouds, and the change of kinds in the text |
-| `geometry`, `layout` | Places the boxes and routes the arrows |
+| `geometry`, `layout-lines` | Sizes, spots, paths and questions about lines |
+| `layout` | Places the boxes and routes the arrows: the entry points and the order of the steps |
+| `layout-order`, `layout-hints`, `layout-loose` | Layers and order of the boxes, position hints and the boxes with no connection |
+| `layout-arrows`, `layout-frame-arrows`, `layout-texts`, `layout-frame` | Paths of the arrows between boxes and to the frame, texts of the arrows and title of the frame |
 | `shapes`, `c4-notation`, `style-*` | Draws each style |
 | `legend`, `compose` | The legends, and the way from the model to a complete image |
 
