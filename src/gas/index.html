@@ -729,6 +729,20 @@ dialog button {
 .n:focus {
   outline: none;
 }
+/* the frame of an empty level is a box all over, also where nothing is painted */
+.level-box > rect:first-child {
+  pointer-events: all;
+}
+/* the browser outlines a focused picture even after a click, around the whole drawing. Only the keyboard shows an outline
+   there, the one of the tool, inside, where the edge of the canvas would not cut it. After a click (.clicked, pointer.js),
+   not even a key pressed later shows it */
+#drawing:focus:not(:focus-visible),
+#drawing.clicked:focus {
+  outline: none;
+}
+#drawing:focus-visible {
+  outline-offset: -2px;
+}
 /* the same width at any zoom, and a color that shows on the background of each theme, away from the one of the selection */
 .focus-ring {
   fill: none;
@@ -1384,7 +1398,7 @@ main:has(#panel:not([hidden])) #toast {
   #toolbar hr {
     border: 0;
     border-left: 1px solid var(--rule);
-    margin: var(--pad);
+    margin: var(--pad) 2px;
   }
   #toolbar [aria-pressed="true"]::before,
   #toolbar [aria-expanded="true"]::before {
@@ -1491,6 +1505,7 @@ html.translating body {
           </div>
           <div id="preferences" class="float" role="menu" aria-labelledby="menu-preferences" hidden>
             <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span data-i18n="menu.animate">Animate arrows</span></button>
+            <button id="menu-curved" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span data-i18n="menu.curved">Curved arrows in C4</span></button>
             <hr />
             <div id="language-label" data-i18n="menu.language">Language</div>
             <div role="group" aria-labelledby="language-label">
@@ -1660,6 +1675,7 @@ html.translating body {
     <script>
 const COLORS = {
   sketch: {
+    people: 'cyan', 
     entry: 'blue', 
     compute: 'pink', 
     data: 'green', 
@@ -1673,6 +1689,7 @@ const COLORS = {
     system: 'blue', 
     externals: ['red', 'orange', 'purple', 'cyan', 'pink'], 
   },
+  c4Arrows: 'straight',
   roles: {},
   experiments: {
     centerArrows: false, 
@@ -1847,7 +1864,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
   const { line, rect, ICONS } = Arc23;
-  const ENTRY = 'entry',
+  const PEOPLE = 'people',
+    ENTRY = 'entry',
     COMPUTE = 'compute',
     DATA = 'data',
     MESSAGING = 'messaging',
@@ -1855,7 +1873,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     EXTERNAL = 'external',
     SUPPORT = 'support';
   const KIND_COLORS = {
-    person: ENTRY,
+    person: PEOPLE,
     web: ENTRY,
     mobile: ENTRY,
     gateway: ENTRY,
@@ -1869,7 +1887,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     repository: DATA,
     publisher: MESSAGING,
     integration: EXTERNAL,
-    auth: ENTRY,
+    auth: SUPPORT,
     database: DATA,
     cache: DATA,
     files: DATA,
@@ -1976,7 +1994,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       ],
     ],
     apigee: ['Apigee', ENTRY, ICONS.gateway],
-    identity: ['Identity Platform', ENTRY, ICONS.auth],
+    identity: ['Identity Platform', SUPPORT, ICONS.auth],
     cloudrun: ['Cloud Run', COMPUTE, ICONS.service],
     functions: ['Cloud Run functions', COMPUTE, ICONS.function],
     gke: [
@@ -2684,7 +2702,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     purple: ['#9579fe', '#6612bd', '#6612bd'],
     cyan: ['#13dedb', '#29777d', '#29777d'],
     yellow: ['#ffec57', '#6f5310', '#6f5310'],
-    gray: ['#bec4cb', '#64717e', '#64717e'],
+    gray: ['#a2adb3', '#363e4b', '#363e4b'],
   };
   const warnings = [],
     warningDetails = [],
@@ -2694,6 +2712,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     },
     DEFAULTS = {
       sketch: {
+        people: 'cyan',
         entry: 'blue',
         compute: 'pink',
         data: 'green',
@@ -2752,7 +2771,10 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       const list = known.join(', ');
       warn('warning.unknownKey', `colors.js: unknown "${k}" in ${where}. Use ${list}`, { name: k, where, known: list });
     });
-  warnUnknownKeys(CONFIG, ['sketch', 'c4', 'roles', 'experiments'], 'COLORS');
+  warnUnknownKeys(CONFIG, ['sketch', 'c4', 'c4Arrows', 'roles', 'experiments'], 'COLORS');
+  const c4Arrows = CONFIG.c4Arrows ?? 'straight';
+  if (!['straight', 'curved'].includes(c4Arrows))
+    warn('warning.c4Arrows', `colors.js: c4Arrows is 'straight' or 'curved', not "${c4Arrows}"`, { value: c4Arrows });
   warnUnknownKeys(CONFIG.experiments, ['centerArrows', 'classic', 'darkC4', 'drawio'], 'experiments');
   warnUnknownKeys(CONFIG.sketch, Object.keys(DEFAULTS.sketch), 'sketch');
   warnUnknownKeys(CONFIG.c4, Object.keys(DEFAULTS.c4), 'c4');
@@ -2806,6 +2828,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
   const themesOf = style => Object.keys(style === 'sketch' ? SKETCH_THEMES : C4_THEMES),
     themeColors = scene => (scene.style === 'c4' ? C4_THEMES : SKETCH_THEMES)[scene.theme];
   const ROLE_NAMES = {
+    people: 'People',
     entry: 'Entry',
     compute: 'Compute',
     data: 'Data',
@@ -2823,6 +2846,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     C4_SYSTEM_COLORS,
     themesOf,
     EXPERIMENTS: CONFIG.experiments || {},
+    C4_CURVED: c4Arrows === 'curved',
     themeColors,
     ROLE_NAMES,
     warnings,
@@ -3450,6 +3474,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
   const { ICONS } = Arc23;
   const BOX_WIDTH = 204,
     BOX_HEIGHT = 158;
+  const TITLE_BAND = { sketch: 80, c4: 88 };
+  const frameMargins = (isC4, empty) =>
+    isC4 ? [26, 30, 26, empty ? 66 : TITLE_BAND.c4] : [24, empty ? 60 : TITLE_BAND.sketch, 30, 36];
+  const titleBaseOf = (isC4, [, top, , bottom], empty) =>
+    isC4 ? bottom - (empty ? 0 : TITLE_BAND.c4 / 2 - 28) : top + (empty ? 0 : TITLE_BAND.sketch / 2 - 32);
   function slotBeside(x, y, side, scene, others = [], own = false) {
     if (own) {
       const v = slotBeside(x, y, side, scene, others);
@@ -3721,6 +3750,32 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       t = Math.atan2(v - q[1], u - q[0]);
     return [0.45, -0.45].map(d => [u - 15 * Math.cos(t + d), v - 15 * Math.sin(t + d)]);
   };
+  const LETTER_WIDTHS = [
+    [/[ !'(),.:;I[\]ijl|{}]/, 0.32],
+    [/[frt"\-/]/, 0.43],
+    [/[mw]/, 0.83],
+    [/[MW@%]/, 0.95],
+    [/[\uff61-\uffdc]/, 0.54],
+    [/[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}\p{sc=Hang}\u3000-\u303f\uff01-\uff60]/u, 1],
+    [/[\p{Lu}0-9&#+<=>_~]/u, 0.68],
+    [/./su, 0.54],
+  ];
+  const emWidth = text =>
+    [...text.normalize('NFD').replace(/\p{Mn}/gu, '').normalize('NFC')].reduce(
+      (w, c) => w + LETTER_WIDTHS.find(([letters]) => letters.test(c))[1],
+      0,
+    );
+  const textGaps = (x, lines, fill) =>
+    lines
+      .map(([text, y, size], i) => {
+        const above = lines[i - 1],
+          below = lines[i + 1],
+          top = above ? above[1] + above[2] * 0.25 : y - size * 0.75,
+          bottom = below ? below[1] - below[2] * 0.75 : y + size * 0.25,
+          width = emWidth(text) * size + 4;
+        return `<rect x="${(x - width / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${width.toFixed(1)}" height="${(bottom - top).toFixed(1)}" fill="${fill}"/>`;
+      })
+      .join('');
   const iconSvg = (k, x, y, s) =>
     ICONS[k]
       .map(o =>
@@ -3734,6 +3789,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
   Object.assign(Arc23, {
     BOX_WIDTH,
     BOX_HEIGHT,
+    frameMargins,
+    titleBaseOf,
     slotBeside,
     alignedSpot,
     countCrossings,
@@ -3742,6 +3799,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     routeAround,
     pathData,
     arrowHead,
+    textGaps,
     iconSvg,
   });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
@@ -3945,6 +4003,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
   const {
     BOX_WIDTH,
     BOX_HEIGHT,
+    frameMargins,
+    titleBaseOf,
     slotBeside,
     countCrossings,
     densify,
@@ -3954,6 +4014,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     shapeOf,
     SHAPE_INSET,
     EXPERIMENTS,
+    C4_CURVED,
   } = Arc23;
   const centerArrows = EXPERIMENTS.centerArrows === true;
   const pairsOf = group => {
@@ -4083,7 +4144,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
   function layout(view, horizontal) {
     if (view.level && view.edges.length && view.nodes.every(n => n.ext)) {
       const hole = { id: view.level + '._', ext: 0, kind: 'service', title: '', description: '', tech: '', kids: 0 },
-        scene = layoutLayers({ ...view, nodes: [hole, ...view.nodes] }, horizontal);
+        scene = layoutLayers({ ...view, empty: true, nodes: [hole, ...view.nodes] }, horizontal);
       const at = scene.nodes.find(n => n.id === hole.id);
       scene.own = [at.x, at.y];
       scene.nodes = scene.nodes.filter(n => n !== at);
@@ -4093,7 +4154,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     if (!loose.length) return layoutLayers(view, horizontal);
     const whole = { ...view, onlyBoxes: false };
     const scene = layoutLayers(without(whole, loose), horizontal),
-      margin = view.style === 'c4' ? [26, 30, 26, 66] : [24, 60, 30, 36],
+      margin = frameMargins(view.style === 'c4'),
+      before = scene.frame,
       order = new Map(view.nodes.map((n, i) => [n.id, i]));
     for (const n of loose) {
       const v = findFreeSpot(scene, horizontal, margin, view);
@@ -4101,15 +4163,20 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       const [x, y, frame] = v;
       scene.nodes.push({ ...n, x, y });
       if (frame) scene.frame = frame;
-      const b = scene.bounds,
-        q = scene.frame || [x, y, x + BOX_WIDTH, y + BOX_HEIGHT],
-        x0 = Math.min(b[0], q[0] - 20),
-        y0 = Math.min(b[1], q[1] - 20);
-      scene.bounds = [x0, y0, Math.max(b[0] + b[2], q[2] + 20) - x0, Math.max(b[1] + b[3], q[3] + 20) - y0];
+      scene.bounds = cover(scene.bounds, scene.frame || [x, y, x + BOX_WIDTH, y + BOX_HEIGHT]);
+    }
+    if (scene.frame !== before) {
+      Object.assign(scene, titleOf(view, scene.frame, false, scene.edges, scene.nodes));
+      scene.bounds = cover(scene.bounds, scene.frame);
     }
     scene.nodes.sort((a, b) => order.get(a.id) - order.get(b.id));
     return scene;
   }
+  const cover = ([x, y, w, h], q) => {
+    const x0 = Math.min(x, q[0] - 20),
+      y0 = Math.min(y, q[1] - 20);
+    return [x0, y0, Math.max(x + w, q[2] + 20) - x0, Math.max(y + h, q[3] + 20) - y0];
+  };
   function findFreeSpot(scene, horizontal, margin, view) {
     const nodes = scene.nodes.filter(n => !n.ext),
       outside = scene.nodes.filter(n => n.ext),
@@ -4235,11 +4302,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       }
       return from <= to;
     });
-  function placeTitle(frame, width, isC4, edges, outer) {
+  function placeTitle(frame, width, isC4, base, edges, outer) {
     const half = width / 2,
       margin = 18,
       gap = 6,
-      [top, bottom] = isC4 ? [frame[3] - 52, frame[3] - 6] : [frame[1] + 14, frame[1] + 50],
+      [top, bottom] = isC4 ? [base - 52, base - 6] : [base + 14, base + 50],
       first = frame[0] + margin + half,
       last = Math.max(first, frame[2] - margin - half),
       wanted = isC4 ? first : (frame[0] + frame[2]) / 2,
@@ -4283,6 +4350,15 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     }
     return isC4 ? best - half : best;
   }
+  const titleOf = (view, frame, empty, edges, nodes) => {
+    const isC4 = view.style === 'c4',
+      titleBase = frame && titleBaseOf(isC4, frame, empty),
+      outer = nodes.filter(n => n.ext);
+    return {
+      titleBase,
+      titleAt: frame && view.title ? placeTitle(frame, view.titleWidth, isC4, titleBase, edges, outer) : null,
+    };
+  };
   function layoutLayers(view, horizontal) {
     const nodeById = new Map(view.nodes.map(n => [n.id, n])),
       rankOf = new Map(),
@@ -4571,6 +4647,19 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       Math.max(...a.map(p => p[2])),
       Math.max(...a.map(p => p[3])),
     ];
+    const sCurve = (A, B, down) => {
+      const swap = ([x, y]) => (down ? [y, x] : [x, y]),
+        n = Math.max(18, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 14));
+      return curve(swap(A), swap(B), n).map(swap);
+    };
+    const curvedC4 = isC4 && (view.curved ?? C4_CURVED),
+      bend = (A, B, down, blocked) => {
+        const cross = down ? 0 : 1;
+        if (!curvedC4 || Math.abs(A[cross] - B[cross]) < 1) return null;
+        const p = sCurve(A, B, down);
+        return blocked(p) ? null : p;
+      };
+    const corner = isC4 && !curvedC4 ? 6 : 30;
     const paths = new Map(),
       pathAround = (A, la, B, lb) => {
         const key = `${A} ${la} ${B} ${lb}`;
@@ -4641,11 +4730,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     let edges,
       frame = null;
     const inner = nodes.filter(n => !n.ext),
+      empty = view.empty || !inner.length,
       frameAround = a => {
-        const b = boundsOf(a);
-        return view.style === 'c4'
-          ? [b[0] - 26, b[1] - 30, b[2] + 26, b[3] + 66]
-          : [b[0] - 24, b[1] - 60, b[2] + 30, b[3] + 36];
+        const b = boundsOf(a),
+          [left, top, right, bottom] = frameMargins(isC4, empty);
+        return [b[0] - left, b[1] - top, b[2] + right, b[3] + bottom];
       },
       boxRect = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
       hasFrame = view.level || (innerNodes.length && nodes.some(n => n.ext));
@@ -4701,7 +4790,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           }
           pts = densify(pts);
         }
-        if (isC4 && e.ch.length > 2) {
+        let bent = false;
+        if (isC4) {
           const hits = p =>
             p.some(([m, c]) => {
               for (let r = f.r + 1; r < z.r; r++)
@@ -4713,16 +4803,30 @@ if (typeof module !== 'undefined') module.exports = COLORS;
                   return true;
               return false;
             });
-          if (hits(pts)) {
+          if (e.ch.length > 2 && hits(pts)) {
             const u = rankStart(f.r + 1) - 12,
               v = rankStart(z.r - 1) + mainSize + 12,
               via = L => straight(A, [u, L], ...(Math.abs(L - B[1]) < 1 ? [] : [[v, L]]), B),
               options = [e.p0, e.p1, e.L].filter(L => L === e.L || isFree(L, e, e)).filter(L => !hits(via(L)));
             const length = L => Math.abs(L - A[1]) + Math.abs(L - B[1]) + crossingsWith(e, via(L)) * 220;
-            pts = via(options.sort((a, b) => length(a) - length(b))[0] ?? e.L);
+            const L = options.sort((a, b) => length(a) - length(b))[0] ?? e.L;
+            pts = via(L);
+            if (curvedC4) {
+              const level = Math.abs(L - B[1]) < 1,
+                turn = [u, L],
+                last = level ? B : [v, L];
+              pts = [
+                ...sCurve(A, turn).slice(0, -1),
+                ...(level ? straight(turn, B) : [...straight(turn, last).slice(0, -1), ...sCurve(last, B)]),
+              ];
+              bent = true;
+            }
+          } else {
+            const p = bend(A, B, false, hits);
+            if (p) [pts, bent] = [p, true];
           }
         }
-        Object.assign(e, { pts, fx, A, B });
+        Object.assign(e, { pts, fx, A, B, bent });
       };
       untangle(
         swappable.map(l => l.map(x => ({ e: x.e, k: 'p' + x.s }))),
@@ -4751,7 +4855,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           elbow.reverse();
           pts.reverse();
         }
-        return makeEdge(e, { pts, elbow, long });
+        return makeEdge(e, { pts, elbow, long, bent: e.bent });
       });
       if (hasFrame) {
         const a = inner.map(boxRect);
@@ -5019,29 +5123,24 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           B = port(e.nb, e.sideB, e.portB);
         let pts = connect(A, e.sideA, B),
           elbow = [A, B],
-          long = false;
+          long = false,
+          bent = false;
         if (hits(pts, e, 10)) {
           const k = pathAround(A, e.sideA, B, e.sideB);
           if (k) {
             elbow = k;
             long = true;
-            pts = densify(roundCorners(k, isC4 ? 6 : 30));
+            pts = densify(roundCorners(k, corner));
           }
+        } else {
+          const p = bend(A, B, !isSideways(e.sideA), p => hits(p, e, 10));
+          if (p) [pts, bent] = [p, true];
         }
-        Object.assign(e, { pts, elbow, long });
+        Object.assign(e, { pts, elbow, long, bent });
       });
-      edges = routes.map(e => makeEdge(e, { pts: e.pts, elbow: e.elbow, long: e.long }));
+      edges = routes.map(e => makeEdge(e, { pts: e.pts, elbow: e.elbow, long: e.long, bent: e.bent }));
     }
-    const titleAt =
-      frame && view.title
-        ? placeTitle(
-            frame,
-            view.titleWidth,
-            isC4,
-            edges,
-            nodes.filter(n => n.ext),
-          )
-        : null;
+    const { titleBase, titleAt } = titleOf(view, frame, empty, edges, nodes);
     for (const e of frame ? wholeEdges : []) {
       const n = nodes.find(q => q.id === (e.a === view.level ? e.b : e.a)),
         hits = p =>
@@ -5052,7 +5151,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           ),
         inside = p => p.some(([x, y]) => x > frame[0] && x < frame[2] && y > frame[1] && y < frame[3]);
       let b = 1e9,
-        m = null;
+        m = null,
+        down = false;
       const gapTo = {
           r: frame[0] - n.x - BOX_WIDTH,
           l: n.x - frame[2],
@@ -5115,8 +5215,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
             if (c < b) {
               b = c;
               m = { pts: p, elbow: [A, B], long: false };
+              down = !h;
             }
           }
+      const bentPts = m && bend(...m.elbow, down, p => hits(p) || inside(p));
+      if (bentPts) Object.assign(m, { pts: bentPts, bent: true });
       if (!m)
         for (const l of ['r', 'l', 'b', 't'])
           for (const f of ['r', 'l', 'b', 't'])
@@ -5126,7 +5229,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
                 B = onFrame(f, h ? frame[1] + (frame[3] - frame[1]) * k : frame[0] + (frame[2] - frame[0]) * k),
                 q = routeAround(A, l, B, { r: 'l', l: 'r', b: 't', t: 'b' }[f], nodes);
               if (!q) continue;
-              const p = densify(roundCorners(q, isC4 ? 6 : 30)),
+              const p = densify(roundCorners(q, corner)),
                 z = q.reduce((s, a, i) => (i ? s + Math.hypot(a[0] - q[i - 1][0], a[1] - q[i - 1][1]) + 60 : 0), 0),
                 c = score(p, z) + (inside(p) ? 5000 : 0);
               if (c < b) {
@@ -5149,8 +5252,8 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     if (titleAt !== null)
       labels.push(
         isC4
-          ? [titleAt + view.titleWidth / 2, frame[3] - 29, view.titleWidth / 2, 22]
-          : [titleAt, frame[1] + 33, view.titleWidth / 2, 16],
+          ? [titleAt + view.titleWidth / 2, titleBase - 29, view.titleWidth / 2, 22]
+          : [titleAt, titleBase + 33, view.titleWidth / 2, 16],
       );
     const firstLabel = labels.length;
     const labelsOverlap = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 3 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 3;
@@ -5188,8 +5291,11 @@ if (typeof module !== 'undefined') module.exports = COLORS;
           const under = p => Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < h;
           for (const q of edges) {
             if (c >= best) break;
-            if (q !== e && someNear(q.pts, stretches.get(q), x - w - 1, y - h - 1, x + w + 1, y + h + 1, under))
-              c += parent.includes(q) ? 20 : 5;
+            if (q !== e && someNear(q.pts, stretches.get(q), x - w - 1, y - h - 1, x + w + 1, y + h + 1, under)) {
+              c += parent.includes(q) || curvedC4 ? 20 : 5;
+              const through = p => Math.abs(p[0] - x) < w * 0.7 && Math.abs(p[1] - y) < h;
+              if (curvedC4 && someNear(q.pts, stretches.get(q), x - w, y - h, x + w, y + h, through)) c += 20;
+            }
           }
           return c;
         };
@@ -5255,6 +5361,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       edges,
       frame,
       titleAt,
+      titleBase,
       horizontal,
       verticalGap,
       labelBoxes: edges.map((e, i) => (e.text.length ? labels[firstLabel + i] : null)).filter(Boolean),
@@ -5275,6 +5382,7 @@ if (typeof module !== 'undefined') module.exports = COLORS;
     wrap,
     pathData,
     arrowHead,
+    textGaps,
     iconSvg,
     fitFontSize,
   } = Arc23;
@@ -5310,15 +5418,20 @@ if (typeof module !== 'undefined') module.exports = COLORS;
       );
     scene.edges.forEach((e, i) => {
       const h = arrowHead(e.pts),
-        c = e.dash ? MESSAGE_COLORS[theme.tone] : theme.line;
+        c = e.dash ? MESSAGE_COLORS[theme.tone] : theme.line,
+        lines = e.text.map((t, j) => [
+          t,
+          e.labelAt[1] + 5 + (j - (e.text.length - 1) / 2) * 18,
+          j >= e.text.length - e.techLines ? 12.5 : 15,
+        ]);
       o.push(
-        `<g class="g" data-a="${e.a}" data-b="${e.b}" data-i="${i}">${interactive ? `<path class="hit-path" d="${pathData(e.pts)}" fill="none" stroke="transparent" stroke-width="20"/>` : ''}<g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${pathData(e.pts)}"${e.dash ? ' stroke-dasharray="7 8"' : ''}/><path d="${pathData([h[0], e.pts[e.pts.length - 1], h[1]])}"/></g><text x="${e.labelAt[0]}" text-anchor="middle" font-size="15" fill="${e.dash ? MESSAGE_COLORS[theme.tone] : theme.label}" stroke="${theme.background}" stroke-width="7" stroke-linejoin="round" paint-order="stroke">${e.text.map((t, j) => `<tspan x="${e.labelAt[0]}" y="${e.labelAt[1] + 5 + (j - (e.text.length - 1) / 2) * 18}"${j >= e.text.length - e.techLines ? ' font-size="12.5"' : ''}>${escapeXml(t)}</tspan>`).join('')}</text></g>`,
+        `<g class="g" data-a="${e.a}" data-b="${e.b}" data-i="${i}">${interactive ? `<path class="hit-path" d="${pathData(e.pts)}" fill="none" stroke="transparent" stroke-width="20"/>` : ''}<g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${pathData(e.pts)}"${e.dash ? ' stroke-dasharray="7 8"' : ''}/><path d="${pathData([h[0], e.pts[e.pts.length - 1], h[1]])}"/></g>${textGaps(e.labelAt[0], lines, theme.background)}<text x="${e.labelAt[0]}" text-anchor="middle" font-size="15" fill="${e.dash ? MESSAGE_COLORS[theme.tone] : theme.label}" stroke="${theme.background}" stroke-width="7" stroke-linejoin="round" paint-order="stroke">${lines.map(([t, y, size]) => `<tspan x="${e.labelAt[0]}" y="${y}"${size < 15 ? ` font-size="${size}"` : ''}>${escapeXml(t)}</tspan>`).join('')}</text></g>`,
       );
     });
     if (empty) o.push(emptySketch(scene, model.nodes.get(level), theme));
     else if (frame)
       o.push(
-        `<text x="${scene.titleAt}" y="${frame[1] + 40}" text-anchor="middle" font-size="22" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(model.nodes.get(level).title)}</text>`,
+        `<text x="${scene.titleAt}" y="${scene.titleBase + 40}" text-anchor="middle" font-size="22" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(model.nodes.get(level).title)}</text>`,
       );
     for (const n of scene.nodes) {
       const c = KIND_COLORS[n.kind][theme.tone],
@@ -5386,6 +5499,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     BOX_HEIGHT,
     wrap,
     pathData,
+    textGaps,
     fitFontSize,
     shapeOf,
     shapeParts,
@@ -5465,13 +5579,13 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       .map(p => partSvg(p, colors))
       .join('');
   }
-  function emptyC4({ frame, own }, model, node, color, background) {
+  function emptyC4({ frame, own }, model, node, paint) {
     const shape = shapeOf(node.kind),
       [a, b] = TEXT_AREA[shape],
       [x, y] = own || [(frame[0] + frame[2] - BOX_WIDTH) / 2, (frame[1] + frame[3] - (a + BOX_HEIGHT - b)) / 2];
     return (
-      marks(shape, frame, { fill: background, stroke: color }) +
-      textSvg(c4TextLines(model, { ...node, y }, ''), x + BOX_WIDTH / 2, color)
+      marks(shape, frame, paint) +
+      textSvg(c4TextLines(model, { ...node, y }, ''), x + BOX_WIDTH / 2, paint.text)
     );
   }
   function paintC4(scene, model, level, interactive) {
@@ -5484,14 +5598,16 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       const n = model.nodes.get(level),
         c = colorOf(level).frame,
         empty = scene.nodes.every(n => n.ext),
-        radius = empty && shapeOf(n.kind) === 'web' ? 10 : 14;
+        radius = empty && shapeOf(n.kind) === 'web' ? 10 : 14,
+        filled = empty && scene.variant === 'c4-classic',
+        paint = filled ? colorOf(level) : { fill: theme.background, stroke: c, text: c };
       o.push(
-        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="none" stroke="${c}" stroke-width="2"/>`,
+        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="${filled ? paint.fill : 'none'}" stroke="${paint.stroke}" stroke-width="2"/>`,
       );
-      if (empty) o.push(emptyC4(scene, model, n, c, theme.background));
+      if (empty) o.push(emptyC4(scene, model, n, paint));
       else
         o.push(
-          `<text x="${scene.titleAt}" y="${frame[3] - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${frame[3] - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
+          `<text x="${scene.titleAt}" y="${scene.titleBase - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${scene.titleBase - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
         );
     }
     for (const [i, e] of scene.edges.entries()) {
@@ -5500,9 +5616,10 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
         q = p[Math.max(0, p.length - 3)],
         t = Math.atan2(z[1] - q[1], z[0] - q[0]),
         d = [0.36, -0.36].map(a => [z[0] - 16 * Math.cos(t + a), z[1] - 16 * Math.sin(t + a)]),
-        k = e.text.length;
+        k = e.text.length,
+        lines = e.text.map((x, j) => [x, e.labelAt[1] + 4.5 + (j - (k - 1) / 2) * 16, j >= k - e.techLines ? 11.5 : 13.5]);
       o.push(
-        `<g class="g" data-a="${e.a}" data-b="${e.b}" data-i="${i}">${interactive ? `<path class="hit-path" d="${pathData(e.pts)}" fill="none" stroke="transparent" stroke-width="20"/>` : ''}<path d="${pathData(p)}" fill="none" stroke="${lineColor}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="${pathData([z, ...d])}Z" fill="${lineColor}"/><text text-anchor="middle" fill="${theme.label}" stroke="${theme.background}" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${e.text.map((x, j) => `<tspan x="${e.labelAt[0]}" y="${e.labelAt[1] + 4.5 + (j - (k - 1) / 2) * 16}" font-size="${j >= k - e.techLines ? 11.5 : 13.5}">${escapeXml(x)}</tspan>`).join('')}</text></g>`,
+        `<g class="g" data-a="${e.a}" data-b="${e.b}" data-i="${i}">${interactive ? `<path class="hit-path" d="${pathData(e.pts)}" fill="none" stroke="transparent" stroke-width="20"/>` : ''}<path d="${pathData(p)}" fill="none" stroke="${lineColor}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="${pathData([z, ...d])}Z" fill="${lineColor}"/>${textGaps(e.labelAt[0], lines, theme.background)}<text text-anchor="middle" fill="${theme.label}" stroke="${theme.background}" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${lines.map(([x, y, size]) => `<tspan x="${e.labelAt[0]}" y="${y}" font-size="${size}">${escapeXml(x)}</tspan>`).join('')}</text></g>`,
       );
     }
     for (const n of scene.nodes) {
@@ -5554,10 +5671,10 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       if (KIND_ROLES[k] === role && present.has(k) && !icons.has(ICONS[k])) icons.set(ICONS[k], k);
     return [...icons.values()].slice(0, 3);
   }
-  function legendItems(scene, model) {
+  function legendItems(scene, model, tone = themeColors(scene).tone) {
     if (scene.variant === 'c4-classic') return classicLegend(scene, model);
     if (scene.style === 'c4') {
-      const c = ownerColors(model, themeColors(scene).tone),
+      const c = ownerColors(model, tone),
         m = new Map();
       for (const n of scene.nodes) {
         const t = model.nodes.get(n.id.split('.')[0]);
@@ -5566,85 +5683,98 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       return [...m].map(([name, colorOf]) => ({ name, color: colorOf }));
     }
     const present = new Set(scene.nodes.map(n => KIND_ROLES[n.kind]));
-    const { tone } = themeColors(scene),
-      items = Object.keys(ROLE_NAMES)
+    const items = Object.keys(ROLE_NAMES)
         .filter(p => present.has(p))
         .map(p => ({ name: ROLE_NAMES[p], color: ROLE_COLORS[p][tone], icons: roleKinds(scene, p) }));
     if (scene.edges.some(e => e.dash)) items.push({ name: 'Asynchronous', color: MESSAGE_COLORS[tone], dashed: true });
     return items;
   }
-  function sketchLegend(scene, model, x, y, w) {
+  function sketchParts(scene, model, x, y, w, textWidth, theme) {
     let a = x + 22,
       b = y + 6;
-    const o = [];
-    for (const { name, color: colorOf, icons = [], dashed } of legendItems(scene, model)) {
+    const parts = [];
+    for (const { name, color, icons = [], dashed } of legendItems(scene, model, theme.tone)) {
       const start = dashed ? 38 : 25,
-        end = start + name.length * 8.6,
+        end = start + textWidth(name, 15),
         l = end + 19 + icons.length * 21;
       if (a + l > x + w - 8 && a > x + 22) {
         a = x + 22;
         b += 28;
       }
-      o.push(
-        dashed
-          ? `<path d="M${a} ${b + 9}H${a + 30}" stroke="${colorOf}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="7 8"/>`
-          : `<rect x="${a}" y="${b}" width="17" height="17" rx="5" fill="none" stroke="${colorOf}" stroke-width="2.4"/>`,
-        `<text x="${a + start}" y="${b + 14}" font-size="15" fill="${themeColors(scene).label}">${escapeXml(name)}</text>`,
-        ...icons.map(
-          (k, i) =>
-            `<g class="legend-icon" data-kind="${k}" fill="none" stroke="${colorOf}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${iconSvg(k, a + end + 4 + i * 21, b - 0.5, 0.75)}</g>`,
-        ),
+      parts.push(
+        { type: dashed ? 'dashed' : 'square', x: a, y: b, color },
+        { type: 'text', x: a + start, y: b + 14, size: 15, color: theme.label, text: name },
+        ...icons.map((kind, i) => ({ type: 'icon', kind, x: a + end + 4 + i * 21, y: b - 0.5, color })),
       );
       a += l;
     }
-    return [o.join(''), b + 36 - y];
+    return { parts, height: b + 36 - y };
   }
-  function c4Legend(scene, model, level, x, y, w) {
-    const theme = themeColors(scene),
-      o = [
-        `<text x="${x + 20}" y="${y + 24}" font-size="19" font-weight="700" fill="${theme.label}">${escapeXml(c4Title(model, level))}</text>`,
-      ],
+  function c4Parts(scene, model, level, x, y, w, textWidth, theme) {
+    const parts = [{ type: 'text', x: x + 20, y: y + 24, size: 19, color: theme.label, text: c4Title(model, level), bold: true }],
       fs = [...new Set(scene.nodes.map(n => shapeOf(n.kind)))],
       ns = [...new Map(fs.map(k => [SHAPE_NAMES[k], k])).entries()];
     let a = x + 20,
       b = y + 42;
     const add = (l, g) => {
-      if (a + l > x + w - 10 && a > x + 20) {
-        a = x + 20;
-        b += 42;
-      }
-      o.push(g(a, b));
-      a += l;
-    };
+        if (a + l > x + w - 10 && a > x + 20) {
+          a = x + 20;
+          b += 42;
+        }
+        parts.push(...g(a, b));
+        a += l;
+      },
+      name = (a, b, text) => ({ type: 'text', x: a, y: b + 20, size: 13, color: theme.label, text });
     const onlySystems = scene.nodes.every(
       n => shapeOf(n.kind) !== 'box' || ['Software System', 'External System'].includes(c4Type(model, n)),
     );
     for (const [t0, k] of ns) {
       const t = k === 'box' ? (onlySystems ? 'Software system' : 'System or service') : t0;
-      add(
-        60 + t.length * 7.4,
-        (a, b) =>
-          `<g transform="translate(${a} ${b}) scale(.19)">${shapeParts(k, 0, 0)
-            .map(p => partSvg(p, { fill: theme.background, stroke: theme.gray }, p[3] ? 9 : 0))
-            .join('')}</g><text x="${a + 47}" y="${b + 20}" font-size="13" fill="${theme.label}">${t}</text>`,
-      );
+      add(60 + textWidth(t, 13), (a, b) => [{ type: 'shape', shape: k, x: a, y: b }, name(a + 47, b, t)]);
     }
-    add(
-      150,
-      (a, b) =>
-        `<path d="M${a} ${b + 15}H${a + 30}" stroke="${theme.line}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="M${a + 42} ${b + 15}l-13 -5v10Z" fill="${theme.line}"/><text x="${a + 50}" y="${b + 20}" font-size="13" fill="${theme.label}">Relationship</text>`,
-    );
+    add(Math.max(150, 61 + textWidth('Relationship', 13)), (a, b) => [
+      { type: 'relationship', x: a, y: b, color: theme.line },
+      name(a + 50, b, 'Relationship'),
+    ]);
     a = x + 20;
     b += 38;
-    for (const { name, color: colorOf } of legendItems(scene, model))
-      add(
-        44 + name.length * 7.4,
-        (a, b) =>
-          `<rect x="${a + 1}" y="${b + 7}" width="16" height="16" rx="4" fill="${colorOf}"/><text x="${a + 25}" y="${b + 20}" font-size="13" fill="${theme.label}">${escapeXml(name)}</text>`,
-      );
-    return [o.join(''), b + 44 - y];
+    for (const item of legendItems(scene, model, theme.tone))
+      add(44 + textWidth(item.name, 13), (a, b) => [
+        { type: 'swatch', x: a + 1, y: b + 7, color: item.color, name: item.name },
+        name(a + 25, b, item.name),
+      ]);
+    return { parts, height: b + 44 - y };
   }
-  Object.assign(Arc23, { sketchLegend, c4Legend, legendItems });
+  const legendParts = (scene, model, level, x, y, w, textWidth, theme = themeColors(scene)) =>
+    scene.style === 'c4'
+      ? c4Parts(scene, model, level, x, y, w, textWidth, theme)
+      : sketchParts(scene, model, x, y, w, textWidth, theme);
+  const PART_SVG = {
+    square: ({ x, y, color }) =>
+      `<rect x="${x}" y="${y}" width="17" height="17" rx="5" fill="none" stroke="${color}" stroke-width="2.4"/>`,
+    dashed: ({ x, y, color }) =>
+      `<path d="M${x} ${y + 9}H${x + 30}" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="7 8"/>`,
+    text: ({ x, y, size, color, text, bold }) =>
+      `<text x="${x}" y="${y}" font-size="${size}"${bold ? ' font-weight="700"' : ''} fill="${color}">${escapeXml(text)}</text>`,
+    icon: ({ x, y, kind, color }) =>
+      `<g class="legend-icon" data-kind="${kind}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${iconSvg(kind, x, y, 0.75)}</g>`,
+    shape: ({ x, y, shape }, theme) =>
+      `<g transform="translate(${x} ${y}) scale(.19)">${shapeParts(shape, 0, 0)
+        .map(p => partSvg(p, { fill: theme.background, stroke: theme.gray }, p[3] ? 9 : 0))
+        .join('')}</g>`,
+    relationship: ({ x, y, color }) =>
+      `<path d="M${x} ${y + 15}H${x + 30}" stroke="${color}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="M${x + 42} ${y + 15}l-13 -5v10Z" fill="${color}"/>`,
+    swatch: ({ x, y, color }) => `<rect x="${x}" y="${y}" width="16" height="16" rx="4" fill="${color}"/>`,
+  };
+  function drawnLegend(scene, model, level, x, y, w) {
+    const theme = themeColors(scene),
+      perLetter = scene.style === 'c4' ? 7.4 : 8.6,
+      { parts, height } = legendParts(scene, model, level, x, y, w, t => t.length * perLetter, theme);
+    return [parts.map(p => PART_SVG[p.type](p, theme)).join(''), height];
+  }
+  const sketchLegend = (scene, model, x, y, w) => drawnLegend(scene, model, '', x, y, w),
+    c4Legend = drawnLegend;
+  Object.assign(Arc23, { sketchLegend, c4Legend, legendItems, legendParts });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
 (Arc23 => {
   const {
@@ -5661,10 +5791,11 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     sketchLegend,
     c4Legend,
     FONT_CSS,
+    C4_CURVED,
   } = Arc23;
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '40, 2026-12-24';
+  const VERSION = '41, 2026-12-25';
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
   function viewOf(model, level, style) {
@@ -5690,18 +5821,20 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   }
   const boxesMayBe = (model, level, direction, style) =>
     possibleBoxes(viewOf(model, level, style), (model.directions.get(level) || direction) === 'horizontal');
-  function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false) {
+  function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false, curved = C4_CURVED) {
     const view = viewOf(model, level, style),
       finish = scene => {
         scene.lost = view.lost;
         scene.wholeOnly = view.wholeOnly;
         scene.style = view.style;
+        scene.curved = curved;
         scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
         if (style !== view.style) scene.variant = style;
         return scene;
       };
     direction = model.directions.get(level) || direction;
     view.onlyBoxes = onlyBoxes && direction !== 'auto';
+    view.curved = curved;
     const made = new Map();
     return (w = 1200, h = 750) => {
       const make = horizontal => {
@@ -5718,8 +5851,8 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       return finish(k(a) * 1.1 >= k(b) ? a : b);
     };
   }
-  const compose = (model, level, w, h, direction, style, theme, onlyBoxes) =>
-    composer(model, level, direction, style, theme, onlyBoxes)(w, h);
+  const compose = (model, level, w, h, direction, style, theme, onlyBoxes, curved) =>
+    composer(model, level, direction, style, theme, onlyBoxes, curved)(w, h);
   const levelsOf = model => ['', ...[...model.nodes.values()].filter(n => n.kids).map(n => n.id)];
   const C4_FONT = "system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   function describe(scene, model, level) {
@@ -5737,8 +5870,8 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       ...new Set(sentences),
     ].join(' ');
   }
-  function renderSvg(model, level, direction = 'auto', style = 'sketch', theme) {
-    const scene = compose(model, level, 1200, 750, direction, style, theme),
+  function renderSvg(model, level, direction = 'auto', style = 'sketch', theme, curved) {
+    const scene = compose(model, level, 1200, 750, direction, style, theme, false, curved),
       isC4 = scene.style === 'c4',
       [x, y, w0, h0] = scene.bounds.map(v => +v.toFixed(1)),
       w = isC4 ? Math.max(w0, 560) : w0,
@@ -5809,6 +5942,7 @@ ${paint(scene, model, level, false)}${legend}
     'menu.drawio': 'Copy to draw.io',
     'menu.copy': 'Copy model code',
     'menu.animate': 'Animate arrows',
+    'menu.curved': 'Curved arrows in C4',
     'menu.language': 'Language',
     'menu.back': 'Back',
     'menu.version': 'Arc23, version {version}',
@@ -5902,6 +6036,7 @@ ${paint(scene, model, level, false)}${legend}
     'legend.component': 'Component',
     'legend.externalSystem': 'External system',
     'legend.async': 'Asynchronous',
+    'role.people': 'People',
     'role.entry': 'Entry',
     'role.compute': 'Compute',
     'role.data': 'Data',
@@ -6166,6 +6301,7 @@ ${paint(scene, model, level, false)}${legend}
     'warning.unknownKey': 'colors.js: unknown "{name}" in {where}. Use {known}',
     'warning.unknownType': 'colors.js: unknown "{name}" in {where}. Use a type from the editor list',
     'warning.notRole': 'colors.js: "{value}" is not a role. Use {roles}',
+    'warning.c4Arrows': "colors.js: c4Arrows is 'straight' or 'curved', not \"{value}\"",
     'warning.externalsList': "colors.js: c4.externals must be a list, like ['red', 'purple']",
   };
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
@@ -6187,6 +6323,7 @@ ${paint(scene, model, level, false)}${legend}
     'menu.drawio': 'Copiar para o draw.io',
     'menu.copy': 'Copiar código do modelo',
     'menu.animate': 'Animar setas',
+    'menu.curved': 'Setas curvas no C4',
     'menu.language': 'Idioma',
     'menu.back': 'Voltar',
     'menu.version': 'Arc23, versão {version}',
@@ -6280,6 +6417,7 @@ ${paint(scene, model, level, false)}${legend}
     'legend.component': 'Componente',
     'legend.externalSystem': 'Sistema externo',
     'legend.async': 'Assíncrona',
+    'role.people': 'Pessoas',
     'role.entry': 'Entrada',
     'role.compute': 'Computação',
     'role.data': 'Dados',
@@ -6548,6 +6686,7 @@ ${paint(scene, model, level, false)}${legend}
     'warning.unknownKey': 'colors.js: "{name}" desconhecido em {where}. Use {known}',
     'warning.unknownType': 'colors.js: "{name}" desconhecido em {where}. Use um tipo da lista do editor',
     'warning.notRole': 'colors.js: "{value}" não é um papel. Use {roles}',
+    'warning.c4Arrows': "colors.js: c4Arrows é 'straight' ou 'curved', e não \"{value}\"",
     'warning.externalsList': "colors.js: c4.externals precisa ser uma lista, como ['red', 'purple']",
   };
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
@@ -6946,7 +7085,7 @@ user -> main.site "Uses the system through" "HTTPS"
   Object.assign(editor, { undoStack, record, updateUndoButtons, undo });
 })(globalThis.Arc23);
 (Arc23 => {
-  const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf } = Arc23;
+  const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf, C4_CURVED } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage } =
     editor;
   const setView = v => {
@@ -7070,9 +7209,22 @@ user -> main.site "Uses the system through" "HTTPS"
     logo.hidden = worseThan(without) || past();
   };
   addEventListener('resize', fitBar);
+  let curveChoice = '';
+  try {
+    curveChoice = localStorage.getItem('c4-arrows-v1');
+  } catch {}
+  const curvesArrows = () => curveChoice === 'curved' || (curveChoice !== 'straight' && C4_CURVED);
+  const setCurvedArrows = on => {
+    curveChoice = on ? 'curved' : 'straight';
+    try {
+      localStorage.setItem('c4-arrows-v1', curveChoice);
+    } catch {}
+    build();
+    animateTo(state.view, 0);
+  };
   function build() {
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
-    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme);
+    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme, false, curvesArrows());
     state.scene = sceneFor(600, 500);
     updateLegend(); 
     const width = drawing.clientWidth || 600,
@@ -7093,6 +7245,7 @@ user -> main.site "Uses the system through" "HTTPS"
     editor.keepFocus(() => {
       drawing.innerHTML =
         paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
+      editor.boxTheFrame();
     });
     updateCanvasClass();
     const otherTheme = themesOf(state.style).find(t => t !== state.scene.theme);
@@ -7183,6 +7336,8 @@ user -> main.site "Uses the system through" "HTTPS"
     if (state.scene) build();
   });
   Object.assign(editor, {
+    curvesArrows,
+    setCurvedArrows,
     legendSpace,
     setView,
     animateTo,
@@ -7370,7 +7525,7 @@ user -> main.site "Uses the system through" "HTTPS"
       return `<path class="pulse ${kind}" d="${route.getAttribute('d')}" stroke-width="${(wide * width).toFixed(2)}" stroke-opacity="${opacity}" stroke-dasharray="${dash.toFixed(2)} ${(length + tail + 4 * margin).toFixed(2)}" style="--from:${from.toFixed(2)}px;--to:${to.toFixed(2)}px;--tone:${tone}%"/>`;
     };
     light.innerHTML = GLOW.map(layer('glow')).join('') + LAYERS.map(layer('core')).join('');
-    g.insertBefore(light, g.querySelector('text'));
+    g.insertBefore(light, g.querySelector('rect, text'));
   };
   const LEAVE = 150,
     reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -7427,7 +7582,9 @@ user -> main.site "Uses the system through" "HTTPS"
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
   const { state, $, drawing, animateTo, isNarrow, fitView, isFitted, t } = editor;
-  const sceneBox = id => state.scene.nodes.find(n => n.id === id),
+  const boxes = () => (state.scene.self ? [state.scene.self, ...state.scene.nodes] : state.scene.nodes);
+  const sizeOf = n => [n.w || BOX_WIDTH, n.h || BOX_HEIGHT];
+  const sceneBox = id => boxes().find(n => n.id === id),
     boxElement = id => drawing.querySelector(`.n[data-id="${id}"]`);
   const selectedIds = () =>
     state.selection?.type === 'box'
@@ -7461,6 +7618,27 @@ user -> main.site "Uses the system through" "HTTPS"
     } catch {}
     runPulses();
   };
+  function boxTheFrame() {
+    const scene = state.scene,
+      frame = state.level && scene.frame;
+    scene.self = null;
+    if (!frame || !scene.nodes.every(n => n.ext)) return;
+    const [x, y, right, bottom] = frame,
+      border = drawing.querySelector(':scope > rect'),
+      group = document.createElementNS('http:\/\/www.w3.org/2000/svg', 'g');
+    scene.self = { id: state.level, x, y, w: right - x, h: bottom - y, r: +border.getAttribute('rx') };
+    for (const [name, value] of [
+      ['class', 'n level-box'],
+      ['data-id', state.level],
+      ['tabindex', '0'],
+      ['role', 'button'],
+      ['aria-label', state.model.nodes.get(state.level).title],
+    ])
+      group.setAttribute(name, value);
+    const parts = [...drawing.children].filter(el => !el.matches('.n, .g, #overlay'));
+    border.before(group);
+    group.append(...parts);
+  }
   const FOCUS_WAIT = 500;
   const runPulses = () => editor.drawPulses(state.drag || state.selection || !animatesArrows() ? null : focusedBox);
   function drawOverlay(extra = '') {
@@ -7471,8 +7649,12 @@ user -> main.site "Uses the system through" "HTTPS"
     if (state.linkFrom && state.linkFrom !== drawnLink) state.found = '';
     drawnLink = state.linkFrom;
     let html = '';
+    const around = (n, gap) => {
+      const [w, h] = sizeOf(n);
+      return `x="${n.x - gap}" y="${n.y - gap}" width="${w + 2 * gap}" height="${h + 2 * gap}"`;
+    };
     const ring = (n, mark, gap, c, width, dash = '') =>
-        `<rect class="${mark}" x="${n.x - gap}" y="${n.y - gap}" width="${BOX_WIDTH + 2 * gap}" height="${BOX_HEIGHT + 2 * gap}" rx="${gap + 7}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
+        `<rect class="${mark}" ${around(n, gap)} rx="${gap + (n.r || 7)}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
       outline = (id, draw) => {
         const n = sceneBox(id);
         return n ? draw(n) : '';
@@ -7482,8 +7664,7 @@ user -> main.site "Uses the system through" "HTTPS"
     if (state.found && state.found !== state.linkFrom && !selectedIds().includes(state.found))
       html += outline(state.found, n => ring(n, 'mark-found', 9, '#e8590c', 2.5) + ring(n, 'mark-found', 17, '#e8590c', 2.5));
     const ringed = ringedBox && sceneBox(ringedBox);
-    if (ringed)
-      html += `<rect class="focus-ring" x="${ringed.x - 15}" y="${ringed.y - 15}" width="${BOX_WIDTH + 30}" height="${BOX_HEIGHT + 30}" rx="20"/>`;
+    if (ringed) html += `<rect class="focus-ring" ${around(ringed, 15)} rx="${ringed.r ? ringed.r + 15 : 20}"/>`;
     const arrow = selectedArrow();
     if (arrow)
       html +=
@@ -7527,7 +7708,7 @@ user -> main.site "Uses the system through" "HTTPS"
     editor.scrollToSelection();
     const n = s.type === 'box' && sceneBox(s.id),
       rightEdge = n
-        ? n.x + BOX_WIDTH + 14
+        ? n.x + sizeOf(n)[0] + 14
         : selectedArrow()
           ? Math.max(...selectedArrow().pts.map(p => p[0]), selectedArrow().labelAt[0] + 75)
           : 0;
@@ -7610,22 +7791,29 @@ user -> main.site "Uses the system through" "HTTPS"
   const showBox = (id, ms = 160) => {
     const n = sceneBox(id),
       k = state.view[2] / drawing.clientWidth,
+      [w, h] = sizeOf(n),
       [left, top, bottom] = state.scene.margins,
       right = !$('panel').hidden && !isNarrow() ? 296 : 10,
       move = (at, from, size, start, end, total) =>
         Math.min(from - 20 - start * k, Math.max(from + size + 20 - (total - end) * k, at)),
-      x = move(state.view[0], n.x, BOX_WIDTH, left, right, drawing.clientWidth),
-      y = move(state.view[1], n.y, BOX_HEIGHT, top, bottom, drawing.clientHeight);
+      x = move(state.view[0], n.x, w, left, right, drawing.clientWidth),
+      y = move(state.view[1], n.y, h, top, bottom, drawing.clientHeight);
     if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], ms);
   };
   const nearestBox = (boxes, id, [dx, dy]) => {
     const from = boxes.find(n => n.id === id),
       size = dx ? BOX_HEIGHT : BOX_WIDTH,
-      round = v => Math.round(v * 100) / 100;
+      round = v => Math.round(v * 100) / 100,
+      middle = n => {
+        const [w, h] = sizeOf(n);
+        return [n.x + w / 2, n.y + h / 2];
+      },
+      [fx, fy] = middle(from);
     return boxes
       .map(n => {
-        const x = round(n.x - from.x),
-          y = round(n.y - from.y),
+        const [mx, my] = middle(n),
+          x = round(mx - fx),
+          y = round(my - fy),
           ahead = x * dx + y * dy,
           across = Math.abs(dx ? y : x);
         return { n, ahead, diagonal: across >= size, far: round(ahead + across * 2), top: round(n.y), left: round(n.x) };
@@ -7662,17 +7850,22 @@ user -> main.site "Uses the system through" "HTTPS"
   const giveFocus = (old, from, moved) => {
     const holds = id => n => n.id === id || id.startsWith(n.id + '.'),
       up = moved && (!state.level || from.startsWith(state.level + '.')),
-      same = up ? state.scene.nodes.find(holds(from)) : !moved && state.scene.nodes.find(holds(old)),
-      box = same ? boxElement(same.id) : drawing.querySelector('.n');
+      same = up
+        ? state.scene.nodes.find(holds(from))
+        : !moved && (old === state.scene.self?.id ? state.scene.self : state.scene.nodes.find(holds(old))),
+      box = same || state.scene.self ? boxElement((same || state.scene.self).id) : drawing.querySelector('.n');
     state.rebuilding = true;
     if (box) box.focus({ preventScroll: true });
     else {
-      drawing.style.outlineOffset = '-2px';
+      drawing.classList.remove('clicked');
       drawing.focus({ preventScroll: true });
     }
     state.rebuilding = false;
   };
   Object.assign(editor, {
+    boxes,
+    sizeOf,
+    boxTheFrame,
     sceneBox,
     boxElement,
     nearestBox,
@@ -7919,6 +8112,10 @@ user -> main.site "Uses the system through" "HTTPS"
       const v = state.view,
         P = state.scene?.level === state.level && new Map(state.scene.nodes.map(n => [n.id, n]));
       build();
+      if (!state.scene.self) {
+        if (state.linkFrom === state.level) state.linkFrom = null;
+        if (selectedIds().includes(state.level)) clearSelection();
+      }
       const same =
         state.selection &&
         join === true &&
@@ -8172,6 +8369,7 @@ user -> main.site "Uses the system through" "HTTPS"
     toast,
     smoothly,
     selectedArrow,
+    sceneBox,
     drawOverlay,
     update,
     canEdit,
@@ -8205,9 +8403,9 @@ user -> main.site "Uses the system through" "HTTPS"
   }
   const endProblem = (end, id) => {
     const arrow = selectedArrow(),
-      box = state.scene.nodes.find(n => n.id === id);
+      box = sceneBox(id);
     if (!arrow || !box) return '';
-    const other = state.scene.nodes.find(q => q.id === (end === 'a' ? arrow.b : arrow.a));
+    const other = sceneBox(end === 'a' ? arrow.b : arrow.a);
     const level = state.model.nodes.get(state.level)?.title;
     if (!other) return box.ext ? '' : () => t('msg.alreadyInside', { box: box.title, level });
     return other.id === id
@@ -8591,7 +8789,17 @@ user -> main.site "Uses the system through" "HTTPS"
         }
         if (m.rating === undefined) {
           if (m.least !== null && !isEnough(m.least)) return null;
-          const { nodes } = compose(m.model, level, 1200, 750, direction, style, undefined, true);
+          const { nodes } = compose(
+            m.model,
+            level,
+            1200,
+            750,
+            direction,
+            style,
+            undefined,
+            true,
+            editor.curvesArrows?.(),
+          );
           m.rating = rate(nodes, nodes);
         }
         return isEnough(m.rating) ? m.rating : null;
@@ -9084,7 +9292,7 @@ ${(() => {
         .join('')}</select></label>`
     : '';
 })()}
-<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') + (hasHints(n.id) ? action('arrange', 'panel.arrangeContents', 'outline wide') : '') : editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>`;
+<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') + (hasHints(n.id) ? action('arrange', 'panel.arrangeContents', 'outline wide') : '') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>`;
     } else {
       const e = selectedArrow(),
         r = state.model.rels.find(r => r.line === state.selection.line),
@@ -9235,7 +9443,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     },
     toolButton = id =>
       `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg><span class="only-read"></span></button>`;
-  const GENERIC_TYPES = ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external'];
+  const GENERIC = {
+    toolbar: ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external'],
+    leaves: ['mobile', 'web', 'queue', 'database', 'service'],
+  };
   $('toolbar').innerHTML = toolButton('select') + toolButton('connect') + '<hr>' + toolButton('more');
   const moreButton = $('toolbar').querySelector('[data-tool=more]');
   moreButton.setAttribute('aria-expanded', false);
@@ -9249,6 +9460,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         if (tool) b.setAttribute('aria-description', t('tool.' + tool + 'Title'));
         if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
       });
+  let leaves = [];
   const fitToolbar = () => {
     const bar = $('toolbar'),
       types = [...bar.querySelectorAll('[data-kind]')];
@@ -9258,26 +9470,26 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       $('canvas').style.setProperty('--controls-width', $('controls').offsetWidth + 'px');
       legendSpace();
       types.forEach(b => (b.hidden = false));
-      types
-        .filter(b => b.dataset.kind !== 'external')
-        .reverse()
-        .every(b => spills() && (b.hidden = true));
+      [...leaves, 'system', 'person'].every(k => spills() && (types.find(b => b.dataset.kind === k).hidden = true));
     };
     fit(false);
     if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
   };
-  const showTypes = kinds => {
+  const showTypes = types => {
+    leaves = types.leaves;
     $('toolbar')
       .querySelectorAll('[data-kind]')
       .forEach(b => b.remove());
     moreButton.insertAdjacentHTML(
       'beforebegin',
-      kinds.map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`).join(''),
+      types.toolbar
+        .map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`)
+        .join(''),
     );
     labelToolbar();
     fitToolbar();
   };
-  showTypes(GENERIC_TYPES);
+  showTypes(GENERIC);
   new ResizeObserver(fitToolbar).observe($('canvas'));
   const HOLD_MS = 500;
   let tipOf = null,
@@ -9426,11 +9638,11 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     labelToolbar();
     if (!$('types').hidden) listTypes();
   });
-  Object.assign(editor, { GENERIC_TYPES, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar });
+  Object.assign(editor, { GENERIC, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar });
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, GCP, escapeXml, parse } = Arc23;
-  const { state, $, source, t, onLanguage, isNarrow, showTypes, GENERIC_TYPES, toggleTypes, readRecent } = editor;
+  const { state, $, source, t, onLanguage, isNarrow, showTypes, GENERIC, toggleTypes, readRecent } = editor;
   const CLOUDS = [
     {
       id: 'gcp',
@@ -9439,6 +9651,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       group: 'types.gcp',
       products: GCP,
       toolbar: ['person', 'system', 'storage', 'apigee', 'cloudrun', 'cloudsql', 'pubsub', 'bigquery', 'external'],
+      leaves: ['bigquery', 'apigee', 'storage', 'pubsub', 'cloudsql', 'cloudrun'],
     },
   ];
   const GENERIC_ICON =
@@ -9498,7 +9711,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   const choose = id => {
     chosen = id;
     label();
-    showTypes(cloud()?.toolbar || GENERIC_TYPES);
+    showTypes(cloud() || GENERIC);
   };
   const showCloud = () => {
     if (state.currentId === drawingShown) return;
@@ -9562,7 +9775,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   Object.assign(editor, { showCloud, typeGroups });
 })(globalThis.Arc23);
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { editor, BOX_WIDTH, BOX_HEIGHT, frameMargins } = Arc23;
   const {
     state,
     $,
@@ -9571,6 +9784,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     stopAnimation,
     toast,
     sceneBox,
+    boxes,
+    sizeOf,
     selectedIds,
     selectIds,
     selectedArrow,
@@ -9671,6 +9886,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     e.clientX <= place.right &&
     e.clientY >= place.top &&
     e.clientY <= place.bottom;
+  const opensFromHere = id => id !== state.level && canOpen(state.model.nodes.get(id));
   const clickedBefore = e => {
     const [, id, at, , box] = state.lastTap;
     return state.mode === 'select' &&
@@ -9680,7 +9896,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       twiceInTime() &&
       near(e, at) &&
       within(box, e) &&
-      canOpen(state.model.nodes.get(id))
+      opensFromHere(id)
       ? id
       : undefined;
   };
@@ -9689,7 +9905,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       parts = [...drawing.querySelectorAll(':scope>rect,:scope>text')];
     if (!frame || !parts.length) return;
     const isC4 = state.style !== 'sketch',
-      margins = isC4 ? [26, 30, 26, 66] : [24, 60, 30, 36],
+      margins = frameMargins(isC4),
       grown =
         slot && !state.drag?.box.ext
           ? [
@@ -9725,11 +9941,14 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   const drawRubberBand = (x, y) => {
     const n = sceneBox(state.linkFrom);
     if (!n) return;
-    const [a, b] = toScene(x, y);
+    const [a, b] = toScene(x, y),
+      [w, h] = sizeOf(n);
     drawOverlay(
-      `<path d="M${n.x + BOX_WIDTH / 2} ${n.y + BOX_HEIGHT / 2}L${a} ${b}" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>`,
+      `<path d="M${n.x + w / 2} ${n.y + h / 2}L${a} ${b}" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>`,
     );
   };
+  addEventListener('pointerdown', e => drawing.contains(e.target) && drawing.classList.add('clicked'), true);
+  drawing.addEventListener('blur', () => document.activeElement !== drawing && drawing.classList.remove('clicked'));
   drawing.addEventListener('pointerdown', e => {
     const grab = !pointers.size && grabButton(e);
     if (grab) {
@@ -9752,7 +9971,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       state.press.held =
         !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
       state.press.lasso =
-        state.mode === 'select' && !state.press.box && state.press.arrow === undefined && !state.press.end;
+        state.mode === 'select' &&
+        (!state.press.box || state.press.box === state.level) &&
+        state.press.arrow === undefined &&
+        !state.press.end;
       if (state.found) {
         state.found = '';
         drawOverlay();
@@ -9809,14 +10031,13 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         y = Math.min(b, d),
         w = Math.abs(c - a),
         h = Math.abs(d - b),
-        l = (state.press.picked = state.scene.nodes
-          .filter(
-            n =>
-              n.x + BOX_WIDTH / 2 > x &&
-              n.x + BOX_WIDTH / 2 < x + w &&
-              n.y + BOX_HEIGHT / 2 > y &&
-              n.y + BOX_HEIGHT / 2 < y + h,
-          )
+        l = (state.press.picked = boxes()
+          .filter(n => {
+            const [width, height] = sizeOf(n),
+              cx = n.x + width / 2,
+              cy = n.y + height / 2;
+            return cx > x && cx < x + w && cy > y && cy < y + h;
+          })
           .map(n => n.id));
       drawOverlay(
         `<rect class="lasso" x="${x}" y="${y}" width="${w}" height="${h}" fill="#4a9ae0" fill-opacity=".1" stroke="#4a9ae0" stroke-width="${(1.5 * state.view[2]) / drawing.clientWidth}"/>` +
@@ -9824,7 +10045,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
             .map(sceneBox)
             .map(
               n =>
-                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${BOX_WIDTH + 18}" height="${BOX_HEIGHT + 18}" rx="16" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
+                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${sizeOf(n)[0] + 18}" height="${sizeOf(n)[1] + 18}" rx="${n.r ? n.r + 9 : 16}" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
             )
             .join(''),
       );
@@ -9840,8 +10061,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       const s = selectedArrow();
       if (!s) return;
       const [a, b] = toScene(...q),
-        n = (state.press.over = state.scene.nodes.find(
-          n => a > n.x - 8 && a < n.x + BOX_WIDTH + 8 && b > n.y - 8 && b < n.y + BOX_HEIGHT + 8,
+        n = (state.press.over = boxes().find(
+          n => a > n.x - 8 && a < n.x + sizeOf(n)[0] + 8 && b > n.y - 8 && b < n.y + sizeOf(n)[1] + 8,
         )),
         o = state.press.end === 'a' ? s.pts[s.pts.length - 1] : s.pts[0],
         m = n && endProblem(state.press.end, n.id),
@@ -9849,7 +10070,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       drawOverlay(
         `<path d="M${o[0]} ${o[1]}L${a} ${b}" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" fill="none"/><circle cx="${a}" cy="${b}" r="7" fill="${c}"/>` +
           (n
-            ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${BOX_WIDTH + 16}" height="${BOX_HEIGHT + 16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
+            ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${sizeOf(n)[0] + 16}" height="${sizeOf(n)[1] + 16}" rx="${n.r ? n.r + 8 : 22}" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
             : ''),
       );
       const key = !n ? 'drop.dragEnd' : state.press.end === 'a' ? 'drop.arrowStarts' : 'drop.arrowPoints';
@@ -9978,7 +10199,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         k = state.model.nodes.get(hit.box)?.kids;
       const oneClick = state.mode === 'hand' && hit.button === 0,
         twice = state.lastTap[1] === hit.box && twiceInTime();
-      const opens = k ? oneClick || hit.opener || direct || twice : twice && canOpen(state.model.nodes.get(hit.box));
+      const opens = k ? oneClick || hit.opener || direct || twice : twice && opensFromHere(hit.box);
       if (opens && !hit.held) {
         if (!k) {
           state.lastTap = [0, ''];
@@ -10078,7 +10299,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   Object.assign(editor, { pointers, cancelDrag, tap, middlePressed });
 })(globalThis.Arc23);
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { editor } = Arc23;
   const {
     state,
     $,
@@ -10087,6 +10308,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     toast,
     isNarrow,
     sceneBox,
+    sizeOf,
     selectedIds,
     frameView,
     fitView,
@@ -10104,7 +10326,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         .filter(Boolean)
         .flatMap(n => [
           [n.x, n.y],
-          [n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
+          [n.x + sizeOf(n)[0], n.y + sizeOf(n)[1]],
         ]),
       ...(selectedArrow()?.pts || []),
     ];
@@ -10256,6 +10478,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         state.scene.horizontal ? 'horizontal' : 'vertical',
         state.style,
         state.scene.theme,
+        editor.curvesArrows(),
       ),
       image = new Image();
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -10418,6 +10641,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   };
   const showPreferences = () => {
     $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
+    $('menu-curved').setAttribute('aria-checked', editor.curvesArrows());
     $('preferences')
       .querySelectorAll('[data-language]')
       .forEach(b => b.setAttribute('aria-checked', b.dataset.language === currentLanguage()));
@@ -10481,6 +10705,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), () => t('msg.levelCopiedExcalidraw'));
   $('menu-animate').onclick = () => {
     editor.setAnimateArrows(!editor.animatesArrows());
+    showPreferences();
+  };
+  $('menu-curved').onclick = () => {
+    editor.setCurvedArrows(!editor.curvesArrows());
     showPreferences();
   };
   $('menu-copy').onclick = () => copyText(source.value, () => t('msg.codeCopied'));
@@ -10880,6 +11108,9 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     shapeBody,
     c4TextLines,
     c4Type,
+    themeColors,
+    legendParts,
+    crossesRect,
   } = Arc23;
   const { state } = editor;
   function excalidrawJson() {
@@ -10957,19 +11188,69 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       round = radius(26),
       GRAY = '#5c636a',
       INK = '#1e1e1e';
+    const drawIcon = (l, ox, oy, s, c, g) =>
+      l.forEach(o =>
+        o[0] === 'L'
+          ? poly(
+              'line',
+              o[1].map(([a, b]) => [ox + a * s, oy + b * s]),
+              c,
+              g,
+              { roughness: 0 },
+            )
+          : o[0] === 'C'
+            ? el('ellipse', ox + (o[1] - o[3]) * s, oy + (o[2] - o[4]) * s, 2 * o[3] * s, 2 * o[4] * s, c, g, {
+                roughness: 0,
+              })
+            : el('rectangle', ox + o[1] * s, oy + o[2] * s, o[3] * s, o[4] * s, c, g, {
+                roughness: 0,
+                ...radius(3),
+              }),
+      );
+    const drawShape = (path, c, g) =>
+      path.forEach(([t, d, f, tr]) => {
+        const fill = f === '-' ? {} : { backgroundColor: f === 'c' ? c.stroke : c.fill },
+          o = { roughness: 0, strokeWidth: tr || 1, ...fill },
+          q = tr ? c.stroke : 'transparent';
+        if (t === 'R' && d[4] > Math.min(d[2], d[3]) * 0.25)
+          poly(
+            'line',
+            roundedPolygon([
+              [d[0], d[1], d[4]],
+              [d[0] + d[2], d[1], d[4]],
+              [d[0] + d[2], d[1] + d[3], d[4]],
+              [d[0], d[1] + d[3], d[4]],
+            ]),
+            q,
+            g,
+            o,
+          );
+        else if (t === 'R') el('rectangle', d[0], d[1], d[2], d[3], q, g, { ...o, ...radius(d[4]) });
+        else if (t === 'C') el('ellipse', d[0] - d[2], d[1] - d[3], 2 * d[2], 2 * d[3], q, g, o);
+        else poly('line', d, q, g, o);
+      });
+    const titles = [];
     if (state.scene.frame && isC4) {
       const n = state.model.nodes.get(state.level),
-        c = paintOf(state.level).frame,
-        f = state.scene.frame;
-      box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...radius(14), roughness: 0 });
-      Object.assign(text(n.title, state.scene.titleAt, f[3] - 50, 18, c, 0, 'left'), c4Font);
-      Object.assign(text(`[${c4Type(state.model, n)}]`, state.scene.titleAt, f[3] - 26, 12, c, 0, 'left'), c4Font);
+        f = state.scene.frame,
+        paint = paintOf(state.level),
+        filled = state.scene.variant === 'c4-classic' && state.scene.nodes.every(q => q.ext),
+        c = filled ? paint.text : paint.frame;
+      box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], filled ? paint.stroke : c, 0, {
+        ...radius(14),
+        roughness: 0,
+        ...(filled ? { backgroundColor: paint.fill } : {}),
+      });
+      titles.push(
+        Object.assign(text(n.title, state.scene.titleAt, state.scene.titleBase - 50, 18, c, 0, 'left'), c4Font),
+        Object.assign(text(`[${c4Type(state.model, n)}]`, state.scene.titleAt, state.scene.titleBase - 26, 12, c, 0, 'left'), c4Font),
+      );
     } else if (state.scene.frame) {
       const n = state.model.nodes.get(state.level),
         c = KIND_COLORS[n.kind][1],
         f = state.scene.frame;
       box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...round, roughness: 0 });
-      text(n.title, state.scene.titleAt, f[1] + 18, 22, INK, 0);
+      titles.push(text(n.title, state.scene.titleAt, state.scene.titleBase + 18, 22, INK, 0));
     }
     if (isC4)
       state.scene.nodes.forEach((n, i) => {
@@ -10977,30 +11258,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
           g = 'g' + i,
           k = shapeOf(n.kind),
           path = shapeParts(k, n.x, n.y),
-          cx = n.x + BOX_WIDTH / 2,
-          fl = f => (f === '-' ? {} : { backgroundColor: f === 'c' ? c.stroke : c.fill });
+          cx = n.x + BOX_WIDTH / 2;
         const [bx, by, bw, bh] = shapeBody(k, n.x, n.y);
         box[n.id] = el('rectangle', bx, by, bw, bh, 'transparent', g, { roughness: 0 });
-        path.forEach(([t, d, f, tr]) => {
-          const o = { roughness: 0, strokeWidth: tr || 1, ...fl(f) },
-            q = tr ? c.stroke : 'transparent';
-          if (t === 'R' && d[4] > Math.min(d[2], d[3]) * 0.25)
-            poly(
-              'line',
-              roundedPolygon([
-                [d[0], d[1], d[4]],
-                [d[0] + d[2], d[1], d[4]],
-                [d[0] + d[2], d[1] + d[3], d[4]],
-                [d[0], d[1] + d[3], d[4]],
-              ]),
-              q,
-              g,
-              o,
-            );
-          else if (t === 'R') el('rectangle', d[0], d[1], d[2], d[3], q, g, { ...o, ...radius(d[4]) });
-          else if (t === 'C') el('ellipse', d[0] - d[2], d[1] - d[3], 2 * d[2], 2 * d[3], q, g, o);
-          else poly('line', d, q, g, o);
-        });
+        drawShape(path, c, g);
         c4TextLines(state.model, n, '').forEach(([t, y, z]) =>
           Object.assign(text(t, cx, y - z * 0.98, Math.round(z), c.text, g), c4Font),
         );
@@ -11014,31 +11275,21 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
           ox = cx - 18,
           oy = n.y + 20;
         box[n.id] = el('rectangle', n.x, n.y, BOX_WIDTH, BOX_HEIGHT, c, g, { ...round, roughness: 0 });
-        const drawIcon = (l, ox, oy, s, c) =>
-          l.forEach(o =>
-            o[0] === 'L'
-              ? poly(
-                  'line',
-                  o[1].map(([a, b]) => [ox + a * s, oy + b * s]),
-                  c,
-                  g,
-                  { roughness: 0 },
-                )
-              : o[0] === 'C'
-                ? el('ellipse', ox + (o[1] - o[3]) * s, oy + (o[2] - o[4]) * s, 2 * o[3] * s, 2 * o[4] * s, c, g, {
-                    roughness: 0,
-                  })
-                : el('rectangle', ox + o[1] * s, oy + o[2] * s, o[3] * s, o[4] * s, c, g, {
-                    roughness: 0,
-                    ...radius(3),
-                  }),
-          );
-        drawIcon(ICONS[n.kind], ox, oy, s, c);
+        drawIcon(ICONS[n.kind], ox, oy, s, c, g);
         text(n.title, cx, n.y + 66, Math.round(fitFontSize(n.title, 20, BOX_WIDTH - 26)), INK, g);
         if (sketchTextLines(n).length) text(sketchTextLines(n).join('\n'), cx, n.y + 96, 14, GRAY, g);
       });
+    const some = p => {
+      const n = Math.max(4, Math.round(p.length / 6));
+      return Array.from({ length: n + 1 }, (_, i) => p[Math.round((i * (p.length - 1)) / n)]);
+    };
+    const touch = (a, b) =>
+      a.x < b.x + b.width + 2 && b.x < a.x + a.width + 2 && a.y < b.y + b.height + 2 && b.y < a.y + a.height + 2;
+    const loose = [];
     state.scene.edges.forEach(e => {
-      const p = e.elbow,
+      const bent = isC4 && e.bent,
+        elbowed = e.long && !bent,
+        p = bent ? some(e.pts) : e.elbow,
         c = isC4 ? '#4a4a4a' : e.dash ? MESSAGE_COLORS[1] : INK,
         z = p.length - 1;
       const bd = (q, [x, y]) => {
@@ -11055,27 +11306,113 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       };
       const a = poly('arrow', p, c, 0, {
         endArrowhead: 'arrow',
-        elbowed: e.long,
-        roundness: null,
+        elbowed,
+        roundness: bent ? { type: 2 } : null,
         strokeStyle: e.dash || isC4 ? 'dashed' : 'solid',
         ...(isC4 ? { roughness: 0, endArrowhead: 'triangle' } : {}),
-        ...(e.long ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
+        ...(elbowed ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
         startBinding: bd(e.a, p[0]),
         endBinding: bd(e.b, p[z]),
       });
       for (const q of new Set([e.a, e.b])) box[q].boundElements.push({ id: a.id, type: 'arrow' });
+      const line = bent ? e.pts : p;
       if (e.text.length && e.beside)
-        Object.assign(text(e.text.join('\n'), e.labelAt[0], e.labelAt[1] - e.text.length * 9.4, 15, c), c4Font);
+        loose.push([Object.assign(text(e.text.join('\n'), e.labelAt[0], e.labelAt[1] - e.text.length * 9.4, 15, c), c4Font), line]);
       else if (e.text.length) {
         const i = Math.floor(z / 2),
           j = z % 2 ? i + 1 : i,
-          mx = (p[i][0] + p[j][0]) / 2,
-          my = (p[i][1] + p[j][1]) / 2,
-          t = text(e.text.join('\n'), mx, my - e.text.length * 9.4, 15, c);
-        Object.assign(t, { containerId: a.id, verticalAlign: 'middle', ...c4Font });
-        a.boundElements.push({ id: t.id, type: 'text' });
+          [mx, my] = bent
+            ? e.pts[Math.round((((i + j) / 2) * (e.pts.length - 1)) / z)]
+            : [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2],
+          t = Object.assign(text(e.text.join('\n'), mx, my - e.text.length * 9.4, 15, c), c4Font);
+        if (titles.some(q => touch(t, q))) {
+          Object.assign(t, { x: e.labelAt[0] - t.width / 2, y: e.labelAt[1] - e.text.length * 9.4 });
+          loose.push([t, line]);
+        } else {
+          Object.assign(t, { containerId: a.id, verticalAlign: 'middle' });
+          a.boundElements.push({ id: t.id, type: 'text' });
+        }
       }
     });
+    loose.forEach(([t, line], i) => {
+      if (!crossesRect(line, [t.x, t.y, t.x + t.width, t.y + t.height])) return;
+      elements.splice(elements.indexOf(t), 1);
+      t.groupIds = [prefix + 't' + i];
+      el('rectangle', t.x, t.y, t.width, t.height, 'transparent', 't' + i, { backgroundColor: '#ffffff', roughness: 0 });
+      elements.push(t);
+    });
+    const light = themeColors({ ...state.scene, theme: 'light' }),
+      theme = isC4 ? light : { ...light, tone: 1, label: INK },
+      textWidth = (s, size) => s.length * size * 0.6,
+      [left, top, width, height] = state.scene.content,
+      { parts } = legendParts(
+        state.scene,
+        state.model,
+        state.level,
+        left,
+        top + height,
+        isC4 ? Math.max(width, 560) : width,
+        textWidth,
+        theme,
+      ),
+      flat = { roughness: 0 },
+      LEGEND = 'legend';
+    const draw = {
+      square: ({ x, y, color }) => el('rectangle', x, y, 17, 17, color, LEGEND, { ...flat, ...radius(5) }),
+      dashed: ({ x, y, color }) =>
+        poly(
+          'line',
+          [
+            [x, y + 9],
+            [x + 30, y + 9],
+          ],
+          color,
+          LEGEND,
+          { ...flat, strokeStyle: 'dashed' },
+        ),
+      swatch: ({ x, y, color }) =>
+        el('rectangle', x, y, 16, 16, color, LEGEND, { ...flat, ...radius(4), backgroundColor: color }),
+      text: ({ x, y, size, color, text: s }) =>
+        Object.assign(text(s, x, y - size * 0.98, size, color, LEGEND, 'left'), c4Font, { width: textWidth(s, size) }),
+      icon: ({ x, y, kind, color }) => drawIcon(ICONS[kind], x, y, 0.75, color, LEGEND),
+      shape: ({ x, y, shape }) => {
+        const at = ([a, b]) => [x + a * 0.19, y + b * 0.19],
+          small = ([t, d, f, tr]) => [
+            t,
+            t === 'R' || t === 'C'
+              ? [...(t === 'R' ? at(d) : at([d[0], d[1]])), ...d.slice(2).map(v => v * 0.19)]
+              : d.map(at),
+            f,
+            tr && 1.7,
+          ];
+        drawShape(shapeParts(shape, 0, 0).map(small), { fill: theme.background, stroke: theme.gray }, LEGEND);
+      },
+      relationship: ({ x, y, color }) => {
+        poly(
+          'line',
+          [
+            [x, y + 15],
+            [x + 30, y + 15],
+          ],
+          color,
+          LEGEND,
+          { ...flat, strokeStyle: 'dashed' },
+        );
+        poly(
+          'line',
+          [
+            [x + 42, y + 15],
+            [x + 29, y + 10],
+            [x + 29, y + 20],
+            [x + 42, y + 15],
+          ],
+          color,
+          LEGEND,
+          { ...flat, strokeWidth: 1, backgroundColor: color },
+        );
+      },
+    };
+    parts.forEach(p => draw[p.type](p));
     return JSON.stringify({ type: 'excalidraw/clipboard', elements: elements, files: {} });
   }
   Object.assign(editor, { excalidrawJson });
@@ -11097,6 +11434,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     shapeOf,
     densify,
     roundCorners,
+    themeColors,
+    legendParts,
   } = Arc23;
   const { state } = editor;
   const SHAPES = {
@@ -11229,6 +11568,80 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     const t = left / (steps[k] || 1);
     return [p[k][0] + (p[k + 1][0] - p[k][0]) * t, p[k][1] + (p[k + 1][1] - p[k][1]) * t];
   }
+  function legendCells(cells, vertex, place) {
+    const { scene, model, level } = state,
+      isC4 = scene.style === 'c4',
+      light = themeColors({ ...scene, theme: 'light' }),
+      theme = isC4 ? light : { ...light, label: INK },
+      textWidth = (s, size) => s.length * size * 0.62,
+      [left, top, width, height] = scene.content,
+      { parts } = legendParts(
+        scene,
+        model,
+        level,
+        left,
+        top + height,
+        isC4 ? Math.max(width, 560) : width,
+        textWidth,
+        theme,
+      );
+    if (!parts.length) return;
+    const colorOf = ({ name, color }) => {
+      const type = Object.keys(DRAWIO_C4).find(k => k.toLowerCase() === name.toLowerCase());
+      return scene.variant === 'c4-classic' && type ? DRAWIO_C4[type][0] : color;
+    };
+    const line = (x0, x1, y, color, style) => (id, [px, py]) =>
+      `<mxCell id="${id}" value="" style="html=1;${style};dashed=1;strokeColor=${color};" edge="1" parent="legend"><mxGeometry relative="1" as="geometry"><mxPoint x="${round(x0 - px)}" y="${round(y - py)}" as="sourcePoint"/><mxPoint x="${round(x1 - px)}" y="${round(y - py)}" as="targetPoint"/></mxGeometry></mxCell>`;
+    const shape = (rect, style, value = '') => [rect, id => vertex(id, value, style, rect, 'legend')],
+      DRAW = {
+        square: ({ x, y, color }) =>
+          shape([x, y, 17, 17], `rounded=1;absoluteArcSize=1;arcSize=10;fillColor=none;strokeColor=${color};strokeWidth=2.4`),
+        swatch: p =>
+          shape([p.x, p.y, 16, 16], `rounded=1;absoluteArcSize=1;arcSize=8;fillColor=${colorOf(p)};strokeColor=none`),
+        text: ({ x, y, size, color, text, bold }) =>
+          shape(
+            [x, y - size * 0.98, textWidth(text, size), size * 1.25],
+            'text;align=left;verticalAlign=middle;spacing=0',
+            html([[text, size, color, bold]]),
+          ),
+        icon: ({ x, y, kind, color }) =>
+          shape([x, y, 18, 18], `shape=image;imageAspect=0;image=${iconImage(kind, color)}`),
+        shape: ({ x, y, shape: k }) => {
+          const [style, [dx, dy] = [0, 0]] = SHAPES[k] || [BLOCK],
+            small = style.replace(/\b(size|arcSize|tabWidth|tabHeight|jettyWidth|jettyHeight)=(\d+)/g, (_, key, v) => {
+              return `${key}=${round(v * 0.19)}`;
+            });
+          return shape(
+            [x + dx * 0.19, y + dy * 0.19, (BOX_WIDTH - 2 * dx) * 0.19, (BOX_HEIGHT - 2 * dy) * 0.19],
+            `${small};fillColor=${theme.background};strokeColor=${theme.gray};strokeWidth=1.7` +
+              (scene.variant === 'c4-classic' && k === 'web' ? `;strokeColor2=${theme.gray}` : ''),
+          );
+        },
+        dashed: ({ x, y, color }) => [
+          [x, y + 9, 30, 0],
+          id => cells.push(line(x, x + 30, y + 9, color, 'endArrow=none;strokeWidth=1.8')(id, place.get('legend'))),
+        ],
+        relationship: ({ x, y, color }) => [
+          [x, y + 10, 42, 10],
+          id =>
+            cells.push(
+              line(x, x + 42, y + 15, color, 'endArrow=block;endFill=1;endSize=8;strokeWidth=1.7')(id, place.get('legend')),
+            ),
+        ],
+      };
+    const drawn = parts.map(p => DRAW[p.type](p)),
+      x0 = Math.min(...drawn.map(([r]) => r[0])),
+      y0 = Math.min(...drawn.map(([r]) => r[1])),
+      size = [
+        Math.max(...drawn.map(([r]) => r[0] + r[2])) - x0,
+        Math.max(...drawn.map(([r]) => r[1] + r[3])) - y0,
+      ];
+    cells.push(
+      `<mxCell id="legend" value="" style="group" vertex="1" connectable="0" parent="1"><mxGeometry x="${round(x0)}" y="${round(y0)}" width="${round(size[0])}" height="${round(size[1])}" as="geometry"/></mxCell>`,
+    );
+    place.set('legend', [x0, y0, ...size]);
+    drawn.forEach(([, add], i) => add('legend-' + (i + 1)));
+  }
   function drawioXml() {
     const { scene, model, level } = state,
       isC4 = scene.style === 'c4',
@@ -11249,12 +11662,13 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (scene.frame) {
       const n = model.nodes.get(level),
         [x0, y0, x1, y1] = scene.frame,
-        color = isC4 ? paintOf(level).frame : KIND_COLORS[n.kind][2],
+        filled = scene.variant === 'c4-classic' && scene.nodes.every(q => q.ext) && paintOf(level),
+        color = filled ? filled.text : isC4 ? paintOf(level).frame : KIND_COLORS[n.kind][2],
         width = Math.max(n.title.length * 12, 180);
       vertex(
         frameId,
         '',
-        `rounded=1;absoluteArcSize=1;arcSize=${isC4 ? 28 : 68};fillColor=none;strokeColor=${color};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
+        `rounded=1;absoluteArcSize=1;arcSize=${isC4 ? 28 : 68};fillColor=${filled ? filled.fill : 'none'};strokeColor=${filled ? filled.stroke : color};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
         [x0, y0, x1 - x0, y1 - y0],
       );
       if (isC4)
@@ -11265,7 +11679,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
             [`[${c4Type(model, n)}${n.tech ? ': ' + n.tech : ''}]`, 12, color],
           ]),
           'text;align=left;verticalAlign=middle;spacing=0',
-          [scene.titleAt, y1 - 52, width, 44],
+          [scene.titleAt, scene.titleBase - 52, width, 44],
           frameId,
         );
       else
@@ -11273,7 +11687,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
           'title',
           html([[n.title, 22, INK]]),
           'text;align=center;verticalAlign=middle;spacing=0',
-          [scene.titleAt - width / 2, y0 + 16, width, 34],
+          [scene.titleAt - width / 2, scene.titleBase + 16, width, 34],
           frameId,
         );
     }
@@ -11306,22 +11720,25 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       }
     }
     scene.edges.forEach((e, i) => {
-      const around = !isC4 && goesAround(e),
-        curved = !isC4 && !around && !isStraight(e.pts),
+      const around = (!isC4 || scene.curved) && goesAround(e),
+        curved = !!(isC4 ? e.bent : !around) && !isStraight(e.pts),
         p = curved ? e.pts : e.elbow,
         color = isC4 ? '#4a4a4a' : e.dash ? MESSAGE_COLORS[2] : '#4a4a52',
         touch = (id, [x, y]) => {
           const [bx, by, w, h] = place.get(cellId(id));
-          const at = [(x - bx) / w, (y - by) / h].map(v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000);
-          return isC4 && id !== level && shapeOf(model.nodes.get(id).kind) === 'queue' ? [at[1], 1 - at[0]] : at;
+          return [(x - bx) / w, (y - by) / h].map(v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000);
         },
-        [exitX, exitY] = touch(e.a, p[0]),
-        [entryX, entryY] = touch(e.b, p[p.length - 1]),
-        end = (id, x, y) => {
+        end = (id, [x, y]) => {
           const [bx, by, w, h] = place.get(cellId(id));
           return [bx + x * w, by + y * h];
         },
-        ends = [end(e.a, exitX, exitY), end(e.b, entryX, entryY)],
+        from = touch(e.a, p[0]),
+        to = touch(e.b, p[p.length - 1]),
+        ends = [end(e.a, from), end(e.b, to)],
+        turned = (id, [x, y]) =>
+          isC4 && id !== level && shapeOf(model.nodes.get(id).kind) === 'queue' ? [y, 1 - x] : [x, y],
+        [exitX, exitY] = turned(e.a, from),
+        [entryX, entryY] = turned(e.b, to),
         curve = curved && curveOf(p, e.long),
         router = curve.single && routed(curve.main, ...ends),
         points = router ? router[1] : curved ? curve.points : p.slice(1, -1),
@@ -11346,8 +11763,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
         }${offset && offset.some(v => Math.abs(v) >= 1) ? `<mxPoint x="${offset[0]}" y="${offset[1]}" as="offset"/>` : ''}</mxGeometry></mxCell>`,
       );
     });
+    legendCells(cells, vertex, place);
     return `<mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>`;
   }
+  Object.assign(editor, { drawioXml });
   document.getElementById('menu-drawio').onclick = () =>
     editor.copyText(drawioXml(), () => editor.t('msg.levelCopiedDrawio'));
 })(globalThis.Arc23);
@@ -11438,6 +11857,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     updateCanvasClass,
     drawOverlay,
     boxElement,
+    boxes,
     nearestBox,
     goUp,
     goTo,
@@ -11470,7 +11890,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       side = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (n && side && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       e.preventDefault();
-      const next = nearestBox(state.scene.nodes, n.dataset.id, side);
+      const next = nearestBox(boxes(), n.dataset.id, side);
       if (next) boxElement(next).focus({ preventScroll: true });
       return;
     }
@@ -11492,7 +11912,9 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
           state.panelFromKeyboard = true;
           $('panel').querySelector('input')?.focus();
         }
-      } else if (canOpen(state.model.nodes.get(id))) {
+      }
+      else if (id === state.level) return;
+      else if (canOpen(state.model.nodes.get(id))) {
         setLevelByKeys(true);
         goTo(id);
       } else toast(() => t('msg.nothingInside'));

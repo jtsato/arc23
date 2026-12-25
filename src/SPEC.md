@@ -38,7 +38,7 @@ A GCP kind already puts the product name in the technology. What you write in th
 - The **Overview** shows what is at the top of the model.
 - Each box with something inside has its own level, with a frame around it. Outside the frame are the boxes linked to something inside.
 - In the editor, a box with nothing inside can also be open, except people and external systems. It shows an empty frame and who connects to it. It does not become an image.
-- The title of the frame stays where no arrow goes over it. In a narrow frame, the frame grows to one side to make room.
+- The title of the frame has a band of its own, at the top in Sketch and at the bottom in C4. No box enters it. An arrow can cross it, and the title stays where no arrow goes over it. In a narrow frame, the frame grows to one side to make room.
 - An arrow to the inside of a box also shows in the levels above, linked to the box that contains it. Arrows between the same two boxes, in the same direction and of the same type, become one.
 - A loose box at the top, which is not a person, a system or external, also shows what it talks to.
 - A box with no connection and no hint takes a free spot, without moving the others. The frame only grows when there is no room.
@@ -62,7 +62,7 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Hin
 
 ## Styles
 
-**C4:** white background, straight arrows, one shape per kind and one color per owner. The label depends on where the box is:
+**C4:** white background, straight arrows, or curved with `c4Arrows`, one shape per kind and one color per owner. The label depends on where the box is:
 
 | Where | Label |
 | --- | --- |
@@ -97,13 +97,13 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Search:** `Ctrl+K`, or the magnifier in the top bar, looks in every level by title, name, description and technology, ignoring accents. Choosing a result opens the level and highlights the box in the middle.
 - **Outlines:** solid for a selected box, double for the one found by the search or marked in the list of `G`, and dashed for the one where the new connection starts. The search mark ends when something is selected, a connection starts or the drawing is clicked.
 - **Active tool:** has a bar at the left, or below it on narrow screens.
-- **Details:** in the panel of a box with nothing inside, opens its level, still empty. A double click and `Enter` do the same. People and external systems with nothing inside do not open. Nothing is written until you add something, and the level stays open after its last box is deleted. While there is nothing inside, the frame shows what the box shows from outside, always with the technology.
+- **Details:** in the panel of a box with nothing inside, opens its level, still empty. A double click and `Enter` do the same. People and external systems with nothing inside do not open. Nothing is written until you add something, and the level stays open after its last box is deleted. While there is nothing inside, the frame shows what the box shows from outside, always with the technology, and reacts as a box: it can be selected, edited, connected and deleted, and it has the focus and the pulse. Its panel has no **Position**, which is about the level above. It cannot be dragged, and a new box dropped on it goes inside. Deleting it goes up a level. When the first box enters, it is a normal frame again.
 - **Cursors:** over the drawing, the open hand, the closed hand, the arrow of **Select** and the magnifier are drawn by the editor, with those of the system in reserve. They do not follow the size and the color of the cursor chosen in the system. The cross of **Connect**, the finger of the buttons and everything outside the drawing are those of the system.
 - **Esc:** closes what is open, leaves **Connect** or clears the selection. With none of these, it goes up a level, and the tool stays. On the Overview, it goes back to the hand. Held down, it goes up one level only, and does not turn **Select** off.
 - **Logo:** in the top bar, goes to the Overview from any level, and the Back button of the browser undoes it. On the Overview, it fits the drawing to the screen. It hides when there is no room for the name of the drawing and the path of the levels. The drawing is `src/logo.svg`, and the page has it embedded in the bar and in the icon of the tab.
 - **Keyboard:** `Tab` goes through the boxes of the level. The focus always shows, in the buttons, the boxes and the panel.
   - An arrow key goes to the closest box on that side, linked or not. The ones aligned with it come first. A diagonal one counts from half the height of a box ahead. With a tie, the higher goes first, and then the one more to the left. With none, the focus stays.
-  - `Enter` opens the box, and the focus goes to the first box inside. On a person or an external system with nothing inside, it only says so. `Esc` goes back, with the focus on the box left. With **Connect**, `Enter` chooses the two ends.
+  - `Enter` opens the box, and the focus goes to the first box inside, or to the box of the level while there is nothing inside. On a person or an external system with nothing inside, it only says so. `Esc` goes back, with the focus on the box left. With **Connect**, `Enter` chooses the two ends.
   - `Ctrl+Enter` opens the properties, and closing the panel gives the focus back to the box.
   - `G` opens a list of the boxes connected to it in this level: first where its connections go, then where they come from. `Enter` goes to the marked one, and `Esc` closes the list. The connections of the system frame are not in it.
 - **Entering and leaving a level:** two stages, of 335 and 365 ms, both ways, also when going through several levels at once. Any click, key or turn of the wheel arrives at once. There is no animation with reduced motion, or when going to a system that is not on the screen.
@@ -111,7 +111,7 @@ Everything done in the diagram becomes text, and everything can be undone.
 - **Arrows in motion:** a pulse of light runs along the arrows of the box in focus, from the origin to the tip of each one, all at the same time. It stops while something is selected or being dragged, and a touch does not start it. **Menu > Preferences > Animate arrows** turns it on or off, and the choice stays in the browser. Until someone chooses, it follows the animation setting of the system. It is not in the images, and does not show in the high contrast mode of the system.
 - **Toolbar:** only icons, with **Select** and **Connect** first. The name of each button, and its shortcut if it has one, shows beside it with the mouse or the focus of the keyboard. On a touch screen, holding the finger shows the name and adds nothing. `Esc` closes the name and still does its usual action.
 - **Cloud:** the selector of the toolbar changes its types to those of one cloud, each one in the place of the generic type it is closest to. It starts with the cloud that has more boxes in the drawing, or **Generic** if there is none, and does not change while you draw. Once you choose, the choice stays with that drawing, in the browser. It changes neither the model nor the undo history. **More types** always has every type, with those of the chosen cloud first.
-- **Room on screen:** when the height is not enough, the last types before **External** leave the toolbar, one by one, and stay in **More types**. **Select**, **Connect**, the cloud, **More types**, **Undo** and **Redo** always show. In a very low window, and on narrow screens, **Undo** and **Redo** are in the row of the legend.
+- **Room on screen:** when the height is not enough, the least used types leave the toolbar, one by one, and stay in **More types**. The order is with the list of each cloud, in `clouds.js`, and the generic one in `toolbar.js`. **System** and **Person** only leave a window too low for them, in this order. **External**, **Select**, **Connect**, the cloud, **More types**, **Undo** and **Redo** always show. In a very low window, and on narrow screens, **Undo** and **Redo** are in the row of the legend.
 - **Sizes:** buttons of 40 px and icons of 20 px, on a grid of 8. They are variables at the top of `editor.css`.
 - **Undo and Redo:** a group of their own, below the toolbar.
 - **Adding:** from the toolbar. In **More types**, the first result of the search is marked, the arrow keys change it, and `Enter` adds it. People and external systems always go to the Overview.
@@ -137,14 +137,18 @@ Everything done in the diagram becomes text, and everything can be undone.
 
 ## Excalidraw
 
-**Menu > Export > Copy to Excalidraw** copies the open level, with editable shapes and arrows attached to the boxes. Text that sits beside an arrow is loose and does not follow when you move the boxes.
+**Menu > Export > Copy to Excalidraw** copies the open level, with editable shapes and arrows attached to the boxes. Text that sits beside an arrow, or that would cover the title of the frame in the middle of it, is loose and does not follow when you move the boxes. When it lies over its arrow, it has a background grouped with it.
 
 ## draw.io
 
 **Menu > Export > Copy to draw.io** copies the open level, with editable shapes, arrows attached to the boxes and the boxes inside the frame, which moves them along. It is always in light colors, and there is no way back to Arc23.
 
 - In C4 Classic, the boxes have the colors of the C4 library of draw.io. In Sketch and C4, they have those of the editor.
-- In Sketch, the arrows are curved, and the straight ones stay straight. Dragging a box there draws them again. Only a long arrow, or one that goes around a box, keeps its middle where it was. In C4 and C4 Classic, they are straight.
+- In Sketch, the arrows are curved, and the straight ones stay straight. Dragging a box there draws them again. Only a long arrow, or one that goes around a box, keeps its middle where it was. In C4 and C4 Classic, they are straight, or curved with `c4Arrows`.
+
+## Legend in the copies
+
+The copies to Excalidraw and draw.io take the legend of the images, in English, below the drawing. Its shapes and texts can be edited, and are in one group. In draw.io with C4 Classic, it has the colors of their library.
 
 ## Google Apps Script
 
@@ -177,9 +181,10 @@ node cli.js <model or folder of models> <folder> [--style sketch|c4|c4-classic] 
 
 The ready-made tones were picked together: the ones that show side by side can be told apart by people with any kind of color blindness. A test measures it. C4 Classic keeps the usual blues of C4. A code of your own is not checked for this.
 
-- `sketch`: the color of each role, which are `entry`, `compute`, `data`, `messaging`, `component`, `external` and `support`.
+- `sketch`: the color of each role, which are `people`, `entry`, `compute`, `data`, `messaging`, `component`, `external` and `support`.
 - `c4`: the color of people, of the first detailed system, and a list for the others, in order.
 - `roles`: changes the role of a kind in Sketch.
+- `c4Arrows`: `'straight'`, the default, or `'curved'`, for the arrows of C4 and C4 Classic in every drawing, image and copy. The arrows between aligned boxes stay straight, and those that go around a box still go around it. **Menu > Preferences > Curved arrows in C4** changes it for the drawings, the PNG and the copies of that browser. The images of the pipeline only follow `colors.js`, so that they come out the same for everybody.
 
 ### Experiments
 

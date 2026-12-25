@@ -8,20 +8,10 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 
 ## Backlog
 
-- [ ] **Legend in the copies for Excalidraw and draw.io.** Today they take the colors with nothing to explain them. The legend would go as normal shapes, below the drawing, in both
 - [ ] **Copy to draw.io in the format of their C4 library.** Native boxes, with name, type, technology and description in separate fields. What has no pair goes as the closest shape
-- [ ] **A group of their own for people in Sketch ("People").** Today they are in Entry, with the same color as the applications and the gateway. The color is still to be decided
-- [ ] **Authentication in Support.** The kinds `auth` and `identity` leave Entry. `armor` stays in Entry, because the traffic passes through it
 - [ ] **Animated demo in the README.** A short GIF, recorded with Playwright, that shows the editor in use: adding components, writing the texts, connecting, aligning and opening a level. It waits until the look is more stable. The script stays in the tests, and does not go into the pipeline
 - [ ] **Publishing the Google copy from the pipeline.** With `clasp`, the command line tool of Google, only in the pipeline. It comes after publishing once by hand. To get the credential: turn on the Google Apps Script API in the settings of script.google.com, run `clasp login` on your computer, and save the contents of `.clasprc.json` as a secret on GitHub
 - [ ] **Smaller layout file.** Split `src/layout.js`, which decides where the boxes, arrows and texts go, into smaller parts. Nothing changes in the drawings
-
-### Drawing
-
-These change the generated images.
-
-- [ ] **A band for the title of the frame.** A space of its own at the top, only for the title, which stays centered in Sketch. The boxes always start below it
-- [ ] **Curved arrows in C4.** An option in `colors.js`, such as `c4Arrows: 'curved'`, for the team to choose between straight and a smooth curve, without the shaky line of Sketch. It is for every drawing, never arrow by arrow, and does not go into the `.arc`. Straight stays the default
 
 ### Language and integration
 

@@ -53,7 +53,10 @@ npm test
 | `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `classic` | The colors of C4 Classic |
+| `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |
+| `arrow-text` | The space behind the text of an arrow, where its line never shows |
 | `excalidraw` | The copied content. Pasting in the site is still checked by hand |
+| `legend-copy` | The legend in the copies to Excalidraw and draw.io |
 | `drawio` | The copy to draw.io: boxes, arrows and colors. Pasting there is still checked by hand |
 | `png` | The image of the open level, made by the browser |
 | `gas` | The copy for Apps Script, in a frame with the same restrictions. It does not replace checking in Google |

@@ -2,6 +2,31 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 41
+
+**The images change.** If your pipeline generates them, all of them come out new once.
+
+- The title of the frame has a band of its own, and no box enters it: at the top in Sketch, at the bottom in C4 Model and C4 Model Classic
+- In Sketch, people have a color and a role of their own, **People**. They were in Entry
+- In Sketch, `auth` and `identity` are now in **Support**. `armor` stays in Entry, because the traffic passes through it
+- The gray of Support has another tone, so that people with color blindness can tell it from the color of people
+- `c4Arrows: 'curved'` in `colors.js` gives curved arrows to C4 Model and C4 Model Classic, in every drawing. The default is `'straight'`, as before
+- The copies to Excalidraw and draw.io take the legend, below the drawing, in one group
+- In a short window, the least used types leave the toolbar first: at 600 px of height, **Service** or **Cloud Run** stays
+- **Curved arrows in C4** is also in **Menu > Preferences**, for the screen, the PNG and the copies of that browser
+- The box of a level with nothing inside reacts as the other boxes do: it can be selected, edited, connected and deleted, and it has the focus and the pulse
+- In C4 Model Classic, the box of a level with nothing inside has its fill
+- The line of an arrow no longer shows between the lines of its text
+- In the copy to Excalidraw, no text of an arrow covers the title of the frame
+- Fixed: a click on the drawing showed an outline around all of it
+- Fixed: in Sketch, the title was off center when a box with no connection made the frame wider
+
+If you already use it:
+
+- **Your `colors.js`** is still valid. Without `people`, people are cyan
+- **To keep authentication in Entry,** write `roles: { auth: 'entry', identity: 'entry' }`
+- **`gray` in your `colors.js`** has the new tone, also in C4
+
 ## 40
 
 - The toolbar has the types of a cloud. The selector above the types has **Generic** and **GCP**, and starts with the cloud that has more boxes in the drawing. The choice is kept with each drawing. The generic types are always in **More types**

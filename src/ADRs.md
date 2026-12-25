@@ -178,7 +178,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** some pairs, such as red and green, looked almost the same to color-blind people, and in C4 the color says who owns the box.
 **Decision:** the nine tones were picked together, as close as possible to the old ones, with a minimum difference in the three kinds of color blindness and enough contrast for text. A test keeps both.
-**Consequence:** changing one tone alone may bring it close to another, and the test fails.
+**Consequence:** changing one tone alone may bring it close to another, and the test fails. When people got the cyan, the gray of Support had to change, because some people could not tell them apart.
 
 ## 30. Convention before flexibility
 
@@ -191,6 +191,12 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Context:** the copies go to tools with their own colors, shapes and arrows. Bringing those into the styles of Arc23, to make a copy look right, would change every drawing because of another tool.
 **Decision:** the translation of colors, shapes and arrows stays in the file of that export, as in an *anti-corruption layer*. The model and the styles of Arc23 do not change because of another tool. This applies to draw.io, Excalidraw and the next ones.
 **Consequence:** a copy can look different from the editor, such as C4 Classic in draw.io, which has the colors of their C4 library. When the other tool changes, only the file of its export changes.
+
+## 32. Straight or curved arrows in C4 is a choice of the team
+
+**Context:** some teams prefer curved arrows in C4, and there is no better default for everybody.
+**Decision:** `c4Arrows`, in `colors.js`, applies to every drawing, and is what the pipeline follows. Each person can change it in the Preferences, only for their browser. There is no choice for each arrow, and nothing goes into the `.arc`.
+**Consequence:** the drawings of a team stay alike, and the same model can look different in two teams.
 
 ## Discarded ideas
 

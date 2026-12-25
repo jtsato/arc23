@@ -168,7 +168,9 @@ The copy has not been tested inside Google yet.
 
 ## Team colors
 
-Change them in `arc23/colors.js`. The editor, the images and the copy to Excalidraw use the same file. The tone adjusts itself to the light or dark theme. If you use the Google copy, run `node arc23/gas.js` after changing the colors.
+Change them in `arc23/colors.js`. The editor, the images and the copies to Excalidraw and draw.io use the same file. The tone adjusts itself to the light or dark theme. If you use the Google copy, run `node arc23/gas.js` after changing the colors.
+
+The same file has `c4Arrows`, for the arrows of the C4 styles: `'straight'`, the default, or `'curved'`. It applies to every drawing. Each person can also change it in **Menu > Preferences > Curved arrows in C4**, only for their browser. The images of the pipeline follow `colors.js`.
 
 ## More
 
