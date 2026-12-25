@@ -1,6 +1,6 @@
 // The header: menu, style, theme and path of levels.
 (Arc23 => {
-  const { editor, toEnglish, themesOf } = Arc23;
+  const { editor, themesOf } = Arc23;
 
   const {
     state,
@@ -33,7 +33,6 @@
     examples: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
     download: '<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>',
     export: '<path d="M18 18v3H6V3h8l4 4v3M14 3v4h4M11 14h10M18 11l3 3-3 3"/>',
-    english: '<path d="M3 13l3.5-9 3.5 9M4.3 10h4.4M18.5 7.5V13M5 19h14M16 16l3 3-3 3"/><circle cx="15.8" cy="10.3" r="2.7"/>',
     preferences: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     png: '<path d="M4 5h16v14H4zM4 17l5-4.5 3.5 3 3-2.5 4.5 4"/><circle cx="9" cy="9.5" r="1.5"/>',
     excalidraw: '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>',
@@ -160,7 +159,6 @@
     const goBack =
       !on && $('menu').contains(document.activeElement) && document.activeElement.matches(':focus-visible');
     closeSubmenu();
-    if (on) $('menu-english').hidden = toEnglish(source.value) === source.value;
     if (on) listRecent();
     if (on) showPreferences();
     if (on) $('menu-cloud').disabled = !editor.canChangeCloud();
@@ -251,15 +249,6 @@
   };
 
   $('menu-copy').onclick = () => copyText(source.value, () => t('msg.codeCopied'));
-
-  $('menu-english').onclick = () => {
-    toggleMenu(false);
-    clearTimeout(state.inputTimer);
-    clearSelection();
-    source.value = toEnglish(source.value);
-    update();
-    toast(() => t('msg.keywordsEnglish'));
-  };
 
   $('menu-new').onclick = () => newDrawing(BLANK, 'architecture.arc', () => t('msg.newModel'));
 

@@ -79,7 +79,7 @@ test('opening a file does not delete the previous drawing: it stays in Recent', 
   expect(await editor.text()).toBe(t);
 });
 
-test('opening accepts .arc and .txt, and no longer offers the old extension', async ({ editor }) => {
+test('opening accepts .arc and .txt', async ({ editor }) => {
   await editor.open();
   await expect(editor.page.locator('#file')).toHaveAttribute('accept', '.arc,.txt,text/plain');
   await openFile(editor, writeFile('shop.arc.txt', 'a = web "A"\n'));
@@ -165,7 +165,7 @@ test('the interface is in English', async ({ editor }) => {
   expect(t).not.toMatch(/\b(caixa|seta|abrir|excluir|ligar|nível|texto|cores)\b/i);
 });
 
-// Defect of version 27: moving or zooming during the animation left the address in one level and the drawing in another
+// moving or zooming during the animation does not leave the address in one level and the drawing in another
 test('zooming during the animation still opens the level', async ({ editor }) => {
   await editor.open(model('store'));
   await editor.page.emulateMedia({ reducedMotion: 'no-preference' });

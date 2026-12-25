@@ -5,7 +5,7 @@ const fs = require('node:fs'),
   Arc23 = require('./src/index.js');
 require('./src/editor/texts-en.js');
 
-const { ICONS, GCP, AWS, AZURE, PRODUCTS, KIND_ALIASES, PORTUGUESE_KINDS, KIND_ROLES, ROLE_NAMES, REFERENCE, texts } = Arc23,
+const { ICONS, GCP, AWS, AZURE, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, texts } = Arc23,
   { words, kindInfo } = REFERENCE,
   en = texts.en,
   FILES = ['LANGUAGE.md', 'LANGUAGE-AI.md'],
@@ -104,10 +104,9 @@ const LISTS = {
         ),
     ).join('\n\n'),
   aliases: () => {
-    const aliases = Object.entries(KIND_ALIASES).filter(([a]) => !PORTUGUESE_KINDS[a]);
+    const aliases = Object.entries(KIND_ALIASES);
     return table(['Also accepted', 'Same as'], aliases.map(([a, k]) => [code(a), code(k)]));
   },
-  portuguese: () => table(['Portuguese', 'Same as'], Object.entries(PORTUGUESE_KINDS).map(([a, k]) => [code(a), code(k)])),
   errors: () => errorsOf('language.js'),
   'editor-errors': () => errorsOf('edit-model.js'),
   'short-types': () =>
@@ -252,7 +251,7 @@ ${body.join('\n')}
 
 // the lists each manual must have
 const EXPECTED_LISTS = {
-  'LANGUAGE.md': ['words', 'types', 'aliases', 'portuguese', 'errors', 'editor-errors'],
+  'LANGUAGE.md': ['words', 'types', 'aliases', 'errors', 'editor-errors'],
   'LANGUAGE-AI.md': ['short-types'],
 };
 const listsOf = text => [...text.replace(/\r\n/g, '\n').matchAll(LIST)].map(m => m[2]);

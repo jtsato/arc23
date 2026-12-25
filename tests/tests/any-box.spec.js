@@ -148,7 +148,7 @@ for (const [width, code, title, what] of [
     expect(await editor.text()).toBe(ROW);
   });
 
-// Defect found in the CI, fast enough to do all of it in less than the time of a double click
+// fast enough to do all of it in less than the time of a double click
 for (const tool of ['the hand', 'Select'])
   test(`with ${tool}, two fast clicks on a box with one somewhere else between them are not a double click`, async ({
     editor,

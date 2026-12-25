@@ -10,7 +10,7 @@ const EMPTY =
 // with a box inside, the level is a frame again
 const FILLED =
   'a = system "Alpha" {\n  store = database "Store" {\n    w = service "Worker"\n  }\n}\nx = external "Outside"\nx -> a.store "Reads from the"\n';
-// the same level with nothing around it: before, there was no legend at all
+// the same level with nothing around it also has a legend
 const ALONE = 'a = system "Alpha" {\n  store = database "Store"\n}\n';
 
 const CASES = [

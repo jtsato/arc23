@@ -153,7 +153,7 @@
           ? (last.endIndex ?? last.lineIndex)
           : target
             ? insideStart(target)
-            : lines.findIndex(l => /^\s*(title|t[ií]tulo)\s+"/i.test(l)),
+            : lines.findIndex(l => /^\s*title\s+"/i.test(l)),
         opens = target && !target.opens;
       if (!target && last && (last.endIndex !== undefined || block.length > 1)) block.unshift('');
       if (opens) {
@@ -368,7 +368,7 @@
           ? Math.max(...siblings)
           : owner
             ? insideStart(owner)
-            : out.findIndex(l => /^\s*(title|t[ií]tulo)\s+"/i.test(l));
+            : out.findIndex(l => /^\s*title\s+"/i.test(l));
         if (u < 0 && !text.trim()) out.splice(0, out.length, ...mine, '');
         else out.splice(u + 1, 0, ...mine);
       }

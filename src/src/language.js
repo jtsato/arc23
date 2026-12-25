@@ -1,33 +1,10 @@
 // The language of the .arc files: reads the text and returns the model.
 (Arc23 => {
-  const { ICONS, PRODUCTS, PORTUGUESE_KINDS, KIND_ALIASES } = Arc23;
+  const { ICONS, PRODUCTS, KIND_ALIASES } = Arc23;
 
   // sides: the word in the model and the one used in the code
   const SIDES = { above: 'above', below: 'below', 'right-of': 'right', 'left-of': 'left' },
-    SIDE_KEYWORDS = Object.fromEntries(Object.entries(SIDES).map(([word, side]) => [side, word])),
-    PORTUGUESE_SIDES = { acima: 'above', abaixo: 'below', direita: 'right', esquerda: 'left' };
-
-  // turns the Portuguese keywords of the language into English; titles, names and comments stay as they are
-  const toEnglish = t =>
-    t
-      .split('\n')
-      .map(l =>
-        l
-          .replace(/^(\s*)t[ií]tulo(\s+")/i, '$1title$2')
-          .replace(/^(\s*)dire[cç][aã]o(\s+(?:horizontal|vertical))/i, '$1direction$2')
-          .replace(
-            /^(\s*[\w.]+\s+)(acima|abaixo|direita|esquerda)-de(\s+[\w.]+)/i,
-            (_, a, b, c) => a + SIDE_KEYWORDS[PORTUGUESE_SIDES[b.toLowerCase()]] + c,
-          )
-          .replace(/^(\s*[A-Za-z]\w*\s*=\s*)([^\s"]+)(\s+")/, (m, a, b, c) => {
-            const k = b
-              .normalize('NFD')
-              .replace(/[\u0300-\u036f]/g, '')
-              .toLowerCase();
-            return Object.hasOwn(PORTUGUESE_KINDS, k) ? a + PORTUGUESE_KINDS[k] + c : m;
-          }),
-      )
-      .join('\n');
+    SIDE_KEYWORDS = Object.fromEntries(Object.entries(SIDES).map(([word, side]) => [side, word]));
 
   // says what a line that fits no form was probably meant to be, and how that form is written
   function unreadable(s, fail) {
@@ -44,9 +21,9 @@
       fail('error.boxName', `"${name}" cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces`, { name });
     if (name !== undefined)
       fail('error.boxLine', 'write a box as name = type "Title" "Description" "Technology", with { at the end if it has something inside');
-    if (/^(title|t[ií]tulo)\b/i.test(s)) fail('error.titleLine', 'write the title as title "Name of the diagram"');
-    if (/^(direction|dire[cç][aã]o)(\s|$)/i.test(s)) fail('error.directionLine', 'write direction horizontal or direction vertical');
-    if (/(^|\s)(above|below|right-of|left-of|own-column|own-row|(acima|abaixo|direita|esquerda)-de)(\s|$)/i.test(bare))
+    if (/^title\b/i.test(s)) fail('error.titleLine', 'write the title as title "Name of the diagram"');
+    if (/^direction(\s|$)/i.test(s)) fail('error.directionLine', 'write direction horizontal or direction vertical');
+    if (/(^|\s)(above|below|right-of|left-of|own-column|own-row)(\s|$)/i.test(bare))
       fail('error.hintLine', 'write a position as box below other, with above, below, right-of or left-of, then own-column or own-row if needed');
     fail(
       'error.unreadable',
@@ -121,7 +98,7 @@
         propsOf.propsBlock = { start: i, end: i, lines: new Map() };
         return;
       }
-      if ((m = s.match(/^(?:title|t[ií]tulo)\s+"([^"]*)"$/i))) {
+      if ((m = s.match(/^title\s+"([^"]*)"$/i))) {
         title = m[1];
         return;
       }
@@ -158,17 +135,17 @@
         if (m[6]) stack.push(id);
         return;
       }
-      if ((m = s.match(/^(?:direction|dire[cç][aã]o)\s+(horizontal|vertical)$/i))) {
+      if ((m = s.match(/^direction\s+(horizontal|vertical)$/i))) {
         directions.set(scope, m[1].toLowerCase());
         return;
       }
       if (
         (m = s.match(
-          /^([\w.]+)\s+(above|below|right-of|left-of|(?:acima|abaixo|direita|esquerda)-de)\s+([\w.]+(?:\s*,\s*[\w.]+)*?)(?:\s+(own-column|own-row))?$/i,
+          /^([\w.]+)\s+(above|below|right-of|left-of)\s+([\w.]+(?:\s*,\s*[\w.]+)*?)(?:\s+(own-column|own-row))?$/i,
         ))
       ) {
         const [y, ...ys] = m[3].split(/\s*,\s*/),
-          vertical = /^(ab|ac|be)/i.test(m[2]);
+          vertical = /^(ab|be)/i.test(m[2]);
         if (m[4] && vertical !== /column/i.test(m[4])) {
           if (vertical) fail('error.ownColumn', 'with above and below, write own-column, not own-row');
           fail('error.ownRow', 'with right-of and left-of, write own-row, not own-column');
@@ -176,7 +153,7 @@
         rawHints.push({
           own: !!m[4],
           x: m[1],
-          side: SIDES[m[2].toLowerCase()] || PORTUGUESE_SIDES[m[2].toLowerCase().slice(0, -3)],
+          side: SIDES[m[2].toLowerCase()],
           y,
           ys,
           scope,
@@ -303,5 +280,5 @@
     };
   }
 
-  Object.assign(Arc23, { parse, toEnglish, SIDE_KEYWORDS });
+  Object.assign(Arc23, { parse, SIDE_KEYWORDS });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

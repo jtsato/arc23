@@ -849,26 +849,7 @@
   for (const [kind, [name, like, full]] of Object.entries({ ...AWS, ...AZURE }))
     PRODUCTS[kind] = [name, GCP[like][1], GCP[like][2], full, like];
 
-  // the Portuguese names of the first versions still work
-  const PORTUGUESE_KINDS = {
-    pessoa: 'person',
-    sistema: 'system',
-    servico: 'service',
-    componente: 'component',
-    regras: 'rules',
-    repositorio: 'repository',
-    publicador: 'publisher',
-    integracao: 'integration',
-    funcao: 'function',
-    banco: 'database',
-    arquivos: 'files',
-    fila: 'queue',
-    externo: 'external',
-    ia: 'ai',
-  };
-
   const KIND_ALIASES = {
-    ...PORTUGUESE_KINDS,
     db: 'database',
     cloudfunctions: 'functions',
     cloudrunfunctions: 'functions',
@@ -888,5 +869,5 @@
     cloudloadbalancing: 'loadbalancer',
   };
 
-  Object.assign(Arc23, { KIND_COLORS, GCP, AWS, AZURE, PRODUCTS, PORTUGUESE_KINDS, KIND_ALIASES });
+  Object.assign(Arc23, { KIND_COLORS, GCP, AWS, AZURE, PRODUCTS, KIND_ALIASES });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

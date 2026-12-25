@@ -127,7 +127,7 @@ test('position from the panel', async ({ editor }) => {
   expect((await editor.hints()).filter(l => l.startsWith('memory'))).toEqual([]);
 });
 
-// Defect of version 27, seen as a phone keypad: a corner (1, 3, 7 or 9) with both neighbors free did not take a box.
+// Seen as a phone keypad, a corner (1, 3, 7 or 9) with both neighbors free takes a box.
 // The corners are spots where a row crosses a column, with nobody next to them
 const grid = l => {
   // each box is guided by a neighbor that is already placed
@@ -274,7 +274,7 @@ for (let seed = 0; seed < 8; seed++)
     expect(failures.length, failures.join('\n')).toBeLessThanOrEqual(limits.swapsPerSeed);
   });
 
-// Defect of version 27: an outer box beside another outer box pushed the inner ones out of the frame.
+// An outer box beside another outer box does not push the inner ones out of the frame.
 // Drops boxes around the outer ones, in random places, and checks who is inside the frame after each drop
 for (const style of STYLES)
   for (let seed = 0; seed < 3; seed++)

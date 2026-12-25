@@ -14,40 +14,8 @@
     shapeOf,
     SHAPE_INSET,
     emWidth,
-    EXPERIMENTS,
     C4_CURVED,
   } = Arc23;
-
-  // >>> experiment centerArrows: to remove it, delete this block and everything that mentions centerArrows in the project.
-  // Every arrow of a side uses its middle. Only the arrows between the same two boxes stay apart, or one would cover the other
-  const centerArrows = EXPERIMENTS.centerArrows === true;
-  const pairsOf = group => {
-    const pairs = {};
-    for (const x of group) (pairs[[x.e.a, x.e.b].sort().join(' ')] ??= []).push(x);
-    return Object.values(pairs).filter(pair => pair.length > 1);
-  };
-  const centerPorts = (group, step, move) => {
-    group.forEach(x => move(x, 0));
-    pairsOf(group).forEach(pair => pair.forEach((x, i) => move(x, (i - (pair.length - 1) / 2) * step)));
-  };
-  // Moves whole layers a little, keeping the distance between the boxes, so that the most arrows are straight
-  const alignLayers = layers =>
-    layers.forEach((layer, r) => {
-      if (!r) return;
-      const shifts = layer.flatMap(o => (o.d ? [] : o.nb[0].filter(q => !q.d).map(q => q.p - o.p))),
-        straightWith = s => shifts.filter(v => Math.abs(v - s) < 0.5).length,
-        [best] = shifts
-          .filter(s => Math.abs(s) < 60)
-          .sort((a, b) => straightWith(b) - straightWith(a) || Math.abs(a) - Math.abs(b));
-      if (best) layer.forEach(o => (o.p += best));
-    });
-  // Where the text of an arrow would like to be, from 0 to 1: away from the end that it shares with other arrows
-  const labelTarget = (e, edges) => {
-    const shares = p =>
-      edges.some(q => q !== e && [q.pts[0], q.pts.at(-1)].some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1));
-    return 0.5 + (shares(e.pts[0]) ? 0.12 : 0) - (shares(e.pts.at(-1)) ? 0.12 : 0);
-  };
-  // <<< experiment centerArrows
 
   // Spreads the arrows of each side of a box, given in order. The one that links two aligned boxes keeps the middle, so
   // that it is straight, and the others go around it. Between the same two boxes, the arrows are parallel: both ends get
@@ -780,7 +748,6 @@
         const sh = w.reduce((s, v, i) => s + v - p[i], 0) / w.length;
         l.forEach((o, i) => (o.p = p[i] + sh));
       });
-    if (centerArrows) alignLayers(layers);
     // lanes: a long connection goes through a single free lane, without waving from column to column
     const lanes = [],
       laneGap = horizontal ? 30 : 64,
@@ -851,21 +818,16 @@
     const portStep = horizontal ? 30 : 52,
       movePort = (x, d) => (x.e['p' + x.s] = x.o.p + d),
       isPerson = n => isC4 && n.kind === 'person';
-    let swappable;
-    if (centerArrows) {
-      ports.forEach(l => centerPorts(l, portStep, movePort));
-      swappable = [...ports.values()].flatMap(pairsOf);
-    } else
-      swappable = spreadPorts(
-        [...ports.values()],
-        () => [portStep, size],
-        ({ ch, L }) =>
-          isC4 &&
-          Math.abs(ch[0].p - ch.at(-1).p) < 1 &&
-          (ch.length === 2 || (Math.abs(L - ch[0].p) < 1 && ch.slice(1, -1).every(o => isClear(o)))),
-        ({ ch }) => horizontal && (isPerson(ch[0].n) || isPerson(ch.at(-1).n)),
-        movePort,
-      );
+    let swappable = spreadPorts(
+      [...ports.values()],
+      () => [portStep, size],
+      ({ ch, L }) =>
+        isC4 &&
+        Math.abs(ch[0].p - ch.at(-1).p) < 1 &&
+        (ch.length === 2 || (Math.abs(L - ch[0].p) < 1 && ch.slice(1, -1).every(o => isClear(o)))),
+      ({ ch }) => horizontal && (isPerson(ch[0].n) || isPerson(ch.at(-1).n)),
+      movePort,
+    );
     const curve = (a, b, n = 18) =>
       Array.from({ length: n + 1 }, (_, j) => {
         const t = j / n,
@@ -1085,7 +1047,7 @@
           m2 = rankStart(z.r) - mainGap * 0.24;
         let elbow;
         if (!long) {
-          if (!centerArrows && Math.abs(q[1] - w[1]) < 24) q[1] = w[1] = (q[1] + w[1]) / 2;
+          if (Math.abs(q[1] - w[1]) < 24) q[1] = w[1] = (q[1] + w[1]) / 2;
           elbow = [q, w];
         } else if (Math.abs(fx - w[1]) < 2)
           elbow = Math.abs(q[1] - w[1]) < 2 ? [[q[0], w[1]], w] : [q, [m1, q[1]], [m1, w[1]], w];
@@ -1355,18 +1317,14 @@
         groups = [...sides.values()],
         stepOf = g => (isSideways(g[0].l) ? 30 : 52);
       groups.forEach(g => g.sort((a, b) => a.v - b.v));
-      if (centerArrows) {
-        groups.forEach(g => centerPorts(g, stepOf(g), (x, d) => (x.e[x.k] = d)));
-        swappable = groups.flatMap(pairsOf);
-      } else
-        swappable = spreadPorts(
-          groups,
-          g => [stepOf(g), isSideways(g[0].l) ? BOX_HEIGHT : BOX_WIDTH],
-          e => aligned.has(e),
-          e => isSideways(e.sideA) && (isPerson(e.na) || isPerson(e.nb)),
-          (x, d) =>
-            (x.e[x.k] = d + (aligned.has(x.e) && isSideways(x.l) ? lift(x.k === 'portA' ? x.e.na : x.e.nb) : 0)),
-        );
+      swappable = spreadPorts(
+        groups,
+        g => [stepOf(g), isSideways(g[0].l) ? BOX_HEIGHT : BOX_WIDTH],
+        e => aligned.has(e),
+        e => isSideways(e.sideA) && (isPerson(e.na) || isPerson(e.nb)),
+        (x, d) =>
+          (x.e[x.k] = d + (aligned.has(x.e) && isSideways(x.l) ? lift(x.k === 'portA' ? x.e.na : x.e.nb) : 0)),
+      );
       untangle(swappable, e => {
         const A = port(e.na, e.sideA, e.portA),
           B = port(e.nb, e.sideB, e.portB);
@@ -1449,9 +1407,7 @@
       };
       for (const l in gapTo)
         if (gapTo[l] > 10)
-          for (const t of centerArrows && !wholeEdges.some(q => q !== e && (q.a === n.id || q.b === n.id))
-            ? [0]
-            : [0, 28, -28, 54, -54, 80, -80]) {
+          for (const t of [0, 28, -28, 54, -54, 80, -80]) {
             const h = l === 'r' || l === 'l';
             if (h && Math.abs(t) > 60) continue;
             const A = port(n, l, t),
@@ -1525,12 +1481,12 @@
       const w = Math.max(0, ...e.text.map((t, i) => t.length * (e.isTech[i] ? 3.5 : 4.2))) + 6,
         h = e.text.length * 9 + 3 + (e.shift[e.shift.length - 1] || 0),
         // in the second try, two texts that only touch are fine, as in labelsOverlap
-        slack = isC4 && !centerArrows && i !== undefined ? 3 : 0,
+        slack = isC4 && i !== undefined ? 3 : 0,
         al = [0];
       e.pts.forEach((p, i) => {
         if (i) al.push(al[i - 1] + Math.hypot(p[0] - e.pts[i - 1][0], p[1] - e.pts[i - 1][1]));
       });
-      const middle = al[al.length - 1] * (centerArrows ? labelTarget(e, edges) : 0.5) || 1;
+      const middle = al[al.length - 1] * 0.5 || 1;
       let best = 1e9;
       // in a vertical drawing, the head of a gathered arrow, which its taller text could hide: the tip and the ends of
       // its two strokes

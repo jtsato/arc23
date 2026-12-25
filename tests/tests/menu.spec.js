@@ -113,14 +113,6 @@ test('the option of the Preferences is a checkbox: it changes with the keyboard,
   await expect(option).toBeFocused();
 });
 
-test('converting the old keywords only shows up when there are some', async ({ editor }) => {
-  await editor.open('a = pessoa "Ana"\n');
-  await editor.menu('Convert keywords to English');
-  expect(await editor.text()).toBe('a = person "Ana"\n');
-  await editor.button('Menu').click();
-  await expect(editor.menuItem('Convert keywords to English')).toBeHidden();
-});
-
 test('with no other drawing, Open recent is disabled', async ({ editor }) => {
   await editor.open(S);
   await editor.button('Menu').click();
@@ -304,12 +296,6 @@ for (const width of [1440, 390])
     expect(all.map(o => Math.round(o.text))).toEqual(all.map(() => Math.round(all[0].text)));
   });
 
-test('Convert keywords to English has its icon too', async ({ editor }) => {
-  await editor.open('a = servico "B"\n');
-  await editor.button('Menu').click();
-  await expect(editor.page.locator('#menu-english > svg')).toBeVisible();
-});
-
 for (const [platform, shown, keys] of [
   ['Win32', ['Ctrl+O', 'Ctrl+S'], ['Control+O', 'Control+S']],
   ['MacIntel', ['⌘O', '⌘S'], ['Meta+O', 'Meta+S']],
@@ -402,12 +388,7 @@ for (const [w, h] of [
         await page.locator('#code-toggle').click();
         await page.locator('#menu-button').click();
         await page.locator('#menu-new').click();
-        // with keywords in Portuguese the Menu has its longest option
-        await page.locator('#code-toggle').click();
-        await page.locator('#source').fill('a = pessoa "Ana"\n');
-        await page.locator('#code-toggle').click();
         await page.locator('#menu-button').click();
-        await expect(page.locator('#menu-english')).toBeVisible();
         const fits = async id => {
           const box = await page.locator(id).boundingBox();
           expect(box.x, id).toBeGreaterThanOrEqual(0);
@@ -454,9 +435,8 @@ test.describe('in Portuguese', () => {
   test.use({ locale: 'pt-BR' });
   test('the submenus beside the Menu follow its width', async ({ page }) => {
     await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
-    await page.locator('#code-toggle').click();
-    await page.locator('#source').fill('a = pessoa "Ana"\n');
-    await page.waitForTimeout(400);
+    // letters wider than those of this machine, as with another font: the Menu grows past its least width
+    await page.addStyleTag({ content: '#menu-main button { letter-spacing: 6px !important; }' });
     await page.locator('#menu-button').click();
     await page.locator('#menu-export').click();
     const main = await page.locator('#menu-main').boundingBox(),

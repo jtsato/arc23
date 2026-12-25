@@ -105,7 +105,7 @@ test('code with an error shows the line, keeps the drawing and protects the text
   const broken = BASE.replace('user = person', 'user = robot');
   await editor.write(broken);
   await expect(editor.status).toContainText('Line 9: unknown type "robot"');
-  // changing the size of the screen draws again and keeps the message (defect of version 28)
+  // changing the size of the screen draws again and keeps the message
   await editor.page.setViewportSize({ width: 1100, height: 700 });
   await editor.page.waitForTimeout(200);
   await expect(editor.status).toContainText('Line 9: unknown type "robot"');
@@ -131,15 +131,6 @@ for (const [name, change] of [
     await expect(editor.status).toHaveText('Code and diagram change together.');
     expect(await editor.drawing.innerHTML()).toBe(expected);
   });
-
-test('the old Portuguese keywords work and can be converted', async ({ editor }) => {
-  await editor.open('título "T"\nu = pessoa "pessoa = fila"\nf = fila "Fila"\nu -> f "Uses the"\nf abaixo-de u\n');
-  await expect(editor.status).toHaveText('Code and diagram change together.');
-  await editor.menu('Convert keywords to English');
-  expect(await editor.text()).toBe(
-    'title "T"\nu = person "pessoa = fila"\nf = queue "Fila"\nu -> f "Uses the"\nf below u\n',
-  );
-});
 
 test('text of the model never becomes code of the page', async ({ editor }) => {
   await editor.open(

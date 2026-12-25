@@ -41,7 +41,7 @@ for (const style of ['sketch', 'c4'])
     expect(await editor.level()).toBe('Overview > Shop > API');
   });
 
-// Defect of version 30: opening the inside created a component, and it came back every time after being deleted
+// opening the inside creates no box that would come back after being deleted
 test('what is deleted does not come back, and the level stays open', async ({ editor }) => {
   await editor.open(BASE);
   await editor.generic();
@@ -62,7 +62,7 @@ test('what is deleted does not come back, and the level stays open', async ({ ed
   expect(await editor.lines(/service "Service"/)).toEqual([]);
 });
 
-// Defect of version 27: the address pointed to a level that was gone
+// the address never points to a level that is gone
 test('when the open box itself is gone, the level and the address go up together', async ({ editor }) => {
   await editor.open(BASE);
   await editor.enter('Shop');
@@ -155,7 +155,7 @@ for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
     await expect(written('Sells to people')).toHaveCount(1);
   });
 
-// Defect of version 40: a click on an empty level showed the outline of the browser around the whole drawing
+// a click on an empty level shows no outline of the browser around the whole drawing
 for (const colors of ['none', 'active'])
   test(`a click never outlines the whole drawing, and the keyboard does, with forced colors ${colors}`, async ({
     editor,

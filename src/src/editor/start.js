@@ -12,15 +12,12 @@
     levelFromHash,
     canOpen,
     readRecent,
-    writeRecent,
     setCurrent,
     update,
     setMode,
-    OLD_EXAMPLES,
-    textHash,
   } = editor;
 
-  // The names of the saved items are in Portuguese since the first versions: changing them would lose the drawings
+  // some names of the items saved in the browser are in Portuguese
   const start = saved => {
     let text = saved?.t;
     state.style = saved?.style;
@@ -35,23 +32,14 @@
       } catch {}
     if (!STYLES.includes(state.style)) state.style = 'sketch';
     // the drawing of this tab; in a new tab, the last one used
-    let list = readRecent(),
-      id = saved?.i;
+    const list = readRecent();
+    let id = saved?.i;
     if (!id)
       try {
         id = sessionStorage.getItem('desenho-v1');
       } catch {}
-    // before version 27 there was a single text
-    if (!list.length)
-      try {
-        const v = localStorage.getItem('modelo-v1');
-        if (v !== null) list = [{ i: 'v26', t: v, n: 'architecture.arc', q: Date.now() }];
-      } catch {}
-    // an old example that nobody changed gives way to the current one
-    list = list.filter(d => !OLD_EXAMPLES.includes(textHash(d.t)));
     const drawing = list.find(q => q.i === id) || list[0] || { i: 'start', t: EXAMPLE, n: 'architecture.arc' };
     if (text == null) text = drawing.t;
-    if (list.length !== readRecent().length) writeRecent(list);
     setCurrent(drawing.i);
     state.fileName = saved?.n || drawing.n;
     state.savedText = drawing.t;

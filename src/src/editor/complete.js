@@ -92,7 +92,7 @@
       .filter(x => x.text);
   };
 
-  const POSITION = '(above|below|right-of|left-of|(?:acima|abaixo|direita|esquerda)-de)';
+  const POSITION = '(above|below|right-of|left-of)';
 
   // what the line up to the cursor asks for: the word being written and the options for that place
   function context(before, place) {
@@ -106,15 +106,15 @@
     if ((m = before.match(/^\s*([\w.]+)\s*(?:-->|->)\s*([\w.]*)$/))) return found(m[2], 'target', boxItems(place, [m[1]]));
     if ((m = before.match(new RegExp(`^\\s*([\\w.]+)\\s+${POSITION}\\s+((?:[\\w.]+\\s*,\\s*)*)([\\w.]*)$`, 'i'))))
       return found(m[4], 'beside', boxItems(place, [m[1], ...m[3].split(/\s*,\s*/).filter(Boolean)]));
-    if ((m = before.match(/^\s*(?:direction|dire[cç][aã]o)\s+(\w*)$/i)))
+    if ((m = before.match(/^\s*direction\s+(\w*)$/i)))
       return found(m[1], 'direction', wordItems(['horizontal', 'vertical']));
     if ((m = before.match(new RegExp(`^\\s*[\\w.]+\\s+${POSITION}\\s+[\\w.]+(?:\\s*,\\s*[\\w.]+)*\\s+([\\w-]*)$`, 'i'))))
-      return found(m[2], 'own', wordItems([/^(ab|ac|be)/i.test(m[1]) ? 'own-column' : 'own-row']));
+      return found(m[2], 'own', wordItems([/^(ab|be)/i.test(m[1]) ? 'own-column' : 'own-row']));
     // after the texts of a box, what opens it
     if ((m = bare.match(/^\s*[A-Za-z]\w*\s*=\s*[^\s"]+(?:\s+""){1,3}\s+(\{?)$/))) return found(m[1], 'open', wordItems(['{']));
     if ((m = before.match(/^\s*props\s+(\{?)$/))) return place.scope ? found(m[1], 'open', wordItems(['{'])) : null;
     if ((m = before.match(/^\s*([\w.]+)\s+([\w\-=>]*)$/))) {
-      if (/^(title|t[ií]tulo|direction|dire[cç][aã]o)$/i.test(m[1])) return null;
+      if (/^(title|direction)$/i.test(m[1])) return null;
       const declares = !m[1].includes('.') && !place.boxes.has((place.scope ? place.scope + '.' : '') + m[1]);
       return found(m[2], 'after-name', wordItems([...(declares ? ['='] : []), '->', '-->', 'above', 'below', 'left-of', 'right-of']));
     }

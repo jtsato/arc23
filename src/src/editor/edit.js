@@ -91,7 +91,7 @@
         : owner
           ? (owner.propsBlock?.end ?? owner.lineIndex)
           : state.model.title
-            ? lines.findIndex(l => /^\s*(title|t[ií]tulo)\s+"/i.test(l))
+            ? lines.findIndex(l => /^\s*title\s+"/i.test(l))
             : -1;
       if (last < 0 && !source.value.trim()) lines.splice(0, lines.length, newLine, '');
       else lines.splice(last + 1, 0, newLine);

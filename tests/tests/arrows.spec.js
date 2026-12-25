@@ -150,7 +150,7 @@ test('connection to the whole system: detailing with the end of the arrow and fr
   expect(await editor.lines(/suggestions/)).toEqual(['shop.cache -> ai "Asks for suggestions from the" "HTTPS"']);
 });
 
-// Defect of version 26: the connection of the parent was left in the text when the child was connected
+// the connection of the parent does not stay in the text when the child is connected
 test('connecting the child turns the connection of the parent into its own, in both systems', async ({ editor }) => {
   const t =
       'a = system "A" {\n  x = service "X"\n  z = service "Z"\n}\nb = system "B" {\n  y = service "Y"\n}\na -> b "Uses the" "HTTPS"  // note\n',

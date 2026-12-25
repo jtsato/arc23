@@ -1,6 +1,5 @@
 // The list of recent drawings and the drawing of each tab.
 import { test, expect, model, TOOL, Editor } from '../helpers.js';
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -105,38 +104,9 @@ test('the list keeps ten; the eleventh asks before removing the oldest', async (
   expect(l).not.toContain('D1');
 });
 
-test('whoever comes from version 26 finds the drawing they had', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('desenhos-v1')) localStorage.setItem('modelo-v1', 'title "Old"\n');
-  });
-  await page.goto(PAGE);
-  const e = new Editor(page);
-  expect(await e.text()).toBe('title "Old"\n');
-  expect(await list(e)).toEqual([['Old', true]]);
-});
-
 test('the title of the drawing never becomes code of the page', async ({ editor }) => {
   await editor.open('title "<img src=x onerror=document.title=1>"\n');
   await editor.button('Menu').click();
   await expect(editor.page.locator('#recent img')).toHaveCount(0);
   expect(await editor.page.title()).toBe('Arc23');
 });
-
-// the examples of versions 27, 28 and 31
-for (const [version, old] of [
-  [27, readFileSync(new URL('./old-example.arc', import.meta.url), 'utf8')],
-  [28, model('store')],
-  [31, readFileSync(new URL('./old-example-31.arc', import.meta.url), 'utf8')],
-  ['31, the digital bank,', readFileSync(new URL('./old-bank-31.arc', import.meta.url), 'utf8')],
-])
-  test(`the example of version ${version} that nobody changed gives way to the current one`, async ({ page }) => {
-    await page.addInitScript(t => {
-      if (localStorage.getItem('desenhos-v1')) return;
-      const mine = { i: 'b', t: 'title "Mine"\n', n: 'architecture.arc', q: 1 };
-      localStorage.setItem('desenhos-v1', JSON.stringify([{ i: 'a', t, n: 'architecture.arc', q: 2 }, mine]));
-    }, old);
-    await page.goto(PAGE);
-    const e = new Editor(page);
-    expect(await e.text()).toBe('title "Mine"\n');
-    expect((await list(e)).map(x => x[0])).toEqual(['Mine']);
-  });

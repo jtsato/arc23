@@ -1,4 +1,4 @@
-// Defect of version 31: the pipeline of the repository looked for folders with other names.
+// The pipeline of the repository looks for folders with the names that exist.
 import { test, expect } from 'playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';

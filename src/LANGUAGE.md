@@ -327,31 +327,6 @@ The name on the screen is the one in the menus of the editor. The role gives the
 
 <!-- /list -->
 
-## Portuguese words
-
-The Portuguese words of the first versions still work: `título`, `direção`, `acima-de`, `abaixo-de`, `direita-de`, `esquerda-de` and the types below. **Menu > Convert keywords to English** rewrites them, without touching titles or names.
-
-<!-- list:portuguese -->
-
-| Portuguese | Same as |
-| --- | --- |
-| `pessoa` | `person` |
-| `sistema` | `system` |
-| `servico` | `service` |
-| `componente` | `component` |
-| `regras` | `rules` |
-| `repositorio` | `repository` |
-| `publicador` | `publisher` |
-| `integracao` | `integration` |
-| `funcao` | `function` |
-| `banco` | `database` |
-| `arquivos` | `files` |
-| `fila` | `queue` |
-| `externo` | `external` |
-| `ia` | `ai` |
-
-<!-- /list -->
-
 ## Error messages
 
 An error shows its line number, and the editor keeps the last valid drawing. A word between `<` and `>` below stands for something of your model.

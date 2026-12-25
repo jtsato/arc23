@@ -9,7 +9,6 @@
     'menu.examples': 'Exemplos',
     'menu.download': 'Salvar modelo',
     'menu.export': 'Exportar',
-    'menu.english': 'Converter palavras-chave para inglês',
     'menu.cloud': 'Trocar de nuvem',
     'menu.preferences': 'Preferências',
     'menu.example': 'E-commerce',
@@ -322,8 +321,6 @@
     'msg.levelCopiedExcalidraw': 'Nível copiado. Cole no Excalidraw.',
     'msg.levelCopiedDrawio': 'Nível copiado. Cole no draw.io.',
     'msg.codeCopied': 'Código copiado.',
-    'msg.keywordsEnglish':
-      'As palavras-chave agora estão em inglês. Títulos e nomes não mudaram. Ctrl+Z desfaz.',
     'msg.newModel': 'Novo modelo.',
     'msg.exampleOpened': 'Exemplo de e-commerce aberto.',
     'msg.bankOpened': 'Exemplo de banco digital aberto.',

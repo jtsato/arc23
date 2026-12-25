@@ -399,7 +399,7 @@ test('in Sketch, a curve that goes down is left to the orthogonal router', async
   for (const a of down) expect([a.style.curved, a.written]).toEqual(['1', 0]);
 });
 
-// in C4 the arrows are copied as before the curves of Sketch: the place of the text goes in steps of a hundredth
+// in C4 the arrows are copied in straight stretches: the place of the text goes in steps of a hundredth
 test('in C4, the text of an arrow is at the same place along the line', async ({ editor }) => {
   await editor.open(model('digital-bank'), { style: 'c4' });
   await editor.enter('Digital Bank');
@@ -407,30 +407,22 @@ test('in C4, the text of an arrow is at the same place along the line', async ({
   expect(a.x).toBeCloseTo(-0.49, 5);
 });
 
-// its straight stretch is tilted by less than a pixel, and it was taken for a single bend, over a box
+// a straight stretch tilted by less than a pixel is still a stretch: taken for a single bend, the arrow would cross a box
 test('a long arrow of Sketch keeps its points when its straight stretch is not quite straight', async ({ editor }) => {
-  const tool = path.join(newFolder(), 'arc23');
-  fs.cpSync(TOOL, tool, { recursive: true });
-  const colors = path.join(tool, 'colors.js'),
-    on = fs.readFileSync(colors, 'utf8').replace(/(\bcenterArrows: *)false/, '$1true');
-  expect(on, 'centerArrows is in colors.js').toMatch(/centerArrows: *true/);
-  fs.writeFileSync(colors, on);
-  await editor.open(
-    `b0 = system "S0" {
-  z = queue "Z"
+  await editor.open(`b0 = system "S0" {
+  z = database "Z"
 }
-b2 = database "B2"
+b2 = service "B2"
 b3 = system "S3" {
   x = service "X"
   y = database "Y"
   x -> y "r"
   direction vertical
 }
-b3 --> b2 "text 0"
-b3.x -> b0.z "text 4"
-`,
-    { url: pathToFileURL(path.join(tool, 'editor.html')).href },
-  );
+b3.x --> b0.z "text 0"
+b3.y -> b0.z "text 1"
+b3.y --> b0 "text 2"
+`);
   await editor.enter('S3');
   const { boxes, list } = await arrows(editor),
     a = list.find(a => String(a.ends) === 'box-b3-x,box-b0'),

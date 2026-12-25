@@ -38,7 +38,7 @@ const isCentered = async (editor, o) => {
   expect(m.dy, `${o}: down`).toBeLessThan(60);
 };
 
-// Defect of version 26: when an arrow was reversed, the boxes changed place and the screen did not
+// when an arrow is reversed and the boxes change place, the screen follows
 for (const [name, levelTitle] of [
   ['store', 'Store on GCP'],
   ['agent', 'Always-on agent'],

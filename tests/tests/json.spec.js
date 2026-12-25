@@ -78,20 +78,16 @@ test('a model without title and links has neither field', () => {
   expect(JSON.parse(json('a = service "A"\n'))).toEqual({ format: 1, boxes: [{ id: 'a', type: 'service', title: 'A' }] });
 });
 
-test('the type is the English name, also for aliases, Portuguese keywords and the clouds', () => {
-  const written = ['db', 'banco', 'serviço', 'sistema', 'cloud-run', 'cloudfunctions', 'gcs', 'lambda', 'AKS', 'regras'],
+test('the type is the English name, also for aliases and the clouds', () => {
+  const written = ['db', 'cloud-run', 'cloudfunctions', 'gcs', 'lambda', 'AKS'],
     text = written.map((k, i) => `b${i} = ${k} "B"`).join('\n') + '\n';
   expect(JSON.parse(json(text)).boxes.map(b => b.type)).toEqual([
     'database',
-    'database',
-    'service',
-    'system',
     'cloudrun',
     'functions',
     'storage',
     'lambda',
     'aks',
-    'rules',
   ]);
 });
 

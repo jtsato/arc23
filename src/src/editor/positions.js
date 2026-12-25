@@ -56,7 +56,7 @@
         scopes.pop();
         return;
       }
-      if (/^(direction|dire[cç][aã]o)\s/i.test(t) && (scopes[scopes.length - 1] || '') === level) found = i;
+      if (/^direction\s/i.test(t) && (scopes[scopes.length - 1] || '') === level) found = i;
       const m = t.match(/^([A-Za-z]\w*)\s*=.*\{$/);
       if (m) scopes.push((scopes.length ? scopes[scopes.length - 1] + '.' : '') + m[1]);
     });
@@ -111,7 +111,7 @@
       lines[i] = `${lines[i].match(/^\s*/)[0]}direction ${direction}${c ? '  ' + c : ''}`;
     } else
       lines.splice(
-        (box ? box.lineIndex : lines.findIndex(l => /^\s*(title|t[ií]tulo)\s+"/i.test(l))) + 1,
+        (box ? box.lineIndex : lines.findIndex(l => /^\s*title\s+"/i.test(l))) + 1,
         0,
         `${box ? lines[box.lineIndex].match(/^\s*/)[0] + '  ' : ''}direction ${direction}`,
       );

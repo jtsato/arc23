@@ -382,12 +382,6 @@ nav i {
   white-space: nowrap;
   overflow-wrap: normal;
 }
-/* on the narrowest screens the longest option takes the room at its right too, to stay in one line */
-@media (max-width: 343px) {
-  #menu #menu-english {
-    padding-right: 0;
-  }
-}
 /* a drawing has no icon: its column stays empty */
 #recent button::before {
   content: "";

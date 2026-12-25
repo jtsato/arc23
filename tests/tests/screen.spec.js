@@ -101,7 +101,7 @@ test('Esc inside a level: Connect, the menus, the dialogs and the code field com
   await expect.poll(() => editor.level()).toBe('Overview');
 });
 
-// Defect of version 27: with Select on, holding the space bar did not give the hand
+// with Select on, holding the space bar gives the hand
 test('holding the space bar gives the hand, and releasing it goes back to Select with the same selection', async ({
   editor,
 }) => {
@@ -146,7 +146,7 @@ test('holding the space bar gives the hand, and releasing it goes back to Select
   expect(await editor.text()).toBe(S);
 });
 
-// Defect of version 27: the click left the focus on the box, and the space bar opened its properties
+// a click does not leave the focus on the box, or the space bar would open its properties
 test('with the hand, clicking a box and pressing the space bar opens nothing', async ({ editor }) => {
   await editor.open(S);
   await click(editor, 'Customer');
@@ -267,7 +267,7 @@ for (const [w, h] of [
       expect(l.y + l.height).toBeLessThanOrEqual(h);
       expect(l.x + l.width <= z.x || l.y + l.height <= z.y, 'does not cover the zoom').toBe(true);
     }
-    // defect of version 24: with the colors in two lines, the name shrank and touched the first one
+    // with the colors in two lines, the name does not shrink and touch the first one
     expect(await editor.page.locator('#legend b').evaluate(b => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
     await expect(editor.page.locator('#legend')).toContainText('Legend');
     await expect(editor.page.locator('#legend summary, #legend button')).toHaveCount(0);
@@ -554,7 +554,7 @@ test('list of shortcuts: opens and closes, and every shortcut in it works', asyn
   }
 });
 
-// Defect of version 23: in the dark theme, the dialog had a white background with light letters
+// in the dark theme, a dialog does not have a white background with light letters
 test('dialogs are readable in the dark theme', async ({ editor }) => {
   await editor.page.emulateMedia({ colorScheme: 'dark' });
   await editor.open(S);

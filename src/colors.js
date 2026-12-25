@@ -29,11 +29,6 @@ const COLORS = {
 
   // Changes the role of a kind in Sketch. Example: auth: 'entry'
   roles: {},
-
-  // Experiments: they may leave in a future version. Change to true to turn one on
-  experiments: {
-    centerArrows: false, // every arrow of a side leaves and arrives at its middle
-  },
 };
 
 if (typeof module !== 'undefined') module.exports = COLORS;

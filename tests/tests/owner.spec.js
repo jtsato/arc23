@@ -121,7 +121,7 @@ test('a box with no connection leaves the level, and the message says so', async
   expect(await editor.titles()).toEqual(['A']);
 });
 
-// Defect of version 23: in the Overview, dropping on the system only changed the position
+// in the Overview, dropping on the system changes the owner, and not only the position
 const LOOSE =
   's = system "System" {\n  a = service "A"\n  c = service "C"\n}\no = system "Empty"\np = person "Person"\ns.a -> o "Uses"\np -> s.a "Uses"\n';
 

@@ -49,7 +49,7 @@
   }
 
   const recentTitle = d =>
-    d.t.match(/^\s*(?:title|t[ií]tulo)\s+"([^"]+)"/im)?.[1] ||
+    d.t.match(/^\s*title\s+"([^"]+)"/im)?.[1] ||
     (d.n !== 'architecture.arc' ? d.n.replace(/\.arc$/, '') : t('recent.untitled'));
 
   const timeAgo = q => {
