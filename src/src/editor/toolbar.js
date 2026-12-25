@@ -18,6 +18,7 @@
     isNarrow,
     withoutAccents,
     markedList,
+    legendSpace,
   } = editor;
 
   const TOOL_ICONS = {
@@ -50,16 +51,25 @@
       });
 
   // takes from the toolbar, one by one, the last types before External that do not fit in its room. It starts from all of
-  // them, so that the same size always gives the same toolbar. They are all in More types
+  // them, so that the same size always gives the same toolbar. They are all in More types. Where not even that is enough,
+  // undo and redo go to the row of the legend
   const fitToolbar = () => {
     const bar = $('toolbar'),
       types = [...bar.querySelectorAll('[data-kind]')];
-    types.forEach(b => (b.hidden = false));
     const spills = () => bar.scrollHeight > bar.clientHeight || bar.scrollWidth > bar.clientWidth;
-    types
-      .filter(b => b.dataset.kind !== 'external')
-      .reverse()
-      .every(b => spills() && (b.hidden = true));
+    const fit = low => {
+      $('tools').classList.toggle('low', low);
+      // on a narrow screen, the legend then ends where the group at the right starts
+      $('canvas').style.setProperty('--controls-width', $('controls').offsetWidth + 'px');
+      legendSpace();
+      types.forEach(b => (b.hidden = false));
+      types
+        .filter(b => b.dataset.kind !== 'external')
+        .reverse()
+        .every(b => spills() && (b.hidden = true));
+    };
+    fit(false);
+    if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
   };
 
   const showTypes = kinds => {

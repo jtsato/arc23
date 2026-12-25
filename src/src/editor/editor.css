@@ -831,6 +831,39 @@ dialog button {
   overflow: auto;
   scrollbar-width: none;
 }
+/* too low for the toolbar with undo and redo below it (fitToolbar says so): they go to the row of the legend */
+#canvas:has(#tools.low) {
+  --undo-room: calc(2 * var(--button) + 2 * var(--pad) + var(--gap));
+}
+@media (min-width: 861px) {
+  #tools.low {
+    display: contents;
+  }
+  #tools.low #toolbar {
+    position: absolute;
+    left: var(--edge);
+    top: var(--edge);
+    max-height: calc(100% - var(--edge) - max(var(--legend-space, 0px), var(--edge) + var(--group) + var(--gap)));
+    z-index: 2;
+  }
+  #tools.low #history {
+    position: absolute;
+    left: var(--edge);
+    flex-direction: row;
+    z-index: 2;
+  }
+}
+/* on a narrow screen they are there already: the legend comes down to the row of the group at the right, where that
+   row has room for the three */
+@media (min-width: 540px) and (max-width: 860px) {
+  #canvas:has(#tools.low) #legend,
+  #canvas:has(#tools.low) #history {
+    bottom: var(--edge);
+  }
+  #canvas:has(#tools.low) #legend {
+    max-width: calc(100% - var(--controls-width) - 2 * var(--edge) - var(--gap) - var(--undo-room));
+  }
+}
 /* the name of a tool, beside its button, above all that is over the drawing */
 #tip {
   position: absolute;

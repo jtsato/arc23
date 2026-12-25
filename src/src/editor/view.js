@@ -157,11 +157,11 @@
     state.scene = sceneFor(600, 500);
     updateLegend(); // the height of the legend counts in the free space
     const width = drawing.clientWidth || 600,
-      height = drawing.clientHeight || 400,
-      bottom = legendSpace();
-    // the toolbar takes the room that the legend leaves
+      height = drawing.clientHeight || 400;
+    // the toolbar takes the room that the legend leaves, and in a low window it moves the legend
     editor.showCloud?.();
     editor.fitToolbar();
+    const bottom = legendSpace();
     // the room the toolbar takes, at the side or, lying down, at the top
     const bar = $('toolbar').getBoundingClientRect(),
       canvas = $('canvas').getBoundingClientRect(),
@@ -283,6 +283,7 @@
   });
 
   Object.assign(editor, {
+    legendSpace,
     setView,
     animateTo,
     stopAnimation,

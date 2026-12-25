@@ -297,3 +297,55 @@ test('in high contrast, only the chosen cloud is checked, and the mark of the se
   expect(await after(selector(editor), 'borderTopWidth')).toBe('0px');
   expect(await after(selector(editor), 'clipPath')).toContain('polygon');
 });
+
+// windows too low for the toolbar with undo and redo below it
+for (const [w, h, code] of [
+  [1440, 420],
+  [1000, 450, true],
+  [861, 500, true],
+  [640, 360, true],
+  [568, 320, true],
+])
+  test(`undo and redo go to the row of the legend at ${w} x ${h}${code ? ', with the code open' : ''}`, async ({
+    page,
+    editor,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+    if (code) await page.locator('#code-toggle').click();
+    await page.waitForTimeout(300);
+    const boxes = () =>
+      Promise.all(['#toolbar', '#history', '#legend', '#controls'].map(i => page.locator(i).boundingBox()));
+    const apart = async () => {
+      const groups = await boxes();
+      groups.forEach((a, i) => {
+        for (const b of groups.slice(i + 1))
+          expect(a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height).toBe(false);
+      });
+    };
+    await apart();
+    expect(await page.locator('#toolbar').evaluate(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth])).toEqual([
+      0, 0,
+    ]);
+    // in one row with the legend, at its left
+    const [, history, legend] = await boxes();
+    expect(legend.width).toBeGreaterThan(60);
+    expect(history.y + history.height).toBe(legend.y + legend.height);
+    expect(history.x + history.width).toBeLessThanOrEqual(legend.x);
+  });
+
+test('the same size gives the same place to undo and redo, whatever was before', async ({ editor }) => {
+  await editor.open(GCP);
+  const page = editor.page,
+    at = async (width, height) => {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      return Promise.all(['#toolbar', '#history', '#legend'].map(i => page.locator(i).boundingBox()));
+    };
+  const low = await at(1440, 420),
+    high = await at(1440, 700);
+  // below the toolbar again
+  expect(high[1].y).toBeGreaterThan(high[0].y + high[0].height);
+  expect(await at(1440, 420)).toEqual(low);
+  expect(await at(1440, 700)).toEqual(high);
+});
