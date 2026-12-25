@@ -65,6 +65,8 @@ npm test
 | `png` | The image of the open level, made by the browser |
 | `experiment-centerArrows` | The arrows from the middle of each side, in a copy of the tool with the experiment on |
 | `pipeline` | The pipeline of the repository points to files that exist, and the images and the site wait for the tests |
+| `props` | The free properties: in the text, in the panel, and nothing in the drawing |
+| `json` | The output of the command line in JSON |
 | `images` | The models in both styles and both directions, the reference images and the command line |
 
 The tests use the screen, the text of the model and the generated images, and not the internal functions of the tool.

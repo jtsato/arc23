@@ -2,6 +2,15 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 43
+
+- **Free properties** of a box, such as owner or cost, in a `props` block of the text and in the Properties panel. They do not show in the drawing
+- **The model in JSON:** `node cli.js <model> --json`, for pipelines and AIs
+- **Manual of the language**, also as a page, in **Menu > Language manual**, and a short version to paste into an AI with a picture of an architecture
+- Error messages of the text say what was expected
+
+If you already use it, your models do not change.
+
 ## 42
 
 Fixed after the release: in C4 and C4 Classic, the background behind a long text of an arrow now covers all of it also with the fonts of Linux. The C4 images change in the width of that background.

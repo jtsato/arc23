@@ -33,6 +33,8 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `cli.js` | The command line |
 | `colors.js` | The team colors |
 | `clouds.js` | The team lines of the table of Change cloud. Optional |
+| `manual.js` | Writes the lists of `LANGUAGE.md` and `LANGUAGE-AI.md`, and `LANGUAGE.html` from the first. After changing kinds, words or errors, run `node manual.js`. A new error also needs its reason there. Never edit the `.html` |
+| `LANGUAGE.md`, `LANGUAGE.html`, `LANGUAGE-AI.md` | The manual of the language, its page and the short version for an AI |
 | `src/` | The core: reads the model, places the boxes and draws |
 | `src/editor/` | The editor: one file for each part of the page |
 | `ci/` | Ready-made pipelines, for GitHub and GitLab, for whoever uses the tool |
@@ -43,7 +45,8 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | File | What it does |
 | --- | --- |
 | `language` | Reads the text of a model |
-| `edit-model` | Moves, copies and pastes boxes in the text |
+| `edit-model` | Moves, copies and pastes boxes in the text, and writes their properties |
+| `reference` | The words, kinds and templates, with their descriptions, for the manual and the autocomplete |
 | `kinds`, `icons`, `palette`, `text`, `font` | Kinds of box, icons, colors, texts and the font of Sketch |
 | `view` | Decides what a level shows |
 | `equivalences` | The table of what matches what between the clouds, and the change of kinds in the text |

@@ -62,7 +62,9 @@ customer -> store.api "Places orders using the" "JSON/HTTPS"
 - **Box:** `name = kind "Title" "Description" "Technology"`. What goes between braces is inside it.
 - **Arrow:** `source -> target "Sentence" "Protocol"`. Use `-->` for an asynchronous message.
 
-Write the sentence to be read with the two boxes: "API **reads and writes orders in the** Database". The complete language and the list of kinds are in the [specification](src/SPEC.md).
+Write the sentence to be read with the two boxes: "API **reads and writes orders in the** Database". A box can also keep properties of the team, such as `squad` or `cost`, in a `props { }` block: they do not show in the drawing.
+
+The complete language and the list of kinds are in the [manual of the language](src/LANGUAGE.md). To turn a picture of an architecture into a model, paste the [version for an AI](src/LANGUAGE-AI.md) and the picture into an AI.
 
 ## The editor
 
@@ -108,6 +110,7 @@ node arc23/cli.js <model or folder of models> <folder> [options]
 | `--theme` | `light` or `dark` | dark in `sketch`, light in the others |
 | `--direction` | `auto`, `horizontal` or `vertical` | `auto`, whichever fits better |
 | `--check` | Writes nothing. Fails if the images are outdated | off |
+| `--json` | Writes the model as data in JSON, instead of the images | off |
 
 Examples:
 
@@ -120,6 +123,9 @@ node arc23/cli.js docs/store.arc docs/diagrams --style c4 --theme dark
 
 # every model of a folder, each one in its own folder of images
 node arc23/cli.js docs/models docs/diagrams --style c4
+
+# the model as data, in the terminal
+node arc23/cli.js docs/store.arc --json
 
 # only checks that the images in the repository are up to date
 node arc23/cli.js docs/store.arc docs/diagrams --style c4 --check

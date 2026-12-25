@@ -37,6 +37,25 @@ One element per line, in an `.arc` file.
 
 A kind of a cloud already puts the product name in the technology. What you write in the field is added to it. The cloud of a box is in the name of its kind: the language has no word for it, and clouds mix in one drawing. No name repeats between the clouds, the generic kinds and the other accepted names.
 
+### Free properties
+
+```
+api = cloudrun "Payments API" {
+  props {
+    squad: "Payments"
+    tags: "pci", "critical"
+  }
+}
+```
+
+- A box can keep information of the team, for other systems to read. The drawing, the images and the copies do not change.
+- One block for each box, with one key in each line. A key starts with a letter and has letters, numbers or `_`. A value goes in quotes: one is a text, more than one, separated by commas, are a list. There is no other type.
+- `props` followed by `{` is the block. A box can still be called `props`, because it always has `=`. A repeated key, a value without quotes or a second block are errors, with the line.
+- A box with only properties is still empty.
+- They go with the box when it is copied, pasted, moved or changes of kind. In **Properties**, the section **Custom properties** adds, edits and deletes keys and the values of a list. Deleting the last key takes the block out of the text.
+
+The complete language is in the [manual](LANGUAGE.md), with a [page](LANGUAGE.html) made from it and a [short version for an AI](LANGUAGE-AI.md). The lists of words, kinds and errors in them come from the code: `node manual.js` writes them, and a test fails when they are out of date. **Menu > Language manual** opens the page.
+
 ## Changing clouds
 
 **Menu > Change cloud** takes the whole model, in every level, to **GCP**, **AWS** or **Azure**. It only rewrites the kind of each box in the text. Names, titles, descriptions, connections, positions and comments stay, and one `Ctrl+Z` undoes it all. The option is off when there is nothing to change or the text has an error. The toolbar passes to the chosen cloud.
@@ -171,7 +190,25 @@ The copies to Excalidraw and draw.io take the legend of the images, in English, 
 
 ```
 node cli.js <model or folder of models> <folder> [--style sketch|c4|c4-classic] [--theme light|dark] [--direction auto|horizontal|vertical] [--check]
+node cli.js <model> --json
+node cli.js <model or folder of models> <folder> --json [--check]
 ```
+
+With `--json`, the model comes out as data, for a pipeline or an AI that does not know the language: in the terminal, or one `.json` for each model.
+
+```json
+{
+  "format": 1,
+  "title": "Payments",
+  "boxes": [{ "id": "pay.api", "parent": "pay", "type": "cloudrun", "title": "Payments API", "technology": "Cloud Run", "props": { "squad": "Payments" } }],
+  "links": [{ "from": "pay.api", "to": "pay.db", "label": "Reads and writes the", "protocol": "JDBC", "async": false }]
+}
+```
+
+- It has the whole model, with no positions or colors. `id`, `parent`, `from` and `to` are full names. `type` is the English name of the kind. A box can also have `description`.
+- Empty fields do not show. The order is that of the text, and the same model always gives the same file.
+- `format` is the version of the format: new fields do not change it, and a change that breaks who reads it does.
+- A model with an error writes nothing and ends with code 1. A `.json` that the tool did not make is never overwritten.
 
 | Option | What it does |
 | --- | --- |
