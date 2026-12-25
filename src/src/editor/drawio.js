@@ -218,7 +218,7 @@
             [`[${c4Type(model, n)}${n.tech ? ': ' + n.tech : ''}]`, 12, color],
           ]),
           'text;align=left;verticalAlign=middle;spacing=0',
-          [scene.titleAt, y1 - 52, width, 44],
+          [scene.titleAt, scene.titleBase - 52, width, 44],
           frameId,
         );
       else
@@ -226,7 +226,7 @@
           'title',
           html([[n.title, 22, INK]]),
           'text;align=center;verticalAlign=middle;spacing=0',
-          [scene.titleAt - width / 2, y0 + 16, width, 34],
+          [scene.titleAt - width / 2, scene.titleBase + 16, width, 34],
           frameId,
         );
     }

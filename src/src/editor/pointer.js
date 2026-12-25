@@ -1,6 +1,6 @@
 // Mouse and touch: selecting, connecting, dragging and moving the screen.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { editor, BOX_WIDTH, BOX_HEIGHT, frameMargins } = Arc23;
 
   const {
     state,
@@ -167,7 +167,7 @@
       parts = [...drawing.querySelectorAll(':scope>rect,:scope>text')];
     if (!frame || !parts.length) return;
     const isC4 = state.style !== 'sketch',
-      margins = isC4 ? [26, 30, 26, 66] : [24, 60, 30, 36],
+      margins = frameMargins(isC4),
       grown =
         slot && !state.drag?.box.ext
           ? [

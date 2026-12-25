@@ -5,6 +5,17 @@
   const BOX_WIDTH = 204,
     BOX_HEIGHT = 158;
 
+  // The title of a frame has a band of its own, at the top in Sketch and at the bottom in C4, that no box enters. With
+  // nothing inside, there is no band. These are its heights, multiples of 8
+  const TITLE_BAND = { sketch: 80, c4: 88 };
+  // the room between the frame and its inner boxes: left, top, right and bottom
+  const frameMargins = (isC4, empty) =>
+    isC4 ? [26, 30, 26, empty ? 66 : TITLE_BAND.c4] : [24, empty ? 60 : TITLE_BAND.sketch, 30, 36];
+  // the height that the title is placed from, which keeps it in the middle of its band: it hangs from it in Sketch, and
+  // stands on it in C4
+  const titleBaseOf = (isC4, [, top, , bottom], empty) =>
+    isC4 ? bottom - (empty ? 0 : TITLE_BAND.c4 / 2 - 28) : top + (empty ? 0 : TITLE_BAND.sketch / 2 - 32);
+
   // the spot of x beside y; an outer box always stays outside the frame
   function slotBeside(x, y, side, scene, others = [], own = false) {
     // own: stays in its own column or row, and only the other axis changes
@@ -318,6 +329,8 @@
   Object.assign(Arc23, {
     BOX_WIDTH,
     BOX_HEIGHT,
+    frameMargins,
+    titleBaseOf,
     slotBeside,
     alignedSpot,
     countCrossings,

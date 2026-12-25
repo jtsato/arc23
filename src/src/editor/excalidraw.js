@@ -100,14 +100,14 @@
         c = paintOf(state.level).frame,
         f = state.scene.frame;
       box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...radius(14), roughness: 0 });
-      Object.assign(text(n.title, state.scene.titleAt, f[3] - 50, 18, c, 0, 'left'), c4Font);
-      Object.assign(text(`[${c4Type(state.model, n)}]`, state.scene.titleAt, f[3] - 26, 12, c, 0, 'left'), c4Font);
+      Object.assign(text(n.title, state.scene.titleAt, state.scene.titleBase - 50, 18, c, 0, 'left'), c4Font);
+      Object.assign(text(`[${c4Type(state.model, n)}]`, state.scene.titleAt, state.scene.titleBase - 26, 12, c, 0, 'left'), c4Font);
     } else if (state.scene.frame) {
       const n = state.model.nodes.get(state.level),
         c = KIND_COLORS[n.kind][1],
         f = state.scene.frame;
       box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...round, roughness: 0 });
-      text(n.title, state.scene.titleAt, f[1] + 18, 22, INK, 0);
+      text(n.title, state.scene.titleAt, state.scene.titleBase + 18, 22, INK, 0);
     }
     if (isC4)
       state.scene.nodes.forEach((n, i) => {

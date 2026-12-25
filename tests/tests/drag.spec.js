@@ -64,6 +64,40 @@ for (const [side, dx, dy] of [
     for (const k of inner) expect((p[id][e] - p[k][e]) * s, `${id} after ${k}`).toBeGreaterThan(100);
   });
 
+// the band of the title, on the side of the frame where it is
+for (const [style, dy] of [
+  ['sketch', -1],
+  ['c4', 1],
+])
+  test(`dragged beyond the band of the title in ${style}, the frame does not jump and the box stays out of the band`, async ({
+    editor,
+  }) => {
+    await editor.open(AGENT, { style });
+    await editor.hideCode();
+    await editor.enter(SYSTEM);
+    const c = editor.box('Event inbox'),
+      frame = editor.drawing.locator(':scope > rect').first(),
+      rect = () => frame.evaluate(r => ['x', 'y', 'width', 'height'].map(a => +r.getAttribute(a))),
+      // from the side of the frame where the title is to the nearest inner box
+      band = async () => {
+        const [, y, , height] = await rect(),
+          inner = await editor.drawing.locator('.n[data-id^="agent."]').evaluateAll(l =>
+            l.map(n => {
+              const b = n.getBBox();
+              return [b.y, b.y + b.height];
+            }),
+          );
+        return dy < 0 ? Math.min(...inner.map(q => q[0])) - y : y + height - Math.max(...inner.map(q => q[1]));
+      };
+    // as arranged by the tool, the nearest box is where the band ends
+    const arranged = await band(),
+      m = await editor.frame(),
+      b = await c.boundingBox();
+    const inAir = await editor.drag(c, b.x + b.width / 2, m.y + (dy > 0 ? m.height : 0), rect);
+    expect((await rect())[3]).toBeCloseTo(inAir[3], 0);
+    expect(await band()).toBeGreaterThanOrEqual(arranged - 1);
+  });
+
 test('Auto-arrange goes back to automatic, and undo brings the positions back', async ({ editor }) => {
   await editor.open(model('hints'));
   await expect(editor.button('Auto-arrange')).toBeDisabled();

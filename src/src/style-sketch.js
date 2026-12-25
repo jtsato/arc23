@@ -65,7 +65,7 @@
     if (empty) o.push(emptySketch(scene, model.nodes.get(level), theme));
     else if (frame)
       o.push(
-        `<text x="${scene.titleAt}" y="${frame[1] + 40}" text-anchor="middle" font-size="22" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(model.nodes.get(level).title)}</text>`,
+        `<text x="${scene.titleAt}" y="${scene.titleBase + 40}" text-anchor="middle" font-size="22" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(model.nodes.get(level).title)}</text>`,
       );
     for (const n of scene.nodes) {
       const c = KIND_COLORS[n.kind][theme.tone],

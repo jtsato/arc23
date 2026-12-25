@@ -36,3 +36,22 @@ for (const style of STYLES)
         .join('\n');
       for (const t of titles) expect(texts.replace(/\n/g, ' ')).toContain(t);
     });
+
+test('in the copy of a C4 level, the title stands in its band as in the drawing', async ({ editor }) => {
+  await editor.open(model('store'), { style: 'c4' });
+  await editor.enter('Store on GCP');
+  const drawn = await editor.drawing.locator(':scope > text').first().getAttribute('y'),
+    boxes = await editor.drawing.locator('.n[data-id^="store."]').evaluateAll(l =>
+      l.map(n => {
+        const b = n.getBBox();
+        return b.y + b.height;
+      }),
+    );
+  await editor.menu('Export', 'Copy to Excalidraw');
+  const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
+    title = elements.find(e => e.type === 'text' && e.text === 'Store on GCP' && !e.containerId);
+  // the line of the letters is 20 below the top of the text
+  expect(title.y + 20).toBeCloseTo(+drawn, 0);
+  expect(boxes.length).toBeGreaterThan(0);
+  expect(title.y).toBeGreaterThanOrEqual(Math.max(...boxes));
+});

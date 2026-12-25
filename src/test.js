@@ -1508,9 +1508,10 @@ test('an external system is called so in C4, and the boxes stay where they were'
   assert.equal(Arc23.c4Type(M, M.nodes.get('s.pay')), 'External System');
   assert.equal(Arc23.c4Type(M, M.nodes.get('s')), 'Software System');
   // where the boxes were when the external ones were called Software System
+  const height = 321 + Arc23.frameMargins(true)[3];
   const boxes = {
     '': 'u 0,-84; s 400,-79; bank 800,-79 in -20,-104,1044,203',
-    s: 's.api 400,637; s.pay 800,544; u 0,632; bank 1200,694 in -20,494,1444,387',
+    s: `s.api 400,637; s.pay 800,544; u 0,632; bank 1200,694 in -20,494,1444,${height}`,
   };
   for (const style of ['c4', 'c4-classic'])
     for (const [level, expected] of Object.entries(boxes)) {
@@ -1680,4 +1681,99 @@ test('the tab icon and the logo of the bar are src/logo.svg, inside the page and
       assert.equal(decodeURIComponent(data), logo);
     }
   }
+});
+
+const MODELS = ['example', '../tests/models'].flatMap(folder =>
+  fs
+    .readdirSync(path.join(__dirname, folder))
+    .filter(f => f.endsWith('.arc'))
+    .map(f => `${folder}/${f}`),
+);
+const BOX = [204, 158];
+// how high the band of the title of a frame is, and where: at its top in Sketch and at its bottom in C4
+const bandHeight = isC4 => Arc23.frameMargins(isC4)[isC4 ? 3 : 1],
+  bandOf = (isC4, [x0, y0, x1, y1]) => [x0, isC4 ? y1 - bandHeight(isC4) : y0, x1, isC4 ? y1 : y0 + bandHeight(isC4)];
+// positions fixed by the person, on every side, and a box with no connection
+const PLACED =
+  'a = system "A" {\n b = service "B"\n c = service "C"\n d = database "D"\n e = queue "E"\n f = cache "F"\n b -> c\n c below b\n d above b\n e right-of d\n}\nu = person "User"\nu -> a.b\nu above a';
+
+// the lines of the title, as drawn
+function assertTitleInBand(scene, model, level, where) {
+  const isC4 = scene.style !== 'sketch',
+    [, y0, , y1] = bandOf(isC4, scene.frame),
+    svg = Arc23.paint(scene, model, level, false);
+  for (const size of isC4 ? [18, 12] : [22]) {
+    const found = svg.match(new RegExp(`<text x="[^"]+" y="([^"]+)"[^>]* font-size="${size}"`));
+    // the letters go up and down from the line by less than these parts of their size
+    assert.ok(found[1] - size * 0.8 >= y0 + 8 && +found[1] + size * 0.3 <= y1 - 8, `title of ${where}`);
+  }
+}
+
+test('no box enters the band of the title of the frame, and the title is inside it', () => {
+  let frames = 0;
+  for (const isC4 of [false, true]) assert.equal(bandHeight(isC4) % 8, 0, 'a multiple of 8');
+  for (const [name, text] of [...MODELS.map(f => [f, read(f)]), ['placed', PLACED]]) {
+    const model = Arc23.parse(text);
+    for (const level of Arc23.levelsOf(model))
+      for (const style of Arc23.STYLES)
+        for (const direction of ['horizontal', 'vertical'])
+          for (const [w, h] of [
+            [1200, 750],
+            [500, 900],
+          ]) {
+            const scene = Arc23.compose(model, level, w, h, direction, style);
+            if (!scene.frame || scene.nodes.every(n => n.ext)) continue;
+            const isC4 = style !== 'sketch',
+              [x0, y0, x1, y1] = bandOf(isC4, scene.frame),
+              where = `${name}, ${level}, ${style}, ${direction}, ${w}x${h}`;
+            for (const n of scene.nodes)
+              assert.ok(
+                n.x >= x1 || n.x + BOX[0] <= x0 || n.y >= y1 - 0.01 || n.y + BOX[1] <= y0 + 0.01,
+                `${n.id} in the band of ${where}`,
+              );
+            assertTitleInBand(scene, model, level, where);
+            frames++;
+          }
+  }
+  assert.ok(frames > 200, `${frames} frames`);
+});
+
+// Defect of version 41: with a box with no connection, the frame grew and the title stayed where the smaller frame had it
+test('when a box with no connection makes the frame grow, the title goes to the band of the final frame', () => {
+  const linked = loose =>
+      `s = system "Shop" {\n a = web "A"\n b = service "B"\n a -> b "x"\n${loose}}\nu = person "U"\nu -> s.a "Uses"\ne = external "E"\ns.b -> e "Pays"`,
+    one = linked(' l0 = service "L0"\n'),
+    four = `s = system "Shop" {\n${[0, 1, 2, 3].map(i => ` l${i} = service "L${i}"\n`).join('')}}\ne = external "E"\ns -> e "Pays"`;
+  for (const [text, smaller, style, direction, width, height, side] of [
+    [one, linked(''), 'c4', 'horizontal', 1200, 750, 3],
+    [one, linked(''), 'sketch', 'vertical', 1200, 750, 2],
+    [four, four.replace(' l3 = service "L3"\n', ''), 'sketch', 'vertical', 500, 900, 1],
+  ]) {
+    const model = Arc23.parse(text),
+      scene = Arc23.compose(model, 's', width, height, direction, style),
+      { frame } = Arc23.compose(Arc23.parse(smaller), 's', width, height, direction, style),
+      where = `${style} ${direction}, side ${side}`;
+    assert.ok(Math.abs(scene.frame[side] - frame[side]) > 100, `the frame grows: ${where}`);
+    assertTitleInBand(scene, model, 's', where);
+    // no arrow goes near the title of these, in Sketch: it is in the middle
+    if (style === 'sketch') assert.equal(scene.titleAt, (scene.frame[0] + scene.frame[2]) / 2, where);
+  }
+});
+
+test('a level with nothing inside has no band', () => {
+  const model = Arc23.parse('a = system "A" {\n}\nb = external "B"\nc = external "C"\nd = system "D" {\n}\nb -> a\na -> c');
+  for (const style of Arc23.STYLES)
+    for (const [level, direction] of [
+      ['a', 'horizontal'],
+      ['a', 'vertical'],
+      ['d', 'vertical'],
+    ]) {
+      const { frame } = Arc23.compose(model, level, 1200, 750, direction, style);
+      // one box and the room around it, as with no band
+      assert.deepEqual(
+        [frame[2] - frame[0], frame[3] - frame[1]],
+        style === 'sketch' ? [258, 254] : [256, 254],
+        `${level} ${style} ${direction}`,
+      );
+    }
 });

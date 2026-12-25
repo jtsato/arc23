@@ -3,6 +3,8 @@
   const {
     BOX_WIDTH,
     BOX_HEIGHT,
+    frameMargins,
+    titleBaseOf,
     slotBeside,
     countCrossings,
     densify,
@@ -171,7 +173,7 @@
     // holds its place while they are routed, and the style draws there (scene.own)
     if (view.level && view.edges.length && view.nodes.every(n => n.ext)) {
       const hole = { id: view.level + '._', ext: 0, kind: 'service', title: '', description: '', tech: '', kids: 0 },
-        scene = layoutLayers({ ...view, nodes: [hole, ...view.nodes] }, horizontal);
+        scene = layoutLayers({ ...view, empty: true, nodes: [hole, ...view.nodes] }, horizontal);
       const at = scene.nodes.find(n => n.id === hole.id);
       scene.own = [at.x, at.y];
       scene.nodes = scene.nodes.filter(n => n !== at);
@@ -182,7 +184,8 @@
     // the free spot of a loose box depends on where the arrows and their texts are: here the drawing is complete
     const whole = { ...view, onlyBoxes: false };
     const scene = layoutLayers(without(whole, loose), horizontal),
-      margin = view.style === 'c4' ? [26, 30, 26, 66] : [24, 60, 30, 36],
+      margin = frameMargins(view.style === 'c4'),
+      before = scene.frame,
       order = new Map(view.nodes.map((n, i) => [n.id, i]));
     for (const n of loose) {
       const v = findFreeSpot(scene, horizontal, margin, view);
@@ -190,15 +193,24 @@
       const [x, y, frame] = v;
       scene.nodes.push({ ...n, x, y });
       if (frame) scene.frame = frame;
-      const b = scene.bounds,
-        q = scene.frame || [x, y, x + BOX_WIDTH, y + BOX_HEIGHT],
-        x0 = Math.min(b[0], q[0] - 20),
-        y0 = Math.min(b[1], q[1] - 20);
-      scene.bounds = [x0, y0, Math.max(b[0] + b[2], q[2] + 20) - x0, Math.max(b[1] + b[3], q[3] + 20) - y0];
+      scene.bounds = cover(scene.bounds, scene.frame || [x, y, x + BOX_WIDTH, y + BOX_HEIGHT]);
+    }
+    // the title was placed for the smaller frame: now that the frame has its final size, it is placed again
+    if (scene.frame !== before) {
+      Object.assign(scene, titleOf(view, scene.frame, false, scene.edges, scene.nodes));
+      // placing it may make the frame wider
+      scene.bounds = cover(scene.bounds, scene.frame);
     }
     scene.nodes.sort((a, b) => order.get(a.id) - order.get(b.id));
     return scene;
   }
+
+  // the bounds that also show a rectangle, with some room around it
+  const cover = ([x, y, w, h], q) => {
+    const x0 = Math.min(x, q[0] - 20),
+      y0 = Math.min(y, q[1] - 20);
+    return [x0, y0, Math.max(x + w, q[2] + 20) - x0, Math.max(y + h, q[3] + 20) - y0];
+  };
 
   // the best free spot in the frame, aligned with the other boxes if possible. If there is none, the frame grows to the side that keeps the drawing largest on screen
   function findFreeSpot(scene, horizontal, margin, view) {
@@ -334,12 +346,13 @@
     });
 
   // where the title of the frame goes: the x of its middle in Sketch, of its left end in C4. It slides along the border
-  // until no arrow goes over it. In a frame too narrow for that, the frame grows to one side, if that side is free
-  function placeTitle(frame, width, isC4, edges, outer) {
+  // until no arrow goes over it. In a frame too narrow for that, the frame grows to one side, if that side is free.
+  // base is where the title is placed from, as titleBaseOf says
+  function placeTitle(frame, width, isC4, base, edges, outer) {
     const half = width / 2,
       margin = 18,
       gap = 6,
-      [top, bottom] = isC4 ? [frame[3] - 52, frame[3] - 6] : [frame[1] + 14, frame[1] + 50],
+      [top, bottom] = isC4 ? [base - 52, base - 6] : [base + 14, base + 50],
       first = frame[0] + margin + half,
       last = Math.max(first, frame[2] - margin - half),
       wanted = isC4 ? first : (frame[0] + frame[2]) / 2,
@@ -383,6 +396,17 @@
     }
     return isC4 ? best - half : best;
   }
+
+  // the two spots of the title of a frame, over the arrows given
+  const titleOf = (view, frame, empty, edges, nodes) => {
+    const isC4 = view.style === 'c4',
+      titleBase = frame && titleBaseOf(isC4, frame, empty),
+      outer = nodes.filter(n => n.ext);
+    return {
+      titleBase,
+      titleAt: frame && view.title ? placeTitle(frame, view.titleWidth, isC4, titleBase, edges, outer) : null,
+    };
+  };
 
   function layoutLayers(view, horizontal) {
     const nodeById = new Map(view.nodes.map(n => [n.id, n])),
@@ -750,11 +774,11 @@
     let edges,
       frame = null;
     const inner = nodes.filter(n => !n.ext),
+      empty = view.empty || !inner.length,
       frameAround = a => {
-        const b = boundsOf(a);
-        return view.style === 'c4'
-          ? [b[0] - 26, b[1] - 30, b[2] + 26, b[3] + 66]
-          : [b[0] - 24, b[1] - 60, b[2] + 30, b[3] + 36];
+        const b = boundsOf(a),
+          [left, top, right, bottom] = frameMargins(isC4, empty);
+        return [b[0] - left, b[1] - top, b[2] + right, b[3] + bottom];
       },
       boxRect = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
       hasFrame = view.level || (innerNodes.length && nodes.some(n => n.ext));
@@ -1149,16 +1173,7 @@
       });
       edges = routes.map(e => makeEdge(e, { pts: e.pts, elbow: e.elbow, long: e.long }));
     }
-    const titleAt =
-      frame && view.title
-        ? placeTitle(
-            frame,
-            view.titleWidth,
-            isC4,
-            edges,
-            nodes.filter(n => n.ext),
-          )
-        : null;
+    const { titleBase, titleAt } = titleOf(view, frame, empty, edges, nodes);
     // arrows to the border of the frame: they leave from the side that faces it, at the point that disturbs the others the least
     for (const e of frame ? wholeEdges : []) {
       const n = nodes.find(q => q.id === (e.a === view.level ? e.b : e.a)),
@@ -1271,8 +1286,8 @@
     if (titleAt !== null)
       labels.push(
         isC4
-          ? [titleAt + view.titleWidth / 2, frame[3] - 29, view.titleWidth / 2, 22]
-          : [titleAt, frame[1] + 33, view.titleWidth / 2, 16],
+          ? [titleAt + view.titleWidth / 2, titleBase - 29, view.titleWidth / 2, 22]
+          : [titleAt, titleBase + 33, view.titleWidth / 2, 16],
       );
     const firstLabel = labels.length;
     // label: the most central point of the line that hits no box, label or other line.
@@ -1383,6 +1398,7 @@
       edges,
       frame,
       titleAt,
+      titleBase,
       horizontal,
       verticalGap,
       labelBoxes: edges.map((e, i) => (e.text.length ? labels[firstLabel + i] : null)).filter(Boolean),
