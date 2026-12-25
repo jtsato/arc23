@@ -129,7 +129,7 @@
   source.addEventListener('scroll', syncScroll);
 
   source.addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !editor.listTakes?.(e)) {
       const l = source.value.slice(0, source.selectionStart).split('\n').pop(),
         i = l.match(/^\s*/)[0] + (/\{\s*$/.test(l) ? '  ' : '');
       if (i) {

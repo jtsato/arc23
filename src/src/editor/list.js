@@ -1,4 +1,5 @@
-// A list with one marked option, walked with the arrows while the focus stays where it is, as in the two searches.
+// A list with one marked option, walked with the arrows while the focus stays where it is, as in the two searches and
+// in the autocomplete of the code.
 // The options are what has role="option" in the list, in groups or not
 (Arc23 => {
   const { editor } = Arc23;
@@ -23,7 +24,7 @@
 
     field.addEventListener('keydown', e => {
       // a key may close the list before it gets here, by arriving at the level that was on the way (levels.js)
-      if (field.hidden) return;
+      if (field.hidden || list.hidden) return;
       const d = { ArrowDown: 1, ArrowUp: -1 }[e.key],
         l = options();
       if (d && l.length) {

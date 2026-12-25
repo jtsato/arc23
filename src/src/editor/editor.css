@@ -1563,3 +1563,41 @@ main:has(#panel:not([hidden])) #change-cloud {
 html.translating body {
   visibility: hidden;
 }
+/* the autocomplete of the code: a marked list by the cursor */
+#complete {
+  position: fixed;
+  z-index: 7;
+  width: min(360px, 100vw - 16px);
+  overflow: auto;
+  padding: 4px;
+}
+#complete button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--row2);
+  padding: 2px 8px;
+  text-align: left;
+  white-space: normal;
+}
+#complete svg,
+#complete i {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+#complete b {
+  display: block;
+  font:
+    14px/20px ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+}
+#complete small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 17px;
+}

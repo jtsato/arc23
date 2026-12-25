@@ -1,0 +1,426 @@
+// Autocomplete of the code panel: the list of what fits at the cursor, asked for with a key, and the templates of Tab.
+// The words, kinds and templates, with their descriptions, are those of the manual (reference.js).
+(Arc23 => {
+  const { editor, escapeXml, REFERENCE, ICONS, PRODUCTS, KIND_ALIASES, translate } = Arc23;
+
+  const { state, $, source, record, update, markedList, kindIcon, kindLabel, clearSelection, withoutAccents, t } = editor;
+
+  const list = $('complete'),
+    { words, templates, kindInfo } = REFERENCE,
+    KINDS = Object.keys(ICONS);
+
+  // reading the text, which most of the time has a line with an error: it is the one being written
+
+  const code = line => line.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim();
+
+  const parentOf = id => id.slice(0, Math.max(0, id.lastIndexOf('.')));
+
+  // the boxes declared in the text, and where the line of the cursor is
+  function scan(lines, cursorLine) {
+    const boxes = new Map(),
+      withProps = new Set(),
+      stack = [];
+    let inProps = false,
+      at = { scope: '', inProps: false };
+    lines.forEach((full, i) => {
+      const s = code(full),
+        scope = stack[stack.length - 1] || '';
+      if (i === cursorLine) at = { scope, inProps };
+      let m;
+      if (inProps) inProps = s !== '}';
+      else if (s === '}') stack.pop();
+      else if (/^props\s*\{$/.test(s)) {
+        inProps = true;
+        withProps.add(scope);
+      } else if ((m = s.match(/^([A-Za-z]\w*)\s*=\s*([^\s"]+)\s+"([^"]*)".*?(\{)?$/))) {
+        const id = (scope ? scope + '.' : '') + m[1],
+          kind = m[2].toLowerCase();
+        boxes.set(id, { id, title: m[3], kind: KIND_ALIASES[kind] || kind });
+        if (m[4]) stack.push(id);
+      }
+    });
+    return { boxes, withProps, ...at };
+  }
+
+  // the same search of a name as the one of the language: from the level of the line up, and then anywhere, if only one
+  function resolve(boxes, ref, scope) {
+    for (let s = scope; ; s = parentOf(s)) {
+      const id = (s ? s + '.' : '') + ref;
+      if (boxes.has(id)) return id;
+      if (!s) break;
+    }
+    const found = [...boxes.keys()].filter(k => k.endsWith('.' + ref));
+    return found.length === 1 ? found[0] : null;
+  }
+
+  // the shortest way of writing a box from that level
+  function refTo(boxes, id, scope) {
+    const parts = id.split('.');
+    for (let n = 1; n <= parts.length; n++) {
+      const ref = parts.slice(-n).join('.');
+      if (resolve(boxes, ref, scope) === id) return ref;
+    }
+    return null;
+  }
+
+  // what fits
+
+  const language = () => editor.currentLanguage();
+
+  const wordItems = names =>
+    names.map(name => ({ text: name, about: words.find(w => w.word === name).about[language()] }));
+
+  function kindItems() {
+    return KINDS.map(k => {
+      const about = kindInfo(k)?.about[language()],
+        label = kindLabel(k);
+      return {
+        text: k,
+        about: about ? `${label}: ${about}` : label,
+        icon: k,
+        // as in More types: the name in either language, and the full name of the product
+        also: [label, PRODUCTS[k]?.[3], ...['en', 'pt'].map(l => PRODUCTS[k]?.[0] || translate(l, 'kind.' + k))],
+      };
+    });
+  }
+
+  const boxItems = ({ boxes, scope }, except = []) => {
+    const skip = new Set(except.map(ref => resolve(boxes, ref, scope)));
+    return [...boxes.values()]
+      .filter(b => !skip.has(b.id))
+      .map(b => ({ text: refTo(boxes, b.id, scope), about: b.title, icon: b.kind, also: [b.title] }))
+      .filter(x => x.text);
+  };
+
+  const POSITION = '(above|below|right-of|left-of|(?:acima|abaixo|direita|esquerda)-de)';
+
+  // what the line up to the cursor asks for: the word being written and the options for that place
+  function context(before, place) {
+    const bare = before.replace(/"[^"]*"/g, '""');
+    // inside a comment or a text
+    if (bare.includes('//') || (bare.match(/"/g) || []).length % 2) return null;
+    let m;
+    const found = (word, type, items) => ({ word, type, items });
+    if (place.inProps) return (m = before.match(/^\s*(\}?)$/)) && found(m[1], 'close', wordItems(['}']));
+    if ((m = before.match(/^\s*[A-Za-z]\w*\s*=\s*([\w\-/]*)$/))) return found(m[1], 'kind', kindItems());
+    if ((m = before.match(/^\s*([\w.]+)\s*(?:-->|->)\s*([\w.]*)$/))) return found(m[2], 'target', boxItems(place, [m[1]]));
+    if ((m = before.match(new RegExp(`^\\s*([\\w.]+)\\s+${POSITION}\\s+((?:[\\w.]+\\s*,\\s*)*)([\\w.]*)$`, 'i'))))
+      return found(m[4], 'beside', boxItems(place, [m[1], ...m[3].split(/\s*,\s*/).filter(Boolean)]));
+    if ((m = before.match(/^\s*(?:direction|dire[cç][aã]o)\s+(\w*)$/i)))
+      return found(m[1], 'direction', wordItems(['horizontal', 'vertical']));
+    if ((m = before.match(new RegExp(`^\\s*[\\w.]+\\s+${POSITION}\\s+[\\w.]+(?:\\s*,\\s*[\\w.]+)*\\s+([\\w-]*)$`, 'i'))))
+      return found(m[2], 'own', wordItems([/^(ab|ac|be)/i.test(m[1]) ? 'own-column' : 'own-row']));
+    // after the texts of a box, what opens it
+    if ((m = bare.match(/^\s*[A-Za-z]\w*\s*=\s*[^\s"]+(?:\s+""){1,3}\s+(\{?)$/))) return found(m[1], 'open', wordItems(['{']));
+    if ((m = before.match(/^\s*props\s+(\{?)$/))) return place.scope ? found(m[1], 'open', wordItems(['{'])) : null;
+    if ((m = before.match(/^\s*([\w.]+)\s+([\w\-=>]*)$/))) {
+      if (/^(title|t[ií]tulo|direction|dire[cç][aã]o)$/i.test(m[1])) return null;
+      const declares = !m[1].includes('.') && !place.boxes.has((place.scope ? place.scope + '.' : '') + m[1]);
+      return found(m[2], 'after-name', wordItems([...(declares ? ['='] : []), '->', '-->', 'above', 'below', 'left-of', 'right-of']));
+    }
+    if ((m = before.match(/^\s*([\w.\-/}]*)$/))) {
+      const inside = place.scope;
+      return found(m[1], 'start', [
+        ...wordItems([
+          ...(inside ? [] : ['title']),
+          'direction',
+          ...(inside && !place.withProps.has(inside) ? ['props'] : []),
+          ...(inside ? ['}'] : []),
+          '//',
+        ]),
+        ...boxItems(place),
+      ]);
+    }
+    return null;
+  }
+
+  // the line of the cursor, and what is known there
+  function here() {
+    const at = source.selectionStart,
+      lines = source.value.split('\n'),
+      before = source.value.slice(0, at).split('\n'),
+      line = before.length - 1;
+    return { at, line, before: before[line], after: lines[line].slice(before[line].length), place: scan(lines, line) };
+  }
+
+  // the options that match what is written, the ones that start with it first
+  function filter(items, word) {
+    const q = withoutAccents(word),
+      points = x => {
+        const names = [x.text, ...(x.also || [])].filter(Boolean).map(withoutAccents);
+        return names[0].startsWith(q) ? 0 : names.some(n => n.startsWith(q)) ? 1 : names.some(n => n.includes(q)) ? 2 : 9;
+      };
+    return items
+      .map(x => [q ? points(x) : 0, x])
+      .filter(x => x[0] < 9)
+      .sort((a, b) => a[0] - b[0])
+      .map(x => x[1]);
+  }
+
+  // the list
+
+  // the options on the screen, and where the word being written starts
+  let open = null;
+
+  const isOpen = () => !list.hidden;
+
+  const markFirst = markedList({ field: source, list, pick: o => choose(open.items[o.dataset.i]) });
+
+  function close() {
+    open = null;
+    list.hidden = true;
+    for (const a of ['aria-activedescendant', 'aria-controls', 'aria-autocomplete']) source.removeAttribute(a);
+  }
+
+  // asked opens it; the writing only filters, and closes it when the cursor is at another place
+  function show(asked) {
+    const cursor = here(),
+      c = context(cursor.before, cursor.place),
+      start = c && cursor.at - c.word.length,
+      items = c ? filter(c.items, c.word) : [];
+    if (!items.length || (!asked && (start !== open.start || c.type !== open.type))) return close();
+    open = { items, start, type: c.type };
+    list.innerHTML = items
+      .map(
+        (x, i) =>
+          `<button type="button" role="option" tabindex="-1" data-i="${i}">${ICONS[x.icon] ? kindIcon(x.icon) : '<i></i>'}<span><b>${escapeXml(x.text)}</b><small>${escapeXml(x.about)}</small></span></button>`,
+      )
+      .join('');
+    list.hidden = false;
+    source.setAttribute('aria-controls', list.id);
+    source.setAttribute('aria-autocomplete', 'list');
+    place();
+    markFirst();
+  }
+
+  // where a place of the text is on the screen, taken from the colored copy of the text, which has the same lines
+  function pointOf(at) {
+    const lines = source.value.slice(0, at).split('\n'),
+      line = $('highlight').children[lines.length - 1],
+      box = line.getBoundingClientRect();
+    let left = lines[lines.length - 1].length;
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (left <= node.length) {
+        const range = document.createRange();
+        range.setStart(node, left);
+        const r = range.getClientRects()[0];
+        if (r) return { x: r.left, top: r.top, bottom: r.bottom };
+        break;
+      }
+      left -= node.length;
+    }
+    return { x: box.left, top: box.top, bottom: box.top + 22 };
+  }
+
+  // under the word, or above it when there is more room there; always inside the window and by the code
+  function place() {
+    if (!open) return;
+    const point = pointOf(open.start),
+      area = source.getBoundingClientRect(),
+      view = window.visualViewport,
+      height = view?.height || innerHeight,
+      top = Math.min(Math.max(point.top, area.top), area.bottom),
+      bottom = Math.min(Math.max(point.bottom, area.top), area.bottom),
+      below = height - bottom - 8,
+      above = top - 8;
+    list.style.maxHeight = '';
+    const wanted = Math.min(list.scrollHeight + 2, 260),
+      down = below >= wanted || below >= above;
+    list.style.maxHeight = Math.min(260, down ? below : above) + 'px';
+    list.style.left = Math.max(8, Math.min(point.x, innerWidth - list.offsetWidth - 8)) + 'px';
+    list.style.top = (down ? bottom + 2 : top - list.offsetHeight - 2) + 'px';
+  }
+
+  // writing what was chosen, in the list or in a template
+
+  // the texts of a template still to be written, and the text as it was left: any other change ends it
+  let fields = null;
+
+  // one step of undo, apart from what was typed before and from what will be typed after
+  function write(text, from, to) {
+    clearTimeout(state.inputTimer);
+    record(true);
+    source.focus();
+    source.setRangeText(text, from, to, 'end');
+    if (state.selection) clearSelection();
+    state.undoTime = -1e9;
+    update();
+    state.undoTime = -1e9;
+  }
+
+  function choose(item) {
+    const { start } = open,
+      selected = source.selectionEnd > source.selectionStart,
+      // the rest of the word, when the cursor is in the middle of it
+      end = source.selectionEnd + (selected ? 0 : source.value.slice(source.selectionEnd).match(/^\w*(?:[.-]\w+)*/)[0].length),
+      space = /[=>,"]$/.test(source.value.slice(0, start)) ? ' ' : '';
+    close();
+    write(space + item.text, start, end);
+    follow();
+  }
+
+  // a name that no box has yet, so that a new one never makes another name ambiguous
+  const freeName = (name, used) => {
+    let free = name;
+    for (let i = 2; used.has(free); i++) free = name + i;
+    used.add(free);
+    return free;
+  };
+
+  // the two boxes a new connection starts with: of this level first, and never one that holds it
+  function ends({ boxes, scope }) {
+    const ids = [...boxes.keys()].filter(id => id !== scope && !scope.startsWith(id + '.'));
+    return [...ids.filter(id => parentOf(id) === scope), ...ids.filter(id => parentOf(id) !== scope)]
+      .map(id => refTo(boxes, id, scope))
+      .filter(Boolean)
+      .slice(0, 2);
+  }
+
+  // writes the template whose name is all that the line has; false when there is none that fits here
+  function expand() {
+    const { at, before, after, place: where } = here(),
+      m = before.match(/^(\s*)(\w+)$/),
+      template = m && templates.find(x => x.name === m[2]);
+    if (!template || after.trim() || where.inProps || source.selectionEnd !== at) return false;
+    if (template.name === 'props' && (!where.scope || where.withProps.has(where.scope))) return false;
+    const used = new Set([...where.boxes.keys()].flatMap(id => id.split('.'))),
+      names = Object.fromEntries(
+        [...template.text.matchAll(/^\s*(\w+) =/gm)].map(x => [x[1], freeName(x[1], used)]),
+      );
+    let text = template.text.replace(/("[^"]*")|\b\w+\b/g, (word, quoted) => quoted || names[word] || word);
+    if (template.name === 'link') {
+      const [from, to] = ends(where);
+      if (to) text = text.replace(/^from -> to/, `${from} -> ${to}`);
+    }
+    // the indentation of the line, in every other line that has something
+    text = text.replace(/\n(?!\n)/g, '\n' + m[1]);
+    const start = at - m[2].length;
+    write(text, start, at + after.length);
+    // what is between quotes is to be changed; in a connection, also its two ends
+    const found = template.name === 'link' ? /^([\w.]+)|-> ([\w.]+)|"([^"]*)"/g : /"([^"]*)"/g;
+    fields = {
+      value: source.value,
+      i: 0,
+      ranges: [...text.matchAll(found)].map(x => {
+        const value = x.slice(1).find(v => v !== undefined),
+          from = start + x.index + x[0].lastIndexOf(value);
+        return [from, from + value.length];
+      }),
+    };
+    select(0);
+    return true;
+  }
+
+  function select(i) {
+    fields.i = i;
+    source.setSelectionRange(...fields.ranges[i]);
+    const line = $('highlight').children[source.value.slice(0, fields.ranges[i][0]).split('\n').length - 1];
+    if (line.offsetTop < source.scrollTop || line.offsetTop + line.offsetHeight > source.scrollTop + source.clientHeight)
+      source.scrollTop = line.offsetTop - source.clientHeight / 2;
+  }
+
+  // after a change of the text: the text being written grows with it, and the next ones move
+  function follow() {
+    if (!fields) return;
+    const old = fields.value,
+      text = source.value,
+      cursor = source.selectionStart,
+      oldEnd = old.length - (text.length - cursor);
+    let same = 0;
+    while (same < Math.min(oldEnd, cursor) && old[same] === text[same]) same++;
+    const range = fields.ranges[fields.i];
+    // a change anywhere else ends the template
+    if (oldEnd < 0 || old.slice(oldEnd) !== text.slice(cursor) || same < range[0] || oldEnd > range[1]) {
+      fields = null;
+      return;
+    }
+    const grown = text.length - old.length;
+    range[1] += grown;
+    fields.ranges.slice(fields.i + 1).forEach(r => {
+      r[0] += grown;
+      r[1] += grown;
+    });
+    fields.value = text;
+  }
+
+  // Tab goes to the next text while the cursor is in the one before it; after the last, it leaves the field
+  function nextField() {
+    if (!fields || fields.value !== source.value) return false;
+    const [from, to] = fields.ranges[fields.i];
+    if (source.selectionStart < from || source.selectionEnd > to || fields.i + 1 >= fields.ranges.length) return false;
+    select(fields.i + 1);
+    return true;
+  }
+
+  // keys. This listener comes before the one of the marked list, which takes the arrows and Enter
+
+  const plain = e => !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
+
+  source.addEventListener('keydown', e => {
+    if (e.isComposing || ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
+    // Ctrl+Space may belong to the system, as on a Mac
+    const asked =
+      (e.ctrlKey && !e.altKey && !e.metaKey && (e.code === 'Space' || e.key === ' ')) ||
+      (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'Escape');
+    if (asked) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      show(true);
+      return;
+    }
+    if (isOpen()) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      } else if (e.key === 'Tab' && plain(e)) {
+        e.preventDefault();
+        choose(open.items[list.querySelector('[aria-selected="true"]').dataset.i]);
+      } else if (
+        /^(Tab|Home|End|PageUp|PageDown|ArrowLeft|ArrowRight)$/.test(e.key) ||
+        ((e.ctrlKey || e.metaKey) && !e.altKey) ||
+        (!plain(e) && /^(Enter|ArrowUp|ArrowDown)$/.test(e.key))
+      )
+        close();
+      return;
+    }
+    if (e.key === 'Escape') fields = null;
+    if (e.key === 'Tab') {
+      if (plain(e) && (nextField() || expand())) e.preventDefault();
+      else fields = null;
+    }
+  });
+
+  // code.js indents the new line on Enter, unless the Enter is for the list
+  const listTakes = e => isOpen() && e.key === 'Enter' && plain(e);
+
+  source.addEventListener('input', () => {
+    follow();
+    if (isOpen()) show(false);
+  });
+
+  source.addEventListener('pointerdown', close);
+
+  source.addEventListener('blur', () => {
+    close();
+    fields = null;
+  });
+
+  source.addEventListener('scroll', place);
+
+  addEventListener('resize', place);
+
+  // the focus stays in the text while the list is used with the mouse or a finger
+  list.addEventListener('pointerdown', e => e.preventDefault());
+
+  list.addEventListener('click', e => {
+    const o = e.target.closest('[data-i]');
+    if (o) choose(open.items[o.dataset.i]);
+  });
+
+  editor.onLanguage(close);
+
+  Object.assign(editor, { listTakes });
+})(globalThis.Arc23);

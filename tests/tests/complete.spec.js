@@ -1,0 +1,269 @@
+// The autocomplete of the code panel: the list of what fits, asked for with a key, and the templates of Tab.
+import { test, expect, cli, newFolder } from '../helpers.js';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const S = `u = person "Customer"
+shop = system "Shop" {
+  api = service "Shop API"
+  db = database "Shop DB"
+}
+bank = external "Bank"
+`;
+
+// the text with the cursor where the | is
+async function at(editor, text) {
+  const i = text.indexOf('|');
+  await editor.write(text.slice(0, i) + text.slice(i + 1));
+  await editor.code.evaluate((s, i) => {
+    s.focus();
+    s.setSelectionRange(i, i);
+  }, i);
+}
+
+const list = e => e.page.getByRole('listbox', { name: 'Suggestions' });
+const options = e => list(e).getByRole('option');
+const inserts = e => list(e).locator('b').allTextContents();
+const press = async (e, ...keys) => {
+  for (const k of keys) await e.page.keyboard.press(k);
+};
+const type = (e, text) => e.page.keyboard.type(text);
+const selected = e => e.code.evaluate(s => s.value.slice(s.selectionStart, s.selectionEnd));
+
+function valid(text) {
+  const file = path.join(newFolder(), 'm.arc');
+  fs.writeFileSync(file, text);
+  const r = cli(file, '--json');
+  expect(r.stderr).toBe('');
+  expect(r.status).toBe(0);
+}
+
+test('Ctrl+Space and Alt+Esc open what fits at each place', async ({ editor }) => {
+  await editor.open(S);
+  const open = async (text, key = 'Control+Space') => {
+    await at(editor, text);
+    await press(editor, key);
+  };
+  await open(S + 'x = |');
+  await expect(list(editor)).toBeVisible();
+  expect(await inserts(editor)).toEqual(expect.arrayContaining(['person', 'service', 'cloudrun', 'lambda']));
+  await expect(options(editor).filter({ hasText: 'cloudrun' })).toContainText('Cloud Run: runs a container');
+
+  await open(S + 'u -> |', 'Alt+Escape');
+  expect(await inserts(editor)).toEqual(['shop', 'api', 'db', 'bank']);
+  await open(S + 'bank above |');
+  expect(await inserts(editor)).toEqual(['u', 'shop', 'api', 'db']);
+  await open(S + 'bank above u, |');
+  expect(await inserts(editor)).toEqual(['shop', 'api', 'db']);
+  // inside the system, its boxes by their names
+  await open(S.replace('"Shop DB"', '"Shop DB"\n  api -> |'));
+  expect(await inserts(editor)).toEqual(['u', 'shop', 'db', 'bank']);
+
+  await open(S + '|');
+  expect((await inserts(editor)).slice(0, 4)).toEqual(['title', 'direction', '//', 'u']);
+  await open(S.replace('"Shop DB"', '"Shop DB"\n  |'));
+  expect((await inserts(editor)).slice(0, 4)).toEqual(['direction', 'props', '}', '//']);
+  await open(S.replace('"Shop DB"', '"Shop DB"\n  props {\n    |\n  }'));
+  expect(await inserts(editor)).toEqual(['}']);
+  await open(S + 'direction |');
+  expect(await inserts(editor)).toEqual(['horizontal', 'vertical']);
+  await open(S + 'u |');
+  expect(await inserts(editor)).toEqual(['->', '-->', 'above', 'below', 'left-of', 'right-of']);
+  await open(S + 'shop below u |');
+  expect(await inserts(editor)).toEqual(['own-column']);
+  await open(S + 'x = service "X" |');
+  expect(await inserts(editor)).toEqual(['{']);
+
+  // nothing inside a text or a comment, or where only a text fits
+  for (const text of ['title "|', 'x = service "a |b"', '// see |', 'u -> bank "|', 'title |', 'x = service |']) {
+    await open(S + text);
+    await expect(list(editor), text).toBeHidden();
+  }
+});
+
+test('the list filters while typing, never opens by itself, and is walked and chosen with the keys', async ({ editor }) => {
+  await editor.open(S);
+  await at(editor, S + '|');
+  await type(editor, 'x = data');
+  await expect(list(editor)).toBeHidden();
+  await press(editor, 'Control+Space');
+  expect(await inserts(editor)).toContain('database');
+  await type(editor, 'f');
+  expect(await inserts(editor)).toEqual(['dataflow']);
+  await press(editor, 'Backspace');
+  expect((await inserts(editor))[0]).toMatch(/^data/);
+  // the focus stays in the code, and the marked option is told to a screen reader
+  const first = (await options(editor).first().getAttribute('id'));
+  await expect(editor.code).toBeFocused();
+  await expect(editor.code).toHaveAttribute('aria-activedescendant', first);
+  await expect(editor.code).toHaveAttribute('aria-controls', 'complete');
+  await press(editor, 'ArrowDown');
+  await expect(options(editor).nth(1)).toHaveAttribute('aria-selected', 'true');
+  await press(editor, 'ArrowUp', 'ArrowUp');
+  await expect(options(editor).last()).toHaveAttribute('aria-selected', 'true');
+  await press(editor, 'Escape');
+  await expect(list(editor)).toBeHidden();
+  await expect(editor.code).not.toHaveAttribute('aria-activedescendant');
+  await expect(editor.code).toBeFocused();
+
+  // Enter, Tab and a click choose
+  await press(editor, 'Control+Space', 'Enter');
+  expect(await editor.text()).toContain('x = database');
+  expect((await editor.text()).endsWith('database')).toBe(true);
+  await at(editor, S + 'u -> |');
+  await press(editor, 'Control+Space', 'ArrowDown', 'Tab');
+  expect((await editor.text()).endsWith('u -> api')).toBe(true);
+  await expect(editor.code).toBeFocused();
+  await at(editor, S + 'u ->|');
+  await press(editor, 'Control+Space');
+  await options(editor).filter({ hasText: 'Bank' }).click();
+  expect((await editor.text()).endsWith('u -> bank')).toBe(true);
+  await expect(list(editor)).toBeHidden();
+
+  // on an indented line, Enter chooses and does not break the line
+  const inside = S.replace('"Shop DB"', '"Shop DB"\n  api -> |');
+  await at(editor, inside);
+  await press(editor, 'Control+Space', 'Enter');
+  expect(await editor.text()).toBe(inside.replace('|', 'u'));
+
+  // another place of the text closes it, and so does leaving the field
+  await at(editor, S + 'x = |');
+  await press(editor, 'Control+Space');
+  await type(editor, 'service ');
+  await expect(list(editor)).toBeHidden();
+  await at(editor, S + 'x = |');
+  await press(editor, 'Control+Space', 'ArrowLeft');
+  await expect(list(editor)).toBeHidden();
+});
+
+test('each choice is one step of undo, apart from what was typed', async ({ editor }) => {
+  await editor.open(S);
+  await at(editor, S + '|');
+  await type(editor, 'x = serv');
+  await press(editor, 'Control+Space', 'Enter');
+  await type(editor, ' "X"');
+  await editor.page.waitForTimeout(300);
+  const typed = S + 'x = service "X"';
+  expect(await editor.text()).toBe(typed);
+  await press(editor, 'Control+z');
+  expect(await editor.text()).toBe(S + 'x = service');
+  await press(editor, 'Control+z');
+  expect(await editor.text()).toBe(S + 'x = serv');
+});
+
+test('the templates of Tab write valid models, and Tab goes through their texts and then leaves', async ({ editor }) => {
+  await editor.open(S);
+  await at(editor, S + '|');
+  await type(editor, 'sys');
+  await press(editor, 'Tab');
+  // store, api and db are free only for "store"
+  const sys = 'store = system "System" {\n  api2 = service "Service"\n  db2 = database "Database"\n\n  api2 -> db2 "Reads and writes in the" "JDBC"\n}';
+  expect(await editor.text()).toBe(S + sys);
+  valid(await editor.text());
+  expect(await selected(editor)).toBe('System');
+  await type(editor, 'Payments');
+  await press(editor, 'Tab');
+  expect(await selected(editor)).toBe('Service');
+  await press(editor, 'Tab');
+  expect(await selected(editor)).toBe('Database');
+  await press(editor, 'Tab', 'Tab');
+  expect(await selected(editor)).toBe('JDBC');
+  await expect(editor.code).toBeFocused();
+  await press(editor, 'Tab');
+  await expect(editor.code).not.toBeFocused();
+
+  // one step for the template
+  await editor.code.focus();
+  await press(editor, 'Control+z');
+  expect(await editor.text()).toBe(S + sys);
+  await press(editor, 'Control+z');
+  expect(await editor.text()).toBe(S + 'sys');
+});
+
+test('templates inside braces: indented, with free names and valid', async ({ editor }) => {
+  const text = S.replace('"Shop DB"', '"Shop DB"\n  |');
+  await editor.open(S);
+  for (const [name, written] of [
+    ['svc', '  api2 = service "Service" "What it does" "Technology"'],
+    ['link', '  api -> db "Sentence that links the two" "Protocol"'],
+    ['props', '  props {\n    owner: "Team"\n  }'],
+    ['sys', '  store = system "System" {\n    api2 = service "Service"\n    db2 = database "Database"\n\n    api2 -> db2 "Reads and writes in the" "JDBC"\n  }'],
+  ]) {
+    await at(editor, text);
+    await type(editor, name);
+    await press(editor, 'Tab');
+    expect(await editor.text(), name).toBe(S.replace('"Shop DB"', '"Shop DB"\n' + written));
+    valid(await editor.text());
+  }
+});
+
+test('the connection starts with two boxes, to be changed with Tab and the list', async ({ editor }) => {
+  await editor.open(S);
+  await at(editor, S + '|');
+  await type(editor, 'link');
+  await press(editor, 'Tab');
+  expect(await editor.text()).toBe(S + 'u -> shop "Sentence that links the two" "Protocol"');
+  expect(await selected(editor)).toBe('u');
+  await press(editor, 'Tab');
+  expect(await selected(editor)).toBe('shop');
+  await press(editor, 'Control+Space');
+  await options(editor).filter({ hasText: 'Bank' }).click();
+  await press(editor, 'Tab');
+  expect(await selected(editor)).toBe('Sentence that links the two');
+  await type(editor, 'Pays');
+  await press(editor, 'Tab');
+  await type(editor, 'HTTPS');
+  await editor.page.waitForTimeout(300);
+  expect(await editor.text()).toBe(S + 'u -> bank "Pays" "HTTPS"');
+});
+
+test('in every other case Tab and Shift+Tab leave the field', async ({ editor }) => {
+  await editor.open(S);
+  for (const text of ['|', 'u = person "A"\n|', 'sys |', 'x = sys|', '// sys|', 'sys| x', 'props|', 'api = service "A" {\n  props {\n    sys|\n  }\n}', 'a = system "A" {\n  props {\n  }\n  props|\n}', 'Sys|']) {
+    await at(editor, text);
+    await press(editor, 'Tab');
+    await expect(editor.code, text).not.toBeFocused();
+    expect(await editor.text(), text).toBe(text.replace('|', ''));
+  }
+  // during a template: Shift+Tab, Esc, a click elsewhere in the text or an undo end it
+  for (const end of [
+    () => press(editor, 'Shift+Tab'),
+    async () => press(editor, 'Escape', 'Tab'),
+    async () => {
+      await editor.code.evaluate(s => s.setSelectionRange(0, 0));
+      await press(editor, 'Tab');
+    },
+  ]) {
+    await at(editor, '|');
+    await type(editor, 'svc');
+    await press(editor, 'Tab');
+    await end();
+    await expect(editor.code).not.toBeFocused();
+  }
+});
+
+for (const theme of ['light', 'dark'])
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 700 },
+  ])
+    test(`the list is by the cursor and inside the window, ${theme} at ${viewport.width}`, async ({ editor }) => {
+      await editor.page.setViewportSize(viewport);
+      await editor.page.emulateMedia({ colorScheme: theme });
+      await editor.open(S);
+      for (const text of [S + 'x = |', S + '\n'.repeat(40) + 'x = |', S + ' '.repeat(45) + 'u -> |']) {
+        await at(editor, text);
+        await press(editor, 'Control+Space');
+        const box = await list(editor).boundingBox(),
+          code = await editor.code.boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        expect(box.height).toBeGreaterThan(40);
+        expect(box.y).toBeLessThan(code.y + code.height + 30);
+        if (process.env.SHOTS)
+          await editor.page.screenshot({ path: path.join(process.env.SHOTS, `${theme}-${viewport.width}-${text.length}.png`) });
+        await press(editor, 'Escape');
+      }
+    });

@@ -368,6 +368,22 @@ const PROOFS = {
     await e.page.keyboard.press('Enter');
     await expect.poll(() => e.level()).toBe('Overview > Shop');
   },
+  'Ctrl+Space': async e => {
+    await e.code.press('Control+End');
+    await e.code.press('Control+Space');
+    await expect(e.page.getByRole('listbox', { name: 'Suggestions' })).toBeVisible();
+  },
+  'Alt+Esc': async e => {
+    await e.code.press('Control+End');
+    await e.code.press('Alt+Escape');
+    await expect(e.page.getByRole('listbox', { name: 'Suggestions' })).toBeVisible();
+  },
+  'Editing Tab': async e => {
+    await e.code.press('Control+End');
+    await e.code.pressSequentially('svc');
+    await e.code.press('Tab');
+    expect(await e.lines(/= service "Service"/)).toHaveLength(1);
+  },
   'Ctrl+Enter': async e => {
     await e.box('Shop').focus();
     await e.page.keyboard.press('Control+Enter');

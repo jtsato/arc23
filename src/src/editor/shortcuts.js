@@ -25,6 +25,10 @@
         ['Delete', 'keys.delete'],
         ['Ctrl+Z', 'keys.undo'],
         ['Ctrl+Shift+Z', 'keys.redo'],
+        // the Control key also on a Mac, where Command with the space bar is of the system
+        ['keys.ctrlSpace', 'keys.complete', true],
+        ['Alt+Esc', 'keys.completeAlt'],
+        ['Tab', 'keys.template'],
       ],
     ],
     [
@@ -58,10 +62,19 @@
     ],
   ];
 
+  // keysHtml shows Ctrl as the Command key on a Mac
+  const keysOf = (keys, asWritten) =>
+    asWritten
+      ? keys
+          .split('+')
+          .map(k => `<kbd>${k}</kbd>`)
+          .join('')
+      : keysHtml(keys);
+
   const listShortcuts = () =>
     ($('shortcuts-list').innerHTML = SHORTCUTS.map(
       ([g, l]) =>
-        `<section><h3>${t(g)}</h3>${l.map(([k, d]) => `<p>${t(d)}<span>${keysHtml(k.startsWith('keys.') ? t(k) : k)}</span></p>`).join('')}</section>`,
+        `<section><h3>${t(g)}</h3>${l.map(([k, d, asWritten]) => `<p>${t(d)}<span>${keysOf(k.startsWith('keys.') ? t(k) : k, asWritten)}</span></p>`).join('')}</section>`,
     ).join(''));
   listShortcuts();
   onLanguage(listShortcuts);
