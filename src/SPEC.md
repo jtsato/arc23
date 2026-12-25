@@ -171,7 +171,7 @@ The options are in the [README](../README.md#command-line).
 ```
 
 - The whole model, with no positions or colors. `id`, `parent`, `from` and `to` are full names, `type` the English kind. A box can also have `description`.
-- Empty fields do not show. The order is that of the text, and the same model gives the same file.
+- Empty fields do not show, except `boxes` and `links`, which are always there, as `[]` in a model without them. The order is that of the text, and the same model gives the same file.
 - `format` changes only for a change that breaks who reads it, not for new fields.
 - A model with an error writes nothing. A `.json` that the tool did not make is never overwritten.
 

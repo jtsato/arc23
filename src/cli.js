@@ -122,7 +122,8 @@ function draw({ file, output }) {
   return { output, images, changed, leftovers };
 }
 
-// The whole model, without positions or colors, in the order of the text. Empty fields are left out.
+// The whole model, without positions or colors, in the order of the text. Empty fields are left out, but not the
+// lists: "boxes" and "links" are always there, so that who reads them has one case only.
 // "format" only changes when a change breaks who reads the file: new fields do not change it.
 const filled = fields => Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== '' && v !== undefined));
 function toJson(model) {
@@ -138,7 +139,7 @@ function toJson(model) {
       }),
     ),
     links = model.rels.map(r => filled({ from: r.a, to: r.b, label: r.label, protocol: r.tech, async: r.dash }));
-  const whole = filled({ format: 1, title: model.title, boxes, links: links.length ? links : undefined });
+  const whole = filled({ format: 1, title: model.title, boxes, links });
   return JSON.stringify(whole, null, 2) + '\n';
 }
 

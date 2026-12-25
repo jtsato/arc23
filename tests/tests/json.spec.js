@@ -74,8 +74,8 @@ test('one model goes to the screen, with its fields in the order of the text and
   expect(json(MODEL)).toBe(JSON.stringify(EXPECTED, null, 2) + '\n');
 });
 
-test('a model without title and links has neither field', () => {
-  expect(JSON.parse(json('a = service "A"\n'))).toEqual({ format: 1, boxes: [{ id: 'a', type: 'service', title: 'A' }] });
+test('a model without title and links has no title, and an empty list of links', () => {
+  expect(JSON.parse(json('a = service "A"\n'))).toEqual({ format: 1, boxes: [{ id: 'a', type: 'service', title: 'A' }], links: [] });
 });
 
 test('the type is the English name, also for aliases and the clouds', () => {
