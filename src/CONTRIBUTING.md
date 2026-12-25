@@ -32,6 +32,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `editor.html` | The page of the editor |
 | `cli.js` | The command line |
 | `colors.js` | The team colors |
+| `clouds.js` | The team lines of the table of Change cloud. Optional |
 | `src/` | The core: reads the model, places the boxes and draws |
 | `src/editor/` | The editor: one file for each part of the page |
 | `gas.js` | Writes the `gas/` folder |
@@ -46,6 +47,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `edit-model` | Moves, copies and pastes boxes in the text |
 | `kinds`, `icons`, `palette`, `text`, `font` | Kinds of box, icons, colors, texts and the font of Sketch |
 | `view` | Decides what a level shows |
+| `equivalences` | The table of what matches what between the clouds, and the change of kinds in the text |
 | `geometry`, `layout` | Places the boxes and routes the arrows |
 | `shapes`, `c4-notation`, `style-*` | Draws each style |
 | `legend`, `compose` | The legends, and the way from the model to a complete image |
@@ -58,7 +60,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `texts-en`, `texts-pt`, `i18n` | The texts of the screen in each language, and the choice of the language |
 | `page`, `view`, `levels`, `selection` | Screen, zoom, levels and what is selected |
 | `code`, `edit`, `connections`, `positions`, `drop` | Writes in the text what is done in the diagram |
-| `panel`, `toolbar`, `clouds`, `menu`, `zoom`, `search`, `linked`, `shortcuts` | Each part of the interface |
+| `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `zoom`, `search`, `linked`, `shortcuts` | Each part of the interface |
 | `list` | The list with a marked option, used by the searches and by the connected boxes |
 | `pulse` | The pulse of light on the arrows |
 | `pointer`, `keyboard`, `clipboard` | Mouse, touch and keys |

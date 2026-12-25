@@ -2,6 +2,24 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 42
+
+**Images change** where two connections share an arrow, where a text fell on the border of a frame, and in the legend of an empty level in the editor.
+
+- Kinds of AWS and Azure, grouped by cloud in **More types**, which also finds them by the full name, such as "Amazon S3". The language has no new word
+- New kinds: `managedkafka` (GCP), `nosql` and `warehouse`
+- **Menu > Change cloud** takes the whole model to GCP, AWS or Azure, with one `Ctrl+Z` to undo and a list of what to check
+- The team can change lines of the table of equivalences in `clouds.js`
+- The toolbar has AWS and Azure, the same eleven positions in every cloud, and **Client**, with Web and Mobile. Files, Data Warehouse and NoSQL are new in it
+- The texts of two connections in one arrow are apart, each one a block
+- The text of an arrow no longer falls on the border of the frame when there is a clean spot
+- The box of a level with nothing inside counts in the legend
+
+If you already use it:
+
+- **Your models** do not change, and need no new word
+- **Your `colors.js`** is still valid. `clouds.js` is optional
+
 ## 41
 
 **The images change.** If your pipeline generates them, all of them come out new once.

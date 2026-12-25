@@ -34,15 +34,8 @@ These are large changes.
 
   - `props` followed by `{` is the block. A box can still be called `props`, because it always has `=`
   - A box with only `props` is still empty: it does not get "Open: N parts"
-- [ ] **Changing clouds.** Kinds of AWS and Azure, beside those of GCP, and an action in the editor that changes the whole model to one cloud, such as "Change to AWS"
-  - **No new word in the language.** Each kind already belongs to a cloud by its name: `api = cloudrun "API"` is GCP and `queue = sqs "Orders"` is AWS. No model of today changes, and different clouds live in the same drawing with no extra rule
-  - No name of a kind can repeat between clouds, and a test checks it. The names of today do not change: where the one of GCP is generic, such as `functions`, the one of the other cloud gets its own, such as `azurefunctions`
-  - The change rewrites the kinds in the text, and `Ctrl+Z` undoes everything at once. Titles, connections and positions do not change. The generic kinds stay as they are
-  - Each kind points to a neutral concept, and the change goes through it, so that going and coming back work
-  - With no direct pair, it uses the closest one. With nothing similar, it uses the generic kind and keeps the old product in the technology
-  - After the change, it shows the list of what was approximated or became generic. This mark is only in the list, not in the model
-  - The table is in a file of its own. The team can change a line of it in the repository, never box by box
-  - When it is done, it replaces decision 13 of [ADRs.md](ADRs.md) ("GCP first, with no cloud frame"). Until then, that decision is still valid
+
+- [ ] **Text of gathered connections.** In rare crowded vertical drawings, the arrow head of a gathered arrow is partly covered, or its text leans on a neighbor arrow to leave the head free. In the copy to Excalidraw, part of the head may be hidden
 
 ## Outside the code
 

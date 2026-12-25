@@ -23,7 +23,7 @@ The same tool, in the Sketch style:
 1. Download the project and copy the `src` folder wherever you want, with the name `arc23`. To use it in a repository, put it at the root.
 2. To generate images from the command line, you need [Node](https://nodejs.org) 18 or newer. Check with `node --version`.
 
-There is no `npm install`, account or server. To update, replace the folder with the new version and keep your `colors.js`.
+There is no `npm install`, account or server. To update, replace the folder with the new version and keep your `colors.js` and your `clouds.js`.
 
 ## First steps
 
@@ -86,6 +86,7 @@ Write the sentence to be read with the two boxes: "API **reads and writes orders
 | Go back to another drawing | **Menu > Open recent** keeps the last ten |
 | Say what a box is made of | Double-click it, or select it and choose **Details** |
 | Use it in Portuguese | It follows the browser. To change it, **Menu > Preferences > Language** |
+| Move the model to another cloud | **Menu > Change cloud**, with GCP, AWS or Azure. `Ctrl+Z` undoes it |
 | Download an image | **Menu > Export > PNG image** |
 | Take it to Excalidraw or draw.io | **Menu > Export > Copy to Excalidraw** or **Copy to draw.io**, and paste it there |
 

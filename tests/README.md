@@ -52,6 +52,10 @@ npm test
 | `sizes` | The sizes of the buttons, icons, lists and groups of the screen |
 | `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
+| `gathered-texts` | The texts of two connections in one arrow, on the screen and in the copies |
+| `frame-texts` | The text of an arrow that would fall on the border of the frame |
+| `level-legend` | The box of an empty level in the legend |
+| `change-cloud` | The menu, the panel and the undo of Change cloud |
 | `classic` | The colors of C4 Classic |
 | `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |
 | `arrow-text` | The space behind the text of an arrow, where its line never shows |

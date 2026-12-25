@@ -80,6 +80,8 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 ## 13. GCP first, with no cloud frame
 
+*AWS and Azure came in later: see decision 33. The rule of no frame and no cloud mark stands.*
+
 **Context:** the cloud frame had to go around boxes that do not run in it, such as a self-hosted authentication service.
 **Decision:** the GCP kinds stay, with no frame or cloud mark. AWS and Azure are left out for now.
 **Consequence:** where the box runs shows in the technology text, as in "Keycloak, Cloud Run".
@@ -197,6 +199,12 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Context:** some teams prefer curved arrows in C4, and there is no better default for everybody.
 **Decision:** `c4Arrows`, in `colors.js`, applies to every drawing, and is what the pipeline follows. Each person can change it in the Preferences, only for their browser. There is no choice for each arrow, and nothing goes into the `.arc`.
 **Consequence:** the drawings of a team stay alike, and the same model can look different in two teams.
+
+## 33. The cloud is in the name of the kind, not in a word of the language
+
+**Context:** AWS and Azure had to live beside GCP, and teams want to take a model from one cloud to another.
+**Decision:** every kind belongs to a cloud by its name, such as `cloudrun` or `sqs`. There is no word, frame or mark for the cloud. It replaces decision 13 in the part that left AWS and Azure out. Changing clouds rewrites the kinds in the text, through a neutral concept, with a table that the team can change.
+**Consequence:** there are no two ways to say the same kind, no model of before changes, and clouds mix in one drawing with no extra rule. A change back may give another kind where the pair is only approximate.
 
 ## Discarded ideas
 
