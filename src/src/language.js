@@ -36,6 +36,8 @@
       rawHints = [],
       directions = new Map();
     let title = '';
+    // the box whose props block is being read
+    let propsOf = null;
     src.split('\n').forEach((full, i) => {
       const s = full.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim(),
         fail = (key, m, values) => {
@@ -43,10 +45,51 @@
         };
       let m;
       if (!s) return;
+      // inside props, a line is a key and its values, never a box, a link or a hint
+      if (propsOf) {
+        const block = propsOf.propsBlock;
+        if (s === '}') {
+          block.end = i;
+          propsOf = null;
+          return;
+        }
+        if (!(m = s.match(/^([^:"]*?)\s*:\s*(.*)$/)))
+          fail('error.propsLine', 'inside props, each line is key: "value". Close the block with }');
+        const [, name, values] = m;
+        if (!/^[A-Za-z]\w*$/.test(name))
+          fail('error.propsKey', `"${name}" cannot be a key. Start with a letter and use only letters, digits and _, without accents or spaces`, { name });
+        if (!/^"[^"]*"(?:\s*,\s*"[^"]*")*$/.test(values))
+          fail('error.propsValue', `write the value of "${name}" in quotes: "one value", or "one", "two" for a list`, { name });
+        if (block.lines.has(name)) {
+          const line = block.lines.get(name) + 1;
+          fail('error.propsKeyTwice', `the key "${name}" is already on line ${line}. Write it once, with its values separated by commas`, {
+            name,
+            line,
+          });
+        }
+        const list = [...values.matchAll(/"([^"]*)"/g)].map(v => v[1]);
+        // without a prototype, a key like "constructor" is only a key
+        propsOf.props ??= Object.create(null);
+        propsOf.props[name] = list.length > 1 ? list : list[0];
+        block.lines.set(name, i);
+        return;
+      }
       const scope = stack.length ? stack[stack.length - 1] : '';
       if (s === '}') {
         if (!stack.length) fail('error.extraBrace', 'there is an extra }');
         nodes.get(stack.pop()).endIndex = i;
+        return;
+      }
+      if (/^props\s*\{/i.test(s)) {
+        if (!/^props\s*\{$/.test(s))
+          fail('error.propsOpen', 'write props { in lower case and alone on its line, then one key: "value" per line, and } on its own line');
+        if (!scope) fail('error.propsOutside', 'props goes inside a box: write it between the { } of a box');
+        propsOf = nodes.get(scope);
+        if (propsOf.propsBlock) {
+          const line = propsOf.propsBlock.start + 1;
+          fail('error.propsTwice', `this box already has a props block, on line ${line}. Keep all the keys in that one`, { line });
+        }
+        propsOf.propsBlock = { start: i, end: i, lines: new Map() };
         return;
       }
       if ((m = s.match(/^(?:title|t[ií]tulo)\s+"([^"]*)"$/i))) {
@@ -112,8 +155,8 @@
       }
       fail('error.unreadable', 'could not read this line. Names take no accents or spaces; text goes in quotes');
     });
-    if (stack.length) {
-      const name = stack.pop();
+    if (propsOf || stack.length) {
+      const name = propsOf ? 'props' : stack.pop();
       throw {
         line: src.split('\n').length,
         m: `"${name}" is missing its closing }`,

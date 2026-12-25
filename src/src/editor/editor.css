@@ -1368,6 +1368,36 @@ main:has(#panel:not([hidden])) #change-cloud {
   font-size: 14px;
   color: var(--dim);
 }
+#panel .props {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+  min-width: 0;
+}
+#panel .props legend {
+  font-size: 13px;
+  color: var(--dim);
+  padding: 0 6px 0 0;
+}
+#panel .prop {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+#panel .prop-line {
+  display: flex;
+  gap: 4px;
+}
+#panel .prop-line button {
+  flex: none;
+}
+#panel .prop-line input {
+  min-width: 0;
+}
+#panel .prop-key {
+  font-weight: 600;
+}
 #panel .checkbox {
   display: flex;
   gap: 9px;

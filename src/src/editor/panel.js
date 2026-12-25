@@ -1,6 +1,6 @@
 // The properties panel of the selected box or arrow.
 (Arc23 => {
-  const { editor, GCP, AWS, AZURE, PRODUCTS, escapeXml, copyBoxes } = Arc23;
+  const { editor, GCP, AWS, AZURE, PRODUCTS, escapeXml, parse, copyBoxes, addProp, setProp, renameProp } = Arc23;
 
   const {
     state,
@@ -39,6 +39,7 @@
     writeLink,
     clearSelection,
     select,
+    coreText,
   } = editor;
 
   const kindOptions = k =>
@@ -54,6 +55,130 @@
       )
       .join('');
 
+  // the free properties of a box: one group for each key, and below them the fields of a new one
+  const listOf = v => [v].flat(),
+    propsSection = n => {
+      const button = (action, text, more = '') =>
+          `<button type="button" class="outline" data-action="${action}"${more}>${text}</button>`,
+        input = (className, value, more = '') =>
+          `<input class="${className}" value="${escapeXml(value)}" autocomplete="off" spellcheck="false"${more}>`,
+        row = ([key, value]) => {
+          const values = listOf(value);
+          return `<div class="prop" role="group" data-key="${key}"><div class="prop-line">${input('prop-key', key)}${button('prop-delete', '✕')}</div>${values
+            .map(
+              (v, i) =>
+                `<div class="prop-line">${input('prop-value', v, ` data-i="${i}"`)}${values.length > 1 ? button('value-delete', '−', ` data-i="${i}"`) : ''}</div>`,
+            )
+            .join('')}${button('value-add', t('panel.valueAdd'))}</div>`;
+        };
+      return `<fieldset class="props" data-box="${n.id}"><legend>${t('panel.props')}</legend>${Object.entries(n.props || {})
+        .map(row)
+        .join('')}<div class="prop new"><input id="prop-new-key" placeholder="${t('panel.newKey')}" aria-label="${t('panel.newKey')}" autocomplete="off" spellcheck="false"><input id="prop-new-value" placeholder="${t('panel.value')}" aria-label="${t('panel.newValue')}" autocomplete="off">${button('prop-add', t('panel.propAdd'))}</div></fieldset>`;
+    },
+    // what each control of a key is called, for whoever listens; again when the key changes its name
+    labelProp = group => {
+      const name = group.dataset.key,
+        inputs = group.querySelectorAll('.prop-value'),
+        label = (e, key, n) => e.setAttribute('aria-label', t(key, { name, n }));
+      label(group, 'panel.propGroup');
+      label(group.querySelector('.prop-key'), 'panel.propKey');
+      label(group.querySelector('[data-action="prop-delete"]'), 'panel.propDelete');
+      label(group.querySelector('[data-action="value-add"]'), 'panel.valueAddTo');
+      inputs.forEach((e, i) => label(e, inputs.length > 1 ? 'panel.itemValue' : 'panel.propValue', i + 1));
+      group.querySelectorAll('[data-action="value-delete"]').forEach(e => label(e, 'panel.valueDelete', +e.dataset.i + 1));
+    };
+
+  // writes a change of the properties, if the text is still a model; else says why. The drawing stays where it is
+  function writeProps(text, ownStep) {
+    try {
+      parse(text);
+    } catch (e) {
+      const m = coreText(e);
+      toast(() => m[0].toUpperCase() + m.slice(1) + '.');
+      return false;
+    }
+    if (ownStep) state.undoTime = -1e9;
+    writeLines(text.split('\n'), true);
+    if (ownStep) state.undoTime = -1e9;
+    return true;
+  }
+
+  // draws the panel again where it was scrolled, with the focus on a control of the properties
+  function renderProps(key, selector) {
+    const panel = $('panel'),
+      top = panel.scrollTop;
+    renderPanel();
+    panel.scrollTop = top;
+    const group = key && panel.querySelector(`.prop[data-key="${key}"]`),
+      found = group ? group.querySelectorAll(selector) : [];
+    (found[found.length - 1] || $('prop-new-key')).focus();
+  }
+
+  const badKey = name => ({
+    key: 'error.propsKey',
+    values: { name },
+    m: `"${name}" cannot be a key`,
+  });
+
+  function propAction(action, button) {
+    if (!canEdit()) return;
+    const id = state.selection.id,
+      props = state.model.nodes.get(id).props,
+      group = button.closest('.prop'),
+      key = group.dataset.key;
+    if (action === 'prop-add') {
+      const name = $('prop-new-key').value.trim();
+      if (!name) return $('prop-new-key').focus();
+      // a key with a colon or a quote would be read as something else
+      if (!/^[A-Za-z]\w*$/.test(name)) {
+        const m = coreText(badKey(name));
+        return toast(() => m[0].toUpperCase() + m.slice(1) + '.');
+      }
+      if (!writeProps(addProp(source.value, id, name, [cleanText($('prop-new-value').value)]), true)) return;
+      $('prop-new-key').value = $('prop-new-value').value = '';
+      return renderProps();
+    }
+    const values = [...listOf(props[key])];
+    if (action === 'prop-delete') {
+      const keys = Object.keys(props),
+        next = keys[keys.indexOf(key) + 1];
+      if (writeProps(setProp(source.value, id, key, []), true)) renderProps(next, '.prop-key');
+      return;
+    }
+    if (action === 'value-add') values.push('');
+    else values.splice(+button.dataset.i, 1);
+    if (writeProps(setProp(source.value, id, key, values), true)) renderProps(key, '.prop-value');
+  }
+
+  // typing in a field of the properties: a value goes to the text at once, a key when the person leaves it
+  function typedValue(field) {
+    const key = field.closest('.prop').dataset.key,
+      id = state.selection.id,
+      values = [...listOf(state.model.nodes.get(id).props[key])];
+    values[+field.dataset.i] = cleanText(field.value);
+    writeProps(setProp(source.value, id, key, values));
+  }
+
+  function renamedKey(field) {
+    const group = field.closest('.prop'),
+      key = group.dataset.key,
+      name = field.value.trim();
+    if (name === key) return (field.value = key);
+    const valid = /^[A-Za-z]\w*$/.test(name);
+    if (!valid) {
+      const m = coreText(badKey(name));
+      toast(() => m[0].toUpperCase() + m.slice(1) + '.');
+    }
+    // the box of the field: the panel may already be closed, or on another box
+    const id = field.closest('.props').dataset.box;
+    if (valid && state.model.nodes.get(id)?.props?.[key] !== undefined && writeProps(renameProp(source.value, id, key, name), true)) {
+      // drawn again, the panel would lose the focus that is moving on with Tab
+      group.dataset.key = name;
+      labelProp(group);
+      field.value = name;
+    } else field.value = key;
+  }
+
   function renderPanel() {
     const panel = $('panel'),
       field = (i, l, v, ph = '') =>
@@ -64,6 +189,9 @@
         `<div class="head"><div><h2>${t('panel.label')}</h2><p class="${className}">${what}</p></div>${closeButton}</div>`,
       action = (name, key, className = 'outline') =>
         `<button type="button" class="${className}" data-action="${name}">${t(key)}</button>`;
+    // a new key typed and not added yet stays while the panel is drawn again for the same box
+    const shown = !panel.hidden && panel.querySelector('.props'),
+      draft = shown && shown.dataset.box === state.selection.id ? [$('prop-new-key').value, $('prop-new-value').value] : null;
     panel.hidden = false;
     panel.scrollTop = 0;
     if (state.selection.type === 'boxes') {
@@ -92,7 +220,9 @@ ${(() => {
         .join('')}</select></label>`
     : '';
 })()}
-<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') + (hasHints(n.id) ? action('arrange', 'panel.arrangeContents', 'outline wide') : '') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>`;
+<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') + (hasHints(n.id) ? action('arrange', 'panel.arrangeContents', 'outline wide') : '') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${propsSection(n)}`;
+      panel.querySelectorAll('.prop[data-key]').forEach(labelProp);
+      if (draft) [$('prop-new-key').value, $('prop-new-value').value] = draft;
     } else {
       const e = selectedArrow(),
         r = state.model.rels.find(r => r.line === state.selection.line),
@@ -126,14 +256,29 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     document.activeElement?.blur();
   });
 
+  // Escape and undo leave a key half typed: it goes back to what it was before the panel closes
+  $('panel').addEventListener('keydown', e => {
+    const undoes = (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key);
+    if (e.target.matches('.prop-key') && (e.key === 'Escape' || undoes)) e.target.value = e.target.closest('.prop').dataset.key;
+  });
+
+  // Enter in the fields of a new key adds it
+  $('panel').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !/^prop-new-/.test(e.target.id) || e.isComposing) return;
+    e.preventDefault();
+    propAction('prop-add', e.target);
+  });
+
   $('panel').addEventListener('input', e => {
     if (
       !state.selection ||
       state.selection.type === 'boxes' ||
       /^(link-group|link-a|link-b|box-side|box-reference|box-inside)$/.test(e.target.id) ||
+      (e.target.closest('.props') && !e.target.matches('.prop-value')) ||
       !canEdit()
     )
       return;
+    if (e.target.matches('.prop-value')) return typedValue(e.target);
     const v = i => cleanText($(i).value);
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
@@ -146,6 +291,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   });
 
   $('panel').addEventListener('change', e => {
+    if (e.target.matches('.prop-key')) {
+      if (canEdit()) renamedKey(e.target);
+      return;
+    }
     if (e.target.id === 'link-a' || e.target.id === 'link-b') return moveEnd(e.target.id.slice(-1), e.target.value);
     if (e.target.id === 'box-inside') {
       const q = state.scene.wholeOnly.find(q => q.id === state.selection.id);
@@ -188,12 +337,14 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       state.newBox = (p ? p + '.' : '') + id;
       state.selection = { type: 'box', id: state.newBox };
       writeLines(L, true);
+      $('panel').querySelector('.props').dataset.box = state.newBox;
     }
   });
 
   $('panel').addEventListener('click', e => {
     const a = e.target.closest('[data-action]')?.dataset.action;
     if (!a) return;
+    if (/^(prop|value)-/.test(a)) return propAction(a, e.target.closest('[data-action]'));
     if (a === 'close') clearSelection();
     if (a === 'delete') deleteSelection();
     if (a === 'copy') editor.copyText(copyBoxes(source.value, selectedIds()), editor.copiedMessage());

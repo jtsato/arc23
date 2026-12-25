@@ -40,8 +40,18 @@
   const directionLine = (level, sourceLines) => {
     let found = -1;
     const scopes = [];
+    // a line inside props is a key and its values, whatever it looks like
+    let inProps = false;
     const lines = sourceLines.map(l => l.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim());
     lines.forEach((t, i) => {
+      if (inProps) {
+        inProps = t !== '}';
+        return;
+      }
+      if (/^props\s*\{$/.test(t)) {
+        inProps = true;
+        return;
+      }
       if (t === '}') {
         scopes.pop();
         return;
@@ -101,7 +111,7 @@
       lines[i] = `${lines[i].match(/^\s*/)[0]}direction ${direction}${c ? '  ' + c : ''}`;
     } else
       lines.splice(
-        (box ? box.lineIndex : lines.findIndex(l => /^\s*(title|t[ií]tulo)\s/i.test(l))) + 1,
+        (box ? box.lineIndex : lines.findIndex(l => /^\s*(title|t[ií]tulo)\s+"/i.test(l))) + 1,
         0,
         `${box ? lines[box.lineIndex].match(/^\s*/)[0] + '  ' : ''}direction ${direction}`,
       );

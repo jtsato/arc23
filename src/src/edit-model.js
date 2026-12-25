@@ -2,6 +2,65 @@
 (Arc23 => {
   const { parse } = Arc23;
 
+  const indentOf = l => l.match(/^\s*/)[0],
+    // the line up to its comment, and the comment
+    splitComment = l => {
+      const code = (l.match(/^(?:"[^"]*"|(?!\/\/)[^"])*/) || [l])[0];
+      return [code, l.slice(code.length)];
+    },
+    openBrace = l => {
+      const [code, comment] = splitComment(l);
+      return code.trimEnd() + ' {' + (comment ? ' ' + comment : '');
+    },
+    // where what comes first inside a box goes: after its own line, or after its props
+    insideStart = n => n.propsBlock?.end ?? n.lineIndex;
+
+  // ---------- the free properties of a box, in its props block. The values are a list; the text takes them as written
+  const propText = (key, values) => `${key}: ${values.map(v => `"${v}"`).join(', ')}`;
+
+  // writes a new line, and the block and the braces of the box when they are not there yet. The parser checks the key
+  function addProp(src, id, key, values) {
+    const n = parse(src).nodes.get(id),
+      lines = src.split('\n'),
+      block = n.propsBlock,
+      indent = indentOf(lines[n.lineIndex]),
+      line = indent + '    ' + propText(key, values);
+    if (block) lines.splice(block.end, 0, line);
+    else {
+      const added = [indent + '  props {', line, indent + '  }'];
+      if (n.opens) lines.splice(n.lineIndex + 1, 0, ...added);
+      else lines.splice(n.lineIndex, 1, openBrace(lines[n.lineIndex]), ...added, indent + '}');
+    }
+    return lines.join('\n');
+  }
+
+  // new values for a key that is there. Without values the key goes, and with the last key, the block; comments stay
+  function setProp(src, id, key, values) {
+    const { propsBlock: block } = parse(src).nodes.get(id),
+      lines = src.split('\n'),
+      at = block?.lines.get(key);
+    if (at === undefined) return src;
+    const comment = splitComment(lines[at])[1];
+    if (values.length) lines[at] = indentOf(lines[at]) + propText(key, values) + (comment ? '  ' + comment : '');
+    else if (block.lines.size > 1) lines.splice(at, 1);
+    else {
+      const comments = lines.slice(block.start, block.end + 1).flatMap((l, i) => {
+        const [code, note] = splitComment(l),
+          ofBlock = i === 0 || i === block.end - block.start;
+        return note && (ofBlock || !code.trim()) ? [indentOf(l) + note] : [];
+      });
+      lines.splice(block.start, block.end - block.start + 1, ...comments);
+    }
+    return lines.join('\n');
+  }
+
+  function renameProp(src, id, key, to) {
+    const at = parse(src).nodes.get(id).propsBlock?.lines.get(key),
+      lines = src.split('\n');
+    if (at !== undefined) lines[at] = lines[at].replace(/^(\s*)\w+/, (_, indent) => indent + to);
+    return lines.join('\n');
+  }
+
   // how many connections reach it and how many position hints were dropped. The kind does not change.
   function moveBox(src, id, to) {
     const model = parse(src),
@@ -93,14 +152,13 @@
       let at = last
           ? (last.endIndex ?? last.lineIndex)
           : target
-            ? target.lineIndex
-            : lines.findIndex(l => /^\s*(title|t[ií]tulo)\s/i.test(l)),
+            ? insideStart(target)
+            : lines.findIndex(l => /^\s*(title|t[ií]tulo)\s+"/i.test(l)),
         opens = target && !target.opens;
       if (!target && last && (last.endIndex !== undefined || block.length > 1)) block.unshift('');
       if (opens) {
-        const l = lines[target.lineIndex],
-          c = (l.match(/^(?:"[^"]*"|(?!\/\/)[^"])*/) || [l])[0];
-        lines[target.lineIndex] = c.trimEnd() + ' {' + (c.length < l.length ? ' ' + l.slice(c.length) : '');
+        const l = lines[target.lineIndex];
+        lines[target.lineIndex] = openBrace(l);
         block.push(indent(l) + '}');
       }
       const out = [];
@@ -137,8 +195,7 @@
   }
 
   // ---------- copying and pasting boxes, as text of the model itself
-  const parentOf = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : ''),
-    indentOf = l => l.match(/^\s*/)[0];
+  const parentOf = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : '');
 
   // the shortest reference that reaches target from scope; the old one stays if it still works
   function shortestRef(ids, oldRef, target, scope) {
@@ -304,21 +361,14 @@
           .map(l => (l.trim() ? indent + l : l)),
         siblings = [...current.nodes.values()].filter(n => parentOf(n.id) === to).map(n => n.endIndex ?? n.lineIndex);
       if (owner && !owner.opens) {
-        const l = out[owner.lineIndex],
-          c = (l.match(/^(?:"[^"]*"|(?!\/\/)[^"])*/) || [l])[0];
-        out.splice(
-          owner.lineIndex,
-          1,
-          c.trimEnd() + ' {' + (c.length < l.length ? ' ' + l.slice(c.length) : ''),
-          ...mine,
-          indentOf(l) + '}',
-        );
+        const l = out[owner.lineIndex];
+        out.splice(owner.lineIndex, 1, openBrace(l), ...mine, indentOf(l) + '}');
       } else {
         const u = siblings.length
           ? Math.max(...siblings)
           : owner
-            ? owner.lineIndex
-            : out.findIndex(l => /^\s*(title|t[ií]tulo)\s/i.test(l));
+            ? insideStart(owner)
+            : out.findIndex(l => /^\s*(title|t[ií]tulo)\s+"/i.test(l));
         if (u < 0 && !text.trim()) out.splice(0, out.length, ...mine, '');
         else out.splice(u + 1, 0, ...mine);
       }
@@ -358,5 +408,5 @@
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
 
-  Object.assign(Arc23, { moveBox, copyBoxes, pasteBoxes });
+  Object.assign(Arc23, { moveBox, copyBoxes, pasteBoxes, addProp, setProp, renameProp });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));
