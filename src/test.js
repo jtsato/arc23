@@ -1728,7 +1728,7 @@ test('a level with nothing inside shows in its frame what its box shows from out
   for (const style of Arc23.STYLES) {
     const svg = Arc23.renderSvg(model, 'shop', 'auto', style),
       drawing = svg.slice(svg.indexOf('<rect x='));
-    assert.equal(drawing.match(/>Shop</g).length, 1, `${style}: the name is written once`);
+    assert.equal(drawing.match(/>Shop</g).length, style === 'c4' ? 2 : 1, `${style}: once in the frame, and the owner in the C4 legend`);
     assert.match(drawing, /Sells to people/, style);
     // in Sketch a description of two lines takes the place of the technology in the box, but not in the frame
     assert.match(drawing, style === 'sketch' ? />Java</ : /\[Software System: Java\]/, style);

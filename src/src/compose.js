@@ -61,6 +61,8 @@
   function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false, curved = C4_CURVED) {
     const view = viewOf(model, level, style),
       finish = scene => {
+        // a level with nothing inside draws its own box, which is not one of scene.nodes: the legend counts it
+        scene.levelBox = level && view.nodes.every(n => n.ext) ? { id: level, kind: model.nodes.get(level).kind } : null;
         scene.lost = view.lost;
         scene.wholeOnly = view.wholeOnly;
         scene.style = view.style;

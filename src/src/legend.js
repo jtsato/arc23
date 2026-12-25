@@ -19,10 +19,13 @@
     classicLegend,
   } = Arc23;
 
+  // the boxes that the legend speaks of: the ones of the scene and the one of a level with nothing inside
+  const boxesOf = scene => (scene.levelBox ? [scene.levelBox, ...scene.nodes] : scene.nodes);
+
   // the kinds of a role that are in the drawing, one for each different icon, at most three. They follow the list of
   // kinds, not the model, so that the same boxes always give the same legend
   function roleKinds(scene, role) {
-    const present = new Set(scene.nodes.map(n => n.kind)),
+    const present = new Set(boxesOf(scene).map(n => n.kind)),
       icons = new Map();
     for (const k of Object.keys(KIND_ROLES))
       if (KIND_ROLES[k] === role && present.has(k) && !icons.has(ICONS[k])) icons.set(ICONS[k], k);
@@ -31,17 +34,17 @@
 
   // colors shown in the level: by role in Sketch, by owner in C4
   function legendItems(scene, model, tone = themeColors(scene).tone) {
-    if (scene.variant === 'c4-classic') return classicLegend(scene, model);
+    if (scene.variant === 'c4-classic') return classicLegend({ ...scene, nodes: boxesOf(scene) }, model);
     if (scene.style === 'c4') {
       const c = ownerColors(model, tone),
         m = new Map();
-      for (const n of scene.nodes) {
+      for (const n of boxesOf(scene)) {
         const t = model.nodes.get(n.id.split('.')[0]);
         m.set(t.kind === 'person' ? 'People' : t.title, c(n.id));
       }
       return [...m].map(([name, colorOf]) => ({ name, color: colorOf }));
     }
-    const present = new Set(scene.nodes.map(n => KIND_ROLES[n.kind]));
+    const present = new Set(boxesOf(scene).map(n => KIND_ROLES[n.kind]));
     const items = Object.keys(ROLE_NAMES)
         .filter(p => present.has(p))
         .map(p => ({ name: ROLE_NAMES[p], color: ROLE_COLORS[p][tone], icons: roleKinds(scene, p) }));
@@ -79,7 +82,7 @@
   // in C4: the title, the shapes in use and the sample of an arrow, and below them the colors
   function c4Parts(scene, model, level, x, y, w, textWidth, theme) {
     const parts = [{ type: 'text', x: x + 20, y: y + 24, size: 19, color: theme.label, text: c4Title(model, level), bold: true }],
-      fs = [...new Set(scene.nodes.map(n => shapeOf(n.kind)))],
+      fs = [...new Set(boxesOf(scene).map(n => shapeOf(n.kind)))],
       ns = [...new Map(fs.map(k => [SHAPE_NAMES[k], k])).entries()];
     let a = x + 20,
       b = y + 42;
@@ -92,7 +95,7 @@
         a += l;
       },
       name = (a, b, text) => ({ type: 'text', x: a, y: b + 20, size: 13, color: theme.label, text });
-    const onlySystems = scene.nodes.every(
+    const onlySystems = boxesOf(scene).every(
       n => shapeOf(n.kind) !== 'box' || ['Software System', 'External System'].includes(c4Type(model, n)),
     );
     for (const [t0, k] of ns) {
