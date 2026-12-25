@@ -14,6 +14,8 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 6. Join one item at a time to the local `main`, one commit per item, only after the reviewer approves that exact commit. If it does not apply cleanly, the developer redoes it on the new base, and it is reviewed again.
 7. Only you change what every item would touch: the version, the CHANGELOG, the SPEC, the READMEs, the ROADMAP, and the reference images.
 8. At the end, with everything joined, run `node --test src/test.js` and the full browser suite. Push only if everything passes.
+9. A version counts as published only when the CI passes on GitHub and the published site shows the new version in the Menu. Follow the CI to the end after every push, and check the site.
+10. A test that fails on time is named to the user. If it fails again, fix the cause instead of only running it again.
 
 Limits:
 
