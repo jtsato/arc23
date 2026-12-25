@@ -84,7 +84,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** testing the real editor needs a tool such as Playwright, which would break decision 2.
 **Decision:** these tests are in their own folder, `tests`, outside the tool, with the dependencies only there. The tool does not know the tests.
-**Consequence:** whoever uses the diagrams still installs nothing. The tests use the screen and the text, and not internal functions.
+**Consequence:** whoever uses the diagrams still installs nothing. The tests use the screen and the text, and not internal functions. They run in full in Chromium, and a group with the main actions also runs in Firefox and in WebKit.
 
 ## 15. Opening files only from the computer
 

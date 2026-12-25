@@ -154,6 +154,8 @@ Change them in `arc23/colors.js`, which the editor, the images and the copies us
 - [ROADMAP.md](src/ROADMAP.md): what comes next
 - [CONTRIBUTING.md](src/CONTRIBUTING.md): how to change Arc23
 
+The browser tests run in full in Chromium. The main actions are also tested in Firefox and in WebKit, the engine of Safari. WebKit on Linux, where the pipeline runs, is close to Safari but not the same.
+
 ## License
 
 [MIT](src/LICENSE). Comic Relief, the font of the Sketch style, has its own license, in [font-OFL.txt](src/font-OFL.txt).
