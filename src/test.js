@@ -282,8 +282,8 @@ test('in the examples, arrow texts are not behind boxes or over other texts', ()
         for (const level of Arc23.levelsOf(M)) {
           const S = Arc23.compose(M, level, 1200, 750, direction, style);
           for (const e of S.edges) {
-            const w = Math.max(...e.text.map((t, i) => t.length * (i >= e.text.length - e.techLines ? 3.1 : 3.6))),
-              h = e.text.length * 8;
+            const w = Math.max(...e.text.map((t, i) => t.length * (e.isTech[i] ? 3.1 : 3.6))),
+              h = e.text.length * 8 + (e.shift.at(-1) || 0);
             for (const n of S.nodes)
               assert.ok(
                 !(

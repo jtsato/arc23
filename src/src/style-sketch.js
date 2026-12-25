@@ -60,8 +60,8 @@
         c = e.dash ? MESSAGE_COLORS[theme.tone] : theme.line,
         lines = e.text.map((t, j) => [
           t,
-          e.labelAt[1] + 5 + (j - (e.text.length - 1) / 2) * 18,
-          j >= e.text.length - e.techLines ? 12.5 : 15,
+          e.labelAt[1] + 5 + (j - (e.text.length - 1) / 2) * 18 + e.shift[j],
+          e.isTech[j] ? 12.5 : 15,
         ]);
       o.push(
         `<g class="g" data-a="${e.a}" data-b="${e.b}" data-i="${i}">${interactive ? `<path class="hit-path" d="${pathData(e.pts)}" fill="none" stroke="transparent" stroke-width="20"/>` : ''}<g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${pathData(e.pts)}"${e.dash ? ' stroke-dasharray="7 8"' : ''}/><path d="${pathData([h[0], e.pts[e.pts.length - 1], h[1]])}"/></g>${textGaps(e.labelAt[0], lines, theme.background)}<text x="${e.labelAt[0]}" text-anchor="middle" font-size="15" fill="${e.dash ? MESSAGE_COLORS[theme.tone] : theme.label}" stroke="${theme.background}" stroke-width="7" stroke-linejoin="round" paint-order="stroke">${lines.map(([t, y, size]) => `<tspan x="${e.labelAt[0]}" y="${y}"${size < 15 ? ` font-size="${size}"` : ''}>${escapeXml(t)}</tspan>`).join('')}</text></g>`,

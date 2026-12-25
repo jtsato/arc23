@@ -387,9 +387,15 @@
         shape = router
           ? router[0]
           : `edgeStyle=none;${curved ? 'curved=1' : around ? 'rounded=1;arcSize=60' : 'rounded=1'}`;
-      const lines = e.text.map((t, j) => [t, j >= e.text.length - e.techLines ? 12 : isC4 ? 13.5 : 15, color]);
+      const blocks = [[]];
+      e.text.forEach((t, j) => {
+        if (j && e.shift[j] !== e.shift[j - 1]) blocks.push([]);
+        blocks.at(-1).push([t, e.isTech[j] ? 12 : isC4 ? 13.5 : 15, color]);
+      });
+      // an empty line of the height of the space of the screen: a small font alone would leave the line as tall
+      const value = blocks.map(html).join('<div style="font-size: 1px; line-height: 8px"><br></div>');
       cells.push(
-        `<mxCell id="arrow-${i + 1}" value="${escapeXml(html(lines))}" style="html=1;${shape};endArrow=${isC4 ? 'block;endFill=1' : 'open'};endSize=10;strokeColor=${color};strokeWidth=${isC4 ? 1.7 : 2};${e.dash || isC4 ? 'dashed=1;dashPattern=7 6;' : ''}labelBackgroundColor=#ffffff;fontFamily=${font};exitX=${exitX};exitY=${exitY};exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=${entryY};entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="${cellId(e.a)}" target="${cellId(e.b)}"><mxGeometry x="${x}" relative="1" as="geometry">${
+        `<mxCell id="arrow-${i + 1}" value="${escapeXml(value)}" style="html=1;${shape};endArrow=${isC4 ? 'block;endFill=1' : 'open'};endSize=10;strokeColor=${color};strokeWidth=${isC4 ? 1.7 : 2};${e.dash || isC4 ? 'dashed=1;dashPattern=7 6;' : ''}labelBackgroundColor=#ffffff;fontFamily=${font};exitX=${exitX};exitY=${exitY};exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=${entryY};entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="${cellId(e.a)}" target="${cellId(e.b)}"><mxGeometry x="${x}" relative="1" as="geometry">${
           written.length
             ? `<Array as="points">${written
                 .map(([x, y]) => `<mxPoint x="${round(x)}" y="${round(y)}"/>`)

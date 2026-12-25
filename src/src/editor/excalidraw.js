@@ -201,6 +201,23 @@
     // whether two texts touch, with some room between them
     const touch = (a, b) =>
       a.x < b.x + b.width + 2 && b.x < a.x + a.width + 2 && a.y < b.y + b.height + 2 && b.y < a.y + a.height + 2;
+    // how much of the head of an arrow a text leaves to be seen. Excalidraw leaves the line out behind an attached text
+    // and 5 px around it; a loose one covers only what is under it
+    const headShown = (e, line, words, middle) => {
+      const l = words.split('\n'),
+        [x, y] = e.beside ? e.labelAt : middle,
+        room = e.beside ? 0 : 5,
+        w = (Math.max(...l.map(t => t.length)) * 15 * 0.55) / 2 + room,
+        h = (l.length * 15 * 1.25) / 2 + room,
+        [tx, ty] = line[line.length - 1],
+        [fx, fy] = line[line.length - 2],
+        d = Math.hypot(tx - fx, ty - fy) || 1;
+      let shown = 0;
+      // the length of the head of Excalidraw, step by step from the tip
+      for (let k = 0; k < (isC4 ? 15 : 25); k++)
+        if (Math.abs(tx - ((tx - fx) / d) * k - x) > w || Math.abs(ty - ((ty - fy) / d) * k - y) > h) shown++;
+      return shown;
+    };
     // the texts not attached to their arrows, each with the line of its arrow
     const loose = [];
     // no loose points in the middle: the arrow follows when the box moves. Only a curved arrow of C4 needs them
@@ -234,20 +251,26 @@
       });
       for (const q of new Set([e.a, e.b])) box[q].boundElements.push({ id: a.id, type: 'arrow' });
       const line = bent ? e.pts : p;
+      // where Excalidraw shows an attached text: the middle point, or the middle of the middle segment, which in a
+      // bent arrow is on its curve
+      const i = Math.floor(z / 2),
+        j = z % 2 ? i + 1 : i,
+        [mx, my] = bent
+          ? e.pts[Math.round((((i + j) / 2) * (e.pts.length - 1)) / z)]
+          : [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2];
+      // a text of Excalidraw has one size of line: an empty one keeps the blocks apart, unless it makes the text hide
+      // more of the head of the arrow
+      const apart = e.text.map((t, j) => (j && e.shift[j] !== e.shift[j - 1] ? '\n' + t : t)).join('\n'),
+        close = e.text.join('\n'),
+        words = apart !== close && headShown(e, line, apart, [mx, my]) < headShown(e, line, close, [mx, my]) ? close : apart,
+        half = words.split('\n').length * 9.4;
       if (e.text.length && e.beside)
-        loose.push([Object.assign(text(e.text.join('\n'), e.labelAt[0], e.labelAt[1] - e.text.length * 9.4, 15, c), c4Font), line]);
+        loose.push([Object.assign(text(words, e.labelAt[0], e.labelAt[1] - half, 15, c), c4Font), line]);
       else if (e.text.length) {
-        // where Excalidraw shows an attached text: the middle point, or the middle of the middle segment, which in a
-        // bent arrow is on its curve
-        const i = Math.floor(z / 2),
-          j = z % 2 ? i + 1 : i,
-          [mx, my] = bent
-            ? e.pts[Math.round((((i + j) / 2) * (e.pts.length - 1)) / z)]
-            : [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2],
-          t = Object.assign(text(e.text.join('\n'), mx, my - e.text.length * 9.4, 15, c), c4Font);
+        const t = Object.assign(text(words, mx, my - half, 15, c), c4Font);
         // there it would cover the title: it stays loose, where the screen has it
         if (titles.some(q => touch(t, q))) {
-          Object.assign(t, { x: e.labelAt[0] - t.width / 2, y: e.labelAt[1] - e.text.length * 9.4 });
+          Object.assign(t, { x: e.labelAt[0] - t.width / 2, y: e.labelAt[1] - half });
           loose.push([t, line]);
         } else {
           Object.assign(t, { containerId: a.id, verticalAlign: 'middle' });

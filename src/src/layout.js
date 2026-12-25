@@ -92,6 +92,30 @@
         : e.labels.flatMap(s => wrapEven(s, 19)),
     protocolText = (e, isC4) => [...e.techs, ...(isC4 && e.dash ? ['async'] : [])].join(', ');
 
+  // The blocks of the text of an arrow, each with its sentence and its protocol. Two sentences gathered in one arrow
+  // are two blocks; with three or more there is only the first one and "+N". A protocol that both share is told once,
+  // in a block of its own. A connection with no text only shows in its protocol
+  const BLOCK_GAP = 8;
+  const textBlocks = (e, isC4) => {
+    const whole = [{ sentence: sentenceLines(e), tech: protocolText(e, isC4) }];
+    if (e.labels.length !== 2) return whole;
+    const parts = [...e.labels, '']
+      .map(label => {
+        const techs = [...new Set(e.rels.filter(r => (r.label || '') === label).map(r => r.tech))].filter(Boolean);
+        return { label, techs };
+      })
+      .filter(p => p.label || p.techs.length);
+    const same = parts.every(
+        p => p.techs.length === parts[0].techs.length && p.techs.every(t => parts[0].techs.includes(t)),
+      ),
+      blocks = parts.map(p => ({
+        sentence: p.label ? wrapEven(p.label, 19) : [],
+        tech: same ? '' : protocolText({ techs: p.techs, dash: e.dash }, isC4),
+      }));
+    if (same) blocks.push({ sentence: [], tech: whole[0].tech });
+    return blocks.filter(b => b.sentence.length || b.tech);
+  };
+
   const protocolLines = tt =>
     tt
       ? ('[' + tt + ']')
@@ -107,6 +131,16 @@
             return l;
           }, [])
       : [];
+
+  // The lines of a text of an arrow, each with whether it is of the protocol and the number of its block
+  const textLines = blocks =>
+      blocks.flatMap((b, i) =>
+        [...b.sentence.map(t => [t, false]), ...protocolLines(b.tech).map(t => [t, true])].map(l => [...l, i]),
+      ),
+    // the height of those lines, with the spaces between blocks
+    textHeight = lines => (lines.length ? lines.length * 18 + lines[lines.length - 1][2] * BLOCK_GAP : 0),
+    // in a vertical drawing, a text of blocks is tall enough to reach the head of its arrow: room for the head
+    headRoom = (lines, horizontal) => (!horizontal && lines.length && lines[lines.length - 1][2] ? 24 : 0);
 
   // The rectangles around each stretch of a line, to skip at once what is far from it: x0, y0, x1, y1 and the first point.
   // all is the rectangle around the whole line
@@ -486,18 +520,21 @@
       isC4 = view.style === 'c4',
       verticalGap = Math.max(
         132,
-        ...view.edges.map(e => (sentenceLines(e).length + protocolLines(protocolText(e, isC4)).length) * 18 + 24),
+        ...view.edges.map(e => {
+          const lines = textLines(textBlocks(e, isC4));
+          return textHeight(lines) + headRoom(lines, horizontal) + 24;
+        }),
       ),
       mainGap = horizontal ? 196 : verticalGap,
       // room that the text of an arrow to the frame needs, beyond what is already there
       needed = Math.max(
         0,
         ...wholeEdges.map(e => {
-          const f = sentenceLines(e),
-            q = protocolLines(protocolText(e, isC4));
+          const lines = textLines(textBlocks(e, isC4));
           return horizontal
-            ? Math.max(0, ...f.map(s => s.length * 8.4), ...q.map(s => s.length * 7)) + 48
-            : (f.length + q.length) * 18 + 40;
+            ? Math.max(0, ...lines.map(([t, isTech]) => t.length * (isTech ? 7 : 8.4))) + 48
+            : // the frame leaves less of the arrow than a box does: 4 more for the head
+              textHeight(lines) + headRoom(lines, horizontal) + (headRoom(lines, horizontal) && 4) + 40;
         }),
       ),
       ex = wholeEdges.length ? Math.max(0, needed - (horizontal ? 166 : mainGap - 66)) : 0;
@@ -736,8 +773,7 @@
         dash: e.dash,
         rels: e.rels,
         ...x,
-        text: sentenceLines(e),
-        techText: protocolText(e, isC4),
+        blocks: textBlocks(e, isC4),
       });
     const crossingsWith = (e, p) => routes.reduce((s, q) => (q === e || !q.pts ? s : s + countCrossings(p, q.pts)), 0);
     const straight = (...k) =>
@@ -1337,13 +1373,15 @@
     const labelsOverlap = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 3 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 3;
     const stretches = new Map(edges.map(e => [e, stretchesOf(e.pts)]));
     edges.forEach(e => {
-      const pq = protocolLines(e.techText);
-      e.techLines = pq.length;
-      e.text.push(...pq);
+      // for each line of the text: whether it is of the protocol, and how far the space between blocks moves it
+      const lines = textLines(e.blocks);
+      e.text = lines.map(l => l[0]);
+      e.isTech = lines.map(l => l[1]);
+      e.shift = lines.map(l => (l[2] - lines[lines.length - 1][2] / 2) * BLOCK_GAP);
     });
     const placeLabel = (e, i) => {
-      const w = Math.max(0, ...e.text.map((t, i) => t.length * (i >= e.text.length - e.techLines ? 3.5 : 4.2))) + 6,
-        h = e.text.length * 9 + 3,
+      const w = Math.max(0, ...e.text.map((t, i) => t.length * (e.isTech[i] ? 3.5 : 4.2))) + 6,
+        h = e.text.length * 9 + 3 + (e.shift[e.shift.length - 1] || 0),
         // in the second try, two texts that only touch are fine, as in labelsOverlap
         slack = isC4 && !centerArrows && i !== undefined ? 3 : 0,
         al = [0];
@@ -1352,6 +1390,16 @@
       });
       const middle = al[al.length - 1] * (centerArrows ? labelTarget(e, edges) : 0.5) || 1;
       let best = 1e9;
+      // in a vertical drawing, the head of a gathered arrow, which its taller text could hide: the tip and the ends of
+      // its two strokes
+      let head = null;
+      if (!horizontal && e.shift[e.shift.length - 1]) {
+        const [tx, ty] = e.pts[e.pts.length - 1],
+          [fx, fy] = e.pts[Math.max(0, e.pts.length - 3)],
+          angle = Math.atan2(ty - fy, tx - fx),
+          ends = [0.45, -0.45].map(a => [tx - 16 * Math.cos(angle + a), ty - 16 * Math.sin(angle + a)]);
+        head = boundsOf([[tx, ty], ...ends].map(([x, y]) => [x, y, x, y]));
+      }
       const parent = edges.filter(q => q !== e && ((q.a === e.a && q.b === e.b) || (q.a === e.b && q.b === e.a))),
         cost = (x, y, c) => {
           for (const n of nodes) {
@@ -1364,6 +1412,8 @@
               b = Math.min(y + h, frame[3]) - Math.max(y - h, frame[1]);
             if (a > 0 && b > 0) c += 60 + Math.min(a, b) * 4;
           }
+          // worse than a spot beside the line or over a line, better than over another text or a box
+          if (head && x - w < head[2] && x + w > head[0] && y - h < head[3] && y + h > head[1]) c += 40;
           for (const l of labels)
             if (Math.abs(l[0] - x) < l[2] + w - slack && Math.abs(l[1] - y) < l[3] + h - slack)
               c += 60 + Math.min(l[2] + w - Math.abs(l[0] - x), l[3] + h - Math.abs(l[1] - y));
