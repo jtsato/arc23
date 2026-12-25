@@ -400,6 +400,7 @@
     'warning.unknownKey': 'colors.js: "{name}" desconhecido em {where}. Use {known}',
     'warning.unknownType': 'colors.js: "{name}" desconhecido em {where}. Use um tipo da lista do editor',
     'warning.notRole': 'colors.js: "{value}" não é um papel. Use {roles}',
+    'warning.c4Arrows': "colors.js: c4Arrows é 'straight' ou 'curved', e não \"{value}\"",
     'warning.externalsList': "colors.js: c4.externals precisa ser uma lista, como ['red', 'purple']",
   };
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

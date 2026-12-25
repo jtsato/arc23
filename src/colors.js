@@ -23,6 +23,9 @@ const COLORS = {
     externals: ['red', 'orange', 'purple', 'cyan', 'pink'], // one for each other system, in order
   },
 
+  // The arrows of C4 Model and C4 Model Classic: 'straight' or 'curved'
+  c4Arrows: 'straight',
+
   // Changes the role of a kind in Sketch. Example: auth: 'entry'
   roles: {},
 

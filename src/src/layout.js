@@ -14,6 +14,7 @@
     shapeOf,
     SHAPE_INSET,
     EXPERIMENTS,
+    C4_CURVED,
   } = Arc23;
 
   // >>> experiment centerArrows: to remove it, delete this block and everything that mentions centerArrows in the project.
@@ -702,6 +703,23 @@
       Math.max(...a.map(p => p[2])),
       Math.max(...a.map(p => p[3])),
     ];
+    // the S shaped bend of Sketch from A to B, leaving and arriving along x, or along y when it goes down, with enough
+    // points for a text to sit anywhere on it
+    const sCurve = (A, B, down) => {
+      const swap = ([x, y]) => (down ? [y, x] : [x, y]),
+        n = Math.max(18, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 14));
+      return curve(swap(A), swap(B), n).map(swap);
+    };
+    // with curved arrows in C4, a straight one that is not aligned becomes a curve, unless that runs into something
+    const curvedC4 = isC4 && C4_CURVED,
+      bend = (A, B, down, blocked) => {
+        const cross = down ? 0 : 1;
+        if (!curvedC4 || Math.abs(A[cross] - B[cross]) < 1) return null;
+        const p = sCurve(A, B, down);
+        return blocked(p) ? null : p;
+      };
+    // corners of an arrow that goes around boxes
+    const corner = isC4 && !curvedC4 ? 6 : 30;
     // the same path around the boxes is asked for many times, when two ports swap and swap back
     const paths = new Map(),
       pathAround = (A, la, B, lb) => {
@@ -834,7 +852,8 @@
           }
           pts = densify(pts);
         }
-        if (isC4 && e.ch.length > 2) {
+        let bent = false;
+        if (isC4) {
           const hits = p =>
             p.some(([m, c]) => {
               for (let r = f.r + 1; r < z.r; r++)
@@ -846,16 +865,31 @@
                   return true;
               return false;
             });
-          if (hits(pts)) {
+          if (e.ch.length > 2 && hits(pts)) {
             const u = rankStart(f.r + 1) - 12,
               v = rankStart(z.r - 1) + mainSize + 12,
               via = L => straight(A, [u, L], ...(Math.abs(L - B[1]) < 1 ? [] : [[v, L]]), B),
               options = [e.p0, e.p1, e.L].filter(L => L === e.L || isFree(L, e, e)).filter(L => !hits(via(L)));
             const length = L => Math.abs(L - A[1]) + Math.abs(L - B[1]) + crossingsWith(e, via(L)) * 220;
-            pts = via(options.sort((a, b) => length(a) - length(b))[0] ?? e.L);
+            const L = options.sort((a, b) => length(a) - length(b))[0] ?? e.L;
+            pts = via(L);
+            // the same way around, with a bend where the straight one has a corner
+            if (curvedC4) {
+              const level = Math.abs(L - B[1]) < 1,
+                turn = [u, L],
+                last = level ? B : [v, L];
+              pts = [
+                ...sCurve(A, turn).slice(0, -1),
+                ...(level ? straight(turn, B) : [...straight(turn, last).slice(0, -1), ...sCurve(last, B)]),
+              ];
+              bent = true;
+            }
+          } else {
+            const p = bend(A, B, false, hits);
+            if (p) [pts, bent] = [p, true];
           }
         }
-        Object.assign(e, { pts, fx, A, B });
+        Object.assign(e, { pts, fx, A, B, bent });
       };
       untangle(
         swappable.map(l => l.map(x => ({ e: x.e, k: 'p' + x.s }))),
@@ -885,7 +919,7 @@
           elbow.reverse();
           pts.reverse();
         }
-        return makeEdge(e, { pts, elbow, long });
+        return makeEdge(e, { pts, elbow, long, bent: e.bent });
       });
       if (hasFrame) {
         const a = inner.map(boxRect);
@@ -1160,18 +1194,22 @@
           B = port(e.nb, e.sideB, e.portB);
         let pts = connect(A, e.sideA, B),
           elbow = [A, B],
-          long = false;
+          long = false,
+          bent = false;
         if (hits(pts, e, 10)) {
           const k = pathAround(A, e.sideA, B, e.sideB);
           if (k) {
             elbow = k;
             long = true;
-            pts = densify(roundCorners(k, isC4 ? 6 : 30));
+            pts = densify(roundCorners(k, corner));
           }
+        } else {
+          const p = bend(A, B, !isSideways(e.sideA), p => hits(p, e, 10));
+          if (p) [pts, bent] = [p, true];
         }
-        Object.assign(e, { pts, elbow, long });
+        Object.assign(e, { pts, elbow, long, bent });
       });
-      edges = routes.map(e => makeEdge(e, { pts: e.pts, elbow: e.elbow, long: e.long }));
+      edges = routes.map(e => makeEdge(e, { pts: e.pts, elbow: e.elbow, long: e.long, bent: e.bent }));
     }
     const { titleBase, titleAt } = titleOf(view, frame, empty, edges, nodes);
     // arrows to the border of the frame: they leave from the side that faces it, at the point that disturbs the others the least
@@ -1185,7 +1223,8 @@
           ),
         inside = p => p.some(([x, y]) => x > frame[0] && x < frame[2] && y > frame[1] && y < frame[3]);
       let b = 1e9,
-        m = null;
+        m = null,
+        down = false;
       const gapTo = {
           r: frame[0] - n.x - BOX_WIDTH,
           l: n.x - frame[2],
@@ -1250,8 +1289,11 @@
             if (c < b) {
               b = c;
               m = { pts: p, elbow: [A, B], long: false };
+              down = !h;
             }
           }
+      const bentPts = m && bend(...m.elbow, down, p => hits(p) || inside(p));
+      if (bentPts) Object.assign(m, { pts: bentPts, bent: true });
       // with a box in the way, goes around it
       if (!m)
         for (const l of ['r', 'l', 'b', 't'])
@@ -1262,7 +1304,7 @@
                 B = onFrame(f, h ? frame[1] + (frame[3] - frame[1]) * k : frame[0] + (frame[2] - frame[0]) * k),
                 q = routeAround(A, l, B, { r: 'l', l: 'r', b: 't', t: 'b' }[f], nodes);
               if (!q) continue;
-              const p = densify(roundCorners(q, isC4 ? 6 : 30)),
+              const p = densify(roundCorners(q, corner)),
                 z = q.reduce((s, a, i) => (i ? s + Math.hypot(a[0] - q[i - 1][0], a[1] - q[i - 1][1]) + 60 : 0), 0),
                 c = score(p, z) + (inside(p) ? 5000 : 0);
               if (c < b) {
@@ -1329,8 +1371,12 @@
           for (const q of edges) {
             // it only grows: a spot that is already not the best one needs no more counting
             if (c >= best) break;
-            if (q !== e && someNear(q.pts, stretches.get(q), x - w - 1, y - h - 1, x + w + 1, y + h + 1, under))
-              c += parent.includes(q) ? 20 : 5;
+            if (q !== e && someNear(q.pts, stretches.get(q), x - w - 1, y - h - 1, x + w + 1, y + h + 1, under)) {
+              c += parent.includes(q) || curvedC4 ? 20 : 5;
+              // curves come closer to the texts of one another: with them, a line through the middle of a text is worse
+              const through = p => Math.abs(p[0] - x) < w * 0.7 && Math.abs(p[1] - y) < h;
+              if (curvedC4 && someNear(q.pts, stretches.get(q), x - w, y - h, x + w, y + h, through)) c += 20;
+            }
           }
           return c;
         };

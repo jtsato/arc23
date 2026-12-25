@@ -981,14 +981,17 @@ test('in C4, the arrows between the same two aligned boxes are straight and para
       }
 });
 
-// >>> experiment centerArrows: delete up to the end of the block to remove it
-// the core of a copy of the tool with the experiment on
-const centered = () => {
+// the core of a copy of the tool with other options in colors.js
+const coreWith = options => {
   const d = newFolder();
   fs.cpSync(path.join(__dirname, 'src'), path.join(d, 'src'), { recursive: true });
-  fs.writeFileSync(path.join(d, 'colors.js'), 'module.exports = { experiments: { centerArrows: true } }');
+  fs.writeFileSync(path.join(d, 'colors.js'), `module.exports = { ${options} }`);
   return require(path.join(d, 'src/index.js'));
 };
+
+// >>> experiment centerArrows: delete up to the end of the block to remove it
+// the core of a copy of the tool with the experiment on
+const centered = () => coreWith('experiments: { centerArrows: true }');
 
 test('experiment centerArrows: every arrow of a side uses its middle, except between the same two boxes', () => {
   const Centered = centered(),
@@ -1460,6 +1463,7 @@ test('every error of the core has a key, in both languages, with the English mes
     roles: { nothing: 'data', web: 'nothing' },
     sketch: { entry: 'nothing' },
     c4: { externals: 'red' },
+    c4Arrows: 'wavy',
   });
   vm.createContext(core);
   for (const f of ['text', 'icons', 'kinds', 'palette']) vm.runInContext(read(`src/${f}.js`), core);
@@ -1776,4 +1780,74 @@ test('a level with nothing inside has no band', () => {
         `${level} ${style} ${direction}`,
       );
     }
+});
+
+test('c4Arrows takes straight or curved, a wrong value warns, and a colors.js without it gives no warning', () => {
+  for (const colors of ['{}', "{ c4Arrows: 'straight' }", "{ c4Arrows: 'curved' }", null])
+    assert.equal(withColors(colors).r.status, 0, String(colors));
+  const { r } = withColors("{ c4Arrows: 'wavy' }");
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /c4Arrows is 'straight' or 'curved', not "wavy"/);
+  const wrong = coreWith("c4Arrows: 'wavy'"),
+    svg = core => core.renderSvg(core.parse(read('example/ecommerce.arc')), 'ecommerce', 'auto', 'c4');
+  assert.equal(svg(wrong), svg(Arc23), 'and the arrows are straight');
+});
+
+// whether the three points are in a line
+const inLine = (a, b, c) => Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) < 1e-3;
+const isStraight = pts => pts.every(p => inLine(pts[0], p, pts.at(-1)));
+// whether a line goes into a box that it does not link, or into the title of the frame
+const boxHit = (scene, e) =>
+  scene.nodes.filter(
+    n =>
+      n.id !== e.a &&
+      n.id !== e.b &&
+      e.pts.some(([x, y]) => x > n.x && x < n.x + BOX[0] && y > n.y && y < n.y + BOX[1]),
+  ).length;
+
+test('c4Arrows curved: smooth curves where the arrow is free, straight when aligned, the same way around boxes', () => {
+  for (const experiments of ['', ', experiments: { centerArrows: true }']) {
+    const Curved = coreWith("c4Arrows: 'curved'" + experiments),
+      Straight = experiments ? coreWith("c4Arrows: 'straight'" + experiments) : Arc23;
+    let curves = 0,
+      aligned = 0;
+    for (const [name, text] of [...MODELS.map(f => [f, read(f)]), ['placed', PLACED]]) {
+      const [A, B] = [Straight, Curved].map(core => core.parse(text));
+      for (const level of Straight.levelsOf(A))
+        for (const style of Arc23.STYLES)
+          for (const direction of ['horizontal', 'vertical']) {
+            const [s, c] = [
+                [Straight, A],
+                [Curved, B],
+              ].map(([core, m]) => core.compose(m, level, 1200, 750, direction, style)),
+              where = `${name}, ${level}, ${style}, ${direction}${experiments}`;
+            if (style === 'sketch') {
+              assert.deepEqual(c.edges, s.edges, where);
+              continue;
+            }
+            const at = scene => scene.nodes.map(n => [n.id, n.x, n.y]);
+            assert.deepEqual(at(c), at(s), where);
+            c.edges.forEach((e, i) => {
+              const q = s.edges[i],
+                arrow = `${e.a} to ${e.b} of ${where}`;
+              assert.ok(boxHit(c, e) <= boxHit(s, q), `a box in the way of ${arrow}`);
+              if (e.bent) curves++;
+              // with the ends in the same row or column, it stays as it was
+              const [p, z] = [q.pts[0], q.pts.at(-1)];
+              if (isStraight(q.pts) && (Math.abs(p[0] - z[0]) < 0.9 || Math.abs(p[1] - z[1]) < 0.9)) {
+                if (!q.whole) assert.ok(isStraight(e.pts), arrow);
+                aligned++;
+              }
+              // no corner: the direction never turns at once
+              if (e.bent)
+                for (let k = 2; k < e.pts.length; k++) {
+                  const [u, v, w] = e.pts.slice(k - 2, k + 1),
+                    turn = Math.atan2(w[1] - v[1], w[0] - v[0]) - Math.atan2(v[1] - u[1], v[0] - u[0]);
+                  assert.ok(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 0.5, `a corner in ${arrow}`);
+                }
+            });
+          }
+    }
+    assert.ok(curves > 100 && aligned > 100, `${curves} curves, ${aligned} aligned`);
+  }
 });

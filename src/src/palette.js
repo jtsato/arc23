@@ -112,7 +112,11 @@
     });
 
   // classic, darkC4 and drawio are now part of the product; an old colors.js that has them is still valid
-  warnUnknownKeys(CONFIG, ['sketch', 'c4', 'roles', 'experiments'], 'COLORS');
+  warnUnknownKeys(CONFIG, ['sketch', 'c4', 'c4Arrows', 'roles', 'experiments'], 'COLORS');
+
+  const c4Arrows = CONFIG.c4Arrows ?? 'straight';
+  if (!['straight', 'curved'].includes(c4Arrows))
+    warn('warning.c4Arrows', `colors.js: c4Arrows is 'straight' or 'curved', not "${c4Arrows}"`, { value: c4Arrows });
 
   warnUnknownKeys(CONFIG.experiments, ['centerArrows', 'classic', 'darkC4', 'drawio'], 'experiments');
 
@@ -202,6 +206,7 @@
     C4_SYSTEM_COLORS,
     themesOf,
     EXPERIMENTS: CONFIG.experiments || {},
+    C4_CURVED: c4Arrows === 'curved',
     themeColors,
     ROLE_NAMES,
     warnings,

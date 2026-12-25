@@ -176,9 +176,16 @@
         text(n.title, cx, n.y + 66, Math.round(fitFontSize(n.title, 20, BOX_WIDTH - 26)), INK, g);
         if (sketchTextLines(n).length) text(sketchTextLines(n).join('\n'), cx, n.y + 96, 14, GRAY, g);
       });
-    // no loose points in the middle: the arrow follows when the box moves
+    // some points of a curve, about one in six: Excalidraw draws its own curve through them
+    const some = p => {
+      const n = Math.max(4, Math.round(p.length / 6));
+      return Array.from({ length: n + 1 }, (_, i) => p[Math.round((i * (p.length - 1)) / n)]);
+    };
+    // no loose points in the middle: the arrow follows when the box moves. Only a curved arrow of C4 needs them
     state.scene.edges.forEach(e => {
-      const p = e.elbow,
+      const bent = isC4 && e.bent,
+        elbowed = e.long && !bent,
+        p = bent ? some(e.pts) : e.elbow,
         c = isC4 ? '#4a4a4a' : e.dash ? MESSAGE_COLORS[1] : INK,
         z = p.length - 1;
       const bd = (q, [x, y]) => {
@@ -195,11 +202,11 @@
       };
       const a = poly('arrow', p, c, 0, {
         endArrowhead: 'arrow',
-        elbowed: e.long,
-        roundness: null,
+        elbowed,
+        roundness: bent ? { type: 2 } : null,
         strokeStyle: e.dash || isC4 ? 'dashed' : 'solid',
         ...(isC4 ? { roughness: 0, endArrowhead: 'triangle' } : {}),
-        ...(e.long ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
+        ...(elbowed ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
         startBinding: bd(e.a, p[0]),
         endBinding: bd(e.b, p[z]),
       });

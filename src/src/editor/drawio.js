@@ -3,6 +3,7 @@
   const {
     editor,
     KIND_COLORS,
+    C4_CURVED,
     MESSAGE_COLORS,
     BOX_WIDTH,
     BOX_HEIGHT,
@@ -262,25 +263,30 @@
     }
 
     scene.edges.forEach((e, i) => {
-      const around = !isC4 && goesAround(e),
-        // in Sketch, what is a curve on the screen is a curve in draw.io too; the rest goes in straight stretches
-        curved = !isC4 && !around && !isStraight(e.pts),
+      const around = (!isC4 || C4_CURVED) && goesAround(e),
+        // what is a curve on the screen, in Sketch or in C4 with curved arrows, is a curve in draw.io too; the rest goes
+        // in straight stretches
+        // an arrow to the frame says nothing about being bent, hence the !!
+        curved = !!(isC4 ? e.bent : !around) && !isStraight(e.pts),
         p = curved ? e.pts : e.elbow,
         color = isC4 ? '#4a4a4a' : e.dash ? MESSAGE_COLORS[2] : '#4a4a52',
         // where the arrow touches a shape, from 0 to 1
         touch = (id, [x, y]) => {
           const [bx, by, w, h] = place.get(cellId(id));
-          const at = [(x - bx) / w, (y - by) / h].map(v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000);
-          // the queue is a cylinder lying down, and draw.io turns its points along with it
-          return isC4 && id !== level && shapeOf(model.nodes.get(id).kind) === 'queue' ? [at[1], 1 - at[0]] : at;
+          return [(x - bx) / w, (y - by) / h].map(v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000);
         },
-        [exitX, exitY] = touch(e.a, p[0]),
-        [entryX, entryY] = touch(e.b, p[p.length - 1]),
-        end = (id, x, y) => {
+        end = (id, [x, y]) => {
           const [bx, by, w, h] = place.get(cellId(id));
           return [bx + x * w, by + y * h];
         },
-        ends = [end(e.a, exitX, exitY), end(e.b, entryX, entryY)],
+        from = touch(e.a, p[0]),
+        to = touch(e.b, p[p.length - 1]),
+        ends = [end(e.a, from), end(e.b, to)],
+        // the queue is a cylinder lying down, and draw.io turns its points along with it: the style takes them unturned
+        turned = (id, [x, y]) =>
+          isC4 && id !== level && shapeOf(model.nodes.get(id).kind) === 'queue' ? [y, 1 - x] : [x, y],
+        [exitX, exitY] = turned(e.a, from),
+        [entryX, entryY] = turned(e.b, to),
         curve = curved && curveOf(p, e.long),
         router = curve.single && routed(curve.main, ...ends),
         // the points between the ends: the router finds its own, which are not written

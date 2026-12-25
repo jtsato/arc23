@@ -69,6 +69,13 @@ for (const style of STYLES)
       );
     });
 
+test('in C4, a level with arrows to the frame is copied', async ({ editor }) => {
+  await editor.open(model('whole-system'), { style: 'c4' });
+  await editor.enter('Library');
+  await editor.menu('Export', /draw\.io/);
+  await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
+});
+
 test('text of the model does not become markup in draw.io', async ({ editor }) => {
   await editor.open('a = web "<img src=x onerror=alert(1)> & \'more\'"\n');
   await editor.menu('Export', /draw\.io/);
@@ -241,8 +248,11 @@ const arrows = async editor => {
   const { boxes, list } = await editor.page.evaluate(async () => {
     const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml'),
       number = (e, k) => +(e?.getAttribute(k) || 0),
-      boxes = {};
+      boxes = {},
+      turned = {};
     for (const c of d.querySelectorAll('mxCell[vertex]')) {
+      // the queue of C4 lies down: draw.io turns the points of its sides along with it
+      turned[c.id] = c.getAttribute('style').includes('direction=south');
       const g = c.querySelector('mxGeometry'),
         parent = boxes[c.getAttribute('parent')] || [0, 0];
       boxes[c.id] = ['x', 'y', 'width', 'height'].map((k, i) => number(g, k) + (i < 2 ? parent[i] : 0));
@@ -255,7 +265,10 @@ const arrows = async editor => {
             .map(v => v.split('=')),
         ),
         g = c.querySelector('mxGeometry'),
-        end = (id, x, y) => [boxes[id][0] + x * boxes[id][2], boxes[id][1] + y * boxes[id][3]],
+        end = (id, x, y) => {
+          const [u, v] = turned[id] ? [1 - y, x] : [x, y];
+          return [boxes[id][0] + u * boxes[id][2], boxes[id][1] + v * boxes[id][3]];
+        },
         offset = g.querySelector('mxPoint[as="offset"]'),
         path = document.querySelector(`#drawing .g[data-i="${i}"] path:not(.hit-path)`);
       return {
@@ -292,6 +305,18 @@ const arrows = async editor => {
 const isStraight = p => p.every(q => toSegment(q, p[0], p.at(-1)) < 1);
 // known limit: after a long drag, draw.io rounds the corners, and these texts, away from the middle, leave the line
 const AWAY_FROM_MIDDLE = ['Assists customers through the', 'Routes balance requests to the'];
+
+test('with curved arrows in C4, the text of one that touches a queue is on its line', async ({ editor }) => {
+  const folder = path.join(newFolder(), 'arc23');
+  fs.cpSync(TOOL, folder, { recursive: true });
+  const colors = path.join(folder, 'colors.js');
+  fs.writeFileSync(colors, fs.readFileSync(colors, 'utf8').replace("c4Arrows: 'straight'", "c4Arrows: 'curved'"));
+  await editor.open(model('round-trip'), { style: 'c4', url: pathToFileURL(path.join(folder, 'editor.html')).href });
+  await editor.enter('Shop');
+  const curved = (await arrows(editor)).list.filter(a => a.style.curved === '1');
+  expect(curved.length).toBeGreaterThan(0);
+  for (const a of curved) expect(toLine(textAt(a.points, a.x, a.offset), curvedLine(a.points))).toBeLessThan(1.5);
+});
 
 for (const [name, ...levels] of [
   ['digital-bank', 'Digital Bank', 'Accounts'],
