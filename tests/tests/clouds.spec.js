@@ -110,11 +110,11 @@ test('More types shows the types of the cloud first, and the generic ones stay i
   await openEmpty(editor);
   const headings = editor.page.locator('#types-list h3');
   await editor.button('More types').click();
-  await expect(headings).toHaveText(['Generic', 'GCP services']);
+  await expect(headings).toHaveText(['Generic', 'GCP services', 'AWS services', 'Azure services']);
   await choose(editor, 'Google Cloud (GCP)');
   await expect(editor.page.locator('#types')).toBeHidden();
   await editor.button('More types').click();
-  await expect(headings).toHaveText(['GCP services', 'Generic']);
+  await expect(headings).toHaveText(['GCP services', 'Generic', 'AWS services', 'Azure services']);
   await editor.page.locator('#types-list [data-kind=database]').click();
   await expect(editor.code).toHaveValue(/= database /);
 });

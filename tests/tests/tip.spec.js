@@ -30,7 +30,7 @@ test('the browser shows no tip of its own, and screen readers get the shortcut',
   await expect(button(editor, 'Select')).toHaveAttribute('aria-keyshortcuts', 'V');
   await expect(button(editor, 'Connect')).toHaveAttribute('aria-keyshortcuts', 'L');
   await expect(button(editor, 'Select')).toHaveAccessibleDescription(/drag the background/);
-  await expect(button(editor, 'More types')).toHaveAccessibleDescription('All types, including GCP');
+  await expect(button(editor, 'More types')).toHaveAccessibleDescription('All types');
   await expect(tip(editor)).toHaveAttribute('aria-hidden', 'true');
 });
 

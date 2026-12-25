@@ -430,6 +430,135 @@ test('repeating the GCP product in the technology does not duplicate it', () => 
   assert.equal(t('Java'), 'Cloud Run, Java');
 });
 
+// the AWS and Azure types: [type, the GCP type it is like, product name, full name]
+const CLOUD_TYPES = {
+  AWS: [
+    ['elb', 'loadbalancer', 'Elastic Load Balancing', 'Elastic Load Balancing'],
+    ['cloudfront', 'cdn', 'CloudFront', 'Amazon CloudFront'],
+    ['awswaf', 'armor', 'AWS WAF', 'AWS WAF'],
+    ['apigateway', 'apigee', 'Amazon API Gateway', 'Amazon API Gateway'],
+    ['cognito', 'identity', 'Cognito', 'Amazon Cognito'],
+    ['fargate', 'cloudrun', 'Fargate', 'AWS Fargate'],
+    ['lambda', 'functions', 'Lambda', 'AWS Lambda'],
+    ['eks', 'gke', 'EKS', 'Amazon EKS'],
+    ['ec2', 'vm', 'EC2', 'Amazon EC2'],
+    ['flink', 'dataflow', 'Managed Flink', 'Managed Service for Apache Flink'],
+    ['rds', 'cloudsql', 'RDS', 'Amazon RDS'],
+    ['aurora', 'alloydb', 'Aurora', 'Amazon Aurora'],
+    ['auroradsql', 'spanner', 'Aurora DSQL', 'Amazon Aurora DSQL'],
+    ['dynamodb', 'firestore', 'DynamoDB', 'Amazon DynamoDB'],
+    ['elasticache', 'memorystore', 'ElastiCache', 'Amazon ElastiCache'],
+    ['s3', 'storage', 'S3', 'Amazon S3'],
+    ['redshift', 'bigquery', 'Redshift', 'Amazon Redshift'],
+    ['sns', 'pubsub', 'SNS', 'Amazon SNS'],
+    ['msk', 'managedkafka', 'MSK', 'Amazon MSK'],
+    ['eventbridge', 'eventarc', 'EventBridge', 'Amazon EventBridge'],
+    ['sqs', 'pubsub', 'SQS', 'Amazon SQS'],
+    ['eventscheduler', 'scheduler', 'EventBridge Scheduler', 'Amazon EventBridge Scheduler'],
+    ['stepfunctions', 'workflows', 'Step Functions', 'AWS Step Functions'],
+    ['secretsmanager', 'secrets', 'Secrets Manager', 'AWS Secrets Manager'],
+    ['cloudwatch', 'monitoring', 'CloudWatch', 'Amazon CloudWatch'],
+    ['codebuild', 'build', 'CodeBuild', 'AWS CodeBuild'],
+    ['ecr', 'registry', 'ECR', 'Amazon ECR'],
+    ['sagemaker', 'agentplatform', 'SageMaker AI', 'Amazon SageMaker AI'],
+  ],
+  AZURE: [
+    ['azurelb', 'loadbalancer', 'Azure Load Balancer', 'Azure Load Balancer'],
+    ['frontdoor', 'cdn', 'Azure Front Door', 'Azure Front Door'],
+    ['azurewaf', 'armor', 'Azure WAF', 'Azure Web Application Firewall'],
+    ['apim', 'apigee', 'Azure API Management', 'Azure API Management'],
+    ['entra', 'identity', 'Entra External ID', 'Microsoft Entra External ID'],
+    ['containerapps', 'cloudrun', 'Container Apps', 'Azure Container Apps'],
+    ['azurefunctions', 'functions', 'Azure Functions', 'Azure Functions'],
+    ['aks', 'gke', 'AKS', 'Azure Kubernetes Service'],
+    ['azurevm', 'vm', 'Azure Virtual Machines', 'Azure Virtual Machines'],
+    ['streamanalytics', 'dataflow', 'Azure Stream Analytics', 'Azure Stream Analytics'],
+    ['azuresql', 'cloudsql', 'Azure SQL', 'Azure SQL Database'],
+    ['cosmosdb', 'firestore', 'Cosmos DB', 'Azure Cosmos DB'],
+    ['azureredis', 'memorystore', 'Azure Managed Redis', 'Azure Managed Redis'],
+    ['blobstorage', 'storage', 'Blob Storage', 'Azure Blob Storage'],
+    ['synapse', 'bigquery', 'Synapse', 'Azure Synapse Analytics'],
+    ['servicebus', 'pubsub', 'Service Bus', 'Azure Service Bus'],
+    ['eventhubs', 'managedkafka', 'Event Hubs', 'Azure Event Hubs'],
+    ['eventgrid', 'eventarc', 'Event Grid', 'Azure Event Grid'],
+    ['queuestorage', 'tasks', 'Azure Queue Storage', 'Azure Queue Storage'],
+    ['logicapps', 'workflows', 'Logic Apps', 'Azure Logic Apps'],
+    ['keyvault', 'secrets', 'Key Vault', 'Azure Key Vault'],
+    ['azuremonitor', 'monitoring', 'Azure Monitor', 'Azure Monitor'],
+    ['azuredevops', 'build', 'Azure DevOps', 'Azure DevOps'],
+    ['acr', 'registry', 'Azure Container Registry', 'Azure Container Registry'],
+    ['foundry', 'agentplatform', 'Microsoft Foundry', 'Microsoft Foundry'],
+  ],
+};
+
+const boxOf = (kind, tech) => Arc23.parse(`a = ${kind} "A" ""${tech ? ` "${tech}"` : ''}`).nodes.get('a');
+
+test('no type name repeats between GCP, AWS, Azure, the generic types and the other accepted names', () => {
+  const generic = [...read('src/editor/page.js').match(/KIND_NAMES = \{([^}]+)\}/)[1].matchAll(/^\s*(\w+):/gm)];
+  const all = [
+    ...Object.keys(Arc23.GCP),
+    ...Object.keys(Arc23.AWS),
+    ...Object.keys(Arc23.AZURE),
+    ...generic.map(m => m[1]),
+    ...Object.keys(Arc23.KIND_ALIASES),
+  ];
+  assert.deepEqual(
+    all.filter((k, i) => all.indexOf(k) !== i),
+    [],
+  );
+});
+
+test('the AWS and Azure types have the role, the icon and the shape of the GCP type they are like', () => {
+  for (const [cloud, types] of Object.entries(CLOUD_TYPES)) {
+    assert.deepEqual(
+      Object.keys(Arc23[cloud]),
+      types.map(t => t[0]),
+    );
+    for (const [kind, like, name, full] of types) {
+      assert.equal(boxOf(kind).kind, kind);
+      assert.deepEqual([Arc23.PRODUCTS[kind][0], Arc23.PRODUCTS[kind][3]], [name, full], kind);
+      assert.equal(Arc23.KIND_ROLES[kind], Arc23.KIND_ROLES[like], kind);
+      assert.equal(Arc23.ICONS[kind], Arc23.ICONS[like], kind);
+      assert.equal(Arc23.shapeOf(kind), Arc23.shapeOf(like), kind);
+    }
+  }
+});
+
+test('the product name of an AWS or Azure type goes to the technology once, written short, full or not at all', () => {
+  for (const [kind, , name, full] of Object.values(CLOUD_TYPES).flat()) {
+    assert.equal(boxOf(kind).tech, name);
+    assert.equal(boxOf(kind, name).tech, name);
+    assert.equal(boxOf(kind, full).tech, name);
+    assert.equal(boxOf(kind, 'Java').tech, `${name}, Java`);
+    assert.equal(boxOf(kind, 'Java').ownTech, 'Java');
+  }
+});
+
+test('managedkafka, nosql and warehouse: technology, role, icon and shape', () => {
+  assert.equal(boxOf('managedkafka').tech, 'Managed Kafka');
+  assert.equal(boxOf('managedkafka', 'Managed Kafka').tech, 'Managed Kafka');
+  assert.equal(boxOf('managedkafka', 'Managed Service for Apache Kafka').tech, 'Managed Kafka');
+  assert.equal(Arc23.KIND_ROLES.managedkafka, Arc23.KIND_ROLES.streaming);
+  assert.equal(Arc23.ICONS.managedkafka, Arc23.ICONS.streaming);
+  assert.equal(Arc23.shapeOf('managedkafka'), Arc23.shapeOf('streaming'));
+  for (const kind of ['nosql', 'warehouse']) {
+    assert.equal(boxOf(kind).tech, '');
+    assert.equal(Arc23.KIND_ROLES[kind], 'data');
+    assert.equal(Arc23.shapeOf(kind), 'database');
+    assert.equal(Object.values(Arc23.ICONS).filter(i => i === Arc23.ICONS[kind]).length, 1);
+  }
+  assert.notDeepEqual(Arc23.ICONS.nosql, Arc23.ICONS.warehouse);
+});
+
+test('a type with the name of something every object has is unknown, with its line', () => {
+  for (const type of ['constructor', 'Constructor', 'con_structor'])
+    assert.throws(
+      () => Arc23.parse(`a = service "A"\nb = ${type} "B"`),
+      { line: 2, key: 'error.unknownType', values: { type } },
+      type,
+    );
+});
+
 test('a connection to the whole system shows in the image, with the arrow outside the frame', () => {
   const b =
       's = system "S" {\n  a = web "A"\n}\nx = ai "Model X"\nu = person "U"\ns -> x "Asks"\nu -> s.a "Uses"\nu -> s "Knows"',

@@ -1,4 +1,4 @@
-// Kinds of box: the role of each one, the GCP services and the accepted names.
+// Kinds of box: the role of each one, the products of the clouds and the accepted names.
 (Arc23 => {
   const { line, rect, ICONS } = Arc23;
 
@@ -29,6 +29,8 @@
     integration: EXTERNAL,
     auth: SUPPORT,
     database: DATA,
+    nosql: DATA,
+    warehouse: DATA,
     cache: DATA,
     files: DATA,
     queue: MESSAGING,
@@ -777,7 +779,74 @@
       [rect(1.5, 3, 21, 6), line([3.5, 9], [3.5, 21.5], [20.5, 21.5], [20.5, 9]), line([9, 13.5], [15, 13.5])],
     ],
     agentplatform: ['Agent Platform', SUPPORT, ICONS.ai],
+    // a short name, so that the box of Sketch does not cut it
+    managedkafka: ['Managed Kafka', MESSAGING, ICONS.streaming, 'Managed Service for Apache Kafka'],
   };
+
+  // AWS and Azure: [name, the GCP type it is like, full name]. The role, the icon and the shape are those of that type
+  const AWS = {
+    elb: ['Elastic Load Balancing', 'loadbalancer', 'Elastic Load Balancing'],
+    cloudfront: ['CloudFront', 'cdn', 'Amazon CloudFront'],
+    awswaf: ['AWS WAF', 'armor', 'AWS WAF'],
+    apigateway: ['Amazon API Gateway', 'apigee', 'Amazon API Gateway'],
+    cognito: ['Cognito', 'identity', 'Amazon Cognito'],
+    fargate: ['Fargate', 'cloudrun', 'AWS Fargate'],
+    lambda: ['Lambda', 'functions', 'AWS Lambda'],
+    eks: ['EKS', 'gke', 'Amazon EKS'],
+    ec2: ['EC2', 'vm', 'Amazon EC2'],
+    flink: ['Managed Flink', 'dataflow', 'Managed Service for Apache Flink'],
+    rds: ['RDS', 'cloudsql', 'Amazon RDS'],
+    aurora: ['Aurora', 'alloydb', 'Amazon Aurora'],
+    auroradsql: ['Aurora DSQL', 'spanner', 'Amazon Aurora DSQL'],
+    dynamodb: ['DynamoDB', 'firestore', 'Amazon DynamoDB'],
+    elasticache: ['ElastiCache', 'memorystore', 'Amazon ElastiCache'],
+    s3: ['S3', 'storage', 'Amazon S3'],
+    redshift: ['Redshift', 'bigquery', 'Amazon Redshift'],
+    sns: ['SNS', 'pubsub', 'Amazon SNS'],
+    msk: ['MSK', 'managedkafka', 'Amazon MSK'],
+    eventbridge: ['EventBridge', 'eventarc', 'Amazon EventBridge'],
+    sqs: ['SQS', 'pubsub', 'Amazon SQS'],
+    eventscheduler: ['EventBridge Scheduler', 'scheduler', 'Amazon EventBridge Scheduler'],
+    stepfunctions: ['Step Functions', 'workflows', 'AWS Step Functions'],
+    secretsmanager: ['Secrets Manager', 'secrets', 'AWS Secrets Manager'],
+    cloudwatch: ['CloudWatch', 'monitoring', 'Amazon CloudWatch'],
+    codebuild: ['CodeBuild', 'build', 'AWS CodeBuild'],
+    ecr: ['ECR', 'registry', 'Amazon ECR'],
+    sagemaker: ['SageMaker AI', 'agentplatform', 'Amazon SageMaker AI'],
+  };
+
+  const AZURE = {
+    azurelb: ['Azure Load Balancer', 'loadbalancer', 'Azure Load Balancer'],
+    frontdoor: ['Azure Front Door', 'cdn', 'Azure Front Door'],
+    azurewaf: ['Azure WAF', 'armor', 'Azure Web Application Firewall'],
+    apim: ['Azure API Management', 'apigee', 'Azure API Management'],
+    entra: ['Entra External ID', 'identity', 'Microsoft Entra External ID'],
+    containerapps: ['Container Apps', 'cloudrun', 'Azure Container Apps'],
+    azurefunctions: ['Azure Functions', 'functions', 'Azure Functions'],
+    aks: ['AKS', 'gke', 'Azure Kubernetes Service'],
+    azurevm: ['Azure Virtual Machines', 'vm', 'Azure Virtual Machines'],
+    streamanalytics: ['Azure Stream Analytics', 'dataflow', 'Azure Stream Analytics'],
+    azuresql: ['Azure SQL', 'cloudsql', 'Azure SQL Database'],
+    cosmosdb: ['Cosmos DB', 'firestore', 'Azure Cosmos DB'],
+    azureredis: ['Azure Managed Redis', 'memorystore', 'Azure Managed Redis'],
+    blobstorage: ['Blob Storage', 'storage', 'Azure Blob Storage'],
+    synapse: ['Synapse', 'bigquery', 'Azure Synapse Analytics'],
+    servicebus: ['Service Bus', 'pubsub', 'Azure Service Bus'],
+    eventhubs: ['Event Hubs', 'managedkafka', 'Azure Event Hubs'],
+    eventgrid: ['Event Grid', 'eventarc', 'Azure Event Grid'],
+    queuestorage: ['Azure Queue Storage', 'tasks', 'Azure Queue Storage'],
+    logicapps: ['Logic Apps', 'workflows', 'Azure Logic Apps'],
+    keyvault: ['Key Vault', 'secrets', 'Azure Key Vault'],
+    azuremonitor: ['Azure Monitor', 'monitoring', 'Azure Monitor'],
+    azuredevops: ['Azure DevOps', 'build', 'Azure DevOps'],
+    acr: ['Azure Container Registry', 'registry', 'Azure Container Registry'],
+    foundry: ['Microsoft Foundry', 'agentplatform', 'Microsoft Foundry'],
+  };
+
+  // the products of all the clouds: [name, role, icon, full name, the GCP type it is like]. In GCP the full name is there only when the name is not it
+  const PRODUCTS = { ...GCP };
+  for (const [kind, [name, like, full]] of Object.entries({ ...AWS, ...AZURE }))
+    PRODUCTS[kind] = [name, GCP[like][1], GCP[like][2], full, like];
 
   // the Portuguese names of the first versions still work
   const PORTUGUESE_KINDS = {
@@ -818,5 +887,5 @@
     cloudloadbalancing: 'loadbalancer',
   };
 
-  Object.assign(Arc23, { KIND_COLORS, GCP, PORTUGUESE_KINDS, KIND_ALIASES });
+  Object.assign(Arc23, { KIND_COLORS, GCP, AWS, AZURE, PRODUCTS, PORTUGUESE_KINDS, KIND_ALIASES });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

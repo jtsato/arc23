@@ -1,6 +1,6 @@
 // The page: its parts, names of the kinds, messages and questions.
 (Arc23 => {
-  const { editor, GCP, iconSvg, FONT_CSS, VERSION } = Arc23;
+  const { editor, PRODUCTS, iconSvg, FONT_CSS, VERSION } = Arc23;
   const { t, onLanguage } = editor;
 
   const $ = i => document.getElementById(i);
@@ -29,6 +29,8 @@
     worker: 'Worker',
     auth: 'Authentication',
     database: 'Database',
+    nosql: 'NoSQL Database',
+    warehouse: 'Data Warehouse',
     cache: 'Cache',
     files: 'Files',
     queue: 'Queue',
@@ -37,9 +39,9 @@
     ai: 'AI model',
   };
 
-  const kindName = k => GCP[k]?.[0] || KIND_NAMES[k],
+  const kindName = k => PRODUCTS[k]?.[0] || KIND_NAMES[k],
     // the generic types are translated, the names of products are not
-    kindLabel = k => GCP[k]?.[0] || t('kind.' + k),
+    kindLabel = k => PRODUCTS[k]?.[0] || t('kind.' + k),
     kindIcon = (k, c = 'currentColor') =>
       `<svg viewBox="-1 -1 26 26" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconSvg(k, 0, 0, 1)}</svg>`;
 

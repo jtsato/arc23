@@ -1,6 +1,6 @@
 // The language of the .arc files: reads the text and returns the model.
 (Arc23 => {
-  const { ICONS, GCP, PORTUGUESE_KINDS, KIND_ALIASES } = Arc23;
+  const { ICONS, PRODUCTS, PORTUGUESE_KINDS, KIND_ALIASES } = Arc23;
 
   // sides: the word in the model and the one used in the code
   const SIDES = { above: 'above', below: 'below', 'right-of': 'right', 'left-of': 'left' },
@@ -63,12 +63,14 @@
           id = (scope ? scope + '.' : '') + m[1];
         if (!Object.hasOwn(ICONS, kind)) fail('error.unknownType', `unknown type "${m[2]}". See the names under More types, in the editor`, { type: m[2] });
         if (nodes.has(id)) fail('error.duplicateName', `"${m[1]}" already exists at this level`, { name: m[1] });
+        const [product, , , full] = PRODUCTS[kind] || [];
         nodes.set(id, {
           id,
           kind,
           title: m[3],
           description: m[4] || '',
-          tech: [...new Set([GCP[kind]?.[0], m[5]].filter(Boolean))].join(', '),
+          // the product goes once to the technology, also when written there by its full name
+          tech: [...new Set([product, full && m[5] === full ? product : m[5]].filter(Boolean))].join(', '),
           kids: 0,
           ownTech: m[5] || '',
           lineIndex: i,

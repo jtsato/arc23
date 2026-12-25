@@ -1,10 +1,10 @@
 // Colors: reads colors.js, checks it and builds the tones of each theme.
 (Arc23 => {
-  const { ICONS, KIND_COLORS, GCP } = Arc23;
+  const { ICONS, KIND_COLORS, PRODUCTS } = Arc23;
 
-  for (const k in GCP) {
-    ICONS[k] = GCP[k][2];
-    KIND_COLORS[k] = GCP[k][1];
+  for (const k in PRODUCTS) {
+    ICONS[k] = PRODUCTS[k][2];
+    KIND_COLORS[k] = PRODUCTS[k][1];
   }
 
   const CONFIG =

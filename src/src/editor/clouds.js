@@ -12,7 +12,6 @@
       id: 'gcp',
       short: 'GCP',
       name: 'Google Cloud (GCP)',
-      group: 'types.gcp',
       products: GCP,
       toolbar: ['person', 'system', 'storage', 'apigee', 'cloudrun', 'cloudsql', 'pubsub', 'bigquery', 'external'],
       leaves: ['bigquery', 'apigee', 'storage', 'pubsub', 'cloudsql', 'cloudrun'],
@@ -101,10 +100,7 @@
   };
 
   // in More types, the types of the chosen cloud come first
-  const typeGroups = generic => {
-    const groups = CLOUDS.map(c => [t(c.group), Object.keys(c.products), c.id]);
-    return [generic, ...groups].sort((a, b) => (b[2] === chosen) - (a[2] === chosen));
-  };
+  const typeGroups = groups => [...groups].sort((a, b) => (b[2] === chosen) - (a[2] === chosen));
 
   const toggleList = on => {
     list.hidden = !on;

@@ -1,6 +1,6 @@
 // C4 shapes, shared by the images and the copy to Excalidraw.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { BOX_WIDTH, BOX_HEIGHT, PRODUCTS } = Arc23;
 
   const KIND_SHAPES = {
     person: 'person',
@@ -21,6 +21,8 @@
 
   for (const k of [
     'database',
+    'nosql',
+    'warehouse',
     'cache',
     'cloudsql',
     'alloydb',
@@ -32,7 +34,10 @@
   ])
     KIND_SHAPES[k] = 'database';
 
-  for (const k of ['queue', 'streaming', 'pubsub', 'tasks']) KIND_SHAPES[k] = 'queue';
+  for (const k of ['queue', 'streaming', 'pubsub', 'tasks', 'managedkafka']) KIND_SHAPES[k] = 'queue';
+
+  // the types of AWS and Azure take the shape of the GCP type they are like
+  for (const [kind, [, , , , like]] of Object.entries(PRODUCTS)) if (KIND_SHAPES[like]) KIND_SHAPES[kind] = KIND_SHAPES[like];
 
   const SHAPE_NAMES = {
     person: 'Person',

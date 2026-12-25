@@ -1,6 +1,6 @@
 // The toolbar and the list of types.
 (Arc23 => {
-  const { editor, GCP, escapeXml, translate } = Arc23;
+  const { editor, GCP, AWS, AZURE, PRODUCTS, escapeXml, translate } = Arc23;
 
   const {
     state,
@@ -49,7 +49,7 @@
       .forEach(b => {
         const { tool, kind } = b.dataset;
         // the products keep their names
-        b.lastChild.textContent = GCP[kind] ? kindLabel(kind) : t('tool.' + (tool || kind));
+        b.lastChild.textContent = PRODUCTS[kind] ? kindLabel(kind) : t('tool.' + (tool || kind));
         if (tool) b.setAttribute('aria-description', t('tool.' + tool + 'Title'));
         if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
       });
@@ -213,10 +213,18 @@
 
   const listTypes = () => {
     const q = withoutAccents($('types-search').value.trim()),
-      // by the name in the code, or by the name in either language
-      names = k => [k, ...['en', 'pt'].map(l => GCP[k]?.[0] || translate(l, 'kind.' + k))].join(' '),
+      // by the name in the code, by the name in either language, or by the full name of the product
+      names = k => [k, PRODUCTS[k]?.[3], ...['en', 'pt'].map(l => PRODUCTS[k]?.[0] || translate(l, 'kind.' + k))].join(' '),
       generic = [t('types.generic'), Object.keys(KIND_NAMES)],
-      g = (editor.typeGroups?.(generic) || [generic, [t('types.gcp'), Object.keys(GCP)]])
+      all = [
+        generic,
+        ...[
+          ['types.gcp', GCP, 'gcp'],
+          ['types.aws', AWS, 'aws'],
+          ['types.azure', AZURE, 'azure'],
+        ].map(([key, products, cloud]) => [t(key), Object.keys(products), cloud]),
+      ],
+      g = (editor.typeGroups?.(all) || all)
         .map(([title, l]) => [title, l.filter(k => withoutAccents(names(k)).includes(q))])
         .filter(x => x[1].length);
     $('types-list').innerHTML =
