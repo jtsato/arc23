@@ -631,3 +631,54 @@ for (const button of ['right', 'middle'])
       expect(await seen(editor), `after ${before} ms`).toEqual(NONE);
     }
   });
+
+// the frame of an empty level repeats its box, and gets the focus and the pulse as a box does
+const EMPTY =
+  'bank = system "Bank" {\n  api = api "Accounts API"\n  ledger = rules "Ledger"\n  entries = repository "Entries"\n  api -> ledger "Posts to the"\n  ledger -> entries "Stores through the"\n}\n';
+const ON_LEDGER = { faded: [], comets: ['bank.api > bank.ledger', 'bank.ledger > bank.entries'] },
+  ON_API = { faded: ['bank.entries'], comets: ['bank.api > bank.ledger'] };
+const openLedger = async (editor, style) => {
+  const { page } = editor;
+  await page.clock.install();
+  await editor.open(EMPTY, { style });
+  await editor.code.blur();
+  await page.evaluate(() => (location.hash = 'n-bank-ledger'));
+  await expect(editor.box('Ledger')).toHaveCount(1);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+};
+
+for (const style of ['sketch', 'c4'])
+  test(`the mouse on the box of an empty level, after the wait, pulses its arrows, in ${style}`, async ({ editor }) => {
+    await openLedger(editor, style);
+    const b = await editor.box('Ledger').boundingBox(),
+      // where nothing is painted
+      onFrame = () => editor.page.mouse.move(b.x + 30, b.y + 30);
+    await onFrame();
+    await comesAfterTheWait(editor, ON_LEDGER);
+    await editor.page.mouse.move(...(await blank(editor)));
+    expect(await seen(editor)).toEqual(NONE);
+    // from a neighbor to it
+    await moveTo(editor, 'Accounts API');
+    await run(editor, 500);
+    expect(await seen(editor)).toEqual(ON_API);
+    expect(await fadedArrows(editor)).toEqual(['bank.ledger > bank.entries']);
+    await onFrame();
+    await comesAfterTheWait(editor, ON_LEDGER);
+    expect(await fadedArrows(editor)).toEqual([]);
+    // with it selected, nothing moves
+    await editor.button('Select').click();
+    await editor.page.mouse.click(b.x + 30, b.y + 30);
+    await run(editor, 600);
+    expect(await seen(editor)).toEqual(NONE);
+  });
+
+test('the focus of the keyboard on the box of an empty level does the same', async ({ editor }) => {
+  await openLedger(editor);
+  await editor.page.keyboard.press('Shift');
+  await editor.box('Ledger').focus();
+  await comesAfterTheWait(editor, ON_LEDGER);
+  await editor.box('Entries').focus();
+  await run(editor, 500);
+  expect((await seen(editor)).faded).toEqual(['bank.api']);
+});
