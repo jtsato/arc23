@@ -2,6 +2,24 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 40
+
+- The toolbar has the types of a cloud. The selector above the types has **Generic** and **GCP**, and starts with the cloud that has more boxes in the drawing. The choice is kept with each drawing. The generic types are always in **More types**
+- The toolbar shows only icons. The name shows beside the button, with the mouse, with the keyboard, or by holding the finger on it
+- **Undo** and **Redo** are in a group of their own, below the toolbar
+- In a short window, the last types leave the toolbar, one by one, and stay in **More types**. In a very low window, **Undo** and **Redo** go beside the legend
+- The options of the Menu have icons, and their shortcuts are at the right
+- Every button, icon, list and group on the screen follows the same sizes
+- **C4 Model Classic** has an icon of its own
+- With **Select**, the hand closes while a box is dragged
+
+If you already use it:
+
+- **Undo and Redo** left the group at the bottom right
+- **The names of the tools** are no longer written in the toolbar
+
+The images do not change.
+
 ## 39
 
 - **Copy to draw.io** is in **Menu > Export** for everybody, with nothing to turn on

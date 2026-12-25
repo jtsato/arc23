@@ -6,11 +6,6 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 
 - [ ] **Arrows from the middle of each side.** Turned on with `centerArrows` in `colors.js`. Decide, after some use, if it becomes the only way or leaves
 
-## Version 40
-
-- [ ] **Toolbar by cloud.** A selector with Generic and GCP
-- [ ] **Undo and redo in a group of their own**, below the toolbar
-
 ## Backlog
 
 - [ ] **Legend in the copies for Excalidraw and draw.io.** Today they take the colors with nothing to explain them. The legend would go as normal shapes, below the drawing, in both

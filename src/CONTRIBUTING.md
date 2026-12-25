@@ -58,7 +58,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `texts-en`, `texts-pt`, `i18n` | The texts of the screen in each language, and the choice of the language |
 | `page`, `view`, `levels`, `selection` | Screen, zoom, levels and what is selected |
 | `code`, `edit`, `connections`, `positions`, `drop` | Writes in the text what is done in the diagram |
-| `panel`, `toolbar`, `menu`, `zoom`, `search`, `linked`, `shortcuts` | Each part of the interface |
+| `panel`, `toolbar`, `clouds`, `menu`, `zoom`, `search`, `linked`, `shortcuts` | Each part of the interface |
 | `list` | The list with a marked option, used by the searches and by the connected boxes |
 | `pulse` | The pulse of light on the arrows |
 | `pointer`, `keyboard`, `clipboard` | Mouse, touch and keys |

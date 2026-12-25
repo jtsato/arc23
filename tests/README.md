@@ -48,6 +48,9 @@ npm test
 | `recent` | The list of drawings and the drawing of each tab |
 | `theme` | Light and dark in the three styles, in the editor and on the command line |
 | `style-names` | The names of the styles in both languages, and only their icons when the bar has no room |
+| `clouds` | The types of each cloud in the toolbar, its selector, and the room on the screen |
+| `sizes` | The sizes of the buttons, icons, lists and groups of the screen |
+| `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `classic` | The colors of C4 Classic |
 | `excalidraw` | The copied content. Pasting in the site is still checked by hand |

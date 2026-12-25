@@ -35,6 +35,17 @@
   --on: light-dark(#ffffff, #0d1a26);
   --sel: light-dark(#e2eefa, #203448);
   --bad: light-dark(#b3141f, #ff8f8f);
+  /* the sizes, on a grid of 8, with 4 for the details */
+  --button: 40px;
+  --icon: 20px;
+  --pad: 4px;
+  --round: 12px;
+  --gap: 8px;
+  --edge: 12px;
+  /* a floating group of one row or column of buttons, and the strip of the code panel */
+  --group: calc(var(--button) + 2 * var(--pad));
+  /* an item of a list with two lines */
+  --row2: calc(var(--button) + var(--gap));
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -74,7 +85,7 @@ button {
   background: none;
   border: 1px solid transparent;
   border-radius: 8px;
-  min-height: 40px;
+  min-height: var(--button);
   padding: 0 12px;
   cursor: pointer;
   white-space: nowrap;
@@ -111,13 +122,25 @@ button:disabled {
   position: absolute;
   background: var(--bg);
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--round);
   box-shadow: 0 4px 18px #0000002e;
   z-index: 2;
 }
+/* the line around the floating groups takes no room. The transparent outline is what shows in high contrast, where there
+   is no shadow */
+#toolbar,
+#history,
+#legend,
+#controls {
+  border: 0;
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 4px 18px #0000002e;
+  outline: 1px solid transparent;
+}
 button svg {
-  width: 22px;
-  height: 22px;
+  width: var(--icon);
+  height: var(--icon);
   display: block;
   flex: none;
   pointer-events: none;
@@ -198,23 +221,19 @@ nav i {
 #styles {
   display: flex;
   background: var(--soft);
-  border-radius: 9px;
-  padding: 3px;
+  border-radius: var(--round);
+  padding: var(--pad);
 }
 #styles button {
-  min-height: 34px;
-  border-radius: 7px;
+  min-height: calc(var(--button) - 2 * var(--pad));
+  border-radius: calc(var(--round) - var(--pad));
   display: flex;
   align-items: center;
   gap: 6px;
   position: relative;
 }
-#styles svg {
-  width: 18px;
-  height: 18px;
-}
 #theme {
-  width: 40px;
+  width: var(--button);
   padding: 0;
   display: grid;
   place-items: center;
@@ -228,7 +247,10 @@ nav i {
   position: relative;
 }
 #menu-button {
-  padding: 0 8px;
+  width: var(--button);
+  padding: 0;
+  display: grid;
+  place-items: center;
 }
 #menu {
   position: absolute;
@@ -239,8 +261,12 @@ nav i {
 #menu > .float {
   position: static;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding: 6px;
-  width: 270px;
+  /* as wide as the longest option, up to what a narrow screen holds; the submenus beside follow it */
+  width: max-content;
+  min-width: 270px;
+  max-width: min(320px, calc(100vw - 2 * var(--edge)));
   max-height: calc(100vh - 70px);
   overflow: auto;
 }
@@ -248,13 +274,35 @@ nav i {
   position: absolute;
   left: calc(100% - 2px);
 }
+/* icon, or the mark of chosen, or nothing, in one column, so that all the texts start at the same place */
 #menu button {
-  text-align: left;
-}
-#menu [aria-haspopup] {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: var(--gap);
+  padding: var(--pad) var(--gap);
+  text-align: left;
+  /* with a wide font, a text longer than the Menu takes another line, and only its option grows */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#menu button > .icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+/* the shortcut and the arrow of a submenu share the right side */
+#menu .keys,
+#menu [aria-haspopup]::after {
+  margin-left: auto;
+}
+#menu .keys,
+#menu [aria-haspopup]::after {
+  flex: none;
+}
+#menu .keys {
+  white-space: nowrap;
+  color: var(--dim);
+  font-size: 13px;
 }
 #menu [aria-haspopup]::after,
 #menu .back::before {
@@ -269,12 +317,11 @@ nav i {
   background: var(--sel);
 }
 #menu .back {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   color: var(--dim);
 }
 #menu .back::before {
+  box-sizing: border-box;
+  margin: 0 calc((var(--icon) - 7px) / 2);
   transform: rotate(-135deg);
 }
 #menu .beside .back {
@@ -283,16 +330,15 @@ nav i {
 #menu [role="menuitemcheckbox"],
 #menu [role="menuitemradio"] {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 #menu [role="menuitemcheckbox"]::before,
 #menu [role="menuitemradio"]::before {
   content: "";
+  box-sizing: border-box;
   flex: none;
   width: 18px;
   height: 18px;
+  margin: 0 calc((var(--icon) - 18px) / 2);
   border: 1.5px solid var(--dim);
   border-radius: 5px;
 }
@@ -303,7 +349,7 @@ nav i {
 #menu [role="menuitemcheckbox"][aria-checked="true"]::after {
   content: "";
   position: absolute;
-  left: 18px;
+  left: 14px;
   top: 50%;
   width: 6px;
   height: 10px;
@@ -321,8 +367,16 @@ nav i {
   border-color: var(--ac);
   background: var(--ac) content-box;
 }
+/* forced colors paint every background as that of the screen: the dot would not show */
+@media (forced-colors: active) {
+  #menu [role="menuitemradio"][aria-checked="true"]::before {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: ButtonText content-box;
+  }
+}
 #language-label {
-  padding: 4px 10px;
+  padding: 4px var(--gap);
   color: var(--dim);
   font-size: 13px;
 }
@@ -335,11 +389,22 @@ nav i {
 #recent {
   display: grid;
 }
-#recent button {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 36px;
+/* the name of a drawing stays in one line, and is cut */
+#menu #recent button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+/* on the narrowest screens the longest option takes the room at its right too, to stay in one line */
+@media (max-width: 343px) {
+  #menu #menu-english {
+    padding-right: 0;
+  }
+}
+/* a drawing has no icon: its column stays empty */
+#recent button::before {
+  content: "";
+  flex: none;
+  width: var(--icon);
 }
 #recent span {
   flex: 1;
@@ -361,7 +426,7 @@ nav i {
 }
 #find,
 #logo {
-  width: 40px;
+  width: var(--button);
   padding: 0;
   display: grid;
   place-items: center;
@@ -373,7 +438,7 @@ main {
   grid-template-columns: var(--code-width, 38%) 9px minmax(0, 1fr);
 }
 main.code-hidden {
-  grid-template-columns: 43px minmax(0, 1fr);
+  grid-template-columns: var(--group) minmax(0, 1fr);
 }
 main.code-hidden #divider,
 main.code-hidden .code,
@@ -386,25 +451,26 @@ main.code-hidden #code-panel {
 }
 #code-head {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  padding: 3px;
+  gap: var(--gap);
+  height: var(--group);
+  /* the border takes 1 px of the padding, so the button does not move when the panel opens */
+  padding: var(--pad) var(--pad) calc(var(--pad) - 1px);
   border-bottom: 1px solid var(--rule);
   font-size: 14px;
 }
 #code-head button {
-  min-height: 36px;
-  width: 36px;
+  width: var(--button);
   padding: 0;
   display: grid;
   place-items: center;
 }
-#code-head svg {
-  width: 20px;
-  height: 20px;
-}
+/* closed, it is the border of the panel, at the right, that takes the 1 px */
 main.code-hidden #code-head {
-  border: 0;
+  /* no line: forced colors would paint even a transparent one */
+  border-bottom: 0;
+  padding: var(--pad) calc(var(--pad) - 1px) var(--pad) var(--pad);
 }
 #divider {
   cursor: col-resize;
@@ -624,7 +690,6 @@ dialog button {
   padding: 0 16px;
 }
 .dragging {
-  cursor: var(--cursor-grabbing);
   opacity: 0.85;
 }
 .n,
@@ -641,9 +706,12 @@ dialog button {
 .hand #drawing:active {
   cursor: var(--cursor-grabbing);
 }
-/* while the right or the middle button moves the screen, whatever the tool and what is under the pointer */
+/* while the right or the middle button moves the screen, whatever the tool and what is under the pointer, and while Select
+   drags a box */
 #canvas #drawing.grabbed,
-#canvas #drawing.grabbed * {
+#canvas #drawing.grabbed *,
+#canvas #drawing:has(.dragging),
+#canvas #drawing:has(.dragging) * {
   cursor: var(--cursor-grabbing) !important;
 }
 #canvas .opener {
@@ -705,32 +773,175 @@ dialog button {
 .connect .n {
   cursor: crosshair;
 }
-#toolbar {
-  left: 12px;
-  top: 12px;
+/* the column of the toolbar and of undo and redo, which ends above the legend */
+#tools {
+  position: absolute;
+  left: var(--edge);
+  top: var(--edge);
+  bottom: var(--legend-space, var(--edge));
   display: flex;
   flex-direction: column;
-  padding: 5px;
-  gap: 2px;
-  max-height: calc(100% - 12px - var(--legend-space, 12px));
+  align-items: flex-start;
+  gap: var(--gap);
+  z-index: 2;
+  pointer-events: none;
+}
+#toolbar,
+#history {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad);
+  pointer-events: auto;
+}
+/* its bottom counts where it lies in the row of the legend, on a narrow screen */
+#history {
+  flex: none;
+  bottom: var(--edge);
+}
+/* the selector of the cloud, with the mark of a list in the corner */
+#cloud {
+  border-color: var(--rule);
+  font-size: 13px;
+  font-weight: 600;
+}
+#cloud::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  /* a corner: not made of borders, as forced colors paint the transparent ones too */
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  opacity: 0.6;
+}
+@media (forced-colors: active) {
+  #cloud::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+}
+#clouds {
+  display: grid;
+  padding: var(--pad);
+  width: max-content;
+  z-index: 5;
+}
+#clouds button {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  text-align: left;
+}
+#clouds button::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-left: auto;
+  border: solid var(--ac);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  visibility: hidden;
+}
+#clouds [aria-checked="true"] {
+  background: var(--sel);
+}
+#clouds [aria-checked="true"]::after {
+  visibility: visible;
+}
+#toolbar {
+  min-height: 0;
   overflow: auto;
   scrollbar-width: none;
 }
-#toolbar button {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  width: 70px;
-  min-height: 47px;
-  padding: 4px 2px 3px;
-  font-size: 12px;
-  line-height: 1.15;
+/* too low for the toolbar with undo and redo below it (fitToolbar says so): they go to the row of the legend */
+#canvas:has(#tools.low) {
+  --undo-room: calc(2 * var(--button) + 2 * var(--pad) + var(--gap));
 }
-/* the longer names in Portuguese take two lines */
-html[lang="pt-BR"] #toolbar button {
-  white-space: normal;
-  text-align: center;
+@media (min-width: 861px) {
+  #tools.low {
+    display: contents;
+  }
+  #tools.low #toolbar {
+    position: absolute;
+    left: var(--edge);
+    top: var(--edge);
+    max-height: calc(100% - var(--edge) - max(var(--legend-space, 0px), var(--edge) + var(--group) + var(--gap)));
+    z-index: 2;
+  }
+  #tools.low #history {
+    position: absolute;
+    left: var(--edge);
+    flex-direction: row;
+    z-index: 2;
+  }
+}
+/* on a narrow screen they are there already: the legend comes down to the row of the group at the right, where that
+   row has room for the three */
+@media (min-width: 540px) and (max-width: 860px) {
+  #canvas:has(#tools.low) #legend,
+  #canvas:has(#tools.low) #history {
+    bottom: var(--edge);
+  }
+  #canvas:has(#tools.low) #legend {
+    max-width: calc(100% - var(--controls-width) - 2 * var(--edge) - var(--gap) - var(--undo-room));
+  }
+}
+/* the name of a tool, beside its button, above all that is over the drawing */
+#tip {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  width: max-content;
+  padding: var(--pad) var(--gap);
+  border-radius: 8px;
+  /* apart from a drawing of the same color */
+  outline: 1px solid var(--dim);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  line-height: 20px;
+}
+#tip kbd {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+/* the way from the button to the tip, so that the pointer can go over it */
+#tip::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+}
+#tip.under::before {
+  right: 0;
+  left: 0;
+  top: auto;
+  bottom: 100%;
+  width: auto;
+  height: 8px;
+}
+#toolbar button {
+  /* holding a finger shows the name, and selects nothing */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#toolbar button,
+#history button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--button);
+  padding: 0;
 }
 #toolbar [aria-pressed="true"],
 #toolbar [aria-expanded="true"] {
@@ -743,36 +954,45 @@ html[lang="pt-BR"] #toolbar button {
   content: "";
   position: absolute;
   left: 0;
-  top: 7px;
-  bottom: 7px;
+  top: 8px;
+  bottom: 8px;
   border-left: 3px solid var(--ac);
 }
 #toolbar hr {
+  align-self: stretch;
   border: 0;
   border-top: 1px solid var(--rule);
-  margin: 3px 6px;
+  margin: var(--pad);
 }
 #canvas {
   container-type: inline-size;
 }
 #legend {
-  left: 12px;
-  bottom: 12px;
-  max-width: calc(100% - 486px);
-  padding: 8px 12px;
-  font-size: 13px;
+  left: calc(var(--edge) + var(--undo-room, 0px));
+  bottom: var(--edge);
+  max-width: calc(100% - 406px - var(--undo-room, 0px));
+  padding: var(--pad);
+  font-size: 14px;
   display: flex;
-  gap: 4px 14px;
+  gap: 16px;
   line-height: 20px;
 }
+/* one line of the legend is as tall as a button, as the group at the right */
+#legend b,
+#legend-items {
+  min-height: var(--button);
+  align-content: center;
+}
 #legend b {
+  padding-left: var(--gap);
   font-weight: 600;
   flex: none;
 }
 #legend-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 0 16px;
+  padding-right: var(--gap);
 }
 #legend-items > span {
   display: flex;
@@ -801,14 +1021,14 @@ html[lang="pt-BR"] #toolbar button {
   height: 15px;
 }
 #controls {
-  right: 12px;
-  bottom: 12px;
+  right: var(--edge);
+  bottom: var(--edge);
   display: flex;
-  padding: 4px;
+  padding: var(--pad);
   align-items: center;
 }
 #controls button {
-  min-width: 40px;
+  min-width: var(--button);
   padding: 0 9px;
   display: grid;
   place-items: center;
@@ -824,9 +1044,16 @@ html[lang="pt-BR"] #toolbar button {
   font-variant-numeric: tabular-nums;
 }
 @container (max-width:760px) {
+  #legend,
+  #history {
+    bottom: calc(var(--edge) + var(--group) + var(--gap));
+  }
   #legend {
-    bottom: 70px;
-    max-width: calc(100% - 24px);
+    max-width: calc(100% - 2 * var(--edge) - var(--undo-room, 0px));
+  }
+  /* above the group at the right, also with no legend */
+  #tools {
+    bottom: max(var(--legend-space, var(--edge)), calc(var(--edge) + var(--group) + var(--gap)));
   }
 }
 @container (max-width:460px) {
@@ -838,22 +1065,9 @@ html[lang="pt-BR"] #toolbar button {
     padding: 0 7px;
   }
 }
-@media (max-height: 760px) and (min-width: 861px) {
-  #toolbar button {
-    min-height: 38px;
-    padding: 2px 2px 1px;
-  }
-  #toolbar svg {
-    width: 19px;
-    height: 19px;
-  }
-  #toolbar hr {
-    margin: 2px 6px;
-  }
-}
 #zoom-menu {
-  right: 12px;
-  bottom: 70px;
+  right: var(--edge);
+  bottom: calc(var(--edge) + var(--group) + var(--gap));
   display: grid;
   padding: 6px;
   width: 270px;
@@ -895,8 +1109,8 @@ html[lang="pt-BR"] #toolbar button {
   gap: 10px;
   width: 100%;
   text-align: left;
-  padding: 4px 8px;
-  min-height: 46px;
+  padding: 0 8px;
+  min-height: var(--row2);
 }
 #search-list span {
   overflow: hidden;
@@ -940,14 +1154,16 @@ html[lang="pt-BR"] #toolbar button {
   gap: 10px;
   width: 100%;
   text-align: left;
-  padding: 6px 8px;
+  align-items: center;
+  padding: 3px 8px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
+#linked button:has(small) {
+  min-height: var(--row2);
+}
 #linked .icon {
   flex: none;
-  width: 18px;
-  height: 18px;
 }
 #linked small {
   display: block;
@@ -1015,10 +1231,10 @@ main:has(#panel:not([hidden])) #toast {
   max-width: min(430px, calc(100% - 400px));
 }
 #types {
-  left: 98px;
-  top: 12px;
-  bottom: 12px;
-  width: min(330px, calc(100% - 104px));
+  left: calc(var(--edge) + var(--group) + var(--gap));
+  top: var(--edge);
+  bottom: var(--edge);
+  width: min(330px, calc(100% - var(--group) - 3 * var(--gap)));
   display: flex;
   flex-direction: column;
   padding: 12px;
@@ -1154,33 +1370,44 @@ main:has(#panel:not([hidden])) #toast {
     flex: 1;
     min-width: 8em;
   }
-  #toolbar {
-    flex-direction: row;
-    right: 12px;
-    max-width: calc(100% - 24px);
+  /* the toolbar lies at the top; undo and redo share the row of the legend, which takes nothing more of the drawing */
+  #tools {
+    display: contents;
   }
-  #toolbar button {
-    flex: none;
-    width: 70px;
+  #toolbar {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    top: var(--edge);
+    flex-direction: row;
   }
   #toolbar hr {
     border: 0;
     border-left: 1px solid var(--rule);
-    margin: 6px 2px;
+    margin: var(--pad);
   }
   #toolbar [aria-pressed="true"]::before,
   #toolbar [aria-expanded="true"]::before {
     top: auto;
     bottom: 0;
-    left: 12px;
-    right: 12px;
+    left: 8px;
+    right: 8px;
     border-left: 0;
     border-bottom: 3px solid var(--ac);
   }
+  #history {
+    position: absolute;
+    left: var(--edge);
+    flex-direction: row;
+    z-index: 2;
+  }
+  #canvas {
+    --undo-room: calc(2 * var(--button) + 2 * var(--pad) + var(--gap));
+  }
   #types {
-    left: 12px;
-    top: 78px;
-    width: calc(100% - 24px);
+    left: var(--edge);
+    top: calc(var(--edge) + var(--group) + var(--gap));
+    width: calc(100% - 2 * var(--edge));
   }
   #legend-items {
     flex-wrap: nowrap;
@@ -1200,7 +1427,7 @@ main:has(#panel:not([hidden])) #toast {
     border-radius: 14px 14px 0 0;
   }
   #toast {
-    top: 80px;
+    top: calc(var(--edge) + var(--group) + var(--gap) + 2px);
     max-width: calc(100% - 24px);
   }
 }
@@ -1236,16 +1463,16 @@ html.translating body {
         </button>
         <div id="menu" hidden>
           <div id="menu-main" class="float" role="menu" aria-label="Menu" data-i18n-label="menu.label">
-            <button id="menu-new" type="button" role="menuitem" tabindex="-1" data-i18n="menu.new">New</button>
-            <button id="menu-open" type="button" role="menuitem" tabindex="-1" data-i18n="menu.open">Open file… (Ctrl+O)</button>
-            <button id="menu-recent" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="recent-menu" data-i18n="menu.recent">Open recent</button>
-            <button id="menu-examples" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="examples" data-i18n="menu.examples">Examples</button>
+            <button id="menu-new" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.new">New</span></button>
+            <button id="menu-open" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.open">Open file…</span></button>
+            <button id="menu-recent" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="recent-menu"><span data-i18n="menu.recent">Open recent</span></button>
+            <button id="menu-examples" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="examples"><span data-i18n="menu.examples">Examples</span></button>
             <hr />
-            <button id="menu-download" type="button" role="menuitem" tabindex="-1" data-i18n="menu.download">Save model (Ctrl+S)</button>
-            <button id="menu-export" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="export" data-i18n="menu.export">Export</button>
-            <button id="menu-english" type="button" role="menuitem" tabindex="-1" hidden data-i18n="menu.english">Convert keywords to English</button>
+            <button id="menu-download" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.download">Save model</span></button>
+            <button id="menu-export" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="export"><span data-i18n="menu.export">Export</span></button>
+            <button id="menu-english" type="button" role="menuitem" tabindex="-1" hidden><span data-i18n="menu.english">Convert keywords to English</span></button>
             <hr />
-            <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences" data-i18n="menu.preferences">Preferences</button>
+            <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences"><span data-i18n="menu.preferences">Preferences</span></button>
             <hr />
             <div id="version" role="menuitem" aria-disabled="true" tabindex="-1"></div>
           </div>
@@ -1253,17 +1480,17 @@ html.translating body {
             <div id="recent" role="group" aria-labelledby="menu-recent"></div>
           </div>
           <div id="examples" class="float" role="menu" aria-labelledby="menu-examples" hidden>
-            <button id="menu-example" type="button" role="menuitem" tabindex="-1" data-i18n="menu.example">E-commerce</button>
-            <button id="menu-bank" type="button" role="menuitem" tabindex="-1" data-i18n="menu.bank">Digital bank</button>
+            <button id="menu-example" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.example">E-commerce</span></button>
+            <button id="menu-bank" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.bank">Digital bank</span></button>
           </div>
           <div id="export" class="float" role="menu" aria-labelledby="menu-export" hidden>
-            <button id="menu-png" type="button" role="menuitem" tabindex="-1" data-i18n="menu.png">PNG image</button>
-            <button id="menu-excalidraw" type="button" role="menuitem" tabindex="-1" data-i18n="menu.excalidraw">Copy to Excalidraw</button>
-            <button id="menu-drawio" type="button" role="menuitem" tabindex="-1" data-i18n="menu.drawio">Copy to draw.io</button>
-            <button id="menu-copy" type="button" role="menuitem" tabindex="-1" data-i18n="menu.copy">Copy model code</button>
+            <button id="menu-png" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.png">PNG image</span></button>
+            <button id="menu-excalidraw" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.excalidraw">Copy to Excalidraw</span></button>
+            <button id="menu-drawio" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.drawio">Copy to draw.io</span></button>
+            <button id="menu-copy" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.copy">Copy model code</span></button>
           </div>
           <div id="preferences" class="float" role="menu" aria-labelledby="menu-preferences" hidden>
-            <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1" data-i18n="menu.animate">Animate arrows</button>
+            <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span data-i18n="menu.animate">Animate arrows</span></button>
             <hr />
             <div id="language-label" data-i18n="menu.language">Language</div>
             <div role="group" aria-labelledby="language-label">
@@ -1336,7 +1563,23 @@ html.translating body {
       ></div>
       <section id="canvas" aria-label="Diagram" data-i18n-label="bar.diagram">
         <svg id="drawing" tabindex="-1" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div id="toolbar" class="float" role="toolbar" aria-label="Tools" data-i18n-label="bar.tools"></div>
+        <!-- the toolbar and, below it, undo and redo -->
+        <div id="tools">
+          <div id="toolbar" class="float" role="toolbar" aria-label="Tools" data-i18n-label="bar.tools"></div>
+          <div id="history" class="float">
+            <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" data-i18n-label="bar.undo" data-i18n-title="bar.undoTitle">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                <path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" />
+              </svg></button
+            ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-i18n-label="bar.redo" data-i18n-title="bar.redoTitle">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                <path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <!-- the name of the tool under the pointer or with the focus, which the screen reader takes from the button -->
+        <div id="tip" aria-hidden="true" hidden></div>
         <div id="types" class="float" hidden>
           <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" role="combobox" aria-expanded="true" aria-controls="types-list" autocomplete="off" />
           <div id="types-list" role="listbox" aria-label="Types found" data-i18n-label="types.found"></div>
@@ -1350,15 +1593,7 @@ html.translating body {
         </div>
         <div id="zoom-menu" class="float" role="menu" aria-label="Zoom" data-i18n-label="bar.zoom" hidden></div>
         <div id="controls" class="float">
-          <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" data-i18n-label="bar.undo" data-i18n-title="bar.undoTitle">
-            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-              <path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3" />
-            </svg></button
-          ><button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-i18n-label="bar.redo" data-i18n-title="bar.redoTitle">
-            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-              <path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3" />
-            </svg></button
-          ><button
+          <button
             id="auto-arrange"
             type="button"
             title="Return this level to the automatic layout. The direction and the positions you chose are removed."
@@ -1367,7 +1602,8 @@ html.translating body {
           >
             Auto-arrange</button
           ><button id="direction" type="button"></button><span></span
-          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" data-i18n-label="bar.zoomOut" data-i18n-title="bar.zoomOutTitle">−</button
+          ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" data-i18n-label="bar.zoomOut" data-i18n-title="bar.zoomOutTitle">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 12h14" /></svg></button
           ><button
             id="zoom-level"
             type="button"
@@ -1380,7 +1616,8 @@ html.translating body {
             aria-controls="zoom-menu"
           >
             100%</button
-          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)" data-i18n-label="bar.zoomIn" data-i18n-title="bar.zoomInTitle">+</button><span></span
+          ><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (Ctrl++)" data-i18n-label="bar.zoomIn" data-i18n-title="bar.zoomInTitle">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button><span></span
           ><button id="help" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-i18n-label="bar.help" data-i18n-title="bar.helpTitle">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
@@ -5427,7 +5664,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   } = Arc23;
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
-  const VERSION = '39, 2026-12-24';
+  const VERSION = '40, 2026-12-24';
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
   function viewOf(model, level, style) {
@@ -5558,10 +5795,10 @@ ${paint(scene, model, level, false)}${legend}
   (Arc23.texts ??= {}).en = {
     'menu.label': 'Menu',
     'menu.new': 'New',
-    'menu.open': 'Open file… (Ctrl+O)',
+    'menu.open': 'Open file…',
     'menu.recent': 'Open recent',
     'menu.examples': 'Examples',
-    'menu.download': 'Save model (Ctrl+S)',
+    'menu.download': 'Save model',
     'menu.export': 'Export',
     'menu.english': 'Convert keywords to English',
     'menu.preferences': 'Preferences',
@@ -5614,12 +5851,14 @@ ${paint(scene, model, level, false)}${legend}
     'bar.openFile': 'Open a model file',
     'tool.select': 'Select',
     'tool.selectTitle':
-      'Select and move boxes; drag the background to select several. Click again for the hand, that moves the screen and opens a box with one click (V)',
+      'Select and move boxes; drag the background to select several. Click again for the hand, that moves the screen and opens a box with one click',
     'tool.connect': 'Connect',
-    'tool.connectTitle': 'Connect two boxes (L)',
+    'tool.connectTitle': 'Connect two boxes',
     'tool.more': 'More types',
     'tool.moreTitle': 'All types, including GCP',
-    'tool.add': 'Add {name}',
+    'cloud.selector': 'Cloud: {name}',
+    'cloud.generic': 'Generic',
+    'cloud.list': 'Cloud of the toolbar',
     'tool.person': 'Person',
     'tool.system': 'System',
     'tool.web': 'Web',
@@ -5934,10 +6173,10 @@ ${paint(scene, model, level, false)}${legend}
   (Arc23.texts ??= {}).pt = {
     'menu.label': 'Menu',
     'menu.new': 'Novo',
-    'menu.open': 'Abrir arquivo… (Ctrl+O)',
+    'menu.open': 'Abrir arquivo…',
     'menu.recent': 'Abrir recente',
     'menu.examples': 'Exemplos',
-    'menu.download': 'Salvar modelo (Ctrl+S)',
+    'menu.download': 'Salvar modelo',
     'menu.export': 'Exportar',
     'menu.english': 'Converter palavras-chave para inglês',
     'menu.preferences': 'Preferências',
@@ -5990,12 +6229,14 @@ ${paint(scene, model, level, false)}${legend}
     'bar.openFile': 'Abrir um arquivo de modelo',
     'tool.select': 'Selecionar',
     'tool.selectTitle':
-      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que move a tela e abre uma caixa com um clique (V)',
+      'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que move a tela e abre uma caixa com um clique',
     'tool.connect': 'Conectar',
-    'tool.connectTitle': 'Conectar duas caixas (L)',
+    'tool.connectTitle': 'Conectar duas caixas',
     'tool.more': 'Mais tipos',
     'tool.moreTitle': 'Todos os tipos, inclusive os do GCP',
-    'tool.add': 'Adicionar {name}',
+    'cloud.selector': 'Nuvem: {name}',
+    'cloud.generic': 'Genérico',
+    'cloud.list': 'Nuvem da barra de ferramentas',
     'tool.person': 'Pessoa',
     'tool.system': 'Sistema',
     'tool.web': 'Web',
@@ -6835,8 +7076,13 @@ user -> main.site "Uses the system through" "HTTPS"
     state.scene = sceneFor(600, 500);
     updateLegend(); 
     const width = drawing.clientWidth || 600,
-      height = drawing.clientHeight || 400,
-      [left, top, bottom] = isNarrow() ? [8, 76, legendSpace()] : [98, 10, legendSpace()],
+      height = drawing.clientHeight || 400;
+    editor.showCloud?.();
+    editor.fitToolbar();
+    const bottom = legendSpace();
+    const bar = $('toolbar').getBoundingClientRect(),
+      canvas = $('canvas').getBoundingClientRect(),
+      [left, top] = isNarrow() ? [8, bar.bottom - canvas.top + 6] : [bar.right - canvas.left + 4, 10],
       freeWidth = Math.max(80, width - left - 10),
       freeHeight = Math.max(80, height - top - bottom);
     state.scene = sceneFor(freeWidth, freeHeight);
@@ -6937,6 +7183,7 @@ user -> main.site "Uses the system through" "HTTPS"
     if (state.scene) build();
   });
   Object.assign(editor, {
+    legendSpace,
     setView,
     animateTo,
     stopAnimation,
@@ -7532,6 +7779,7 @@ user -> main.site "Uses the system through" "HTTPS"
     source.value = state.savedText = drawing.t;
     source.scrollTop = 0;
     editor.update();
+    editor.showCloud?.();
     updateUndoButtons();
     toast(message);
   }
@@ -8975,8 +9223,10 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     drawOverlay,
     addBox,
     clearSelection,
+    isNarrow,
     withoutAccents,
     markedList,
+    legendSpace,
   } = editor;
   const TOOL_ICONS = {
       select: '<path d="M5 3l14 8-6 1.6L9.6 19z"/>',
@@ -8984,26 +9234,129 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
     },
     toolButton = id =>
-      `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg> </button>`;
-  $('toolbar').innerHTML =
-    toolButton('select') +
-    toolButton('connect') +
-    '<hr>' +
-    ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external']
-      .map(k => `<button type="button" data-kind="${k}">${kindIcon(k)} </button>`)
-      .join('') +
-    toolButton('more');
-  const labelToolbar = () =>
-    $('toolbar')
-      .querySelectorAll('button')
-      .forEach(b => {
-        const { tool, kind } = b.dataset;
-        b.title = tool ? t('tool.' + tool + 'Title') : t('tool.add', { name: kindLabel(kind).toLowerCase() });
-        b.lastChild.textContent = t('tool.' + (tool || kind));
-      });
-  labelToolbar();
+      `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg><span class="only-read"></span></button>`;
+  const GENERIC_TYPES = ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external'];
+  $('toolbar').innerHTML = toolButton('select') + toolButton('connect') + '<hr>' + toolButton('more');
   const moreButton = $('toolbar').querySelector('[data-tool=more]');
   moreButton.setAttribute('aria-expanded', false);
+  const SHORTCUTS = { select: 'V', connect: 'L' };
+  const labelToolbar = () =>
+    $('toolbar')
+      .querySelectorAll('[data-tool],[data-kind]')
+      .forEach(b => {
+        const { tool, kind } = b.dataset;
+        b.lastChild.textContent = GCP[kind] ? kindLabel(kind) : t('tool.' + (tool || kind));
+        if (tool) b.setAttribute('aria-description', t('tool.' + tool + 'Title'));
+        if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
+      });
+  const fitToolbar = () => {
+    const bar = $('toolbar'),
+      types = [...bar.querySelectorAll('[data-kind]')];
+    const spills = () => bar.scrollHeight > bar.clientHeight || bar.scrollWidth > bar.clientWidth;
+    const fit = low => {
+      $('tools').classList.toggle('low', low);
+      $('canvas').style.setProperty('--controls-width', $('controls').offsetWidth + 'px');
+      legendSpace();
+      types.forEach(b => (b.hidden = false));
+      types
+        .filter(b => b.dataset.kind !== 'external')
+        .reverse()
+        .every(b => spills() && (b.hidden = true));
+    };
+    fit(false);
+    if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
+  };
+  const showTypes = kinds => {
+    $('toolbar')
+      .querySelectorAll('[data-kind]')
+      .forEach(b => b.remove());
+    moreButton.insertAdjacentHTML(
+      'beforebegin',
+      kinds.map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`).join(''),
+    );
+    labelToolbar();
+    fitToolbar();
+  };
+  showTypes(GENERIC_TYPES);
+  new ResizeObserver(fitToolbar).observe($('canvas'));
+  const HOLD_MS = 500;
+  let tipOf = null,
+    holding,
+    held = false;
+  const hideTip = () => {
+    clearTimeout(holding);
+    tipOf = null;
+    $('tip').hidden = true;
+  };
+  const showTip = b => {
+    const tip = $('tip');
+    if (b.getAttribute('aria-expanded') === 'true') return hideTip();
+    const key = b.getAttribute('aria-keyshortcuts');
+    tipOf = b;
+    tip.innerHTML = escapeXml(b.getAttribute('aria-label') || b.textContent) + (key ? `<kbd>${key}</kbd>` : '');
+    tip.hidden = false;
+    const lying = isNarrow(),
+      origin = $('canvas').getBoundingClientRect(),
+      r = b.getBoundingClientRect(),
+      inside = (v, room) => Math.max(4, Math.min(v, room - 4));
+    tip.classList.toggle('under', lying);
+    tip.style.left =
+      inside(lying ? r.x + r.width / 2 - origin.x - tip.offsetWidth / 2 : r.right - origin.x + 8, origin.width - tip.offsetWidth) + 'px';
+    tip.style.top =
+      inside(lying ? r.bottom - origin.y + 8 : r.y + r.height / 2 - origin.y - tip.offsetHeight / 2, origin.height - tip.offsetHeight) + 'px';
+  };
+  const placeTip = () => {
+    if (tipOf) tipOf.checkVisibility() ? showTip(tipOf) : hideTip();
+  };
+  const toolbar = $('toolbar');
+  new ResizeObserver(placeTip).observe($('canvas'));
+  toolbar.addEventListener('pointerover', e => {
+    const b = e.target.closest('button');
+    if (b && e.pointerType !== 'touch') showTip(b);
+  });
+  const leave = e => {
+    if (e.pointerType === 'touch' || tipOf?.contains(e.relatedTarget) || $('tip').contains(e.relatedTarget)) return;
+    const focused = toolbar.querySelector(':focus-visible');
+    focused ? showTip(focused) : hideTip();
+  };
+  toolbar.addEventListener('pointerout', leave);
+  $('tip').addEventListener('pointerout', leave);
+  toolbar.addEventListener('focusin', e => {
+    if (e.target.matches(':focus-visible')) showTip(e.target);
+  });
+  toolbar.addEventListener('focusout', hideTip);
+  toolbar.addEventListener('scroll', () => (tipOf === document.activeElement ? placeTip() : hideTip()));
+  toolbar.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button');
+    hideTip();
+    held = false;
+    if (b && e.pointerType === 'touch')
+      holding = setTimeout(() => {
+        showTip(b);
+        held = tipOf === b;
+      }, HOLD_MS);
+  });
+  for (const type of ['pointerup', 'pointercancel'])
+    toolbar.addEventListener(type, e => {
+      if (e.pointerType === 'touch') hideTip();
+    });
+  toolbar.addEventListener('contextmenu', e => e.preventDefault());
+  toolbar.addEventListener(
+    'click',
+    e => {
+      if (held && e.detail) e.stopImmediatePropagation();
+      held = false;
+    },
+    true,
+  );
+  document.addEventListener(
+    'keydown',
+    e => {
+      const shortcut = !e.ctrlKey && !e.metaKey && !e.altKey && Object.values(SHORTCUTS).includes(e.key.toUpperCase());
+      if (e.key === 'Escape' || shortcut) hideTip();
+    },
+    true,
+  );
   function setMode(m) {
     state.mode = m;
     state.linkFrom = null;
@@ -9027,10 +9380,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   const listTypes = () => {
     const q = withoutAccents($('types-search').value.trim()),
       names = k => [k, ...['en', 'pt'].map(l => GCP[k]?.[0] || translate(l, 'kind.' + k))].join(' '),
-      g = [
-        [t('types.generic'), Object.keys(KIND_NAMES)],
-        [t('types.gcp'), Object.keys(GCP)],
-      ]
+      generic = [t('types.generic'), Object.keys(KIND_NAMES)],
+      g = (editor.typeGroups?.(generic) || [generic, [t('types.gcp'), Object.keys(GCP)]])
         .map(([title, l]) => [title, l.filter(k => withoutAccents(names(k)).includes(q))])
         .filter(x => x[1].length);
     $('types-list').innerHTML =
@@ -9060,6 +9411,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     const b = e.target.closest('button');
     if (!b) return;
     const { tool: m, kind: k } = b.dataset;
+    if (!m && !k) return;
     if (m === 'more') return toggleTypes($('types').hidden);
     toggleTypes(false);
     if (k) {
@@ -9070,10 +9422,144 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   $('toolbar').addEventListener('click', useTool);
   $('types-list').addEventListener('click', useTool);
   onLanguage(() => {
+    hideTip();
     labelToolbar();
     if (!$('types').hidden) listTypes();
   });
-  Object.assign(editor, { moreButton, setMode, toggleTypes, toggleTool });
+  Object.assign(editor, { GENERIC_TYPES, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar });
+})(globalThis.Arc23);
+(Arc23 => {
+  const { editor, GCP, escapeXml, parse } = Arc23;
+  const { state, $, source, t, onLanguage, isNarrow, showTypes, GENERIC_TYPES, toggleTypes, readRecent } = editor;
+  const CLOUDS = [
+    {
+      id: 'gcp',
+      short: 'GCP',
+      name: 'Google Cloud (GCP)',
+      group: 'types.gcp',
+      products: GCP,
+      toolbar: ['person', 'system', 'storage', 'apigee', 'cloudrun', 'cloudsql', 'pubsub', 'bigquery', 'external'],
+    },
+  ];
+  const GENERIC_ICON =
+    '<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3l4.5 7.5h-9zM4 14h6.5v6.5H4z"/><circle cx="17" cy="17.2" r="3.4"/></svg>';
+  let memory = {};
+  const readChoices = () => {
+    try {
+      return JSON.parse(localStorage.getItem('clouds-v1')) || memory;
+    } catch {
+      return memory;
+    }
+  };
+  const keepChoice = id => {
+    const kept = [state.currentId, ...readRecent().map(d => d.i)];
+    memory = Object.fromEntries(Object.entries({ ...readChoices(), [state.currentId]: id }).filter(([d]) => kept.includes(d)));
+    try {
+      localStorage.setItem('clouds-v1', JSON.stringify(memory));
+    } catch {}
+  };
+  const cloudOfText = () => {
+    let kinds;
+    try {
+      kinds = [...parse(source.value).nodes.values()].map(n => n.kind);
+    } catch {
+      return '';
+    }
+    const counts = CLOUDS.map(c => [kinds.filter(k => c.products[k]).length, c.id]).sort((a, b) => b[0] - a[0]);
+    return counts[0][0] && counts[0][0] !== counts[1]?.[0] ? counts[0][1] : '';
+  };
+  let chosen = '',
+    drawingShown;
+  const selector = document.createElement('button'),
+    list = document.createElement('div');
+  selector.type = 'button';
+  selector.id = 'cloud';
+  selector.setAttribute('aria-haspopup', 'menu');
+  selector.setAttribute('aria-expanded', false);
+  selector.setAttribute('aria-controls', 'clouds');
+  list.id = 'clouds';
+  list.className = 'float';
+  list.hidden = true;
+  list.setAttribute('role', 'menu');
+  $('toolbar').querySelector('hr').after(selector);
+  $('canvas').append(list);
+  const cloud = () => CLOUDS.find(c => c.id === chosen);
+  const label = () => {
+    selector.innerHTML = cloud()?.short || GENERIC_ICON;
+    selector.setAttribute('aria-label', t('cloud.selector', { name: cloud()?.short || t('cloud.generic') }));
+    list.setAttribute('aria-label', t('cloud.list'));
+    list.innerHTML = [{ id: '', name: t('cloud.generic') }, ...CLOUDS]
+      .map(
+        c =>
+          `<button type="button" role="menuitemradio" tabindex="-1" data-cloud="${c.id}" aria-checked="${c.id === chosen}">${escapeXml(c.name)}</button>`,
+      )
+      .join('');
+  };
+  const choose = id => {
+    chosen = id;
+    label();
+    showTypes(cloud()?.toolbar || GENERIC_TYPES);
+  };
+  const showCloud = () => {
+    if (state.currentId === drawingShown) return;
+    drawingShown = state.currentId;
+    const kept = readChoices()[state.currentId];
+    choose(kept === '' || CLOUDS.some(c => c.id === kept) ? kept : cloudOfText());
+  };
+  const typeGroups = generic => {
+    const groups = CLOUDS.map(c => [t(c.group), Object.keys(c.products), c.id]);
+    return [generic, ...groups].sort((a, b) => (b[2] === chosen) - (a[2] === chosen));
+  };
+  const toggleList = on => {
+    list.hidden = !on;
+    selector.setAttribute('aria-expanded', on);
+    if (!on) return;
+    toggleTypes(false);
+    const origin = $('canvas').getBoundingClientRect(),
+      r = selector.getBoundingClientRect(),
+      lying = isNarrow();
+    list.style.left = Math.max(4, Math.min((lying ? r.left : r.right + 8) - origin.left, origin.width - list.offsetWidth - 4)) + 'px';
+    list.style.top = (lying ? r.bottom + 8 : r.top) - origin.top + 'px';
+    list.querySelector('[aria-checked=true]').focus();
+  };
+  const close = () => {
+    toggleList(false);
+    selector.focus();
+  };
+  selector.addEventListener('click', () => toggleList(list.hidden));
+  list.addEventListener('click', e => {
+    const b = e.target.closest('[data-cloud]');
+    if (!b) return;
+    keepChoice(b.dataset.cloud);
+    choose(b.dataset.cloud);
+    close();
+  });
+  list.addEventListener('mousedown', e => e.preventDefault());
+  list.addEventListener('keydown', e => {
+    const items = [...list.children],
+      at = items.indexOf(document.activeElement),
+      to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
+    if (e.key === 'Tab') return close();
+    if (e.key !== 'Escape' && to === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') return close();
+    items.at(to % items.length).focus();
+  });
+  list.addEventListener('focusout', e => {
+    if (e.relatedTarget && !list.contains(e.relatedTarget) && e.relatedTarget !== selector) toggleList(false);
+  });
+  document.addEventListener(
+    'pointerdown',
+    e => {
+      if (!list.hidden && !list.contains(e.target) && !selector.contains(e.target)) toggleList(false);
+    },
+    true,
+  );
+  addEventListener('resize', () => toggleList(false));
+  onLanguage(label);
+  label();
+  Object.assign(editor, { showCloud, typeGroups });
 })(globalThis.Arc23);
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
@@ -9824,11 +10310,39 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     onLanguage,
     setLanguage,
     currentLanguage,
+    isMac,
   } = editor;
+  const MENU_ICONS = {
+    new: '<path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/>',
+    open: '<path d="M3 19V5h6l2 2.5h8V11M3 19l3-8h16l-3 8z"/>',
+    recent: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    examples: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>',
+    export: '<path d="M18 18v3H6V3h8l4 4v3M14 3v4h4M11 14h10M18 11l3 3-3 3"/>',
+    english: '<path d="M3 13l3.5-9 3.5 9M4.3 10h4.4M18.5 7.5V13M5 19h14M16 16l3 3-3 3"/><circle cx="15.8" cy="10.3" r="2.7"/>',
+    preferences: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    png: '<path d="M4 5h16v14H4zM4 17l5-4.5 3.5 3 3-2.5 4.5 4"/><circle cx="9" cy="9.5" r="1.5"/>',
+    excalidraw: '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>',
+    copy: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
+    example: '<path d="M5 8h14l-1 13H6zM9 11V7a3 3 0 016 0v4"/>',
+    bank: '<path d="M3 9l9-6 9 6zM5 12v6M9.7 12v6M14.3 12v6M19 12v6M3 21h18"/>',
+  };
+  MENU_ICONS.drawio = MENU_ICONS.excalidraw;
+  for (const [id, shape] of Object.entries(MENU_ICONS))
+    $('menu-' + id).insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" class="icon" aria-hidden="true">${shape}</svg>`);
+  for (const [id, key] of [
+    ['open', 'O'],
+    ['download', 'S'],
+  ]) {
+    const item = $('menu-' + id);
+    item.setAttribute('aria-keyshortcuts', (isMac ? 'Meta+' : 'Control+') + key);
+    item.insertAdjacentHTML('beforeend', `<span class="keys" aria-hidden="true">${(isMac ? '⌘' : 'Ctrl+') + key}</span>`);
+  }
   {
     const b = $('styles').lastElementChild.cloneNode(true);
     b.dataset.style = 'c4-classic';
     const name = b.querySelector('span');
+    b.querySelectorAll('rect').forEach(r => r.setAttribute('fill', 'currentColor'));
     b.title = name.textContent = t('style.c4Classic');
     b.dataset.i18nTitle = name.dataset.i18n = 'style.c4Classic';
     $('styles').append(b);
@@ -10213,17 +10727,17 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   const place = (from, others) => {
     const list = $('linked'),
       canvas = $('canvas'),
-      toolbar = $('toolbar'),
       panel = $('panel'),
       narrow = isNarrow(),
-      left = narrow ? 8 : toolbar.offsetLeft + toolbar.offsetWidth + 8,
-      top = narrow ? toolbar.offsetTop + toolbar.offsetHeight + 8 : 8,
+      origin = canvas.getBoundingClientRect(),
+      toolbar = $('toolbar').getBoundingClientRect(),
+      left = narrow ? 8 : toolbar.right - origin.left + 8,
+      top = narrow ? toolbar.bottom - origin.top + 8 : 8,
       right = !panel.hidden && !narrow ? panel.offsetLeft - 8 : canvas.clientWidth - 8;
     let bottom = Math.min($('controls').offsetTop, $('legend').hidden ? canvas.clientHeight : $('legend').offsetTop);
     if (!panel.hidden && narrow) bottom = Math.min(bottom, panel.offsetTop);
     bottom = Math.max(bottom - 8, top + 100);
-    const origin = canvas.getBoundingClientRect(),
-      rect = id => {
+    const rect = id => {
         const r = boxElement(id).getBoundingClientRect();
         return [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top];
       },
