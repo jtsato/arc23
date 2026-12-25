@@ -103,7 +103,8 @@ test('a system alone in the drawing can be detailed; people and external systems
   expect(await editor.level()).toBe('Overview > Alone');
   expect(await editor.titles()).toEqual(['Alone']);
   await editor.button('C4 Model').click();
-  await editor.button('Web').click();
+  await editor.button('Client').click();
+  await editor.page.getByRole('menuitem', { name: 'Web' }).click();
   expect(await editor.titles()).toEqual(['Web app']);
 });
 

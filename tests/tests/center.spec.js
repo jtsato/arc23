@@ -64,7 +64,8 @@ for (const style of STYLES)
     await editor.open(model('store'), { style });
     await editor.generic();
     await editor.enter('Store on GCP');
-    await editor.button('Web').click();
+    await editor.button('Client').click();
+    await editor.page.getByRole('menuitem', { name: 'Web' }).click();
     await isCentered(editor, 'add');
     await editor.page.keyboard.press('Escape');
     await editor.selectArrow('store.gateway', 'store.login');

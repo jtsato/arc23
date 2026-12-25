@@ -277,20 +277,24 @@ for (const [w, h] of [
     ).toBeLessThanOrEqual(0);
   });
 
-test('the toolbar has eight kinds, with Mobile', async ({ editor }) => {
+test('the toolbar has eleven buttons of types, with Mobile inside Client', async ({ editor }) => {
   await editor.open(S);
   await editor.generic();
-  await expect(editor.page.locator('#toolbar [data-kind]')).toHaveText([
+  await expect(editor.page.locator('#toolbar [data-kind], #client')).toHaveText([
     'Person',
     'System',
-    'Web',
-    'Mobile',
+    'Client',
     'Service',
     'Database',
     'Queue',
+    'API Gateway',
+    'Files',
+    'Data Warehouse',
+    'NoSQL',
     'External',
   ]);
-  await editor.button('Mobile').click();
+  await editor.button('Client').click();
+  await editor.page.getByRole('menuitem', { name: 'Mobile' }).click();
   expect(await editor.lines(/= mobile/)).toEqual(['mobileApp = mobile "Mobile app"']);
 });
 

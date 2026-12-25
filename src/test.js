@@ -1498,7 +1498,10 @@ test('every text the screen uses exists, and every text is used', () => {
   // the keys made from a name
   const names = (file, block, name) => [...read(file).match(block)[1].matchAll(name)].map(m => m[1]),
     kinds = names('src/editor/page.js', /KIND_NAMES = \{([^}]+)\}/, /^\s*(\w+):/gm),
-    toolbar = names('src/editor/toolbar.js', /\[('person'[^\]]+)\]/, /'(\w+)'/g);
+    // the buttons of the toolbar, and the types in the menu of Client
+    toolbar = [/\[\s*('person'[^\]]+)\]/, /CLIENT_KINDS = \[([^\]]+)\]/].flatMap(block =>
+      names('src/editor/toolbar.js', block, /'(\w+)'/g),
+    );
   assert.equal(kinds.length, Object.keys(en).filter(k => k.startsWith('kind.')).length);
   for (const k of kinds) used.add('kind.' + k);
   for (const k of ['select', 'connect', 'more', ...toolbar]) used.add('tool.' + k);

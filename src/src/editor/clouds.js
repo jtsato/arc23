@@ -1,21 +1,27 @@
 // The toolbar by cloud: the selector, the types of each cloud and the choice of each drawing. A first try, apart from the
 // rest, to be easy to change or to remove.
 (Arc23 => {
-  const { editor, GCP, escapeXml, parse } = Arc23;
+  const { editor, GCP, AWS, AZURE, escapeXml, parse } = Arc23;
 
-  const { state, $, source, t, onLanguage, isNarrow, showTypes, GENERIC, toggleTypes, readRecent } = editor;
+  const { state, $, source, t, onLanguage, showTypes, GENERIC, popupMenu, readRecent } = editor;
 
-  // One entry for each cloud, and all that there is about it in the toolbar. Each type takes the place of the generic one
-  // most like it. The ones in leaves go out in that order when the room is short, the least used first
+  // One entry for each cloud, and all that there is about it in the toolbar. Each type takes the position of the generic
+  // one most like it
+  const cloudEntry = (id, short, name, products, types) => ({
+    id,
+    short,
+    name,
+    products,
+    toolbar: ['person', 'system', 'client', ...types, 'external'],
+  });
+  // prettier-ignore
   const CLOUDS = [
-    {
-      id: 'gcp',
-      short: 'GCP',
-      name: 'Google Cloud (GCP)',
-      products: GCP,
-      toolbar: ['person', 'system', 'storage', 'apigee', 'cloudrun', 'cloudsql', 'pubsub', 'bigquery', 'external'],
-      leaves: ['bigquery', 'apigee', 'storage', 'pubsub', 'cloudsql', 'cloudrun'],
-    },
+    cloudEntry('gcp', 'GCP', 'Google Cloud (GCP)', GCP,
+      ['cloudrun', 'cloudsql', 'pubsub', 'apigee', 'storage', 'bigquery', 'firestore']),
+    cloudEntry('aws', 'AWS', 'Amazon Web Services (AWS)', AWS,
+      ['fargate', 'rds', 'sqs', 'apigateway', 's3', 'redshift', 'dynamodb']),
+    cloudEntry('azure', 'Azure', 'Microsoft Azure', AZURE,
+      ['containerapps', 'azuresql', 'servicebus', 'apim', 'blobstorage', 'synapse', 'cosmosdb']),
   ];
 
   const GENERIC_ICON =
@@ -57,19 +63,11 @@
   let chosen = '',
     drawingShown;
 
-  const selector = document.createElement('button'),
-    list = document.createElement('div');
+  const selector = document.createElement('button');
   selector.type = 'button';
   selector.id = 'cloud';
-  selector.setAttribute('aria-haspopup', 'menu');
-  selector.setAttribute('aria-expanded', false);
-  selector.setAttribute('aria-controls', 'clouds');
-  list.id = 'clouds';
-  list.className = 'float';
-  list.hidden = true;
-  list.setAttribute('role', 'menu');
   $('toolbar').querySelector('hr').after(selector);
-  $('canvas').append(list);
+  const { list, close } = popupMenu(selector, 'clouds');
 
   const cloud = () => CLOUDS.find(c => c.id === chosen);
 
@@ -91,6 +89,12 @@
     showTypes(cloud() || GENERIC);
   };
 
+  // puts the toolbar in a cloud, or in Generic with '', and keeps that choice for the drawing
+  const setCloud = id => {
+    keepChoice(id);
+    choose(id);
+  };
+
   // when a drawing opens, and only then, the toolbar takes its cloud
   const showCloud = () => {
     if (state.currentId === drawingShown) return;
@@ -102,63 +106,15 @@
   // in More types, the types of the chosen cloud come first
   const typeGroups = groups => [...groups].sort((a, b) => (b[2] === chosen) - (a[2] === chosen));
 
-  const toggleList = on => {
-    list.hidden = !on;
-    selector.setAttribute('aria-expanded', on);
-    if (!on) return;
-    toggleTypes(false);
-    // beside the selector, or under it where the toolbar lies down
-    const origin = $('canvas').getBoundingClientRect(),
-      r = selector.getBoundingClientRect(),
-      lying = isNarrow();
-    list.style.left = Math.max(4, Math.min((lying ? r.left : r.right + 8) - origin.left, origin.width - list.offsetWidth - 4)) + 'px';
-    list.style.top = (lying ? r.bottom + 8 : r.top) - origin.top + 'px';
-    list.querySelector('[aria-checked=true]').focus();
-  };
-
-  const close = () => {
-    toggleList(false);
-    selector.focus();
-  };
-
-  selector.addEventListener('click', () => toggleList(list.hidden));
   list.addEventListener('click', e => {
     const b = e.target.closest('[data-cloud]');
     if (!b) return;
-    keepChoice(b.dataset.cloud);
-    choose(b.dataset.cloud);
+    setCloud(b.dataset.cloud);
     close();
   });
-  // a press between the items would take the focus, and Esc, out of the list
-  list.addEventListener('mousedown', e => e.preventDefault());
-  list.addEventListener('keydown', e => {
-    const items = [...list.children],
-      at = items.indexOf(document.activeElement),
-      to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
-    // Tab leaves from the selector, so that the list does not stay open behind
-    if (e.key === 'Tab') return close();
-    if (e.key !== 'Escape' && to === undefined) return;
-    // these keys are of the list, and not of the drawing
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.key === 'Escape') return close();
-    items.at(to % items.length).focus();
-  });
-  // Tab, or a press anywhere else, closes it
-  list.addEventListener('focusout', e => {
-    if (e.relatedTarget && !list.contains(e.relatedTarget) && e.relatedTarget !== selector) toggleList(false);
-  });
-  document.addEventListener(
-    'pointerdown',
-    e => {
-      if (!list.hidden && !list.contains(e.target) && !selector.contains(e.target)) toggleList(false);
-    },
-    true,
-  );
-  addEventListener('resize', () => toggleList(false));
 
   onLanguage(label);
   label();
 
-  Object.assign(editor, { showCloud, typeGroups });
+  Object.assign(editor, { showCloud, setCloud, typeGroups });
 })(globalThis.Arc23);

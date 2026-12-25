@@ -85,7 +85,8 @@ test('undo and redo go back letter by letter', async ({ editor }) => {
   await editor.select('Database');
   await editor.panel.getByRole('button', { name: 'Delete' }).click();
   await keep();
-  await editor.button('Web').click();
+  await editor.button('Client').click();
+  await editor.page.getByRole('menuitem', { name: 'Web' }).click();
   await keep();
   await editor.page.keyboard.press('Escape');
   expect(new Set(steps).size).toBe(4);

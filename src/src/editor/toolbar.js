@@ -25,15 +25,19 @@
       select: '<path d="M5 3l14 8-6 1.6L9.6 19z"/>',
       connect: '<path d="M4 20L19 5M10 5h9v9"/>',
       more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+      // a screen and a phone: the Web and the Mobile app
+      client: '<path d="M11 15H3V5h15v3M7 19h4M9 15v4"/><rect x="14" y="11" width="7" height="10" rx="1.5"/>',
     },
-    toolButton = id =>
-      `<button type="button" data-tool="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg><span class="only-read"></span></button>`;
+    buttonContent = id =>
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg><span class="only-read"></span>`,
+    toolButton = id => `<button type="button" data-tool="${id}">${buttonContent(id)}</button>`;
 
-  // the types of the toolbar, and the order in which they leave it when the room is short, the least used first
+  // the buttons of the types, from the most used to the least used, with the pair of each one in the same position in every
+  // cloud. 'client' is not a type: its button opens a menu with the types in CLIENT_KINDS
   const GENERIC = {
-    toolbar: ['person', 'system', 'web', 'mobile', 'service', 'database', 'queue', 'external'],
-    leaves: ['mobile', 'web', 'queue', 'database', 'service'],
+    toolbar: ['person', 'system', 'client', 'service', 'database', 'queue', 'gateway', 'files', 'warehouse', 'nosql', 'external'],
   };
+  const CLIENT_KINDS = ['web', 'mobile'];
 
   $('toolbar').innerHTML = toolButton('select') + toolButton('connect') + '<hr>' + toolButton('more');
 
@@ -41,19 +45,26 @@
 
   moreButton.setAttribute('aria-expanded', false);
 
+  // the same element for good: its menu stays tied to it
+  const clientButton = document.createElement('button');
+  clientButton.type = 'button';
+  clientButton.id = 'client';
+  clientButton.innerHTML = buttonContent('client');
+
   // the name of each button, after its icon, is read and not shown: the eye sees it in the tip
   const SHORTCUTS = { select: 'V', connect: 'L' };
   const labelToolbar = () =>
     $('toolbar')
-      .querySelectorAll('[data-tool],[data-kind]')
+      .querySelectorAll('[data-tool],[data-kind],#client')
       .forEach(b => {
         const { tool, kind } = b.dataset;
         // the products keep their names
-        b.lastChild.textContent = PRODUCTS[kind] ? kindLabel(kind) : t('tool.' + (tool || kind));
+        b.lastChild.textContent = PRODUCTS[kind] ? kindLabel(kind) : t('tool.' + (tool || kind || b.id));
         if (tool) b.setAttribute('aria-description', t('tool.' + tool + 'Title'));
         if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
       });
 
+  // the order in which the buttons of the types leave the toolbar. The last one, External, never does
   let leaves = [];
 
   // takes from the toolbar, one by one, the types that do not fit in its room. It starts from all of them, so that the
@@ -61,7 +72,7 @@
   // the row of the legend. System and Person only leave a window too low for anything else
   const fitToolbar = () => {
     const bar = $('toolbar'),
-      types = [...bar.querySelectorAll('[data-kind]')];
+      types = [...bar.querySelectorAll('[data-kind],#client')];
     const spills = () => bar.scrollHeight > bar.clientHeight || bar.scrollWidth > bar.clientWidth;
     const fit = low => {
       $('tools').classList.toggle('low', low);
@@ -69,23 +80,28 @@
       $('canvas').style.setProperty('--controls-width', $('controls').offsetWidth + 'px');
       legendSpace();
       types.forEach(b => (b.hidden = false));
-      [...leaves, 'system', 'person'].every(k => spills() && (types.find(b => b.dataset.kind === k).hidden = true));
+      leaves.every(k => spills() && (types.find(b => (b.dataset.kind || b.id) === k).hidden = true));
     };
     fit(false);
     if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
   };
 
-  const showTypes = types => {
-    leaves = types.leaves;
+  const typeButton = kind => {
+    if (kind === 'client') return clientButton;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.kind = kind;
+    b.innerHTML = kindIcon(kind) + '<span class="only-read"></span>';
+    return b;
+  };
+
+  const showTypes = ({ toolbar: types }) => {
+    // from position 10 up to 3, and only then System and Person
+    leaves = [...types.slice(2, -1).reverse(), 'system', 'person'];
     $('toolbar')
-      .querySelectorAll('[data-kind]')
+      .querySelectorAll('[data-kind],#client')
       .forEach(b => b.remove());
-    moreButton.insertAdjacentHTML(
-      'beforebegin',
-      types.toolbar
-        .map(k => `<button type="button" data-kind="${k}">${kindIcon(k)}<span class="only-read"></span></button>`)
-        .join(''),
-    );
+    moreButton.before(...types.map(typeButton));
     labelToolbar();
     fitToolbar();
   };
@@ -122,7 +138,8 @@
     tip.style.left =
       inside(lying ? r.x + r.width / 2 - origin.x - tip.offsetWidth / 2 : r.right - origin.x + 8, origin.width - tip.offsetWidth) + 'px';
     tip.style.top =
-      inside(lying ? r.bottom - origin.y + 8 : r.y + r.height / 2 - origin.y - tip.offsetHeight / 2, origin.height - tip.offsetHeight) + 'px';
+      inside(lying ? r.bottom - origin.y + 8 : r.y + r.height / 2 - origin.y - tip.offsetHeight / 2, origin.height - tip.offsetHeight) +
+      'px';
   };
 
   // puts the tip beside its button again, when the toolbar moved under it
@@ -254,18 +271,101 @@
     if (state.mode === 'connect') toast(() => t('msg.clickSource'), true);
   };
 
+  // what a click on a type does, in the toolbar, in More types and in the menu of Client
+  const addType = kind => {
+    toggleTypes(false);
+    setMode('select');
+    addBox(kind);
+  };
+
+  // A button of the toolbar that opens a small menu beside it, or under it where the toolbar lies down. The items are of
+  // whoever asks for it. Esc, Tab or a press anywhere else closes it
+  const popupMenu = (button, id) => {
+    const list = document.createElement('div');
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-expanded', false);
+    button.setAttribute('aria-controls', id);
+    list.id = id;
+    list.className = 'float popup';
+    list.hidden = true;
+    list.setAttribute('role', 'menu');
+    $('canvas').append(list);
+
+    const toggle = on => {
+      list.hidden = !on;
+      button.setAttribute('aria-expanded', on);
+      if (!on) return;
+      toggleTypes(false);
+      const origin = $('canvas').getBoundingClientRect(),
+        r = button.getBoundingClientRect(),
+        lying = isNarrow(),
+        inside = (v, room) => Math.max(4, Math.min(v, room - 4));
+      list.style.left = inside((lying ? r.left : r.right + 8) - origin.left, origin.width - list.offsetWidth) + 'px';
+      list.style.top = inside((lying ? r.bottom + 8 : r.top) - origin.top, origin.height - list.offsetHeight) + 'px';
+      (list.querySelector('[aria-checked=true]') || list.firstElementChild).focus();
+    };
+
+    const close = () => {
+      toggle(false);
+      button.focus();
+    };
+
+    button.addEventListener('click', () => toggle(list.hidden));
+    // a press between the items would take the focus, and Esc, out of the list
+    list.addEventListener('mousedown', e => e.preventDefault());
+    list.addEventListener('keydown', e => {
+      const items = [...list.children],
+        at = items.indexOf(document.activeElement),
+        to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
+      // Tab leaves from the button, so that the list does not stay open behind
+      if (e.key === 'Tab') return close();
+      if (e.key !== 'Escape' && to === undefined) return;
+      // these keys are of the list, and not of the drawing
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') return close();
+      items.at(to % items.length).focus();
+    });
+    // Tab, or a press anywhere else, closes it
+    list.addEventListener('focusout', e => {
+      if (e.relatedTarget && !list.contains(e.relatedTarget) && e.relatedTarget !== button) toggle(false);
+    });
+    document.addEventListener(
+      'pointerdown',
+      e => {
+        if (!list.hidden && !list.contains(e.target) && !button.contains(e.target)) toggle(false);
+      },
+      true,
+    );
+    addEventListener('resize', () => toggle(false));
+    return { list, close };
+  };
+
+  const clientMenu = popupMenu(clientButton, 'clients');
+  const labelClients = () => {
+    clientMenu.list.setAttribute('aria-label', t('tool.client'));
+    clientMenu.list.innerHTML = CLIENT_KINDS.map(
+      k => `<button type="button" role="menuitem" tabindex="-1" data-client="${k}">${escapeXml(t('tool.' + k))}</button>`,
+    ).join('');
+  };
+  labelClients();
+  clientMenu.list.addEventListener('click', e => {
+    const b = e.target.closest('[data-client]');
+    if (!b) return;
+    clientMenu.close();
+    addType(b.dataset.client);
+  });
+
   const useTool = e => {
     const b = e.target.closest('button');
     if (!b) return;
     const { tool: m, kind: k } = b.dataset;
-    // the selector of the cloud
+    // the selector of the cloud and Client, which have their own menus
     if (!m && !k) return;
     if (m === 'more') return toggleTypes($('types').hidden);
+    if (k) return addType(k);
     toggleTypes(false);
-    if (k) {
-      setMode('select');
-      addBox(k);
-    } else toggleTool(m);
+    toggleTool(m);
   };
 
   $('toolbar').addEventListener('click', useTool);
@@ -275,8 +375,9 @@
   onLanguage(() => {
     hideTip();
     labelToolbar();
+    labelClients();
     if (!$('types').hidden) listTypes();
   });
 
-  Object.assign(editor, { GENERIC, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar });
+  Object.assign(editor, { GENERIC, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar, popupMenu });
 })(globalThis.Arc23);

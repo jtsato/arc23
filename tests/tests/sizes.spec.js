@@ -51,7 +51,7 @@ test('the toolbar shows only icons, and each button keeps its name', async ({ ed
   for (const name of ['Select', 'Connect', 'Person', 'Database', 'More types'])
     await expect(page.getByRole('toolbar').getByRole('button', { name, exact: true })).toBeVisible();
   const names = page.locator('#toolbar button span');
-  await expect(names).toHaveCount(11);
+  await expect(names).toHaveCount(14);
   expect(await sizes(names)).toEqual(['1 x 1']);
 });
 
