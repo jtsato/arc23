@@ -9,9 +9,12 @@
     "setup:browsers": "playwright install chromium firefox webkit",
     "test:browsers": "playwright test",
     "reference": "node reference.js",
+    "gif": "node gif.js",
     "report": "playwright show-report"
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "gifenc": "1.0.3",
+    "playwright": "1.63.0",
+    "pngjs": "7.0.0"
   }
 }

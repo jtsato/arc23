@@ -96,6 +96,10 @@ The tests use the screen, the text of the model and the generated images, and no
 
 The reference image test will fail. Run `npm run reference` and review the difference of the SVGs in the commit. The reference images do not include the font of Sketch.
 
+## The animation of the README
+
+`npm run gif` records it again, in `docs/demo.gif`: a script in `gif.js` uses the editor as a person does and draws the mouse pointer, which Playwright does not show. Run it after the screen changes, and watch the result before committing it. It is not a test: `npm test` and the pipeline do not run it. To record somewhere else: `npm run gif -- ../other.gif`.
+
 ## Limits
 
 `limits.json` says how many defects are accepted today in random models, such as arrows that cross. The numbers can only go down: if a change improves them, lower the limit in the same commit.
