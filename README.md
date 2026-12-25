@@ -62,9 +62,7 @@ customer -> store.api "Places orders using the" "JSON/HTTPS"
 - **Box:** `name = kind "Title" "Description" "Technology"`. What goes between braces is inside it.
 - **Arrow:** `source -> target "Sentence" "Protocol"`. Use `-->` for an asynchronous message.
 
-Write the sentence to be read with the two boxes: "API **reads and writes orders in the** Database". In the code panel, `Ctrl+Space` (or `Alt+Esc`, where `Ctrl+Space` belongs to the system) lists what fits at the cursor, and `sys`, `svc`, `link` or `props` followed by `Tab` writes a block to fill in.
-
-A box can also keep properties of the team, such as `squad` or `cost`, in a `props { }` block: they do not show in the drawing.
+Write the sentence to be read with the two boxes: "API **reads and writes orders in the** Database".
 
 The complete language and the list of kinds are in the [manual of the language](src/LANGUAGE.md). To turn a picture of an architecture into a model, paste the [version for an AI](src/LANGUAGE-AI.md) and the picture into an AI.
 
@@ -73,32 +71,13 @@ The complete language and the list of kinds are in the [manual of the language](
 | To | Do this |
 | --- | --- |
 | Move around | Drag the screen. The editor opens with the hand, which never changes the drawing |
-| Select or move | Turn **Select** on. Click it again to go back to the hand |
-| Move the screen with any tool | Drag with the right or the middle button, or hold the space bar |
-| Select several | `Shift` and click, or drag the background with **Select** on |
-| Copy boxes | `Ctrl+C` and `Ctrl+V`, also between diagrams |
-| Edit | With **Select**, click the box or the arrow and use the panel |
-| Open a level | With the hand, click the box. With **Select**, or if the box has nothing inside, double-click it |
-| Go back a level | `Esc`. The logo at the top goes straight to the Overview |
-| Find a box | The magnifier at the top, or `Ctrl+K` |
-| Use only the keyboard | `Tab` and the arrow keys go through the boxes, `Enter` opens one, `Ctrl+Enter` shows its properties, and `G` goes to a connected one |
-| Move a box | With **Select**, drag it. At the edge of the frame, it opens a new row or column |
-| Take a box out of a system, or put it in | Drag it well outside the frame, or to the middle of the system |
-| Move the end of an arrow | Click the arrow and drag one of the circles |
-| Start the layout over | **Auto-arrange**. It asks first |
-| Change the zoom | Click the percentage |
-| Go back to another drawing | **Menu > Open recent** keeps the last ten |
-| Say what a box is made of | Double-click it, or select it and choose **Details** |
-| Use it in Portuguese | It follows the browser. To change it, **Menu > Preferences > Language** |
-| Move the model to another cloud | **Menu > Change cloud**, with GCP, AWS or Azure. `Ctrl+Z` undoes it |
-| Download an image | **Menu > Export > PNG image** |
-| Take it to Excalidraw or draw.io | **Menu > Export > Copy to Excalidraw** or **Copy to draw.io**, and paste it there |
+| Open a level, and go back | Click the box. `Esc` goes back |
+| Edit or move | Turn **Select** on, then click or drag |
+| Find a box | `Ctrl+K` |
+| Write the model | `Ctrl+B` opens the code, and `Ctrl+Space` lists what fits at the cursor |
+| Take the drawing elsewhere | **Menu > Export**: PNG image, Excalidraw or draw.io |
 
-The code is folded on the left. Click the icon at the top left of the diagram, or press `Ctrl+B`, to open it.
-
-The `?` key shows every shortcut.
-
-The drawings stay only in your browser. Download the model to have a safe copy.
+The `?` key shows every shortcut, and the [SPEC](src/SPEC.md#editor) says all that the editor does. The interface is in English or in Portuguese. The drawings stay only in your browser: download the model to have a safe copy.
 
 ## Command line
 
@@ -133,7 +112,7 @@ node arc23/cli.js docs/store.arc --json
 node arc23/cli.js docs/store.arc docs/diagrams --style c4 --check
 ```
 
-The command ends with code 0 when it works, and with 1 when the model has an error, with the file and the line. To have two styles, generate them in different folders. It deletes images of levels that no longer exist, and only the ones it made.
+To have two styles, generate them in different folders. What comes out, and the format of the JSON, are in the [SPEC](src/SPEC.md#command-line).
 
 ## CI/CD
 
@@ -162,13 +141,11 @@ If your file defines `stages`, it needs a `test` stage. To commit the images, cr
 node arc23/cli.js docs/architecture.arc docs/diagrams --style c4 --check
 ```
 
-The two ready-made pipelines have not been tested in a real repository yet.
+The two ready-made pipelines have not been tested in a real repository.
 
 ## Team colors
 
-Change them in `arc23/colors.js`. The editor, the images and the copies to Excalidraw and draw.io use the same file. The tone adjusts itself to the light or dark theme.
-
-The same file has `c4Arrows`, for the arrows of the C4 styles: `'straight'`, the default, or `'curved'`. It applies to every drawing. Each person can also change it in **Menu > Preferences > Curved arrows in C4**, only for their browser. The images of the pipeline follow `colors.js`.
+Change them in `arc23/colors.js`, which the editor, the images and the copies use. The same file chooses straight or curved arrows in the C4 styles. What it accepts is in the [SPEC](src/SPEC.md#colors).
 
 ## More
 

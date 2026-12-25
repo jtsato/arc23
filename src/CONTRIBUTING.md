@@ -13,9 +13,8 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - Every fixed defect gets a test that failed before.
 - Every new shortcut goes in the list of shortcuts of the editor.
 - Every text of the screen is in `texts-en.js` and in `texts-pt.js`, with the same key. A new error of the core has a key too, besides the message in English. A test checks both.
-- An idea that may not stay comes in as an experiment: off, isolated and with its own tests. The rule is in decision 21.
 - Code, comments, tests and documentation are in English.
-- Each version updates the CHANGELOG and the ROADMAP, and the zip has the number in its name.
+- Each version adds a short entry at the top of the CHANGELOG and updates the ROADMAP, and the zip has the number in its name.
 
 ## Tests
 
@@ -67,7 +66,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `pulse` | The pulse of light on the arrows |
 | `pointer`, `keyboard`, `clipboard` | Mouse, touch and keys |
 | `recent`, `examples`, `files`, `history` | Drawings in the browser, the examples, files and undo |
-| `excalidraw`, `png`, `drawio` | The copy to Excalidraw, the image of the level and the copy to draw.io. The colors, shapes and arrows of the other tool stay in the file of its copy (decision 31) |
+| `excalidraw`, `png`, `drawio` | The copy to Excalidraw, the image of the level and the copy to draw.io. The colors, shapes and arrows of the other tool stay in the file of its copy (decision 26) |
 | `start` | Starts the editor. It is the last one to load |
 
 ### How the files talk to each other

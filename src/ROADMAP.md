@@ -2,10 +2,6 @@
 
 Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 
-## Experiments under evaluation
-
-- [ ] **Arrows from the middle of each side.** Turned on with `centerArrows` in `colors.js`. Decide, after some use, if it becomes the only way or leaves
-
 ## Backlog
 
 - [ ] **Copy to draw.io in the format of their C4 library.** Native boxes, with name, type, technology and description in separate fields. What has no pair goes as the closest shape
