@@ -22,15 +22,22 @@
   // the boxes that the legend speaks of: the ones of the scene and the one of a level with nothing inside
   const boxesOf = scene => (scene.levelBox ? [scene.levelBox, ...scene.nodes] : scene.nodes);
 
-  // the kinds of a role that are in the drawing, one for each different icon, at most three. They follow the list of
-  // kinds, not the model, so that the same boxes always give the same legend
+  // This symbol belongs only to the legend, not to the catalog of kinds.
+  const LEGEND_LIFEBUOY = [
+    ['C', 12, 12, 10, 10], ['C', 12, 12, 5, 5],
+    ['L', [[4.9, 4.9], [8.5, 8.5]]], ['L', [[15.5, 15.5], [19.1, 19.1]]],
+    ['L', [[19.1, 4.9], [15.5, 8.5]]], ['L', [[8.5, 15.5], [4.9, 19.1]]],
+  ];
+
+  // Follow the catalog order rather than the model order. Support represents a mix with a lifebuoy.
   function roleKinds(scene, role) {
     const present = new Set(boxesOf(scene).map(n => n.kind)),
-      icons = new Map();
-    for (const k of Object.keys(KIND_ROLES))
-      if (KIND_ROLES[k] === role && present.has(k) && !icons.has(ICONS[k])) icons.set(ICONS[k], k);
-    return [...icons.values()].slice(0, 3);
+      kinds = Object.keys(KIND_ROLES).filter(k => KIND_ROLES[k] === role && present.has(k));
+    if (role === 'support' && new Set(kinds.map(k => ICONS[k])).size > 1) return [null];
+    return kinds.slice(0, 1);
   }
+
+  const legendIconSvg = (kind, x, y, scale) => iconSvg(kind === null ? LEGEND_LIFEBUOY : kind, x, y, scale);
 
   // colors shown in the level: by role in Sketch, by owner in C4
   function legendItems(scene, model, tone = themeColors(scene).tone) {
@@ -61,18 +68,17 @@
       b = y + 6;
     const parts = [];
     for (const { name, color, icons = [], dashed } of legendItems(scene, model, theme.tone)) {
-      // the sample: a square of the color, or a piece of the dashed line
-      const start = dashed ? 38 : 25,
+      // One 20px icon before the name, or the unchanged asynchronous line sample.
+      const start = dashed ? 38 : 27,
         end = start + textWidth(name, 15),
-        l = end + 19 + icons.length * 21;
+        l = end + 19;
       if (a + l > x + w - 8 && a > x + 22) {
         a = x + 22;
         b += 28;
       }
       parts.push(
-        { type: dashed ? 'dashed' : 'square', x: a, y: b, color },
+        dashed ? { type: 'dashed', x: a, y: b, color } : { type: 'icon', kind: icons[0], x: a, y: b - 1, color },
         { type: 'text', x: a + start, y: b + 14, size: 15, color: theme.label, text: name },
-        ...icons.map((kind, i) => ({ type: 'icon', kind, x: a + end + 4 + i * 21, y: b - 0.5, color })),
       );
       a += l;
     }
@@ -129,7 +135,7 @@
     text: ({ x, y, size, color, text, bold }) =>
       `<text x="${x}" y="${y}" font-size="${size}"${bold ? ' font-weight="700"' : ''} fill="${color}">${escapeXml(text)}</text>`,
     icon: ({ x, y, kind, color }) =>
-      `<g class="legend-icon" data-kind="${kind}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${iconSvg(kind, x, y, 0.75)}</g>`,
+      `<g class="legend-icon" data-kind="${kind === null ? 'lifebuoy' : kind}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${legendIconSvg(kind, x, y, 20 / 24)}</g>`,
     shape: ({ x, y, shape }, theme) =>
       `<g transform="translate(${x} ${y}) scale(.19)">${shapeParts(shape, 0, 0)
         .map(p => partSvg(p, { fill: theme.background, stroke: theme.gray }, p[3] ? 9 : 0))
@@ -150,5 +156,5 @@
   const sketchLegend = (scene, model, x, y, w) => drawnLegend(scene, model, '', x, y, w),
     c4Legend = drawnLegend;
 
-  Object.assign(Arc23, { sketchLegend, c4Legend, legendItems, legendParts });
+  Object.assign(Arc23, { sketchLegend, c4Legend, legendItems, legendParts, LEGEND_LIFEBUOY, legendIconSvg });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

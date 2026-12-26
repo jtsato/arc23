@@ -8,6 +8,7 @@
     BOX_HEIGHT,
     escapeXml,
     iconSvg,
+    legendIconSvg,
     fitFontSize,
     sketchTextLines,
     c4Paints,
@@ -93,7 +94,7 @@
     iconImage = (kind, color) =>
       'data:image/svg+xml,' +
       btoa(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${iconSvg(kind, 0, 0, 1)}</svg>`,
+        `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${kind === null ? legendIconSvg(kind, 0, 0, 1) : iconSvg(kind, 0, 0, 1)}</svg>`,
       );
 
   const pen = document.createElement('canvas').getContext('2d');
@@ -325,7 +326,7 @@
             html([[text, size, color, bold]]),
           ),
         icon: ({ x, y, kind, color }) =>
-          shape([x, y, 18, 18], `shape=image;imageAspect=0;image=${iconImage(kind, color)}`),
+          shape([x, y, 20, 20], `shape=image;imageAspect=0;image=${iconImage(kind, color)}`),
         // the shape of the boxes, smaller
         shape: ({ x, y, shape: k }) => {
           const [box, [dx, dy] = [0, 0]] = SHAPES[k] || [BLOCK],

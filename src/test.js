@@ -238,7 +238,7 @@ test('in Sketch, people have a role of their own, and authentication is in Suppo
     items.map(i => [i.name, i.icons]),
     [
       ['People', ['person']],
-      ['Entry', ['web', 'armor']],
+      ['Entry', ['web']],
       ['Support', ['auth']],
     ],
   );
@@ -1603,21 +1603,58 @@ function sketchLegendOf(text) {
   return { items, svg: Arc23.renderSvg(M, '') };
 }
 
-test('the Sketch legend shows the icons of the kinds of each role, at most three, in a fixed order', () => {
+test('the Sketch legend chooses one icon per role in catalog order', () => {
   const data = ['a = database "A"', 'b = cache "B"', 'c = files "C"', 'd = bigquery "D"'];
   const icons = lines => sketchLegendOf(lines.join('\n')).items.find(i => i.name === 'Data').icons;
   assert.deepEqual(icons(data.slice(0, 1)), ['database']);
-  assert.deepEqual(icons(data.slice(0, 3)), ['database', 'cache', 'files']);
-  assert.deepEqual(icons(data), ['database', 'cache', 'files']);
-  assert.deepEqual(icons([...data].reverse()), ['database', 'cache', 'files']);
-  // two kinds with the same icon are one in the legend
+  assert.deepEqual(icons(data), ['database']);
+  assert.deepEqual(icons([...data].reverse()), ['database']);
   const entry = sketchLegendOf('a = gateway "A"\nb = apigee "B"').items.find(i => i.name === 'Entry');
   assert.deepEqual(entry.icons, ['gateway']);
   const { svg } = sketchLegendOf(data.join('\n'));
-  assert.deepEqual(
-    [...svg.matchAll(/class="legend-icon" data-kind="([^"]+)"/g)].map(m => m[1]),
-    ['database', 'cache', 'files'],
-  );
+  assert.deepEqual([...svg.matchAll(/class="legend-icon" data-kind="([^"]+)"/g)].map(m => m[1]), ['database']);
+});
+
+test('each Sketch role has its first present icon; mixed Support has a legend-only lifebuoy', () => {
+  const roles = ['person', 'gateway', 'service', 'database', 'queue', 'component', 'external', 'ai'];
+  const { items, svg } = sketchLegendOf(roles.map((kind, i) => `n${i} = ${kind} "N${i}"`).join('\n'));
+  assert.deepEqual(items.map(i => i.icons[0]), roles);
+  assert.equal((svg.match(/class="legend-icon"/g) || []).length, roles.length);
+  const support = Object.keys(Arc23.KIND_ROLES).filter(k => Arc23.KIND_ROLES[k] === 'support');
+  const pair = support.flatMap(a => support.map(b => [a, b])).find(([a, b]) => Arc23.ICONS[a] !== Arc23.ICONS[b]);
+  assert.ok(pair);
+  const mixed = sketchLegendOf(`a = ${pair[0]} "A"\nb = ${pair[1]} "B"`);
+  assert.deepEqual(mixed.items.find(i => i.name === 'Support').icons, [null]);
+  assert.match(mixed.svg, /data-kind="lifebuoy"/);
+  assert.equal(Arc23.ICONS.lifebuoy, undefined);
+});
+
+test('Sketch images and the CLI use the drawing theme for role icons', () => {
+  const text = 'a = auth "A"\nb = ai "B"', model = Arc23.parse(text),
+    d = newFolder(), file = path.join(d, 'model.arc'), out = path.join(d, 'out');
+  fs.writeFileSync(file, text);
+  assert.equal(cli(file, out).status, 0);
+  assert.equal(fs.readFileSync(path.join(out, 'overview.svg'), 'utf8'), Arc23.renderSvg(model, ''));
+  for (const [theme, tone] of [['dark', 0], ['light', 2]]) {
+    const svg = Arc23.renderSvg(model, '', 'auto', 'sketch', theme),
+      group = svg.match(/<g class="legend-icon" data-kind="lifebuoy"[^>]*>/)[0];
+    assert.ok(group.includes(`stroke="${Arc23.ROLE_COLORS.support[tone]}"`), theme);
+  }
+});
+
+test('the legend change leaves the drawing and both C4 images unchanged', () => {
+  const hash = s => require('node:crypto').createHash('sha256').update(s).digest('hex'),
+    model = Arc23.parse('a = auth "A"\nb = ai "B"\na --> b'),
+    expected = {
+      sketch: ['330edab60fb02827a986071c80260c2b93b51a95d8fa042f63d63c5f420bf43a'],
+      c4: ['27abe1aab19baac70410863cefbe1dbb931298cae2ca3eb472c5347a6c748eed', 'acad4f6bf8da49c91d9edc95a75d521590662b4fa6c7c5a4ecfe2338102624ab'],
+      'c4-classic': ['fc6dbe8e7212a45f7b0bcbc60b203248f23f9a11518853244ba9c8cbdc405e29', 'ffefad732689eee9da7370ed2cbe337d80ea14a680dcfc894cc17be98faae877'],
+    };
+  for (const [style, [drawing, image]] of Object.entries(expected)) {
+    const scene = Arc23.compose(model, '', 1200, 750, 'auto', style);
+    assert.equal(hash(Arc23.paint(scene, model, '', false)), drawing, style);
+    if (image) assert.equal(hash(Arc23.renderSvg(model, '', 'auto', style)), image, style);
+  }
 });
 
 test('the Sketch legend has a dashed sample only when an arrow is asynchronous', () => {

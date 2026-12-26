@@ -1,0 +1,101 @@
+// The Sketch legend follows the panel on screen and the drawing in exported images and copies.
+import { test, expect } from '../helpers.js';
+
+const MODEL = `p = person "Person"
+e = web "Web"
+c = service "Service"
+d = database "Database"
+m = queue "Queue"
+k = component "Component"
+x = external "External"
+a = auth "Authentication"
+i = ai "AI"
+e --> c`;
+
+test('Sketch legend icons follow the panel live and remain visible in high contrast', async ({ editor }) => {
+  await editor.open(MODEL);
+  const page = editor.page, legend = page.locator('#legend'), icons = page.locator('#legend-items svg');
+  await expect(icons).toHaveCount(8);
+  await expect(page.locator('#legend-items .dashed')).toHaveCount(1);
+  expect(await legend.evaluate(e => getComputedStyle(e).boxShadow)).toBe('none');
+  expect(await page.locator('#legend-items > span').filter({ hasText: 'Support' }).locator('svg ellipse').count()).toBe(2);
+  const person = page.locator('#legend-items > span').first().locator('svg');
+  await expect(person).toHaveAttribute('aria-hidden', 'true');
+  const contrast = await page.evaluate(() => {
+    window.legendContrast = () => {
+      const rgb = s => s.match(/\d+/g).slice(0, 3).map(Number).map(v => {
+        v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const bg = rgb(getComputedStyle(document.querySelector('#legend')).backgroundColor);
+      return [...document.querySelectorAll('#legend-items svg')].map(e => {
+        const c = rgb(getComputedStyle(e).color); return (Math.max(c, bg) + 0.05) / (Math.min(c, bg) + 0.05);
+      });
+    };
+    return true;
+  });
+  expect(contrast).toBe(true);
+  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (let i = 0; i < 2; i++) {
+      const values = await page.evaluate(() => window.legendContrast());
+      expect(Math.min(...values), `${scheme}, drawing ${i}`).toBeGreaterThanOrEqual(3);
+      await page.locator('#theme').click();
+    }
+  }
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect(Math.min(...await page.evaluate(() => window.legendContrast()))).toBeGreaterThanOrEqual(3);
+});
+
+test('Sketch copies, including their legends, are identical in both drawing themes', async ({ editor }) => {
+  await editor.open(MODEL);
+  const copy = () => editor.page.evaluate(() => {
+    const excalidraw = JSON.parse(Arc23.editor.excalidrawJson()),
+      prefix = excalidraw.elements[0].id.slice(0, -1),
+      normalized = JSON.stringify(excalidraw, (key, value) => {
+        if (key === 'seed' || key === 'versionNonce') return 0;
+        return typeof value === 'string' ? value.replaceAll(prefix, 'COPY') : value;
+      });
+    return {
+      excalidraw: JSON.parse(normalized),
+      drawio: Arc23.editor.drawioXml(),
+      theme: Arc23.editor.state.scene.theme,
+    };
+  });
+  const first = await copy();
+  await editor.page.locator('#theme').click();
+  const second = await copy();
+  expect(first.theme).not.toBe(second.theme);
+  expect(first.excalidraw.elements.some(e => e.groupIds.some(g => g.endsWith('legend')))).toBe(true);
+  expect(first.drawio).toContain('parent="legend"');
+  expect(second.excalidraw).toEqual(first.excalidraw);
+  expect(second.drawio).toEqual(first.drawio);
+});
+
+test('the lifebuoy is used only for mixed Support, in the image and both copies', async ({ editor }) => {
+  await editor.open('a = auth "A"\nb = identity "B"');
+  let result = await editor.page.evaluate(() => {
+    const { scene, model } = Arc23.editor.state;
+    return { icons: Arc23.legendItems(scene, model)[0].icons, svg: Arc23.renderSvg(model, '') };
+  });
+  expect(result.icons).toEqual(['auth']);
+  expect(result.svg).not.toContain('data-kind="lifebuoy"');
+  await editor.write('a = auth "A"\nb = ai "B"');
+  result = await editor.page.evaluate(() => {
+    const { scene, model } = Arc23.editor.state;
+    const grouped = JSON.parse(Arc23.editor.excalidrawJson()).elements.filter(e => e.groupIds.some(g => g.endsWith('legend')));
+    const xml = new DOMParser().parseFromString(Arc23.editor.drawioXml(), 'text/xml');
+    const images = [...xml.querySelectorAll('mxCell[parent="legend"]')].map(e => e.getAttribute('style') || '').filter(s => s.includes('image='));
+    return { icons: Arc23.legendItems(scene, model)[0].icons, svg: Arc23.renderSvg(model, ''), grouped, images,
+      copyColor: Arc23.ROLE_COLORS.support[1], drawioColor: Arc23.ROLE_COLORS.support[2] };
+  });
+  expect(result.icons).toEqual([null]);
+  expect(result.svg).toContain('data-kind="lifebuoy"');
+  expect(result.grouped.filter(e => e.type === 'ellipse')).toHaveLength(2);
+  expect(result.grouped.filter(e => e.type === 'ellipse').every(e => e.strokeColor === result.copyColor)).toBe(true);
+  expect(result.images).toHaveLength(1);
+  const encoded = result.images[0].match(/image=data:image\/svg\+xml,([^;]+)/)[1];
+  const image = Buffer.from(encoded, 'base64').toString();
+  expect((image.match(/<ellipse/g) || []).length).toBe(2);
+  expect(image).toContain(`stroke="${result.drawioColor}"`);
+});

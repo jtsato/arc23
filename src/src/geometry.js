@@ -361,7 +361,7 @@
       .join('');
 
   const iconSvg = (k, x, y, s) =>
-    ICONS[k]
+    (Array.isArray(k) ? k : ICONS[k])
       .map(o =>
         o[0] === 'L'
           ? `<path d="${pathData(o[1].map(([a, b]) => [x + a * s, y + b * s]))}"/>`

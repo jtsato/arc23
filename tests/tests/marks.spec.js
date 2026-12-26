@@ -186,7 +186,7 @@ for (const scheme of ['light', 'dark']) {
       const measure = () =>
         editor.page.locator('#legend').evaluate(l => ({
           panel: getComputedStyle(l).backgroundColor,
-          marks: [...l.querySelectorAll('.kinds svg')]
+          marks: [...l.querySelectorAll('#legend-items svg')]
             .map(s => getComputedStyle(s).stroke)
             .concat(getComputedStyle(l.querySelector('i.dashed')).borderTopColor),
         }));

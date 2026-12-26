@@ -3,6 +3,7 @@
   const {
     editor,
     ICONS,
+    LEGEND_LIFEBUOY,
     KIND_COLORS,
     MESSAGE_COLORS,
     BOX_WIDTH,
@@ -343,7 +344,11 @@
         el('rectangle', x, y, 16, 16, color, LEGEND, { ...flat, ...radius(4), backgroundColor: color }),
       text: ({ x, y, size, color, text: s }) =>
         Object.assign(text(s, x, y - size * 0.98, size, color, LEGEND, 'left'), c4Font, { width: textWidth(s, size) }),
-      icon: ({ x, y, kind, color }) => drawIcon(ICONS[kind], x, y, 0.75, color, LEGEND),
+      icon: ({ x, y, kind, color }) => {
+        // Preserve the 20px icon slot when a glyph does not touch the edge of its grid.
+        el('rectangle', x, y, 20, 20, 'transparent', LEGEND, flat);
+        drawIcon(kind === null ? LEGEND_LIFEBUOY : ICONS[kind], x, y, 20 / 24, color, LEGEND);
+      },
       shape: ({ x, y, shape }) => {
         const at = ([a, b]) => [x + a * 0.19, y + b * 0.19],
           small = ([t, d, f, tr]) => [

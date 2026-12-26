@@ -1,6 +1,6 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
-  const { editor, warningDetails, ROLE_NAMES, legendItems, escapeXml, composer, paint, themesOf, C4_CURVED } = Arc23;
+  const { editor, warningDetails, ROLE_NAMES, ROLE_COLORS, legendItems, legendIconSvg, escapeXml, composer, paint, themesOf, C4_CURVED } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage } =
     editor;
 
@@ -279,17 +279,18 @@
 
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
-      // the icons are a picture, whose text is the names of the kinds
-      // the icons and the sample take the color of the text of the panel, which shows in any theme of the drawing
-      icons = ({ icons: kinds }) =>
-        kinds?.length
-          ? `<span class="kinds" role="img" aria-label="${escapeXml(kinds.map(kindLabel).join(', '))}">${kinds.map(k => kindIcon(k)).join('')}</span>`
-          : '',
-      sample = x =>
-        x.dashed
-          ? '<i class="dashed" aria-hidden="true"></i>'
-          : `<i style="background:${x.color}"></i>`,
-      h = l.map(x => `<span>${sample(x)}${escapeXml(legendName(x.name))}${icons(x)}</span>`).join('');
+      sketch = state.scene.style !== 'c4',
+      sample = x => {
+        if (x.dashed) return '<i class="dashed" aria-hidden="true"></i>';
+        if (!sketch) return `<i style="background:${x.color}"></i>`;
+        const kind = x.icons[0], role = Object.keys(ROLE_NAMES).find(r => ROLE_NAMES[r] === x.name),
+          label = kind === null ? '' : kindLabel(kind), name = legendName(x.name),
+          redundant = !label || label.toLocaleLowerCase() === name.toLocaleLowerCase() || (role === 'people' && kind === 'person'),
+          colors = ROLE_COLORS[role];
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:light-dark(${colors[2]},${colors[0]})" ${redundant ? 'aria-hidden="true"' : `role="img" aria-label="${escapeXml(label)}"`}>${legendIconSvg(kind, 0, 0, 1)}</svg>`;
+      },
+      h = l.map(x => `<span>${sample(x)}${escapeXml(legendName(x.name))}</span>`).join('');
+    $('legend').dataset.sketch = String(sketch);
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };

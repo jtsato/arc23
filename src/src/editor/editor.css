@@ -1060,6 +1060,19 @@ dialog button {
   gap: 16px;
   line-height: 20px;
 }
+/* Sketch keeps the panel background without a frame or shadow. */
+#legend[data-sketch="true"] {
+  box-shadow: none;
+  outline: none;
+}
+#legend[data-sketch="true"] #legend-items svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+@media (forced-colors: active) {
+  #legend[data-sketch="true"] #legend-items svg { color: CanvasText !important; }
+}
 /* one line of the legend is as tall as a button, as the group at the right */
 #legend b,
 #legend-items {
