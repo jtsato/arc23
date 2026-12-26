@@ -86,7 +86,7 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 | `drawio` | The copy to draw.io: boxes, arrows and colors. Pasting there is still checked by hand |
 | `png` | The image of the open level, made by the browser |
 | `pipeline` | The pipeline of the repository points to files that exist, runs every part of the tests, and the images and the site wait for them |
-| `props` | The free properties: in the text, in the panel, and nothing in the drawing |
+| `metadata` | Metadata in the text and compact panel, and nothing in the drawing |
 | `complete` | The list of what fits in the code panel, the templates of `Tab`, and `Tab` leaving the field |
 | `json` | The output of the command line in JSON |
 | `images` | The models in every style and direction, the reference images and the command line |

@@ -44,7 +44,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | File | What it does |
 | --- | --- |
 | `language` | Reads the text of a model |
-| `edit-model` | Moves, copies and pastes boxes in the text, and writes their properties |
+| `edit-model` | Moves, copies and pastes boxes in the text, and writes their metadata and other properties |
 | `reference` | The words, kinds and templates, with their descriptions, for the manual and the autocomplete |
 | `kinds`, `icons`, `palette`, `text`, `font` | Kinds of box, icons, colors, texts and the font of Sketch |
 | `view` | Decides what a level shows |

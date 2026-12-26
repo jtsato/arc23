@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 47
+
+- **Sketch legend:** one role-colored icon per role, with a lifebuoy for mixed Support icons. Screen colors follow the panel theme; images follow the drawing, and copies match their own boxes.
+- **Breaking metadata rename:** replace `props {` with `metadata {` in existing `.arc` files and drawings saved in the browser. The JSON field `props` is now `metadata`, and `format` is 2. There is no automatic conversion. `--check` will ask you to regenerate Sketch images and JSON files.
+
 ## 46
 
 - **Top bar:** choose the style from one menu, switch between drawing, drawing and code, or code only, and navigate the diagram and its sibling levels from the trail

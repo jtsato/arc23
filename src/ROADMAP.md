@@ -3,7 +3,6 @@
 Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 
 ## Planned versions
-- [ ] **Version 47** (after version 46 is published): Sketch legend; rename `props` to `metadata` and update JSON to format 2. These are separate changes.
 - [ ] **Version 48** (after version 47 is published): name scopes; cursor on undo and redo; drawing and error timing; Tab in code; code formatting; C4 Model Classic legend. Each is a separate change.
 
 ## Backlog

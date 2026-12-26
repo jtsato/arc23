@@ -2322,7 +2322,7 @@ test('GKE is known also by its full name: the technology says it once, and a gen
   );
 });
 
-// ---------- free properties of a box, in its metadata block
+// ---------- metadata of a box
 const WITH_METADATA = `title "Payments"
 pay = system "Payments" {
   api = cloudrun "Payments API" {
@@ -2418,7 +2418,7 @@ test('metadata go along on copy, paste, move and change of cloud, and the braces
   assert.equal(metadataOf(cloud, 'pay.api'), api);
 });
 
-test('adding, changing and deleting a property writes only its lines', () => {
+test('adding, changing and deleting metadata writes only its lines', () => {
   const start = 'a = web "A"  // note\nb = web "B"\n';
   const added = Arc23.addMetadata(start, 'a', 'squad', ['X']);
   assert.equal(added, 'a = web "A" { // note\n  metadata {\n    squad: "X"\n  }\n}\nb = web "B"\n');

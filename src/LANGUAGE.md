@@ -113,7 +113,7 @@ api = service "API"
 site -> api "Calls"
 ```
 
-## Properties
+## Metadata
 
 A box can keep information for other programs to read, such as a team, an owner or a cost, in a `metadata` block. Each line is `key: "value"`. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.
 
@@ -359,7 +359,7 @@ An error shows its line number, and the editor keeps the last valid drawing. A w
 | `"<name>" already has a hint on line <line>. Keep one, with its boxes separated by commas` | Each box takes one position line at each level. With the same side, one line takes several boxes. |
 | `"<name>" already has a hint on line <line>, with another side. Keep only one of the two` | Each box takes one position line at each level, with a single side. |
 | `the hints on lines <lines> contradict each other. Change or remove one of them` | The positions ask for places that cannot all be true. |
-| `metadata goes inside a box: write it between the { } of a box` | Properties belong to a box. |
+| `metadata goes inside a box: write it between the { } of a box` | Metadata belongs to a box. |
 | `write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line` | The word metadata and its { stay alone on the line, in lower case. |
 | `this box already has a metadata block, on line <line>. Keep all the keys in that one` | A box has a single metadata block. |
 | `inside metadata, each line is key: "value". Close the block with }` | The line is not a key and a value. This is also what a missing } shows. |

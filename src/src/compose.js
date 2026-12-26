@@ -21,7 +21,7 @@
   const paint = (scene, model, level, interactive) =>
     (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
 
-  const VERSION = '46, 2026-12-26';
+  const VERSION = '47, 2026-12-26';
 
   const STYLES = ['sketch', 'c4', 'c4-classic'],
     baseStyle = style => (style === 'c4-classic' ? 'c4' : style);

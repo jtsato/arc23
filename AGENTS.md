@@ -17,7 +17,7 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 9. A version counts as published only when the CI passes on GitHub and the published site shows the new version in the Menu. Follow the CI to the end after every push, and check the site.
 10. A test that fails on time is named to the user. If it fails again, fix the cause instead of only running it again.
 11. Keep the user informed in Portuguese about status, blocks and decisions needed. Ask only for decisions that belong to the user.
-12. Before pushing, removing or changing anything from the request, relaxing, skipping or deleting a test to make it pass, or adding a dependency, stop and ask the user.
+12. Before pushing, removing or changing anything from the request, relaxing, skipping or deleting an existing test to make it pass, or adding a dependency, stop and ask the user. When a test created for the same request contradicts that request, correct it without asking and note the decision in **O que decidi sozinho**.
 
 ## Limits and decisions
 

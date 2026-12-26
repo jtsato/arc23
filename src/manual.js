@@ -47,7 +47,7 @@ const ERRORS = {
     'error.hintTwice': 'Each box takes one position line at each level. With the same side, one line takes several boxes.',
     'error.hintSides': 'Each box takes one position line at each level, with a single side.',
     'error.hintLoop': 'The positions ask for places that cannot all be true.',
-    'error.metadataOutside': 'Properties belong to a box.',
+    'error.metadataOutside': 'Metadata belongs to a box.',
     'error.metadataOpen': 'The word metadata and its { stay alone on the line, in lower case.',
     'error.metadataTwice': 'A box has a single metadata block.',
     'error.metadataLine': 'The line is not a key and a value. This is also what a missing } shows.',

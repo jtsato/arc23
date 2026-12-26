@@ -93,7 +93,7 @@ node arc23/cli.js <model or folder of models> <folder> [options]
 | `--theme` | `light` or `dark` | dark in `sketch`, light in the others |
 | `--direction` | `auto`, `horizontal` or `vertical` | `auto`, whichever fits better |
 | `--check` | Writes nothing. Fails if the images are outdated | off |
-| `--json` | Writes the model as data in JSON, instead of the images | off |
+| `--json` | Writes the model as data in JSON (format 2, with `metadata`), instead of the images | off |
 
 Examples:
 

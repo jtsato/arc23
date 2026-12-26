@@ -95,7 +95,7 @@
     ],
     ['svc', 'api = service "Service" "What it does" "Technology"', 'A service', 'Um serviço'],
     ['link', 'from -> to "Sentence that links the two" "Protocol"', 'A connection with a sentence and a protocol', 'Uma conexão com frase e protocolo'],
-    ['metadata', 'metadata {\n  owner: "Team"\n}', 'Properties of a box', 'Propriedades de uma caixa'],
+    ['metadata', 'metadata {\n  owner: "Team"\n}', 'Metadata of a box', 'Metadados de uma caixa'],
   ].map(([name, text, en, pt]) => ({ name, text, about: { en, pt } }));
 
   Object.assign(Arc23, { REFERENCE: { words, kinds, templates, kindInfo } });

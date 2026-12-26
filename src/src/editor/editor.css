@@ -1060,11 +1060,6 @@ dialog button {
   gap: 16px;
   line-height: 20px;
 }
-/* Sketch keeps the panel background without a frame or shadow. */
-#legend[data-sketch="true"] {
-  box-shadow: none;
-  outline: none;
-}
 #legend[data-sketch="true"] #legend-items svg {
   width: 20px;
   height: 20px;

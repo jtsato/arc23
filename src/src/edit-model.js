@@ -15,7 +15,7 @@
     // where what comes first inside a box goes: after its own line, or after its metadata
     insideStart = n => n.metadataBlock?.end ?? n.lineIndex;
 
-  // ---------- the free properties of a box, in its metadata block. The values are a list; the text takes them as written
+  // ---------- metadata of a box. The values are a list; the text takes them as written
   const metadataText = (key, values) => `${key}: ${values.map(v => `"${v}"`).join(', ')}`;
 
   // writes a new line, and the block and the braces of the box when they are not there yet. The parser checks the key

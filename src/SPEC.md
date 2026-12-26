@@ -7,7 +7,7 @@ What the product does. The reasons are in [ADRs.md](ADRs.md).
 The words, kinds and errors of the `.arc` files are in the [manual](LANGUAGE.md), with a [page](LANGUAGE.html) made from it and a [short version for an AI](LANGUAGE-AI.md). **Menu > Language manual** opens the page.
 
 - An error shows the line number. The editor keeps the last valid drawing.
-- A box can be called `props`, and a box with only properties is still empty.
+- A box can be called `metadata`, and a box with only metadata is still empty.
 
 ## Changing clouds
 
@@ -53,7 +53,7 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Wit
 | Inside a container | `[Component: technology]` |
 | Person, anywhere | `[Person]` |
 
-**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. A box shows up to two lines below the title: if the description takes both, no technology. The legend has, for each role drawn, its color and up to three icons of its kinds, and a dashed line, **Asynchronous**, when there is such an arrow.
+**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. A box shows up to two lines below the title: if the description takes both, no technology. The legend has one 20 px icon per role, in the role's color, chosen from the first kind present in the fixed legend order. Support uses a lifebuoy when its kinds have different icons. A dashed line, **Asynchronous**, appears when there is such an arrow. On screen, icon colors follow the panel's system theme; in images they follow the drawing. Copies use the same light colors as their own boxes, independent of the drawing theme.
 
 **C4 Classic:** to match older diagrams. The C4 shapes, filled, in blue by level (person, system, container, component) and gray for what is external.
 
@@ -120,14 +120,14 @@ Everything done in the diagram becomes text, and can be undone.
 - **Moving the end of an arrow:** drag one of the circles, or use **From** and **To**. Inside a system, one end has to be inside.
 - **Direction:** a button switches the open level between horizontal and vertical, writing the `direction` line.
 - **Auto-arrange:** removes the hints and the direction of the open level, after saying what will be removed and asking.
-- **Custom properties:** this section of **Properties** adds, edits and deletes keys and list values. Deleting the last key removes the block. Properties go with the box when copied, pasted, moved or changed of kind.
+- **Metadata:** this section of **Properties** lists keys and values in compact rows. Open one row to edit its key or values, add a value or delete the key; add a row for a new key. Enter or Escape in a field closes the row and returns focus to it. Deleting the last key removes the block. Metadata goes with the box when copied, pasted, moved or changed of kind.
 
 ### Code panel
 
-The top bar offers drawing only, drawing and code, and code only. On first opening, wide screens start with drawing and code, and narrow screens with drawing only. An explicit choice is remembered. In the split view the code initially takes 40% of the width, up to 800 px; dragging the divider changes it and remembers the width. On narrow screens the panes stack. `Ctrl+B` switches between drawing only and drawing with code. An error opens the code automatically, with a `!` beside the line number and an icon on the message. The line of the selected box or connection has a bar.
+The top bar offers drawing only, drawing and code, and code only. On first opening, wide screens start with drawing and code, and narrow screens with drawing only. An explicit choice is remembered. In the split view the code initially takes 40% of the width, up to 800 px; dragging the divider changes it and remembers the width. On narrow screens the panes stack. `Ctrl+B` switches between drawing only and drawing with code. An error in drawing-only mode opens drawing and code; in code-only mode it keeps code-only. The error has a `!` beside the line number and an icon on the message. The line of the selected box or connection has a bar.
 
 - **Autocomplete:** `Ctrl+Space` (or `Alt+Esc`, where the system takes `Ctrl+Space`) lists what fits at the cursor: kinds after `=`, box names after an arrow or a position, words at the start of a line. It filters while typing and never opens by itself. Arrows move, `Enter` or `Tab` choose, `Esc` closes.
-- **Templates:** `sys`, `svc`, `link` or `props` alone in a line and `Tab` writes the block with the first text selected; each `Tab` goes to the next text. Anywhere else, `Tab` leaves the field.
+- **Templates:** `sys`, `svc`, `link` or `metadata` alone in a line and `Tab` writes the block with the first text selected; each `Tab` goes to the next text. Anywhere else, `Tab` leaves the field.
 - Each choice or block is one `Ctrl+Z`.
 
 ### Menu and files
@@ -164,9 +164,9 @@ The options are in the [README](../README.md#command-line).
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "title": "Payments",
-  "boxes": [{ "id": "pay.api", "parent": "pay", "type": "cloudrun", "title": "Payments API", "technology": "Cloud Run", "props": { "squad": "Payments" } }],
+  "boxes": [{ "id": "pay.api", "parent": "pay", "type": "cloudrun", "title": "Payments API", "technology": "Cloud Run", "metadata": { "squad": "Payments" } }],
   "links": [{ "from": "pay.api", "to": "pay.db", "label": "Reads and writes the", "protocol": "JDBC", "async": false }]
 }
 ```

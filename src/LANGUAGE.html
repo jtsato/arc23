@@ -38,7 +38,7 @@ th { background: var(--soft); }
 <li><a href="#names-and-paths">Names and paths</a></li>
 <li><a href="#positions">Positions</a></li>
 <li><a href="#direction">Direction</a></li>
-<li><a href="#properties">Properties</a></li>
+<li><a href="#metadata">Metadata</a></li>
 <li><a href="#comments">Comments</a></li>
 <li><a href="#words">Words</a></li>
 <li><a href="#types">Types</a></li>
@@ -131,7 +131,7 @@ bank = external &quot;Bank&quot;</code></pre>
 site = web &quot;Site&quot;
 api = service &quot;API&quot;
 site -&gt; api &quot;Calls&quot;</code></pre>
-<h2 id="properties">Properties</h2>
+<h2 id="metadata">Metadata</h2>
 <p>A box can keep information for other programs to read, such as a team, an owner or a cost, in a <code>metadata</code> block. Each line is <code>key: &quot;value&quot;</code>. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.</p>
 <pre><code>api = cloudrun &quot;Payments API&quot; {
   metadata {
@@ -357,7 +357,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;. Keep one, with its boxes separated by commas</code></td><td>Each box takes one position line at each level. With the same side, one line takes several boxes.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;, with another side. Keep only one of the two</code></td><td>Each box takes one position line at each level, with a single side.</td></tr>
 <tr><td><code>the hints on lines &lt;lines&gt; contradict each other. Change or remove one of them</code></td><td>The positions ask for places that cannot all be true.</td></tr>
-<tr><td><code>metadata goes inside a box: write it between the { } of a box</code></td><td>Properties belong to a box.</td></tr>
+<tr><td><code>metadata goes inside a box: write it between the { } of a box</code></td><td>Metadata belongs to a box.</td></tr>
 <tr><td><code>write metadata { in lower case and alone on its line, then one key: &quot;value&quot; per line, and } on its own line</code></td><td>The word metadata and its { stay alone on the line, in lower case.</td></tr>
 <tr><td><code>this box already has a metadata block, on line &lt;line&gt;. Keep all the keys in that one</code></td><td>A box has a single metadata block.</td></tr>
 <tr><td><code>inside metadata, each line is key: &quot;value&quot;. Close the block with }</code></td><td>The line is not a key and a value. This is also what a missing } shows.</td></tr>

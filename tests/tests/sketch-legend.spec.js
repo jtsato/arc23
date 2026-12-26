@@ -17,7 +17,14 @@ test('Sketch legend icons follow the panel live and remain visible in high contr
   const page = editor.page, legend = page.locator('#legend'), icons = page.locator('#legend-items svg');
   await expect(icons).toHaveCount(8);
   await expect(page.locator('#legend-items .dashed')).toHaveCount(1);
-  expect(await legend.evaluate(e => getComputedStyle(e).boxShadow)).toBe('none');
+  const panelShadow = await legend.evaluate(e => getComputedStyle(e).boxShadow);
+  expect(panelShadow).toBe(await page.locator('#toolbar').evaluate(e => getComputedStyle(e).boxShadow));
+  for (const icon of await icons.all()) {
+    expect(await icon.evaluate(e => {
+      const s = getComputedStyle(e);
+      return [s.backgroundColor, s.borderStyle, s.boxShadow];
+    })).toEqual(['rgba(0, 0, 0, 0)', 'none', 'none']);
+  }
   expect(await page.locator('#legend-items > span').filter({ hasText: 'Support' }).locator('svg ellipse').count()).toBe(2);
   const person = page.locator('#legend-items > span').first().locator('svg');
   await expect(person).toHaveAttribute('aria-hidden', 'true');
