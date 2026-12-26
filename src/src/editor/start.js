@@ -43,7 +43,7 @@
     setCurrent(drawing.i);
     state.fileName = saved?.n || drawing.n;
     state.savedText = drawing.t;
-    source.value = text;
+    editor.replaceSource(text, { cursor: 'start', scrollTop: 0, reveal: false });
     try {
       state.model = parse(text);
     } catch {

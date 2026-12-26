@@ -56,7 +56,7 @@
   // a change of the text by the tool, which is one step of Undo by itself
   const rewrite = text => {
     clearSelection();
-    source.value = text;
+    editor.replaceSource(text);
     update();
     // what is typed next is another step
     state.undoTime = -1e9;

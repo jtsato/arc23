@@ -175,7 +175,8 @@
     if (text === null || text === source.value) return;
     if (state.selection?.type === 'arrow') state.selection = null;
     smoothly(() => {
-      source.value = text;
+      if (editor.replaceSource) editor.replaceSource(text);
+      else source.value = text;
       update();
     });
   }

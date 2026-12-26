@@ -34,7 +34,7 @@
     if (step < 0) record(true);
     if (!undoStack[state.undoIndex + step] && undoStack[state.undoIndex + step] !== '') return;
     state.undoIndex += step;
-    source.value = undoStack[state.undoIndex];
+    editor.replaceSource(undoStack[state.undoIndex]);
     state.undoTime = -1e9;
     state.newBox = '';
     editor.clearSelection();
@@ -45,6 +45,9 @@
   $('undo').onclick = () => undo(-1);
 
   $('redo').onclick = () => undo(1);
+
+  // a click on the buttons keeps the focus where it was, in the code or in the drawing
+  for (const id of ['undo', 'redo']) $(id).addEventListener('mousedown', e => e.preventDefault());
 
   Object.assign(editor, { undoStack, record, updateUndoButtons, undo });
 })(globalThis.Arc23);

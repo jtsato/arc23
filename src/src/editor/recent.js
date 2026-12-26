@@ -124,8 +124,8 @@
     undoStack.length = 0;
     state.undoIndex = -1;
     state.undoTime = -1e9;
-    source.value = state.savedText = drawing.t;
-    source.scrollTop = 0;
+    state.savedText = drawing.t;
+    editor.replaceSource(drawing.t, { cursor: 'start', scrollTop: 0, reveal: false });
     editor.update();
     // with an error in the text, nothing was built
     editor.showCloud?.();

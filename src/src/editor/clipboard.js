@@ -58,7 +58,7 @@
     clearSelection();
     setMode('select');
     smoothly(() => {
-      source.value = r.src;
+      editor.replaceSource(r.src);
       update();
     });
     const toTop = state.level ? r.ids.filter(i => !parentId(i)).length : 0;

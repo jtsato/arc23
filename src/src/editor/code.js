@@ -21,6 +21,189 @@
     onLanguage,
   } = editor;
 
+  // where two texts stop being the same, at the start and at the end
+  const changeEnds = (oldText, newText) => {
+    let start = 0;
+    const least = Math.min(oldText.length, newText.length);
+    while (start < least && oldText[start] === newText[start]) start++;
+    let endOld = oldText.length,
+      endNew = newText.length;
+    while (endOld > start && endNew > start && oldText[endOld - 1] === newText[endNew - 1]) {
+      endOld--;
+      endNew--;
+    }
+    return { start, endOld, endNew };
+  };
+
+  const lineStarts = text => {
+    const starts = [0];
+    for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
+    return starts;
+  };
+
+  const lineAt = (starts, at) => {
+    let lo = 0,
+      hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= at) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  };
+
+  const mapColumn = (oldLine, newLine, col, start) => {
+    if (oldLine === newLine) return start + Math.min(col, newLine.length);
+    let prefix = 0;
+    const least = Math.min(oldLine.length, newLine.length);
+    while (prefix < least && oldLine[prefix] === newLine[prefix]) prefix++;
+    let suffix = 0;
+    while (
+      suffix < oldLine.length - prefix &&
+      suffix < newLine.length - prefix &&
+      oldLine[oldLine.length - 1 - suffix] === newLine[newLine.length - 1 - suffix]
+    )
+      suffix++;
+    if (col <= prefix) return start + col;
+    if (col >= oldLine.length - suffix) return start + newLine.length - (oldLine.length - col);
+    return start + newLine.length - suffix;
+  };
+
+  // the same point of the text in another text, with the lines that stayed as a guide
+  const mapOffset = (oldText, newText, at) => {
+    at = Math.max(0, Math.min(oldText.length, at));
+    if (oldText === newText) return at;
+    const a = oldText.split('\n'),
+      b = newText.split('\n');
+    let pre = 0;
+    while (pre < a.length && pre < b.length && a[pre] === b[pre]) pre++;
+    let suf = 0;
+    while (suf < a.length - pre && suf < b.length - pre && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf++;
+    const n = a.length - pre - suf,
+      m = b.length - pre - suf,
+      match = new Int32Array(n).fill(-1);
+    if (n > 0 && m > 0) {
+      if (n * m <= 1000000) {
+        const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+        for (let i = n - 1; i >= 0; i--)
+          for (let j = m - 1; j >= 0; j--)
+            dp[i][j] =
+              a[pre + i] === b[pre + j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        let i = 0,
+          j = 0;
+        while (i < n && j < m) {
+          if (a[pre + i] === b[pre + j]) {
+            match[i] = pre + j;
+            i++;
+            j++;
+          } else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+          else j++;
+        }
+      } else {
+        let j = 0;
+        for (let i = 0; i < n; i++) {
+          const k = b.indexOf(a[pre + i], pre + j);
+          if (k >= 0 && k < pre + m) {
+            match[i] = k;
+            j = k - pre + 1;
+          }
+        }
+      }
+    }
+    const startsA = lineStarts(oldText),
+      startsB = lineStarts(newText),
+      la = lineAt(startsA, at),
+      col = at - startsA[la];
+    if (la < pre) return startsB[la] + Math.min(col, b[la].length);
+    if (la >= a.length - suf) {
+      const lb = la + (b.length - a.length);
+      return startsB[lb] + Math.min(col, b[lb].length);
+    }
+    const mi = la - pre;
+    if (match[mi] >= 0) {
+      const lb = match[mi];
+      return startsB[lb] + Math.min(col, b[lb].length);
+    }
+    let before = -1,
+      after = -1;
+    for (let i = mi - 1; i >= 0; i--)
+      if (match[i] >= 0) {
+        before = i;
+        break;
+      }
+    for (let i = mi + 1; i < n; i++)
+      if (match[i] >= 0) {
+        after = i;
+        break;
+      }
+    const oldStart = before >= 0 ? before + 1 : 0,
+      oldEnd = after >= 0 ? after : n,
+      newStart = before >= 0 ? match[before] - pre + 1 : 0,
+      newEnd = after >= 0 ? match[after] - pre : m;
+    if (newEnd <= newStart) {
+      const follow = pre + newEnd;
+      return follow < b.length ? startsB[follow] : newText.length;
+    }
+    const rel = mi - oldStart,
+      oldCount = oldEnd - oldStart,
+      newCount = newEnd - newStart,
+      targetRel = oldCount === newCount ? rel : Math.min(rel, newCount - 1),
+      target = pre + newStart + targetRel;
+    return mapColumn(a[pre + mi], b[target], col, startsB[target]);
+  };
+
+  // the scrolling chosen for the next drawing of the colored copy
+  let pendingCaret = null;
+
+  const revealCaret = () => {
+    const pending = pendingCaret;
+    pendingCaret = null;
+    if (!pending) {
+      syncScroll();
+      return;
+    }
+    source.scrollTop = pending.keep;
+    if (pending.reveal) {
+      const line = $('highlight').children[lineAt(lineStarts(source.value), source.selectionStart)];
+      if (line) {
+        const top = line.offsetTop,
+          bottom = top + line.offsetHeight;
+        if (top < source.scrollTop || bottom > source.scrollTop + source.clientHeight)
+          source.scrollTop = Math.max(0, top - source.clientHeight / 3);
+      }
+    }
+    syncScroll();
+  };
+
+  // puts another whole text in the code, keeping the caret: at the end of the change while the person types, or at
+  // the same point of the text when the change comes from somewhere else
+  const replaceSource = (text, options = {}) => {
+    const oldText = source.value,
+      changed = text !== oldText;
+    if (!changed && options.cursor !== 'start' && options.scrollTop === undefined) return false;
+    const startAt = source.selectionStart,
+      endAt = source.selectionEnd,
+      direction = source.selectionDirection,
+      oldScroll = source.scrollTop,
+      focused = document.activeElement === source,
+      mode = options.cursor || (focused ? 'change' : 'map');
+    let start, end;
+    if (mode === 'start') start = end = 0;
+    else if (mode === 'change') start = end = changeEnds(oldText, text).endNew;
+    else {
+      start = mapOffset(oldText, text, startAt);
+      end = mapOffset(oldText, text, endAt);
+      if (start > end) [start, end] = [end, start];
+    }
+    if (changed) source.value = text;
+    source.setSelectionRange(start, end, direction || 'none');
+    pendingCaret = {
+      keep: options.scrollTop !== undefined ? options.scrollTop : mode === 'start' ? 0 : oldScroll,
+      reveal: options.reveal ?? (focused && mode !== 'start'),
+    };
+    return changed;
+  };
+
   function highlight() {
     const current = new Set(
       state.selection?.type === 'arrow'
@@ -46,7 +229,7 @@
           '</div>',
       )
       .join('');
-    syncScroll();
+    revealCaret();
   }
 
   const syncScroll = () => ($('highlight').scrollTop = source.scrollTop);
@@ -242,5 +425,14 @@
     if (state.errorLine) showError();
   });
 
-  Object.assign(editor, { highlight, scrollToSelection, update, toggleCode, setScreen, ensureDiagram, syncDefaultCodeWidth });
+  Object.assign(editor, {
+    highlight,
+    scrollToSelection,
+    replaceSource,
+    update,
+    toggleCode,
+    setScreen,
+    ensureDiagram,
+    syncDefaultCodeWidth,
+  });
 })(globalThis.Arc23);

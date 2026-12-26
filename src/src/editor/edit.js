@@ -31,9 +31,11 @@
     return true;
   };
 
+  const putText = text => (editor.replaceSource ? editor.replaceSource(text) : (source.value = text));
+
   const sourceLines = () => source.value.split('\n'),
     writeLines = (lines, join) => {
-      source.value = lines.join('\n');
+      putText(lines.join('\n'));
       update(join ?? undefined);
     };
 
@@ -107,7 +109,7 @@
     if (!changes && state.scene.nodes.length > 1)
       state.keptDirection = { level: state.level, d: state.scene.horizontal ? 'horizontal' : 'vertical' };
     state.selection = null;
-    source.value = lines.join('\n');
+    putText(lines.join('\n'));
     update();
     if (state.level !== parent && state.model.nodes.has(parent)) {
       state.level = parent;

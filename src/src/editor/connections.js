@@ -138,7 +138,7 @@
       lines.push('', newLine, '');
     }
     state.selection = null;
-    source.value = lines.join('\n');
+    editor.replaceSource(lines.join('\n'));
     update();
     select({ type: 'arrow', line: at + 1 }, true);
     toast(() => t('msg.completeSentence'));

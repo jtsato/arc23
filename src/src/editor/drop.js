@@ -24,6 +24,8 @@
     AXIS,
   } = editor;
 
+  const putText = text => (editor.replaceSource ? editor.replaceSource(text) : (source.value = text));
+
   // where each box should be when the box enters the slot: whatever is in the way is pushed to the side of the hint
   function pushedSpots(box, slot) {
     const list = state.scene.nodes
@@ -289,7 +291,7 @@
     if (bestText === null) return toast(() => t('msg.cannotPlace'));
     if (state.selection?.type === 'arrow') state.selection = null;
     smoothly(() => {
-      source.value = bestText;
+      putText(bestText);
       update();
     });
     return bestSlot;
@@ -321,7 +323,7 @@
       newName = moved.id.split('.').pop(),
       oldName = id.split('.').pop();
     clearSelection();
-    source.value = moved.src;
+    putText(moved.src);
     if (state.level === id || state.level.startsWith(id + '.')) state.level = moved.id + state.level.slice(id.length);
     state.keptDirection = { level: state.level, d: wasHorizontal ? 'horizontal' : 'vertical' };
     smoothly(() => {
@@ -342,7 +344,7 @@
             if (!bv) break;
           }
           if (b && bv < countSwaps(spots, state.scene.nodes)) {
-            source.value = dropExtraHints(b, t => attempt(t, v => v <= bv) !== null);
+            putText(dropExtraHints(b, t => attempt(t, v => v <= bv) !== null));
             undoStack.length = state.undoIndex + 1;
             undoStack[state.undoIndex] = source.value;
             update(false);
