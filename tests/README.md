@@ -50,7 +50,7 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 | `focus-wait` | The half second before a box gets the focus, and what cancels it, with the clock of the test |
 | `drag` | Moving boxes, the frame that grows, the empty corners, and 96 random drags: the box stops where the outline showed |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
-| `screen` | Hand, folded code, path, legend, direction, dark theme and every shortcut in the list |
+| `screen` | Hand, screen modes, trail, legend, direction, dark theme and every shortcut in the list |
 | `page` | Levels, styles, zoom, opening, downloading, saving, phone and the language of the screen |
 | `language` | The editor in English and in Portuguese, the choice in the Preferences, and no text left in English |
 | `marks` | What does not depend only on color: the outlines, the code, the tool in use, the search and the legend |

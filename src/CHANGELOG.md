@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 46
+
+- **Top bar:** choose the style from one menu, switch between drawing, drawing and code, or code only, and navigate the diagram and its sibling levels from the trail
+- **Recent drawings:** delete an individual drawing after confirmation, without leaving the list
+- **Auto-arrange:** available from the drawing toolbar instead of the properties panel
+
 ## 45
 
 - **Copy to draw.io**, in C4 Model and C4 Model Classic: boxes, arrows and the frame are now the objects of the C4 library of draw.io. A double click edits name, type, technology and description, each in its own field. Sketch copies as before

@@ -76,7 +76,7 @@ The complete language and the list of kinds are in the [manual of the language](
 | Open a level, and go back | Click the box. `Esc` goes back |
 | Edit or move | Turn **Select** on, then click or drag |
 | Find a box | `Ctrl+K` |
-| Write the model | `Ctrl+B` opens the code, and `Ctrl+Space` lists what fits at the cursor |
+| Write the model | Choose drawing, drawing and code, or code only in the top bar; `Ctrl+B` switches the code on or off, and `Ctrl+Space` lists what fits at the cursor |
 | Take the drawing elsewhere | **Menu > Export**: PNG image, Excalidraw or draw.io |
 
 The `?` key shows every shortcut, and the [SPEC](src/SPEC.md#editor) says all that the editor does. The interface is in English or in Portuguese. The drawings stay only in your browser: download the model to have a safe copy.

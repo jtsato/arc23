@@ -80,7 +80,8 @@ Everything done in the diagram becomes text, and can be undone.
 
 ### Moving around
 
-- **Search:** `Ctrl+K`, or the magnifier in the top bar, looks in every level by title, name, description and technology, ignoring accents. A result opens its level and highlights the box in the middle.
+- **Search:** `Ctrl+K`, or the magnifier in the top bar, looks in every level by title, name, description and technology, ignoring accents. A result opens its level and highlights the box in the middle. From code only, search reveals the drawing alongside the code.
+- **Trail:** the diagram title opens the Overview; the following steps show the open path. A level with eligible siblings has a menu to switch between them, in model order. The menus and the style selector work with the keyboard.
 - **Details:** in the panel of an empty box, opens its level (also a double click or `Enter`); people and external systems do not open. Nothing is written until something is added, and the level stays open after its last box is deleted. While empty, the box counts in the legend, and the frame shows what the box shows from outside, always with the technology, and acts as a box (select, edit, connect, delete, focus and pulse). Its panel has no **Position**, which is about the level above. It cannot be dragged, a box dropped on it goes inside, and deleting it goes up a level. With the first box inside, it is a normal frame.
 - **Esc:** closes what is open, leaves **Connect** or clears the selection; else goes up a level, keeping the tool. On the Overview, goes back to the hand. Held down, goes up one level only and keeps **Select**.
 - **Logo:** goes to the Overview (the Back button of the browser undoes it); there, it fits the drawing to the screen. It hides when the name and the path need the room. It is `src/logo.svg`, embedded in the page, in the bar and in the tab icon.
@@ -123,7 +124,7 @@ Everything done in the diagram becomes text, and can be undone.
 
 ### Code panel
 
-The icon at the top of the panel, or `Ctrl+B`, folds or opens the code; the editor starts with it folded. With an error in the text, it opens by itself, with a `!` beside the line number and an icon on the message. The line of the selected box or connection has a bar.
+The top bar offers drawing only, drawing and code, and code only. On first opening, wide screens start with drawing and code, and narrow screens with drawing only. An explicit choice is remembered. In the split view the code initially takes 40% of the width, up to 800 px; dragging the divider changes it and remembers the width. On narrow screens the panes stack. `Ctrl+B` switches between drawing only and drawing with code. An error opens the code automatically, with a `!` beside the line number and an icon on the message. The line of the selected box or connection has a bar.
 
 - **Autocomplete:** `Ctrl+Space` (or `Alt+Esc`, where the system takes `Ctrl+Space`) lists what fits at the cursor: kinds after `=`, box names after an arrow or a position, words at the start of a line. It filters while typing and never opens by itself. Arrows move, `Enter` or `Tab` choose, `Esc` closes.
 - **Templates:** `sys`, `svc`, `link` or `props` alone in a line and `Tab` writes the block with the first text selected; each `Tab` goes to the next text. Anywhere else, `Tab` leaves the field.
@@ -135,7 +136,7 @@ The icon at the top of the panel, or `Ctrl+B`, folds or opens the code; the edit
 - **Language:** English or Portuguese of Brazil, first by the browser (any Portuguese gives Portuguese, the rest English). **Menu > Preferences > Language** changes it at once, keeping drawing and undo, remembered in the browser. It covers buttons, menus, messages, tips, shortcuts, the legend on screen and code errors. Drawing, images, exports, model language and command line stay in English.
 - **Saving:** drawings, style and theme stay in the browser. **Menu > Save model**, or `Ctrl+S`, downloads the model with the name of the open file.
 - **Opening:** `Ctrl+O` opens an `.arc` or `.txt` file as a new drawing, keeping the current one.
-- **Recent drawings:** **Menu > Open recent** shows the last ten, the open one on top. A new tab opens the last used, and each tab remembers its own after a reload; with one drawing in two tabs, the last change wins. An example that nobody changed takes no place. Before removing the oldest, the editor asks. Undo starts over when the drawing changes.
+- **Recent drawings:** **Menu > Open recent** shows the last ten, the open one on top. Each other drawing can be deleted after confirmation, without closing the list. A new tab opens the last used, and each tab remembers its own after a reload; with one drawing in two tabs, the last change wins. An example that nobody changed takes no place. Before removing the oldest, the editor asks. Undo starts over when the drawing changes.
 - **Examples:** **Menu > Examples** has an e-commerce platform and a digital bank, each opening as a new drawing.
 - **Image:** **Menu > Export > PNG image** saves the open level, with the style, theme and direction on screen, at twice the size, the longest side up to 8,000 points.
 
