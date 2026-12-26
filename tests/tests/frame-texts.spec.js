@@ -91,7 +91,7 @@ test('a text of wide letters over the border leaves it too', async ({ page }) =>
   const file = path.join(newFolder(), 's.arc');
   fs.writeFileSync(
     file,
-    's = system "Shop" {\n  a = service "Orders"\n  b = service "Stock"\n}\ne = external "Partner"\ne -> b "MMMMMMMMMMM"\na -> b\n',
+    's = system "Shop" {\n  a = service "Orders"\n  b = service "Stock"\n}\ne = external "Partner"\ne -> s.b "MMMMMMMMMMM"\ns.a -> s.b\n',
   );
   const svg = render(file, 'c4', 'vertical')['s.svg'];
   expect(await side(page, svg, 'e', 's.b')).toBe('outside');
