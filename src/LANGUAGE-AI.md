@@ -29,7 +29,7 @@ One element on each line:
 - Use straight quotes `"`. A text cannot contain a quote.
 - `{` stays on the line of its box. Never `{ }` on one line.
 - Declare every box you connect. Do not connect to a type or a title, only to a name.
-- Names are unique inside a box. If two boxes have the same name, connect them by path: `store.api`.
+- Names are looked up in the current block, then outer blocks. A local name hides an outer one: to use the outer box, write the arrow at the top or rename one of the boxes. Use paths such as `store.api` for boxes inside another box.
 - Cloud types already add the product name to the technology. Do not repeat it.
 - If the editor shows an error, it tells the line: fix that line and return the whole text again.
 

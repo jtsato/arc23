@@ -1,7 +1,7 @@
 // Autocomplete of the code panel: the list of what fits at the cursor, asked for with a key, and the templates of Tab.
 // The words, kinds and templates, with their descriptions, are those of the manual (reference.js).
 (Arc23 => {
-  const { editor, escapeXml, REFERENCE, ICONS, PRODUCTS, KIND_ALIASES, translate } = Arc23;
+  const { editor, escapeXml, REFERENCE, ICONS, PRODUCTS, KIND_ALIASES, translate, findName, shortestName } = Arc23;
 
   const { state, $, source, record, update, markedList, kindIcon, kindLabel, clearSelection, withoutAccents, t } = editor;
 
@@ -42,26 +42,9 @@
     return { boxes, withMetadata, ...at };
   }
 
-  // the same search of a name as the one of the language: from the level of the line up, and then anywhere, if only one
-  function resolve(boxes, ref, scope) {
-    for (let s = scope; ; s = parentOf(s)) {
-      const id = (s ? s + '.' : '') + ref;
-      if (boxes.has(id)) return id;
-      if (!s) break;
-    }
-    const found = [...boxes.keys()].filter(k => k.endsWith('.' + ref));
-    return found.length === 1 ? found[0] : null;
-  }
-
-  // the shortest way of writing a box from that level
-  function refTo(boxes, id, scope) {
-    const parts = id.split('.');
-    for (let n = 1; n <= parts.length; n++) {
-      const ref = parts.slice(-n).join('.');
-      if (resolve(boxes, ref, scope) === id) return ref;
-    }
-    return null;
-  }
+  // Use exactly the language's search, including first-segment shadowing.
+  const resolve = (boxes, ref, scope) => findName(boxes, ref, scope);
+  const refTo = (boxes, id, scope) => shortestName(boxes, id, scope);
 
   // what fits
 

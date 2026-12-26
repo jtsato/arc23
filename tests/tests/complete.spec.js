@@ -50,11 +50,11 @@ test('Ctrl+Space and Alt+Esc open what fits at each place', async ({ editor }) =
   await expect(options(editor).filter({ hasText: 'cloudrun' })).toContainText('Cloud Run: runs a container');
 
   await open(S + 'u -> |', 'Alt+Escape');
-  expect(await inserts(editor)).toEqual(['shop', 'api', 'db', 'bank']);
+  expect(await inserts(editor)).toEqual(['shop', 'shop.api', 'shop.db', 'bank']);
   await open(S + 'bank above |');
-  expect(await inserts(editor)).toEqual(['u', 'shop', 'api', 'db']);
+  expect(await inserts(editor)).toEqual(['u', 'shop', 'shop.api', 'shop.db']);
   await open(S + 'bank above u, |');
-  expect(await inserts(editor)).toEqual(['shop', 'api', 'db']);
+  expect(await inserts(editor)).toEqual(['shop', 'shop.api', 'shop.db']);
   // inside the system, its boxes by their names
   await open(S.replace('"Shop DB"', '"Shop DB"\n  api -> |'));
   expect(await inserts(editor)).toEqual(['u', 'shop', 'db', 'bank']);
@@ -112,7 +112,7 @@ test('the list filters while typing, never opens by itself, and is walked and ch
   expect((await editor.text()).endsWith('database')).toBe(true);
   await at(editor, S + 'u -> |');
   await press(editor, 'Control+Space', 'ArrowDown', 'Tab');
-  expect((await editor.text()).endsWith('u -> api')).toBe(true);
+  expect((await editor.text()).endsWith('u -> shop.api')).toBe(true);
   await expect(editor.code).toBeFocused();
   await at(editor, S + 'u ->|');
   await press(editor, 'Control+Space');
