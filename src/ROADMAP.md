@@ -23,4 +23,4 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 What depends on testing somewhere else.
 
 - [ ] **Run the ready-made pipelines** of `ci/` in a real repository, on GitHub and on GitLab. The pipeline of this repository already runs on GitHub
-- [ ] **UI/UX review (version 49).** After version 48 is published, follow Jorge’s new request for a UI/UX review. The earlier version 48 prompt is cancelled.
+- [ ] **UI/UX review (version 49).** After version 48 is published, follow Boss's new request for a UI/UX review. The earlier version 48 prompt is cancelled.
