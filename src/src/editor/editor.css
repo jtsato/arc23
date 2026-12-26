@@ -1111,6 +1111,65 @@ dialog button {
   width: 15px;
   height: 15px;
 }
+/* C4 Classic: stacked color bands with the name inside, as in C4-PlantUML. The letters are bold and 19px, large text,
+   so the white on the container blue and on the gray keeps the minimum contrast of 3 */
+#legend[data-classic="true"] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px;
+}
+#legend[data-classic="true"] b {
+  min-height: 0;
+  padding-left: 0;
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 700;
+}
+#legend[data-classic="true"] #legend-items {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 2px;
+  min-height: 0;
+  padding-right: 0;
+}
+#legend[data-classic="true"] #legend-items > span.band {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 2px;
+  font-size: 19px;
+  line-height: 28px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* with no height for the stacked bands, they go side by side and break into rows, next to the title */
+#legend[data-classic="true"][data-flow="true"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
+}
+#legend[data-classic="true"][data-flow="true"] b {
+  line-height: 21px;
+}
+#legend[data-classic="true"][data-flow="true"] #legend-items {
+  flex: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 4px;
+  width: auto;
+  min-width: 0;
+  overflow: visible;
+}
+#legend[data-classic="true"][data-flow="true"] #legend-items > span.band {
+  height: 21px;
+  line-height: 21px;
+  padding: 0 6px;
+}
 #controls {
   right: var(--edge);
   bottom: var(--edge);
@@ -1565,9 +1624,22 @@ main:has(#panel:not([hidden])) #change-cloud {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(min(128px, 100%), 1fr) minmax(0, 1fr);
   }
+  /* C4 Classic has taller bands: in the split, keep enough room for the legend and the buttons above the code */
+  main:has(#legend[data-classic="true"]):not(.screen-code-only):not(.screen-diagram-only) {
+    grid-template-rows: minmax(min(245px, calc(100% - 48px)), 1fr) minmax(0, 1fr);
+  }
   main.screen-code-only,
   main.screen-diagram-only {
     grid-template-rows: minmax(0, 1fr);
+  }
+  /* on a narrow screen the five bands use the full width above the row of undo, redo and controls */
+  #canvas:has(#legend[data-classic="true"]) #legend {
+    left: var(--edge);
+    max-width: calc(100% - 2 * var(--edge));
+    bottom: calc(var(--edge) + var(--group) + 4px);
+  }
+  #canvas:has(#legend[data-classic="true"]) #history {
+    bottom: var(--edge);
   }
   #code-panel {
     order: 2;
@@ -1656,6 +1728,12 @@ main:has(#panel:not([hidden])) #change-cloud {
   #toast {
     top: calc(var(--edge) + var(--group) + var(--gap) + 2px);
     max-width: calc(100% - 24px);
+  }
+}
+@media (min-width: 450px) and (max-width: 860px) {
+  /* from here the five bands fit in two rows: the split needs less height for the legend, and the code keeps its room */
+  main:has(#legend[data-classic="true"]):not(.screen-code-only):not(.screen-diagram-only) {
+    grid-template-rows: minmax(min(173px, calc(100% - 48px)), 1fr) minmax(0, 1fr);
   }
 }
 

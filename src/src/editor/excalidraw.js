@@ -315,7 +315,7 @@
       textWidth = (s, size) => s.length * size * 0.6,
       // content: what is drawn. The bounds of the scene on the screen are the view
       [left, top, width, height] = state.scene.content,
-      { parts } = legendParts(
+      { parts: imageParts } = legendParts(
         state.scene,
         state.model,
         state.level,
@@ -325,6 +325,16 @@
         textWidth,
         theme,
       ),
+      // Excalidraw text has no bold-weight field. Scale the Classic legend to 24px regular text, the large-text
+      // threshold, retaining its spacing and band colors without changing the image or draw.io formats.
+      scale = state.scene.variant === 'c4-classic' ? 24 / 19 : 1,
+      parts = scale === 1 ? imageParts : imageParts.map(p => ({
+        ...p,
+        x: left + 20 + (p.x - left - 20) * scale,
+        y: top + height + (p.y - top - height) * scale,
+        size: p.size * scale,
+        ...(p.type === 'band' ? { w: p.w * scale, h: p.h * scale, pad: p.pad * scale } : {}),
+      })),
       flat = { roughness: 0 },
       LEGEND = 'legend';
     const draw = {
@@ -342,6 +352,14 @@
         ),
       swatch: ({ x, y, color }) =>
         el('rectangle', x, y, 16, 16, color, LEGEND, { ...flat, ...radius(4), backgroundColor: color }),
+      band: ({ x, y, w, h, pad, size, color, textColor, text: s }) => {
+        el('rectangle', x, y, w, h, 'transparent', LEGEND, { ...flat, ...radius(2), backgroundColor: color });
+        Object.assign(
+          text(s, x + pad, y + (h - size * 1.25) / 2, size, textColor, LEGEND, 'left'),
+          c4Font,
+          { width: textWidth(s, size) },
+        );
+      },
       text: ({ x, y, size, color, text: s }) =>
         Object.assign(text(s, x, y - size * 0.98, size, color, LEGEND, 'left'), c4Font, { width: textWidth(s, size) }),
       icon: ({ x, y, kind, color }) => {

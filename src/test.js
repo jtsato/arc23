@@ -1595,6 +1595,107 @@ test('an external system is called so in C4, and the boxes stay where they were'
   assert.ok(context.includes('>Software system</text>'), 'the name of the shape in the legend does not change');
 });
 
+test('the C4 Classic legend always has the five bands, in order, with the colors of their boxes and the drawing title', () => {
+  const expected = [
+      ['Person', '#08427b', '#ffffff'],
+      ['Software System', '#1168bd', '#ffffff'],
+      ['Container', '#438dd5', '#ffffff'],
+      ['Component', '#85bbf0', '#10263d'],
+      ['External System', '#7d7d7d', '#ffffff'],
+    ],
+    models = [
+      Arc23.parse('p = person "P"'),
+      Arc23.parse('a = service "A"'),
+      Arc23.parse(
+        'p = person "P"\ns = system "S" {\n c = service "C" {\n  k = component "K"\n }\n}\ne = external "E"\np -> s',
+      ),
+    ];
+  for (const model of models)
+    for (const level of ['', ...model.nodes.keys()]) {
+      const scene = Arc23.compose(model, level, 1200, 750, 'auto', 'c4-classic'),
+        items = Arc23.legendItems(scene, model);
+      assert.deepEqual(
+        items.map(i => [i.name, i.color, i.text]),
+        expected,
+        `${level}: five bands with the colors of the boxes`,
+      );
+      const { parts } = Arc23.legendParts(scene, model, level, -20, 0, 560, (t, size) => t.length * size * 0.66);
+      assert.deepEqual(parts.map(p => p.type), ['text', 'text', 'band', 'band', 'band', 'band', 'band']);
+      assert.equal(parts[0].text, Arc23.c4Title(model, level));
+      assert.equal(parts[1].text, 'Legend');
+      for (const title of parts.slice(0, 2)) assert.deepEqual([title.size, title.bold], [19, true]);
+      assert.deepEqual(
+        parts.slice(2).map(p => [p.text, p.color, p.textColor, p.size]),
+        expected.map(([name, color, text]) => [name, color, text, 19]),
+      );
+      const svg = Arc23.renderSvg(model, level, 'auto', 'c4-classic');
+      assert.deepEqual(
+        [...svg.matchAll(/<rect x="[^"]+" y="[^"]+" width="[^"]+" height="28" rx="2" fill="(#[0-9a-f]{6})"\/>/g)].map(
+          m => m[1],
+        ),
+        expected.map(([, color]) => color),
+        `${level}: five band rectangles`,
+      );
+      for (const [name, color, text] of expected) {
+        const label = name.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        assert.ok(
+          svg.includes(`font-size="19" font-weight="700" fill="${text}">${label}</text>`),
+          `${level}: ${name} inside its band, in its text color`,
+        );
+      }
+      assert.ok(svg.includes(`>${Arc23.c4Title(model, level).replace(/&/g, '&amp;')}<`), `${level}: drawing title`);
+      assert.ok(svg.includes('>Legend</text>'), `${level}: legend title`);
+    }
+  // every box takes the fill and the text color of its band
+  const painted = Arc23.parse('p = person "P"\ns = system "S" {\n c = service "C" {\n  k = component "K"\n }\n}\ne = external "E"'),
+    paints = Arc23.classicPaints(painted, { theme: 'light' }),
+    byType = new Map([...painted.nodes.values()].map(n => [Arc23.c4Type(painted, n), paints(n.id)]));
+  for (const [name, color, text] of expected) {
+    const p = byType.get(name);
+    assert.ok(p, `${name}: a box of this type`);
+    assert.deepEqual([p.fill, p.text], [color, text], `${name}: box fill and text color`);
+  }
+  // The old shape line, relationship arrow and color swatches are only gone in C4 Classic.
+  const model = Arc23.parse('p = person "P"\ns = system "S" {\n c = service "C"\n}'),
+    c4 = Arc23.compose(model, '', 1200, 750, 'auto', 'c4'),
+    types = Arc23.legendParts(c4, model, '', 0, 0, 560, t => t.length * 7.4).parts.map(p => p.type);
+  assert.ok(types.includes('shape') && types.includes('relationship') && types.includes('swatch'));
+});
+
+test('the C4 Classic bands have bold large letters for a contrast of at least 3', () => {
+  const luminance = h =>
+      [1, 3, 5]
+        .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+        .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0),
+    contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05),
+    items = Arc23.classicLegend();
+  for (const { name, color, text } of items) assert.ok(contrast(color, text) >= 3, `${name}: ${contrast(color, text)}`);
+  // white on the Container blue and on the gray is below 4.5, as in C4-PlantUML, and the C4 blues stay as they are
+  assert.ok(contrast('#438dd5', '#ffffff') < 4.5 && contrast('#438dd5', '#ffffff') >= 3);
+  assert.ok(contrast('#7d7d7d', '#ffffff') < 4.5 && contrast('#7d7d7d', '#ffffff') >= 3);
+  assert.deepEqual(
+    items.map(i => i.color),
+    ['#08427b', '#1168bd', '#438dd5', '#85bbf0', '#7d7d7d'],
+  );
+  const model = Arc23.parse('p = person "P"\ns = system "S" {\n c = service "C" {\n  k = component "K"\n }\n}\ne = external "E"');
+  // The title of the drawing, the title of the legend and the five names are 19px bold in both themes, and the bands keep
+  // the colors of the boxes.
+  const expectedTexts = [Arc23.c4Title(model, ''), 'Legend', ...items.map(i => i.name)];
+  for (const theme of ['light', 'dark']) {
+    const svg = Arc23.renderSvg(model, '', 'auto', 'c4-classic', theme),
+      seen = [];
+    for (const [, size, weight, , name] of svg.matchAll(
+      /<text x="[\d.-]+" y="[\d.-]+" font-size="([\d.]+)" font-weight="(\d+)" fill="(#[0-9a-f]{6})">([^<]+)<\/text>/g,
+    )) {
+      seen.push(name);
+      assert.ok(+size >= 18.66, `${theme}: ${name} ${size}`);
+      assert.equal(weight, '700', `${theme}: ${name} bold`);
+    }
+    assert.deepEqual(seen, expectedTexts, `${theme}: every bold title and band was checked`);
+  }
+});
+
 // the legend of a Sketch image: its items, and the icons of each one
 function sketchLegendOf(text) {
   const M = Arc23.parse(text),
@@ -1642,13 +1743,13 @@ test('Sketch images and the CLI use the drawing theme for role icons', () => {
   }
 });
 
-test('the legend change leaves the drawing and both C4 images unchanged', () => {
+test('the legend change leaves the drawings and C4 image unchanged', () => {
   const hash = s => require('node:crypto').createHash('sha256').update(s).digest('hex'),
     model = Arc23.parse('a = auth "A"\nb = ai "B"\na --> b'),
     expected = {
       sketch: ['330edab60fb02827a986071c80260c2b93b51a95d8fa042f63d63c5f420bf43a'],
       c4: ['27abe1aab19baac70410863cefbe1dbb931298cae2ca3eb472c5347a6c748eed', 'acad4f6bf8da49c91d9edc95a75d521590662b4fa6c7c5a4ecfe2338102624ab'],
-      'c4-classic': ['fc6dbe8e7212a45f7b0bcbc60b203248f23f9a11518853244ba9c8cbdc405e29', 'ffefad732689eee9da7370ed2cbe337d80ea14a680dcfc894cc17be98faae877'],
+      'c4-classic': ['fc6dbe8e7212a45f7b0bcbc60b203248f23f9a11518853244ba9c8cbdc405e29', '3f8d7b6a361051ade9866099ef9ddd5e77e2cc45addfb706be7ebb993b3137b7'],
     };
   for (const [style, [drawing, image]] of Object.entries(expected)) {
     const scene = Arc23.compose(model, '', 1200, 750, 'auto', style);

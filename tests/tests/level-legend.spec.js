@@ -34,10 +34,10 @@ const CASES = [
   {
     style: 'C4 Classic',
     button: ['C4 Model', 'C4 Model Classic'],
-    empty: ['Container', 'External system'],
-    filled: ['Component', 'External system'],
-    alone: ['Container'],
-    drawn: ['Database', 'Software system'],
+    empty: ['Person', 'Software System', 'Container', 'Component', 'External System'],
+    filled: ['Person', 'Software System', 'Container', 'Component', 'External System'],
+    alone: ['Person', 'Software System', 'Container', 'Component', 'External System'],
+    drawn: [],
   },
 ];
 

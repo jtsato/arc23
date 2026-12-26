@@ -287,6 +287,9 @@
       theme = isC4 ? light : { ...light, label: INK },
       // wide enough for Comic Sans MS and Helvetica
       textWidth = (s, size) => s.length * size * 0.62,
+      // the ink of the bands of C4 Classic: white on the Container blue of the library does not reach a contrast of 3,
+      // so the band uses the dark ink that the library already has; the fills and the boxes keep the library colors
+      DRAWIO_BAND_INK = { Container: '#10263d' },
       // content: what is drawn. The bounds of the scene on the screen are the view
       [left, top, width, height] = scene.content,
       { parts } = legendParts(
@@ -300,11 +303,17 @@
         theme,
       );
     if (!parts.length) return;
-    // the swatches of C4 Classic take the colors of the boxes
-    const colorOf = ({ name, color }) => {
-      const type = Object.keys(DRAWIO_C4).find(k => k.toLowerCase() === name.toLowerCase());
-      return scene.variant === 'c4-classic' && type ? DRAWIO_C4[type][0] : color;
-    };
+    // the swatches and bands of C4 Classic take the colors of the boxes of the C4 library of draw.io
+    const classicType = name =>
+        scene.variant === 'c4-classic' && Object.keys(DRAWIO_C4).find(k => k.toLowerCase() === (name || '').toLowerCase()),
+      fillOf = p => {
+        const type = classicType(p.name);
+        return type ? DRAWIO_C4[type][0] : p.color;
+      },
+      textOf = p => {
+        const type = classicType(p.name);
+        return type ? (DRAWIO_BAND_INK[type] ?? DRAWIO_C4[type][2]) : p.textColor ?? p.color;
+      };
     const line =
       (x0, x1, y, color, style) =>
       (id, [px, py]) =>
@@ -318,7 +327,16 @@
             `rounded=1;absoluteArcSize=1;arcSize=10;fillColor=none;strokeColor=${color};strokeWidth=2.4`,
           ),
         swatch: p =>
-          shape([p.x, p.y, 16, 16], `rounded=1;absoluteArcSize=1;arcSize=8;fillColor=${colorOf(p)};strokeColor=none`),
+          shape([p.x, p.y, 16, 16], `rounded=1;absoluteArcSize=1;arcSize=8;fillColor=${fillOf(p)};strokeColor=none`),
+        band: p => {
+          const fill = fillOf(p),
+            ink = textOf(p);
+          return shape(
+            [p.x, p.y, p.w, p.h],
+            `rounded=0;whiteSpace=wrap;fillColor=${fill};strokeColor=none;align=left;verticalAlign=middle;spacing=0;spacingLeft=${p.pad};fontStyle=1;fontColor=${ink}`,
+            html([[p.text, p.size, ink, true]]),
+          );
+        },
         text: ({ x, y, size, color, text, bold }) =>
           shape(
             [x, y - size * 0.98, textWidth(text, size), size * 1.25],

@@ -93,7 +93,7 @@ for (const style of STYLES)
       for (const { level, drawio, excalidraw, items, bounds } of await copies(editor, text)) {
         const where = `${text.split('\n')[0]}, level ${level}`,
           bottom = bounds[1] + bounds[3],
-          names = style === 'sketch' ? items : [...items, 'Relationship'];
+          names = style === 'sketch' || style === 'c4-classic' ? items : [...items, 'Relationship'];
         levels++;
 
         // Excalidraw: one group, and nothing else in it
@@ -113,11 +113,21 @@ for (const style of STYLES)
             style === 'sketch' ? 22 : 20,
             0,
           );
-        // its texts do not go over one another, nor over the samples
+        // its texts do not go over one another, nor over the samples; in C4 Classic each name is inside its band
         const meet = (a, b) => a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5;
         for (const t of texts)
-          for (const e of grouped)
-            if (e !== t) expect(meet(rectOf(t), rectOf(e)), `${where}: ${t.text} and ${e.type} ${e.text}`).toBe(false);
+          for (const e of grouped) {
+            const band =
+              style === 'c4-classic' &&
+              e.type === 'rectangle' &&
+              e.backgroundColor !== 'transparent' &&
+              rectOf(t)[0] >= rectOf(e)[0] - 0.5 &&
+              rectOf(t)[2] <= rectOf(e)[2] + 0.5 &&
+              rectOf(t)[1] >= rectOf(e)[1] - 0.5 &&
+              rectOf(t)[3] <= rectOf(e)[3] + 0.5;
+            if (e !== t && !band)
+              expect(meet(rectOf(t), rectOf(e)), `${where}: ${t.text} and ${e.type} ${e.text}`).toBe(false);
+          }
 
         // draw.io: a group of the size of what is in it
         const cells = await cellsOf(editor, drawio),
@@ -156,15 +166,63 @@ for (const style of STYLES)
     expect(levels).toBeGreaterThan(30);
   });
 
-test('in draw.io in C4 Classic, the colors of the legend are the ones of the boxes', async ({ editor }) => {
+test('C4 Classic copies have all five bands at every level of the examples and models', async ({ editor }) => {
+  await editor.open('a = web "A"', { style: 'c4-classic' });
+  const names = ['Person', 'Software System', 'Container', 'Component', 'External System'];
+  let levels = 0;
+  for (const text of MODEL_TEXTS) {
+    await editor.load(text);
+    for (const { level, drawio, excalidraw } of await copies(editor, text)) {
+      const where = `${text.split('\n')[0]}, level ${level}`;
+      const grouped = excalidraw.filter(e => e.groupIds.some(g => g.endsWith('legend')));
+      const textElements = grouped.filter(e => e.type === 'text');
+      const texts = textElements.map(e => e.text);
+      expect(grouped.filter(e => e.type === 'rectangle'), where).toHaveLength(5);
+      for (const name of names) {
+        expect(texts, where).toContain(name);
+        const bandText = textElements.find(e => e.text === name);
+        expect(bandText.fontSize, `${where}: ${name}`).toBeGreaterThanOrEqual(24);
+        expect(bandText.fontFamily, `${where}: ${name}`).toBe(2);
+      }
+      expect(texts, where).toContain('Legend');
+      const cells = await cellsOf(editor, drawio);
+      const bands = cells.filter(c => c.parent === 'legend' && c.style.includes('strokeColor=none') && c.text);
+      expect(bands.map(c => c.text), where).toEqual(names);
+      expect(cells.filter(c => c.parent === 'legend').map(c => c.text), where).toContain('Legend');
+      levels++;
+    }
+  }
+  expect(levels).toBeGreaterThan(30);
+});
+
+test('in draw.io in C4 Classic, the legend and boxes have the C4 library fills and readable text', async ({
+  editor,
+}) => {
   await editor.open(model('store'), { style: 'c4' });
   await editor.setStyle('c4-classic');
   await editor.enter('Store on GCP');
   await editor.menu('Export', 'Copy to draw.io');
   const cells = await cellsOf(editor, await editor.page.evaluate(() => navigator.clipboard.readText())),
     fill = c => c.style.match(/fillColor=(#\w+)/)?.[1],
-    boxes = new Set(cells.filter(c => c.id.startsWith('box-') && c.parent !== 'legend').map(fill).filter(Boolean)),
-    swatches = cells.filter(c => c.parent === 'legend' && c.style.includes('strokeColor=none')).map(fill);
-  expect(swatches.length).toBeGreaterThan(1);
-  for (const color of swatches) expect([...boxes]).toContain(color);
+    ink = c => c.style.match(/fontColor=(#\w+)/)?.[1],
+    bands = cells.filter(c => c.parent === 'legend' && c.style.includes('strokeColor=none') && c.text),
+    expected = [
+      ['Person', '#083F75', '#ffffff'],
+      ['Software System', '#1061B0', '#ffffff'],
+      ['Container', '#23A2D9', '#10263d'],
+      ['Component', '#63BEF2', '#10263d'],
+      ['External System', '#8C8496', '#ffffff'],
+    ];
+  expect(bands.map(c => [c.text, fill(c), ink(c)])).toEqual(expected);
+  for (const c of bands) expect(c.style).toContain('fontStyle=1');
+  // boxes keep the library's text colors; the Container band uses dark ink for contrast
+  const boxes = cells.filter(
+      c => c.id.startsWith('box-') && c.parent !== 'legend' && fill(c) && fill(c) !== 'none',
+    ),
+    palette = new Map(expected.map(([, color, text]) => [color, color === '#23A2D9' ? '#ffffff' : text]));
+  expect(boxes.length).toBeGreaterThan(1);
+  for (const c of boxes) {
+    expect(palette.has(fill(c)), c.id).toBe(true);
+    expect(ink(c), c.id).toBe(palette.get(fill(c)));
+  }
 });

@@ -11,7 +11,14 @@ test('C4 Classic: blue by level, gray for external, and the same shapes', async 
   expect(await background('Customer')).toBe('#08427b');
   expect(await background('Store on GCP')).toBe('#1168bd');
   expect(await background('Payment')).toBe('#7d7d7d');
-  await expect(editor.page.locator('#legend')).toContainText('PersonSoftware SystemExternal system');
+  await expect(editor.page.locator('#legend')).toContainText('Legend');
+  expect(await editor.page.locator('#legend-items > span').allTextContents()).toEqual([
+    'Person',
+    'Software System',
+    'Container',
+    'Component',
+    'External System',
+  ]);
   await editor.enter('Store on GCP');
   expect(await background('Cache')).toBe('#438dd5');
   await editor.enter('Order service');

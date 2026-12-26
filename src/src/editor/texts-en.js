@@ -142,7 +142,7 @@
     'legend.system': 'Software System',
     'legend.container': 'Container',
     'legend.component': 'Component',
-    'legend.externalSystem': 'External system',
+    'legend.externalSystem': 'External System',
     'legend.async': 'Asynchronous',
     'role.people': 'People',
     'role.entry': 'Entry',

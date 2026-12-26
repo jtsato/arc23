@@ -8,22 +8,20 @@
     'Software System': ['#1168bd', '#ffffff', '#5ea9ea'],
     Container: ['#438dd5', '#ffffff', '#6fb0ec'],
     Component: ['#85bbf0', '#10263d', '#85bbf0'],
-    'External system': ['#7d7d7d', '#ffffff', '#a9acb8'],
+    'External System': ['#7d7d7d', '#ffffff', '#a9acb8'],
   };
 
-  const classicLevel = (model, node) => (node.kind === 'external' ? 'External system' : c4Type(model, node));
+  const classicLevel = (model, node) => c4Type(model, node);
 
   const classicPaints = (model, scene) => id => {
     const [a, b, c] = CLASSIC_COLORS[classicLevel(model, model.nodes.get(id))];
     return { fill: a, stroke: b, text: b, frame: scene.theme === 'dark' ? c : a };
   };
 
-  const classicLegend = (scene, model) => {
-    const present = new Set(scene.nodes.map(n => classicLevel(model, n)));
-    return Object.keys(CLASSIC_COLORS)
-      .filter(k => present.has(k))
-      .map(k => ({ name: k, color: CLASSIC_COLORS[k][0] }));
-  };
+  // The legend of C4 Classic has all five types, always in this order, as in C4-PlantUML, with the colors of their boxes
+  // and the color of the text in them.
+  const classicLegend = () =>
+    Object.entries(CLASSIC_COLORS).map(([name, [color, text]]) => ({ name, color, text }));
 
   Object.assign(Arc23, { classicPaints, classicLegend });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

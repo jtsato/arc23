@@ -87,7 +87,9 @@
 
   // how much room the legend takes at the bottom; the toolbar and the drawing stop before it
   const legendSpace = () => {
-    const h = $('legend').hidden ? 12 : $('canvas').clientHeight - $('legend').offsetTop + 8;
+    layoutClassicLegend();
+    const gap = state.scene?.variant === 'c4-classic' ? 1 : 8;
+    const h = $('legend').hidden ? 12 : $('canvas').clientHeight - $('legend').offsetTop + gap;
     $('canvas').style.setProperty('--legend-space', h + 'px');
     return Math.max(62, h);
   };
@@ -101,8 +103,10 @@
       height = drawing.clientHeight || 400,
       [left, top, bottom] = state.scene.margins,
       freeWidth = Math.max(80, width - left - (withPanel ? 296 : 10)),
-      freeHeight = Math.max(80, height - top - bottom),
-      k = Math.max(0.05, Math.min(freeWidth / bounds[2], freeHeight / bounds[3], max));
+      // in C4 Classic the taller legend may leave less room; the drawing shrinks to stay clear of it
+      freeHeight = Math.max(state.scene.variant === 'c4-classic' ? 0.05 : 80, height - top - bottom),
+      // no floor above the size that fits: a tall drawing must still stay clear of the legend in a low window
+      k = Math.max(1e-6, Math.min(freeWidth / bounds[2], freeHeight / bounds[3], max));
     return [
       bounds[0] + bounds[2] / 2 - (left + freeWidth / 2) / k,
       bounds[1] + bounds[3] / 2 - (top + freeHeight / 2) / k,
@@ -187,9 +191,12 @@
     // the room the toolbar takes, at the side or, lying down, at the top
     const bar = $('toolbar').getBoundingClientRect(),
       canvas = $('canvas').getBoundingClientRect(),
-      [left, top] = isNarrow() ? [8, bar.bottom - canvas.top + 6] : [bar.right - canvas.left + 4, 10],
+      [left, top] = isNarrow()
+        ? [8, bar.bottom - canvas.top + (state.scene.variant === 'c4-classic' ? 1 : 6)]
+        : [bar.right - canvas.left + 4, 10],
       freeWidth = Math.max(80, width - left - 10),
-      freeHeight = Math.max(80, height - top - bottom);
+      // in C4 Classic the taller legend may leave less room; the drawing shrinks to stay clear of it
+      freeHeight = Math.max(state.scene.variant === 'c4-classic' ? 0.05 : 80, height - top - bottom);
     state.scene = sceneFor(freeWidth, freeHeight);
     state.scene.level = state.level;
     state.scene.content = state.scene.bounds;
@@ -267,7 +274,7 @@
     'Software System': 'legend.system',
     Container: 'legend.container',
     Component: 'legend.component',
-    'External system': 'legend.externalSystem',
+    'External System': 'legend.externalSystem',
   };
 
   const legendName = name => {
@@ -281,9 +288,36 @@
     return t('role.' + Object.keys(ROLE_NAMES).find(role => ROLE_NAMES[role] === name));
   };
 
+  // With no height for the five stacked bands, they go side by side and break into rows, leaving room for the buttons.
+  const layoutClassicLegend = () => {
+    const legend = $('legend');
+    if (legend.dataset.classic !== 'true') {
+      delete legend.dataset.flow;
+      return;
+    }
+    const canvas = $('canvas'),
+      style = getComputedStyle(canvas),
+      size = name => parseFloat(style.getPropertyValue(name)) || 0,
+      edge = size('--edge'),
+      gap = size('--gap'),
+      pad = size('--pad'),
+      button = size('--button'),
+      // --group is a calc() in the style sheet; its real height is the height of the controls group
+      group = $('controls').getBoundingClientRect().height || button + 2 * pad,
+      // the toolbar keeps at least Select, Connect, External and More, with its rule, and on a wide screen undo and redo;
+      // some room is also kept for the drawing between the buttons and the legend
+      buttons = isNarrow() ? edge + group + gap : edge + 4 * button + 2 * pad + 9 + gap + group,
+      drawing = isNarrow() ? edge + group + 6 + 80 + 8 : 10 + 80 + 8,
+      reserve = Math.max(buttons, drawing);
+    legend.dataset.flow = 'false';
+    const top = legend.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+    legend.dataset.flow = String(top < reserve);
+  };
+
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
       sketch = state.scene.style !== 'c4',
+      classic = state.scene.variant === 'c4-classic',
       sample = x => {
         if (x.dashed) return '<i class="dashed" aria-hidden="true"></i>';
         if (!sketch) return `<i style="background:${x.color}"></i>`;
@@ -293,10 +327,18 @@
           colors = ROLE_COLORS[role];
         return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:light-dark(${colors[2]},${colors[0]})" ${redundant ? 'aria-hidden="true"' : `role="img" aria-label="${escapeXml(label)}"`}>${legendIconSvg(kind, 0, 0, 1)}</svg>`;
       },
-      h = l.map(x => `<span>${sample(x)}${escapeXml(legendName(x.name))}</span>`).join('');
+      h = l
+        .map(x =>
+          classic
+            ? `<span class="band" style="background:${x.color};color:${x.text}">${escapeXml(legendName(x.name))}</span>`
+            : `<span>${sample(x)}${escapeXml(legendName(x.name))}</span>`,
+        )
+        .join('');
     $('legend').dataset.sketch = String(sketch);
+    $('legend').dataset.classic = String(classic);
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
+    layoutClassicLegend();
   };
 
   const toScene = (x, y) => {

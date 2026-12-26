@@ -122,10 +122,50 @@
     return { parts, height: b + 44 - y };
   }
 
+  // C4 Classic legend: the drawing title, the title of the legend, and the five types as stacked bands with their names
+  // inside. The size of the letters, bold, is large enough for the minimum contrast of 3 with the white on the container
+  // blue and on the gray. The images and copies stay in English.
+  const CLASSIC_BAND = { size: 19, height: 28, gap: 2, padX: 10 };
+
+  function classicParts(scene, model, level, x, y, w, textWidth, theme) {
+    const items = legendItems(scene, model, theme.tone),
+      title = (text, top) => ({
+        type: 'text',
+        x: x + 20,
+        y: y + top,
+        size: 19,
+        color: theme.label,
+        text,
+        bold: true,
+      }),
+      parts = [title(c4Title(model, level), 24), title('Legend', 52)],
+      width = Math.max(...items.map(i => textWidth(i.name, CLASSIC_BAND.size))) + 2 * CLASSIC_BAND.padX;
+    let top = y + 70;
+    for (const item of items) {
+      parts.push({
+        type: 'band',
+        name: item.name,
+        x: x + 20,
+        y: top,
+        w: width,
+        h: CLASSIC_BAND.height,
+        pad: CLASSIC_BAND.padX,
+        size: CLASSIC_BAND.size,
+        color: item.color,
+        textColor: item.text,
+        text: item.name,
+      });
+      top += CLASSIC_BAND.height + CLASSIC_BAND.gap;
+    }
+    return { parts, height: top - CLASSIC_BAND.gap + 14 - y };
+  }
+
   const legendParts = (scene, model, level, x, y, w, textWidth, theme = themeColors(scene)) =>
-    scene.style === 'c4'
-      ? c4Parts(scene, model, level, x, y, w, textWidth, theme)
-      : sketchParts(scene, model, x, y, w, textWidth, theme);
+    scene.variant === 'c4-classic'
+      ? classicParts(scene, model, level, x, y, w, textWidth, theme)
+      : scene.style === 'c4'
+        ? c4Parts(scene, model, level, x, y, w, textWidth, theme)
+        : sketchParts(scene, model, x, y, w, textWidth, theme);
 
   const PART_SVG = {
     square: ({ x, y, color }) =>
@@ -143,13 +183,19 @@
     relationship: ({ x, y, color }) =>
       `<path d="M${x} ${y + 15}H${x + 30}" stroke="${color}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="M${x + 42} ${y + 15}l-13 -5v10Z" fill="${color}"/>`,
     swatch: ({ x, y, color }) => `<rect x="${x}" y="${y}" width="16" height="16" rx="4" fill="${color}"/>`,
+    band: ({ x, y, w, h, pad, size, color, textColor, text }) =>
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${color}"/><text x="${x + pad}" y="${(y + h / 2 + size * 0.35).toFixed(1)}" font-size="${size}" font-weight="700" fill="${textColor}">${escapeXml(text)}</text>`,
   };
 
   // the legend of the images; returns [svg, height]. The widths of the texts are the ones of their fonts
   function drawnLegend(scene, model, level, x, y, w) {
     const theme = themeColors(scene),
       perLetter = scene.style === 'c4' ? 7.4 : 8.6,
-      { parts, height } = legendParts(scene, model, level, x, y, w, t => t.length * perLetter, theme);
+      widthOf =
+        scene.variant === 'c4-classic'
+          ? (t, size) => t.length * size * 0.66
+          : t => t.length * perLetter,
+      { parts, height } = legendParts(scene, model, level, x, y, w, widthOf, theme);
     return [parts.map(p => PART_SVG[p.type](p, theme)).join(''), height];
   }
 
