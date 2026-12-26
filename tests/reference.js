@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { render, modelPath, MODELS, STYLES } from './helpers.js';
+import { render, removeFolders, modelPath, MODELS, STYLES } from './helpers.js';
 
 export const FOLDER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'reference');
 // the embedded font is left out, to keep the files small; and a difference of less than half a point does not count
@@ -25,12 +25,16 @@ export const references = name =>
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   fs.rmSync(FOLDER, { recursive: true, force: true });
   let n = 0;
-  for (const m of MODELS)
-    for (const [f, s] of Object.entries(references(m))) {
-      const p = path.join(FOLDER, f);
-      fs.mkdirSync(path.dirname(p), { recursive: true });
-      fs.writeFileSync(p, s);
-      n++;
-    }
+  try {
+    for (const m of MODELS)
+      for (const [f, s] of Object.entries(references(m))) {
+        const p = path.join(FOLDER, f);
+        fs.mkdirSync(path.dirname(p), { recursive: true });
+        fs.writeFileSync(p, s);
+        n++;
+      }
+  } finally {
+    removeFolders();
+  }
   console.log(`${n} reference images written`);
 }

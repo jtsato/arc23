@@ -8,7 +8,22 @@ const test = require('node:test'),
   vm = require('node:vm'),
   Arc23 = require('./src/index.js');
 const EXAMPLE = path.join(__dirname, 'example/ecommerce.arc'),
-  newFolder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arc23-'));
+  folders = new Set(),
+  newFolder = () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'arc23-'));
+    folders.add(d);
+    return d;
+  };
+// after each test, passed or failed. Windows may hold a file for a moment, so it tries again
+test.afterEach(() => {
+  for (const d of folders)
+    try {
+      fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch (e) {
+      console.warn(`temporary folder left behind: ${d}: ${e.message}`);
+    }
+  folders.clear();
+});
 const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 // files that the page loads, in order
 const PAGE_FILES = [...read('editor.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);

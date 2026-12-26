@@ -22,7 +22,26 @@ export const MODELS = fs
 export const modelPath = name => path.join(here, 'models', name + '.arc');
 export const model = name => fs.readFileSync(modelPath(name), 'utf8');
 export const limits = JSON.parse(fs.readFileSync(path.join(here, 'limits.json'), 'utf8'));
-export const newFolder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arc23-'));
+// every temporary folder is made here, so that all of them are deleted: by the fixtures below, after the test that made
+// it or, when a beforeAll made it, when the worker ends. A script, such as reference.js, calls removeFolders itself
+const folders = new Set();
+export const newFolder = () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'arc23-'));
+  folders.add(folder);
+  return folder;
+};
+export function removeFolders(keep = new Set()) {
+  for (const folder of folders) {
+    if (keep.has(folder)) continue;
+    folders.delete(folder);
+    try {
+      // Windows may hold a file for a moment, so it tries again
+      fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch (e) {
+      console.warn(`temporary folder left behind: ${folder}: ${e.message}`);
+    }
+  }
+}
 
 export const cli = (...args) => spawnSync(process.execPath, [path.join(TOOL, 'cli.js'), ...args], { encoding: 'utf8' });
 export function render(file, style, direction = 'auto', theme) {
@@ -288,8 +307,24 @@ export async function handFrames(page) {
   };
 }
 
-// every screen test fails if the page has an error
 export const test = base.extend({
+  // passed or failed. Set up before the page, and so torn down after the page has closed its files
+  temporaryFolders: [
+    async ({}, use) => {
+      const fromBeforeAll = new Set(folders);
+      await use();
+      removeFolders(fromBeforeAll);
+    },
+    { auto: true },
+  ],
+  workerFolders: [
+    async ({}, use) => {
+      await use();
+      removeFolders();
+    },
+    { scope: 'worker', auto: true },
+  ],
+  // every screen test fails if the page has an error
   editor: async ({ page, browserName }, use) => {
     if (browserName !== 'chromium') await noteCopies(page);
     const errors = [];

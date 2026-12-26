@@ -1,7 +1,6 @@
 // The space behind the text of an arrow: its line never shows inside the block of the text.
-import { test, expect, model, modelPath, render, STYLES, DIRECTIONS, TOOL } from '../helpers.js';
+import { test, expect, model, modelPath, render, newFolder, STYLES, DIRECTIONS, TOOL } from '../helpers.js';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 const FILES = [modelPath('long-texts'), modelPath('store'), path.join(TOOL, 'example', 'digital-bank.arc')];
@@ -168,12 +167,10 @@ for (const [what, name] of [
 
 for (const style of STYLES)
   test(`the background is as wide as capitals with accents and the letters of East Asia, in ${style}`, async ({ page }) => {
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'arc23-')),
-      file = path.join(folder, 'accents.arc');
-    try {
-      fs.writeFileSync(
-        file,
-        `a = system "A"
+    const file = path.join(newFolder(), 'accents.arc');
+    fs.writeFileSync(
+      file,
+      `a = system "A"
 b = system "B"
 c = system "C"
 d = system "D"
@@ -182,22 +179,19 @@ a -> b "NOTIFICAÇÃO DE ÓRGÃOS E ÁREAS"
 b -> c "发送订单通知给客户"
 c -> d "고객에게 주문 알림을 보냅니다"
 d -> e "ﾃﾞｰﾀを送信"`,
+    );
+    for (const [name, svg] of Object.entries(render(file, style, 'auto', 'light'))) {
+      const found = await holes(page, svg, '');
+      expect(found.length).toBeGreaterThan(100);
+      expect([...new Set(found.filter(Boolean))], name).toEqual([]);
+      // and not much wider, which would hide what is around it
+      const extra = await page.evaluate(() =>
+        [...document.querySelectorAll('.g')].flatMap(g => {
+          const rects = [...g.querySelectorAll(':scope > rect')];
+          return [...g.querySelectorAll('tspan')].map((t, i) => rects[i].width.baseVal.value - t.getComputedTextLength());
+        }),
       );
-      for (const [name, svg] of Object.entries(render(file, style, 'auto', 'light'))) {
-        const found = await holes(page, svg, '');
-        expect(found.length).toBeGreaterThan(100);
-        expect([...new Set(found.filter(Boolean))], name).toEqual([]);
-        // and not much wider, which would hide what is around it
-        const extra = await page.evaluate(() =>
-          [...document.querySelectorAll('.g')].flatMap(g => {
-            const rects = [...g.querySelectorAll(':scope > rect')];
-            return [...g.querySelectorAll('tspan')].map((t, i) => rects[i].width.baseVal.value - t.getComputedTextLength());
-          }),
-        );
-        expect(Math.max(...extra), `${name}: ${extra.map(Math.round)}`).toBeLessThan(32);
-      }
-    } finally {
-      fs.rmSync(folder, { recursive: true, force: true });
+      expect(Math.max(...extra), `${name}: ${extra.map(Math.round)}`).toBeLessThan(32);
     }
   });
 

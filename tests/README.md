@@ -72,6 +72,7 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 | `clouds` | The types of each cloud in the toolbar, its selector, and the room on the screen |
 | `sizes` | The sizes of the buttons, icons, lists and groups of the screen |
 | `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
+| `temp-folders` | The temporary folders of the tests are deleted, even when a test fails, with a warning when one cannot be |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `gathered-texts` | The texts of two connections in one arrow, on the screen and in the copies |
 | `frame-texts` | The text of an arrow that would fall on the border of the frame |
