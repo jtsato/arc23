@@ -128,15 +128,15 @@
       styles = $('styles'),
       measure = () => [
         document.querySelector('header').offsetHeight,
-        ...[$('title'), $('levels')].flatMap(e => [e.offsetHeight, e.scrollWidth - e.clientWidth]),
+        ...[$('levels'), ...$('levels').querySelectorAll('.level-step')].flatMap(e => [e.offsetHeight, e.scrollWidth - e.clientWidth]),
         document.documentElement.scrollWidth,
       ],
       // the first measure is the height of the bar, which stays; the others may not grow
       worseThan = least => measure().some((v, i) => (i ? v > least[i] : v !== least[i])),
       // what goes past the window has no way to be reached, and another part as wide would hide it from the measure
       past = () =>
-        [...document.querySelectorAll('header button, header h1')].some(
-          e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1,
+        [...document.querySelectorAll('header button')].some(
+          e => e.checkVisibility() && e.getBoundingClientRect().right > document.documentElement.clientWidth + 1,
         );
     // the logo out of the flow, where it keeps the focus
     logo.hidden = false;
@@ -206,21 +206,35 @@
       $('theme').title = t(otherTheme === 'light' ? 'theme.toLight' : 'theme.toDark');
       $('theme').ariaLabel = $('theme').title;
     }
-    document
-      .querySelectorAll('#styles button')
-      .forEach(b => b.setAttribute('aria-pressed', b.dataset.style === state.style));
+    const styleItem = document.querySelector(`#style-menu [data-style="${state.style}"]`),
+      styleButton = $('style-button');
+    if (styleItem && styleButton) {
+      document.querySelectorAll('#style-menu [data-style]').forEach(b => b.setAttribute('aria-checked', b === styleItem));
+      const current = styleButton.querySelector('.style-current');
+      current.replaceChildren(styleItem.querySelector('svg').cloneNode(true), document.createTextNode(styleItem.querySelector('span').textContent));
+      styleButton.title = styleItem.title;
+      styleButton.setAttribute('aria-label', t('bar.styles') + ': ' + styleItem.querySelector('span').textContent);
+    }
     const path = state.level ? state.level.split('.') : [];
     // from here on the model says what the title is: translating the page does not write over it
     delete $('title').dataset.i18n;
     $('title').textContent = state.model.title || t('bar.untitled');
-    $('levels').innerHTML = ['', ...path.map((_, i) => path.slice(0, i + 1).join('.'))]
-      .map(p => {
-        const n = escapeXml(p ? state.model.nodes.get(p).title : t('bar.overview'));
-        return p === state.level
-          ? `<b aria-current="page">${n}</b>`
-          : `<button type="button" data-level="${p}">${n}</button>`;
-      })
-      .join('<i aria-hidden="true">/</i>');
+    const diagramName = state.model.title || t('bar.untitled'),
+      diagramIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8 12h3v3H8zM14 16h2M11 13h3v3" /></svg>',
+      parent = id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
+      siblings = state.level ? [...state.model.nodes.values()].filter(n => parent(n.id) === parent(state.level) && n.kids > 0) : [],
+      steps = ['', ...path.map((_, i) => path.slice(0, i + 1).join('.'))];
+    $('levels').innerHTML = steps.map(p => {
+      const node = p && state.model.nodes.get(p),
+        name = escapeXml(node ? node.title : diagramName),
+        icon = node ? kindIcon(node.kind) : diagramIcon,
+        label = node ? name : escapeXml(t('bar.overview') + ': ' + diagramName),
+        current = p === state.level,
+        trigger = `<button type="button" class="level-step" data-level="${escapeXml(p)}" aria-label="${label}" title="${label}"${current ? ' aria-current="page"' : ''}>${icon}<span>${name}</span></button>`;
+      if (!current || siblings.length < 2) return trigger;
+      const items = siblings.map(n => `<button type="button" role="menuitemradio" tabindex="-1" data-sibling="${escapeXml(n.id)}" aria-checked="${n.id === p}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}</span></button>`).join('');
+      return `<span class="level-current">${trigger}<button type="button" class="level-more" aria-label="${escapeXml(t('bar.levels'))}" aria-haspopup="menu" aria-expanded="false" aria-controls="level-menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg></button><span id="level-menu" class="float" role="menu" hidden>${items}</span></span>`;
+    }).join('<i aria-hidden="true">/</i>');
     fitBar();
     // drawing again, as when the screen changes size, does not erase the message of an error in the text
     if (!state.errorLine) {

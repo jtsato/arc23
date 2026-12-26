@@ -13,6 +13,7 @@
     toast,
     build,
     goTo,
+    setScreen,
     listRecent,
     newDrawing,
     update,
@@ -57,25 +58,71 @@
   }
 
   {
-    const b = $('styles').lastElementChild.cloneNode(true);
+    const b = $('style-menu').lastElementChild.cloneNode(true);
     b.dataset.style = 'c4-classic';
-    const name = b.querySelector('span');
     b.querySelectorAll('rect').forEach(r => r.setAttribute('fill', 'currentColor'));
-    b.title = name.textContent = t('style.c4Classic');
-    b.dataset.i18nTitle = name.dataset.i18n = 'style.c4Classic';
-    $('styles').append(b);
+    const name = b.querySelector('span');
+    name.textContent = t('style.c4Classic');
+    name.dataset.i18n = 'style.c4Classic';
+    b.title = t('style.c4Classic');
+    b.dataset.i18nTitle = 'style.c4Classic';
+    $('style-menu').append(b);
   }
-
-  $('styles').addEventListener('click', e => {
-    const v = e.target.closest('button')?.dataset.style;
-    if (!v || v === state.style) return;
-    state.style = v;
-    try {
-      localStorage.setItem('estilo-v1', v);
-    } catch {}
-    build();
-    animateTo(state.scene.bounds, 0);
+  const styleButton = $('style-button'), styleMenu = $('style-menu');
+  const syncStyle = () => {
+    const item = styleMenu.querySelector(`[data-style="${state.style}"]`);
+    if (!item) return;
+    const icon = item.querySelector('svg').cloneNode(true), name = item.querySelector('span').textContent;
+    const chevron = styleButton.querySelector('.chevron');
+    styleButton.querySelector('.style-current').replaceChildren(icon, document.createTextNode(name));
+    styleButton.title = t(item.dataset.i18nTitle);
+    styleButton.setAttribute('aria-label', t('bar.styles') + ': ' + name);
+    styleMenu.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-checked', b === item));
+    styleButton.append(chevron);
+  };
+  const closeStyles = focus => {
+    styleMenu.hidden = true;
+    styleButton.setAttribute('aria-expanded', 'false');
+    if (focus) styleButton.focus();
+  };
+  // Keep focus in the open menu until the trigger's click can close it.
+  styleButton.addEventListener('mousedown', e => {
+    if (e.button === 0 && !styleMenu.hidden) e.preventDefault();
   });
+  styleButton.onclick = () => {
+    closeLevelMenu(false);
+    toggleMenu(false);
+    if (!styleMenu.hidden) return closeStyles(true);
+    styleMenu.hidden = false;
+    styleButton.setAttribute('aria-expanded', String(!styleMenu.hidden));
+    if (!styleMenu.hidden) styleMenu.querySelector('[aria-checked="true"]').focus();
+  };
+  styleButton.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); styleButton.click(); }
+  });
+  styleMenu.addEventListener('keydown', e => {
+    const items = [...styleMenu.querySelectorAll('[data-style]')], i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeStyles(true); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault(); items[e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    }
+  });
+  styleMenu.addEventListener('focusout', e => {
+    if (!styleMenu.contains(e.relatedTarget)) closeStyles(false);
+  });
+  styleMenu.addEventListener('click', e => {
+    const item = e.target.closest('[data-style]'), v = item?.dataset.style;
+    if (!v) return;
+    if (v !== state.style) {
+      state.style = v;
+      try { localStorage.setItem('estilo-v1', v); } catch {}
+      build();
+      animateTo(state.scene.bounds, 0);
+    }
+    syncStyle();
+    closeStyles(true);
+  });
+  syncStyle();
 
   $('theme').onclick = () => {
     state.theme = themesOf(state.style).find(t => t !== state.scene.theme);
@@ -86,9 +133,49 @@
     animateTo(state.view, 0);
   };
 
+  const closeLevelMenu = focus => {
+    const menu = $('level-menu'), trigger = $('levels').querySelector('.level-more');
+    if (!menu || !trigger) return;
+    menu.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (focus) trigger.focus();
+  };
+  $('levels').addEventListener('mousedown', e => {
+    const trigger = e.target.closest('.level-more'), menu = $('level-menu');
+    if (trigger && menu && !menu.hidden && e.button === 0) e.preventDefault();
+  });
   $('levels').addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (b) goTo(b.dataset.level);
+    if (!b) return;
+    if (b.classList.contains('level-more')) {
+      closeStyles(false);
+      toggleMenu(false);
+      const menu = $('level-menu');
+      if (!menu.hidden) return closeLevelMenu(true);
+      menu.hidden = false;
+      b.setAttribute('aria-expanded', String(!menu.hidden));
+      if (!menu.hidden) menu.querySelector('[aria-checked="true"]').focus();
+    } else if (b.dataset.sibling !== undefined || b.dataset.level !== undefined) {
+      const target = b.dataset.sibling ?? b.dataset.level;
+      closeLevelMenu(false);
+      if (state.screenMode === 'code') setScreen('both');
+      const sibling = b.dataset.sibling !== undefined;
+      goTo(target, true, sibling ? () => ($('levels').querySelector('.level-more') || $('levels').querySelector('[aria-current="page"]'))?.focus() : undefined);
+    }
+  });
+  $('levels').addEventListener('focusout', e => {
+    const menu = $('level-menu');
+    if (menu && !menu.hidden && menu.contains(e.target) && !menu.contains(e.relatedTarget)) closeLevelMenu(false);
+  });
+  $('levels').addEventListener('keydown', e => {
+    const menu = $('level-menu');
+    if (!menu || menu.hidden) return;
+    const items = [...menu.querySelectorAll('[role="menuitemradio"]')], i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLevelMenu(true); }
+    else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault();
+      items[e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    }
   });
 
   // The Menu and its submenus. A submenu opens beside the Menu, or in its place, with a button to go back, on a narrow or
@@ -155,6 +242,7 @@
   };
 
   const toggleMenu = on => {
+    if (on) { closeStyles(false); closeLevelMenu(false); }
     // whoever uses the keyboard goes back to the button
     const goBack =
       !on && $('menu').contains(document.activeElement) && document.activeElement.matches(':focus-visible');
@@ -224,6 +312,8 @@
 
   addEventListener('pointerdown', e => {
     if (!$('menu-area').contains(e.target)) toggleMenu(false);
+    if (!$('styles').contains(e.target)) closeStyles(false);
+    if (!$('levels').contains(e.target)) closeLevelMenu(false);
   });
 
   $('menu-manual').addEventListener('click', () => toggleMenu(false));
@@ -266,6 +356,7 @@
 
   // the list of recent drawings is written when the Menu opens
   onLanguage(() => {
+    syncStyle();
     if (!$('menu').hidden) listRecent();
   });
 

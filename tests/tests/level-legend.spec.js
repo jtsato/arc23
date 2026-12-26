@@ -45,12 +45,12 @@ const onScreen = editor => editor.page.locator('#legend-items > span').allTextCo
 
 const goTo = async (editor, level) => {
   await editor.page.evaluate(level => Arc23.editor.goTo(level), level);
-  await expect(editor.page.locator('#levels [aria-current="page"]')).not.toHaveText('Overview');
+  await expect(editor.page.locator('#levels [aria-current="page"]')).not.toHaveAttribute('data-level', '');
 };
 
 const open = async (editor, text, button, level) => {
   await editor.open(text);
-  for (const name of button) await editor.button(name).click();
+  for (const name of button) await editor.setStyle({ Sketch: 'sketch', 'C4 Model': 'c4', 'C4 Model Classic': 'c4-classic' }[name]);
   await goTo(editor, level);
 };
 

@@ -144,7 +144,7 @@ const DRAWIO = {
 
 test('C4 Classic is copied in the colors of the C4 library of draw.io, at every level', async ({ editor }) => {
   await editor.open(model('digital-bank'), { style: 'c4' });
-  await editor.page.locator('[data-style="c4-classic"]').click();
+  await editor.setStyle('c4-classic');
   // the colors on the screen stay the ones of the tool
   const onScreen = t => editor.box(t).locator('path, rect').first().getAttribute('fill');
   expect(await onScreen('Customer')).toBe('#08427b');
@@ -189,7 +189,7 @@ e = external "Bank" {
 `,
     { style: 'c4' },
   );
-  await editor.page.locator('[data-style="c4-classic"]').click();
+  await editor.setStyle('c4-classic');
   let cells = await copy(editor);
   expect(cells['box-w'].style.strokeColor2).toBe(DRAWIO.system[1]);
   await editor.enter('Bank');
@@ -198,7 +198,7 @@ e = external "Bank" {
     DRAWIO.external[1],
     DRAWIO.external[1],
   ]);
-  await editor.button('Overview').click();
+  await editor.page.locator('#levels .level-step').first().click();
   await editor.enter('Shop');
   await editor.enter('Orders');
   cells = await copy(editor);
@@ -222,10 +222,10 @@ test('the other styles and the copy to Excalidraw keep the colors of the tool', 
   cells = await copy(editor);
   expect(cells['box-bank-backoffice'].style.shape).toContain('webBrowser');
   expect(cells['box-bank-backoffice'].style.strokeColor2).toBeUndefined();
-  await editor.button('Sketch').click();
+  await editor.setStyle('sketch');
   cells = await copy(editor);
   expect(cells['box-bank-accounts'].style.fillColor).toBe('#fafafa');
-  await editor.page.locator('[data-style="c4-classic"]').click();
+  await editor.setStyle('c4-classic');
   await editor.menu('Export', 'Copy to Excalidraw');
   await expect(editor.toast).toContainText('Excalidraw');
   const excalidraw = await editor.page.evaluate(() => navigator.clipboard.readText());
@@ -471,7 +471,7 @@ b3.y --> b0 "text 2"
 for (const style of ['C4', 'C4 Classic'])
   test(`in ${style} no arrow is curved in draw.io`, async ({ editor }) => {
     await editor.open(model('digital-bank'), { style: 'c4' });
-    if (style !== 'C4') await editor.page.locator('[data-style="c4-classic"]').click();
+    if (style !== 'C4') await editor.setStyle('c4-classic');
     await editor.enter('Digital Bank');
     for (const a of (await arrows(editor)).list) {
       expect(a.style.edgeStyle).toBe('none');
@@ -499,7 +499,7 @@ const fields = ({ label, style, placeholders, ...data }) => data;
 for (const style of ['C4 Model', 'C4 Model Classic'])
   test(`in ${style}, boxes, arrows and the frame are objects of the C4 library of draw.io`, async ({ editor }) => {
     await editor.open(model('digital-bank'), { style: 'c4' });
-    if (style !== 'C4 Model') await editor.button(style).click();
+    if (style !== 'C4 Model') await editor.setStyle(style === 'Sketch' ? 'sketch' : 'c4-classic');
     await editor.enter('Digital Bank');
     const cells = await objects(editor),
       box = cells['box-bank-accounts'];

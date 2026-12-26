@@ -112,7 +112,7 @@
       showError();
       clearSelection();
       // the message is in the code panel: without it, nothing would say that the text has an error
-      if (main.classList.contains('code-hidden')) toggleCode(true);
+      if (screenMode() !== 'both') setScreen('both');
     }
     highlight();
     editor.checkChangeCloud?.();
@@ -170,29 +170,77 @@
     const d = { ArrowLeft: -3, ArrowRight: 3 }[e.key];
     if (d) {
       e.preventDefault();
-      setCodeWidth(+$('divider').getAttribute('aria-valuenow') + d);
+      const w = main.getBoundingClientRect().width,
+        p = $('code-panel').getBoundingClientRect().width,
+        current = screenMode() === 'both' && w > 0 && p > 0 && !matchMedia('(max-width: 860px)').matches
+          ? (p / w) * 100
+          : +$('divider').getAttribute('aria-valuenow');
+      setCodeWidth(current + d);
     }
   });
 
-  const labelCodeToggle = on => ($('code-toggle').ariaLabel = t(on ? 'code.hide' : 'code.show'));
-
+  const screenButtons = {
+    code: $('screen-code'),
+    both: $('screen-both'),
+    diagram: $('screen-diagram'),
+  };
+  const screenMode = () => (main.classList.contains('screen-code-only') ? 'code' : main.classList.contains('screen-diagram-only') ? 'diagram' : 'both');
+  const syncDefaultCodeWidth = () => {
+    if (screenMode() !== 'both' || matchMedia('(max-width: 860px)').matches || main.style.getPropertyValue('--code-width')) return;
+    const w = main.getBoundingClientRect().width,
+      p = $('code-panel').getBoundingClientRect().width;
+    if (w > 0 && p > 0) $('divider').setAttribute('aria-valuenow', Math.round((p / w) * 100));
+  };
+  let screenRevision = 0;
+  const setScreen = (mode, userChoice = false, fit = true) => {
+    const revision = ++screenRevision,
+      revealing = state.screenMode === 'code' && mode !== 'code',
+      hadFocus = $('code-panel').contains(document.activeElement);
+    main.classList.toggle('screen-code-only', mode === 'code');
+    main.classList.toggle('screen-diagram-only', mode === 'diagram');
+    main.classList.toggle('code-hidden', mode === 'diagram');
+    state.screenMode = mode;
+    for (const [name, button] of Object.entries(screenButtons)) button.setAttribute('aria-pressed', name === mode);
+    if (userChoice)
+      try {
+        localStorage.setItem('screen-mode-v1', mode);
+      } catch {}
+    if (hadFocus && mode === 'diagram') screenButtons.diagram.focus();
+    syncDefaultCodeWidth();
+    if (revealing) editor.prepareVisibleDrawing?.();
+    if (fit && mode !== 'code' && state.scene)
+      requestAnimationFrame(() => {
+        if (revision === screenRevision) animateTo(fitView(), 0);
+      });
+  };
+  const ensureDiagram = (fit = true) => {
+    if (screenMode() !== 'code') return;
+    setScreen('both', false, false);
+    if (fit && state.scene) animateTo(fitView(), 0);
+  };
+  const toggleCode = on => {
+    if (on) setScreen('both', true);
+    else setScreen(screenMode() === 'both' ? 'diagram' : 'both', true);
+  };
+  for (const [mode, button] of Object.entries(screenButtons)) button.onclick = () => setScreen(mode, true);
+  const narrow = matchMedia('(max-width: 860px)');
+  let savedMode;
+  try {
+    savedMode = localStorage.getItem('screen-mode-v1');
+  } catch {}
+  setScreen(['code', 'both', 'diagram'].includes(savedMode) ? savedMode : narrow.matches ? 'diagram' : 'both');
+  narrow.addEventListener('change', () => {
+    let preference;
+    try {
+      preference = localStorage.getItem('screen-mode-v1');
+    } catch {}
+    if (!['code', 'both', 'diagram'].includes(preference)) setScreen(narrow.matches ? 'diagram' : 'both');
+    else syncDefaultCodeWidth();
+  });
+  addEventListener('resize', syncDefaultCodeWidth);
   onLanguage(() => {
-    labelCodeToggle(!main.classList.contains('code-hidden'));
     if (state.errorLine) showError();
   });
 
-  const toggleCode = on => {
-    const hadFocus = $('code-panel').contains(document.activeElement);
-    main.classList.toggle('code-hidden', !on);
-    $('code-toggle').setAttribute('aria-expanded', on);
-    labelCodeToggle(on);
-    if (hadFocus && !on) $('code-toggle').focus();
-  };
-
-  $('code-toggle').onclick = () => toggleCode(main.classList.contains('code-hidden'));
-
-  // the editor starts with the code folded, to leave the room for the diagram
-  toggleCode(false);
-
-  Object.assign(editor, { highlight, scrollToSelection, update, toggleCode });
+  Object.assign(editor, { highlight, scrollToSelection, update, toggleCode, setScreen, ensureDiagram, syncDefaultCodeWidth });
 })(globalThis.Arc23);

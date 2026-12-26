@@ -1,6 +1,148 @@
-import { test, expect, model, newFolder, Editor } from '../helpers.js';
+import { test, expect, model, newFolder, Editor, TOOL } from '../helpers.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+test('editing hidden code then revealing rebuilds for the visible size @browsers', async ({ editor }) => {
+  await editor.page.setViewportSize({ width: 1440, height: 900 });
+  await editor.open('a = system "A"\n');
+  await editor.button('Code only').click();
+  await editor.page.locator('#source').fill('a = system "A"\nb = system "B"\na -> b "Uses"\n');
+  await expect.poll(() => editor.page.evaluate(() => Arc23.editor.state.scene.nodes.length)).toBe(2);
+  await editor.button('Side by side').click();
+  await expect(editor.drawing).toBeVisible();
+  const actual = await editor.page.evaluate(() => Arc23.editor.state.scene.nodes.map(n => [n.x, n.y]));
+  await editor.page.evaluate(() => Arc23.editor.build());
+  const rebuilt = await editor.page.evaluate(() => Arc23.editor.state.scene.nodes.map(n => [n.x, n.y]));
+  expect(actual).toEqual(rebuilt);
+});
+
+test('first-load mode follows width until the user chooses a mode @browsers', async ({ page }) => {
+  const url = pathToFileURL(path.resolve(TOOL, 'editor.html')).href;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url);
+  await expect(page.locator('#screen-diagram')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => localStorage.getItem('screen-mode-v1'))).toBeNull();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('#screen-both')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => localStorage.getItem('screen-mode-v1'))).toBeNull();
+  await page.locator('#screen-code').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#screen-code')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator('#screen-code')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => localStorage.getItem('screen-mode-v1'))).toBe('code');
+});
+
+test('the capped default tracks viewport changes without saving until a width key is used', async ({ editor }) => {
+  const mode = name => editor.button(name),
+    main = editor.page.locator('main'),
+    code = editor.page.locator('#code-panel'),
+    canvas = editor.page.locator('#canvas'),
+    divider = editor.page.locator('#divider'),
+    width = async locator => (await locator.boundingBox()).width,
+    storage = () => editor.page.evaluate(() => localStorage.getItem('largura-v1'));
+  await editor.page.setViewportSize({ width: 2560, height: 1000 });
+  await editor.page.goto(pathToFileURL(path.resolve(TOOL, 'editor.html')).href);
+  await expect(mode('Side by side')).toHaveAttribute('aria-pressed', 'true');
+  expect(await width(code)).toBeCloseTo(800, 0);
+  await expect(divider).toHaveAttribute('aria-valuenow', '31');
+  expect(await storage()).toBeNull();
+
+  await editor.page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(() => width(code)).toBeCloseTo(576, 0);
+  await expect(divider).toHaveAttribute('aria-valuenow', '40');
+  expect(await storage()).toBeNull();
+  await editor.page.setViewportSize({ width: 2560, height: 1000 });
+  await expect.poll(() => width(code)).toBeCloseTo(800, 0);
+  await expect(divider).toHaveAttribute('aria-valuenow', '31');
+  expect(await storage()).toBeNull();
+
+  for (const name of ['Diagram only', 'Code only', 'Side by side']) await mode(name).click();
+  await editor.page.setViewportSize({ width: 390, height: 900 });
+  for (const name of ['Diagram only', 'Code only', 'Side by side']) await mode(name).click();
+  const narrowWidth = await width(main);
+  expect(await width(code)).toBeCloseTo(narrowWidth, 0);
+  await editor.page.setViewportSize({ width: 1440, height: 900 });
+  await mode('Side by side').click();
+  await expect(divider).toHaveAttribute('aria-valuenow', '40');
+  expect(await width(code)).toBeCloseTo(576, 0);
+  expect(await storage()).toBeNull();
+
+  await editor.page.setViewportSize({ width: 2560, height: 1000 });
+  await mode('Side by side').click();
+  await divider.focus();
+  await editor.page.keyboard.press('ArrowRight');
+  await expect(divider).toHaveAttribute('aria-valuenow', '34');
+  expect(await width(code)).toBeCloseTo(2560 * 0.34, 0);
+  expect(await width(code)).toBeLessThan(900);
+  expect(await storage()).toBe('34');
+  await editor.page.keyboard.press('ArrowLeft');
+  await expect(divider).toHaveAttribute('aria-valuenow', '31');
+  expect(await width(code)).toBeCloseTo(2560 * 0.31, 0);
+  expect(await storage()).toBe('31');
+  await editor.page.keyboard.press('ArrowRight');
+  await expect(divider).toHaveAttribute('aria-valuenow', '34');
+  await editor.page.reload();
+  await expect(divider).toHaveAttribute('aria-valuenow', '34');
+  expect(await width(code)).toBeCloseTo(2560 * 0.34, 0);
+  expect(await storage()).toBe('34');
+});
+
+test('screen modes fill their pane and preserve the real split width', async ({ editor }) => {
+  const mode = name => editor.button(name),
+    main = editor.page.locator('main'),
+    codePanel = editor.page.locator('#code-panel'),
+    canvas = editor.page.locator('#canvas'),
+    width = async locator => (await locator.boundingBox()).width,
+    expectFullWidth = async locator => expect(await width(locator)).toBeCloseTo(await width(main), 0);
+
+  await editor.page.setViewportSize({ width: 1440, height: 900 });
+  await editor.page.goto(pathToFileURL(path.resolve(TOOL, 'editor.html')).href);
+  await expect(mode('Side by side')).toHaveAttribute('aria-pressed', 'true');
+  expect(await editor.page.evaluate(() => localStorage.getItem('screen-mode-v1'))).toBeNull();
+  expect(await width(codePanel)).toBeGreaterThan(550);
+  expect(await width(codePanel)).toBeLessThan(600);
+  for (const viewport of [1200, 1440]) {
+    await editor.page.setViewportSize({ width: viewport, height: 900 });
+    for (const [name, visible] of [['Code only', codePanel], ['Diagram only', canvas]]) {
+      await mode(name).click();
+      await expectFullWidth(visible);
+    }
+    await mode('Side by side').click();
+    const splitWidth = await width(codePanel),
+      dividerWidth = await width(editor.page.locator('#divider')),
+      canvasWidth = await width(canvas),
+      mainWidth = await width(main);
+    expect(splitWidth).toBeCloseTo(mainWidth * 0.4, 0);
+    expect(canvasWidth).toBeGreaterThan(0);
+    expect(splitWidth + dividerWidth + canvasWidth).toBeCloseTo(mainWidth, 0);
+  }
+
+  await editor.page.setViewportSize({ width: 2560, height: 900 });
+  await mode('Side by side').click();
+  expect(await width(codePanel)).toBeCloseTo(800, 0);
+  await editor.page.setViewportSize({ width: 1440, height: 900 });
+  const mainBox = await main.boundingBox(),
+    dividerBox = await editor.page.locator('#divider').boundingBox();
+  await editor.page.mouse.move(dividerBox.x + dividerBox.width / 2, dividerBox.y + dividerBox.height / 2);
+  await editor.page.mouse.down();
+  await editor.page.mouse.move(mainBox.x + mainBox.width * 0.75, dividerBox.y + dividerBox.height / 2);
+  await editor.page.mouse.up();
+  await expect(editor.page.locator('#divider')).toHaveAttribute('aria-valuenow', '75');
+  const savedWidth = await width(codePanel);
+  expect(savedWidth).toBeGreaterThan(800);
+  for (const name of ['Diagram only', 'Code only', 'Side by side', 'Code only', 'Diagram only', 'Side by side']) {
+    await mode(name).click();
+    if (name === 'Code only') await expectFullWidth(codePanel);
+    else if (name === 'Diagram only') await expectFullWidth(canvas);
+    else expect(await width(codePanel)).toBeGreaterThan(800);
+  }
+  await editor.page.reload();
+  expect(await width(codePanel)).toBeGreaterThan(800);
+  await expect(editor.page.locator('#divider')).toHaveAttribute('aria-valuenow', '75');
+  expect(await editor.page.evaluate(() => localStorage.getItem('screen-mode-v1'))).toBe('both');
+});
 
 const writeFile = (name, t) => {
   const f = path.join(newFolder(), name);
@@ -20,7 +162,7 @@ test('opening a level and going back with the path, Esc and the browser', async 
   expect(await editor.level()).toBe('Overview > Digital bank > Accounts');
   await editor.page.keyboard.press('Escape');
   await expect.poll(() => editor.level()).toBe('Overview > Digital bank');
-  await editor.button('Overview').click();
+  await editor.page.locator('#levels .level-step').first().click();
   await expect.poll(() => editor.level()).toBe('Overview');
   await editor.page.goBack();
   await expect.poll(() => editor.level()).not.toBe('Overview');
@@ -29,9 +171,9 @@ test('opening a level and going back with the path, Esc and the browser', async 
 test('changing the style does not change the code', async ({ editor }) => {
   const t = model('round-trip');
   await editor.open(t);
-  await editor.button('C4 Model').click();
+  await editor.setStyle('c4');
   await expect(editor.drawing).toContainText('[Software System]');
-  await editor.button('Sketch').click();
+  await editor.setStyle('sketch');
   await expect(editor.drawing).not.toContainText('[Software System]');
   expect(await editor.text()).toBe(t);
 });
@@ -100,7 +242,8 @@ test('the text and the style are kept after a reload', async ({ editor }) => {
   await editor.open(model('cycle'), { style: 'c4' });
   await editor.page.reload();
   expect(await editor.text()).toBe(model('cycle'));
-  await expect(editor.button('C4 Model')).toHaveAttribute('aria-pressed', 'true');
+  await editor.page.locator('#style-button').click();
+  await expect(editor.page.locator('#style-menu [data-style="c4"]')).toHaveAttribute('aria-checked', 'true');
 });
 
 test('an empty model breaks nothing', async ({ editor }) => {
@@ -109,7 +252,7 @@ test('an empty model breaks nothing', async ({ editor }) => {
     await expect(editor.status).toHaveText('Pick a box from the toolbar to start.');
   }
   await editor.button('Zoom in').click();
-  await editor.button('C4 Model').click();
+  await editor.setStyle('c4');
   await editor.menu('Export', 'Copy to Excalidraw');
 });
 

@@ -45,6 +45,15 @@ const showsRing = async (e, title) => {
     .toBe(true);
 };
 
+test('zoom shortcuts reveal the diagram when code only is active', async ({ editor }) => {
+  await editor.open(S);
+  await editor.button('Code only').click();
+  await expect(editor.drawing).toBeHidden();
+  await editor.page.keyboard.press('Control+0');
+  await expect(editor.button('Side by side')).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.drawing).toBeVisible();
+});
+
 test('Tab goes through every box, and each one shows the focus', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(S);
   await enterDiagram(editor);

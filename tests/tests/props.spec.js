@@ -133,7 +133,7 @@ test('props stay with the box through a change of type, a first and a last child
   await expect(editor.status).not.toHaveClass('error');
 
   await editor.write(PROPS);
-  await editor.page.getByRole('navigation', { name: 'Levels' }).getByRole('button', { name: 'Overview' }).click();
+  await editor.page.locator('#levels .level-step').first().click();
   await editor.enter('Shop');
   await editor.select('API');
   const clip = await editor.page.evaluate(() => {

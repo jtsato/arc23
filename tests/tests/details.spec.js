@@ -117,7 +117,7 @@ test('a system alone in the drawing can be detailed; people and external systems
   await details(editor);
   expect(await editor.level()).toBe('Overview > Alone');
   expect(await editor.titles()).toEqual(['Alone']);
-  await editor.button('C4 Model').click();
+  await editor.setStyle('c4');
   await editor.button('Client').click();
   await editor.page.getByRole('menuitem', { name: 'Web' }).click();
   expect(await editor.titles()).toEqual(['Web app']);
@@ -143,7 +143,8 @@ for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
   test(`the empty frame repeats the box until something is inside, in ${style}`, async ({ editor }) => {
     await editor.open(ABOUT, { style: style === 'Sketch' ? 'sketch' : 'c4' });
     await editor.generic();
-    await editor.button(style).click();
+    await editor.setStyle(style === 'Sketch' ? 'sketch' : style === 'C4 Model Classic' ? 'c4-classic' : 'c4');
+    await expect.poll(() => editor.page.evaluate(() => Arc23.editor.state.style)).toBe(style === 'Sketch' ? 'sketch' : style === 'C4 Model Classic' ? 'c4-classic' : 'c4');
     await editor.select('Shop');
     await details(editor);
     const frame = editor.drawing.locator(':scope > rect, :scope > .level-box > rect').first(),

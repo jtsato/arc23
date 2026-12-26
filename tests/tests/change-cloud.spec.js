@@ -138,7 +138,7 @@ test('the panel counts and lists each box to check, and never blocks the screen'
   await expect(row(e, 'Events').getByRole('button')).toHaveCount(1);
   await expect(anyway(e, 'Jobs')).toHaveAccessibleDescription(/Jobs/);
   // not modal: the rest of the screen still works
-  await e.button('C4 Model').click();
+  await e.setStyle('c4');
   await expect(panel(e)).toBeVisible();
   await panel(e).getByRole('button', { name: 'Close' }).click();
   await expect(panel(e)).toBeHidden();
@@ -298,7 +298,7 @@ for (const [width, height, code] of [
     await openEmpty(e, MIXED);
     await e.page.setViewportSize({ width, height });
     await change(e, 'AWS');
-    if (!code) await e.page.locator('#code-toggle').click();
+    await e.page.locator(code ? '#screen-both' : '#screen-diagram').click();
     await go(e, 'Events').click();
     await showsWhole(e, 'Events');
     await e.useSelect();

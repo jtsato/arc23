@@ -159,7 +159,7 @@ test('with Select nothing changes: one click selects, two open, and "Open" opens
   await page.waitForTimeout(600);
   await page.mouse.dblclick(...(await corner(editor, 'A')));
   await levelIs(editor, 'Overview > A');
-  await page.getByRole('navigation', { name: 'Levels' }).getByRole('button', { name: 'Overview' }).click();
+  await page.locator('#levels .level-step').first().click();
   await levelIs(editor, 'Overview');
   await page.mouse.click(...(await openText(editor, 'A')));
   await levelIs(editor, 'Overview > A');
@@ -216,7 +216,7 @@ test('touch: a tap opens a box; panning, pinching and resting two fingers on it 
   page.on('pageerror', e => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await editor.open(NESTED);
-  await editor.button('Hide code').tap();
+  await editor.button('Diagram only').tap();
   await page.waitForTimeout(200);
   const cdp = await page.context().newCDPSession(page),
     touch = (type, ...points) =>

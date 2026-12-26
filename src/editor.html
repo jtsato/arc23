@@ -88,26 +88,35 @@
       <button id="logo" type="button" aria-label="Arc23: go to the Overview" title="Arc23: go to the Overview" data-i18n-label="bar.logo" data-i18n-title="bar.logo">
         <img alt="" width="24" height="24" draggable="false" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231864ab%22/%3E%3Cpath d=%22M7 25v-8.5a9 9 0 0 1 18 0v8.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M13 25v-8a3 3 0 0 1 6 0v8z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E" />
       </button>
-      <h1 id="title" data-i18n="bar.untitled">Untitled diagram</h1>
+      <h1 id="title" class="only-read" data-i18n="bar.untitled">Untitled diagram</h1>
       <nav id="levels" aria-label="Levels" data-i18n-label="bar.levels"></nav>
       <button id="find" type="button" aria-label="Find a box" title="Find a box (Ctrl+K)" data-i18n-label="bar.find" data-i18n-title="bar.findTitle">
         <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
       </button>
-      <!-- the style and the theme go together to another line -->
       <div id="look">
-        <div id="styles" role="group" aria-label="Drawing style" data-i18n-label="bar.styles">
-          <button type="button" data-style="sketch" title="Sketch" data-i18n-title="style.sketch">
-            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-              <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 3L8 18.5zM14 6.5l3.5 3.5" /></svg
-            ><span data-i18n="style.sketch">Sketch</span></button
-          ><button type="button" data-style="c4" title="C4 Model" data-i18n-title="style.c4">
-            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-              <rect x="8" y="3" width="8" height="6" rx="1" />
-              <rect x="2.5" y="15" width="8" height="6" rx="1" />
-              <rect x="13.5" y="15" width="8" height="6" rx="1" />
-              <path d="M12 9v3M6.5 15v-3h11v3" /></svg
-            ><span data-i18n="style.c4">C4 Model</span>
+        <div id="screen-modes" role="group" aria-label="Screen mode" data-i18n-label="screen.label">
+          <button id="screen-code" type="button" aria-label="Code only" title="Code only" data-i18n-label="screen.code" data-i18n-title="screen.code">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M9.5 4v16M5.7 8h.9M5.7 11.5h.9" /></svg>
           </button>
+          <button id="screen-both" type="button" aria-label="Side by side" title="Side by side" data-i18n-label="screen.both" data-i18n-title="screen.both">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5" /><path d="M12 4v16" /></svg>
+          </button>
+          <button id="screen-diagram" type="button" aria-label="Diagram only" title="Diagram only" data-i18n-label="screen.diagram" data-i18n-title="screen.diagram">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M14.5 4v16M17.4 8h.9M17.4 11.5h.9" /></svg>
+          </button>
+        </div>
+        <div id="styles" class="style-control">
+          <button id="style-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="style-menu">
+            <span class="style-current"></span><svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+          </button>
+          <div id="style-menu" class="float" role="menu" aria-label="Drawing style" data-i18n-label="bar.styles" hidden>
+            <button type="button" role="menuitemradio" tabindex="-1" data-style="sketch" title="Sketch" data-i18n-title="style.sketch">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 3L8 18.5zM14 6.5l3.5 3.5" /></svg><span data-i18n="style.sketch">Sketch</span>
+            </button>
+            <button type="button" role="menuitemradio" tabindex="-1" data-style="c4" title="C4 Model" data-i18n-title="style.c4">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="8" y="3" width="8" height="6" rx="1" /><rect x="2.5" y="15" width="8" height="6" rx="1" /><rect x="13.5" y="15" width="8" height="6" rx="1" /><path d="M12 9v3M6.5 15v-3h11v3" /></svg><span data-i18n="style.c4">C4 Model</span>
+            </button>
+          </div>
         </div>
         <button id="theme" type="button"></button>
       </div>
@@ -115,12 +124,7 @@
     <main>
       <section id="code-panel" aria-label="Model code" data-i18n-label="code.panel">
         <div id="code-head">
-          <button id="code-toggle" type="button" title="Code (Ctrl+B)" data-i18n-title="code.title" aria-expanded="true">
-            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2.5" />
-              <path d="M9.5 4v16M5.7 8h.9M5.7 11.5h.9" />
-            </svg></button
-          ><b data-i18n="code.heading">Code</b>
+          <b data-i18n="code.heading">Code</b>
         </div>
         <div class="code">
           <pre id="highlight" aria-hidden="true"></pre>
@@ -145,7 +149,7 @@
         data-i18n-label="code.width"
         aria-valuemin="20"
         aria-valuemax="75"
-        aria-valuenow="38"
+        aria-valuenow="40"
       ></div>
       <section id="canvas" aria-label="Diagram" data-i18n-label="bar.diagram">
         <svg id="drawing" tabindex="-1" xmlns="http://www.w3.org/2000/svg"></svg>

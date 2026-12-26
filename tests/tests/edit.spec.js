@@ -71,7 +71,7 @@ test('deleting a box takes its contents, arrows and hints', async ({ editor }) =
   await editor.panel.getByRole('button', { name: 'Delete' }).click();
   expect(await editor.lines(/\bdb\b/)).toEqual([]);
   await expect(editor.status).not.toHaveClass(/error/);
-  await editor.button('Overview').click();
+  await editor.page.locator('#levels .level-step').first().click();
   await editor.select('Shop');
   await editor.panel.getByRole('button', { name: 'Delete' }).click();
   expect(await editor.lines(/shop|->/)).toEqual([]);
@@ -141,7 +141,7 @@ test('text of the model never becomes code of the page', async ({ editor }) => {
     'a = web "<img src=x onerror=document.title=1>" "<b>x</b>" "</text><script>document.title=2</script>"\nb = web "B"\na -> b "<i>y</i>"\n',
   );
   await editor.drawing.getByRole('button').first().click();
-  await editor.button('C4 Model').click();
+  await editor.setStyle('c4');
   expect(await editor.page.title()).toBe('Arc23');
   await expect(editor.drawing.locator('img, script, b, i')).toHaveCount(0);
 });

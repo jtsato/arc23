@@ -96,7 +96,10 @@
   $('zoom-out').onclick = () => zoomBy(1.25, ...viewCenter());
 
   // the logo of the bar goes to the Overview, as its button in the path of levels does; already there, it fits
-  $('logo').onclick = () => (state.level ? editor.goTo('') : fitAll());
+  $('logo').onclick = () => {
+    editor.ensureDiagram(false);
+    state.level ? editor.goTo('') : fitAll();
+  };
 
   Object.assign(editor, { ZOOM_ACTIONS, toggleZoomMenu });
 })(globalThis.Arc23);

@@ -41,7 +41,7 @@
     'bar.find': 'Buscar uma caixa',
     'bar.findTitle': 'Buscar uma caixa (Ctrl+K)',
     'bar.styles': 'Estilo do desenho',
-    'style.sketch': 'Sketch',
+    'style.sketch': 'Esboço',
     'style.c4': 'Modelo C4',
     'style.c4Classic': 'Modelo C4 clássico',
     'bar.untitled': 'Diagrama sem título',
@@ -53,11 +53,12 @@
     'dir.toVertical': 'Direção: horizontal. Mudar para vertical',
 
     'code.panel': 'Código do modelo',
-    'code.title': 'Código (Ctrl+B)',
     'code.heading': 'Código',
-    'code.hide': 'Ocultar código',
-    'code.show': 'Mostrar código',
     'code.width': 'Largura do painel de código',
+    'screen.label': 'Modo de tela',
+    'screen.code': 'Somente código',
+    'screen.both': 'Lado a lado',
+    'screen.diagram': 'Somente diagrama',
 
     'bar.diagram': 'Diagrama',
     'bar.tools': 'Ferramentas',
@@ -304,7 +305,7 @@
     'keys.fit': 'Ajustar à tela',
     'keys.zoomSelection': 'Zoom na seleção',
     'keys.find': 'Buscar uma caixa',
-    'keys.code': 'Ocultar ou mostrar o código',
+    'keys.code': 'Alternar entre lado a lado e somente diagrama',
     'keys.openFile': 'Abrir um arquivo',
     'keys.save': 'Salvar o modelo',
 

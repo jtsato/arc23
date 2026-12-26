@@ -20,6 +20,8 @@
       errorLine: 0,
       // null, { type: box, id }, { type: boxes, ids } or { type: arrow, line }
       selection: null,
+      // code, both or diagram; the initial choice is made for the screen width
+      screenMode: null,
       // hand, select or connect
       mode: 'hand',
       // box where the connection being drawn starts

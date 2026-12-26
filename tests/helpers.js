@@ -94,10 +94,14 @@ export class Editor {
   }
   async open(text, { style = 'sketch', url } = {}) {
     await this.page.goto(url || pathToFileURL(path.join(TOOL, 'editor.html')).href);
-    await this.button(style === 'c4' ? 'C4 Model' : 'Sketch').click();
+    await this.setStyle(style === 'c4' || style === 'c4-classic' ? style : 'sketch');
     await this.showCode();
     if (text !== undefined) await this.write(text);
     return this;
+  }
+  async setStyle(style) {
+    await this.page.locator('#style-button').click();
+    await this.page.locator(`#style-menu [data-style="${style}"]`).click();
   }
   // the example that opens first is of GCP: back to the generic types in the toolbar
   async generic() {
@@ -166,9 +170,8 @@ export class Editor {
     return this.drawing.getByRole('button').evaluateAll(l => l.map(n => n.getAttribute('aria-label')).sort());
   }
   async level() {
-    return (
-      await this.page.getByRole('navigation', { name: 'Levels' }).locator('button, [aria-current]').allInnerTexts()
-    ).join(' > ');
+    const steps = await this.page.getByRole('navigation', { name: 'Levels' }).locator('.level-step').allInnerTexts();
+    return ['Overview', ...steps.slice(1)].join(' > ');
   }
   // a point inside any shape, away from the corners and from the open button
   async point(title) {
@@ -202,14 +205,14 @@ export class Editor {
     await this.page.mouse.click(...p);
     await expect(this.panel.locator('.what', { hasText: 'Connection' })).toBeVisible();
   }
-  // hiding the code changes the size of the diagram, which is drawn again right after
-  // the editor starts with the code folded
+  // Helpers that edit or inspect code use the split view unless they explicitly test a screen mode.
   async showCode() {
-    const show = this.button('Show code');
-    if (await show.isVisible()) await show.click();
+    const both = this.button('Side by side');
+    if ((await both.getAttribute('aria-pressed')) !== 'true') await both.click();
   }
   async hideCode() {
-    await this.button('Hide code').click();
+    const diagram = this.button('Diagram only');
+    if ((await diagram.getAttribute('aria-pressed')) !== 'true') await diagram.click();
     await this.page.evaluate(
       () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))),
     );
@@ -276,7 +279,8 @@ export async function handFrames(page) {
     // the size of the drawing is read again only at another level: reading it makes the browser lay out the page, which
     // at each ms takes most of the time of a test
     const look = (ms, last) => {
-      const level = document.querySelector('#levels [aria-current]').textContent,
+      const current = document.querySelector('#levels [aria-current]'),
+        level = current.dataset.level === '' ? 'Overview' : current.textContent,
         { width, height } = last?.level === level ? last : { width: drawing.clientWidth, height: drawing.clientHeight };
       return { ms, level, view: drawing.getAttribute('viewBox').split(' ').map(Number), width, height };
     };

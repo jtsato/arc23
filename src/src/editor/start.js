@@ -70,13 +70,25 @@
 
   hot?.ready ? hot.ready(start) : start(hot?.data);
 
-  let lastSize = 0;
+  let lastWidth = 0, lastHeight = 0;
+
+  // A hidden drawing has no usable dimensions. On reveal, build synchronously before a command uses the scene,
+  // and record the dimensions so the observer cannot later replace that command's view.
+  const prepareVisibleDrawing = () => {
+    const width = drawing.clientWidth, height = drawing.clientHeight;
+    if (!width || !height || !state.model) return false;
+    lastWidth = width;
+    lastHeight = height;
+    build();
+    return true;
+  };
+  editor.prepareVisibleDrawing = prepareVisibleDrawing;
 
   const resizeObserver = new ResizeObserver(() => {
-    const w = drawing.clientWidth * 3 + drawing.clientHeight;
-    if (state.model && Math.abs(w - lastSize) > 4) {
-      lastSize = w;
-      build();
+    const width = drawing.clientWidth, height = drawing.clientHeight;
+    if (!width || !height || !state.model) return;
+    if (Math.abs(width - lastWidth) > 1 || Math.abs(height - lastHeight) > 1) {
+      prepareVisibleDrawing();
       animateTo(state.scene.bounds, 0);
     }
   });

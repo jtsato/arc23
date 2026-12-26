@@ -25,6 +25,42 @@ for (const style of STYLES)
     await expect(orange).toHaveCount(0);
   });
 
+test('Ctrl+K from code only reveals and centres the found box @browsers', async ({ editor }) => {
+  await editor.open(model('store'));
+  await editor.button('Code only').click();
+  await expect(editor.drawing).toBeHidden();
+  await editor.page.keyboard.press('Control+k');
+  await expect(field(editor)).toBeVisible();
+  await field(editor).fill('repository');
+  await editor.page.keyboard.press('Enter');
+  await expect(editor.button('Side by side')).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.box('Repository')).toBeVisible();
+  await expect(editor.drawing.locator('#overlay rect[stroke="#e8590c"]')).toHaveCount(2);
+  await expect.poll(async () => {
+    const [box, drawing] = await Promise.all([editor.box('Repository').boundingBox(), editor.drawing.boundingBox()]);
+    return Math.abs(box.x + box.width / 2 - drawing.x - drawing.width / 2);
+  }).toBeLessThan(12);
+  expect(await editor.drawing.getAttribute('viewBox')).not.toMatch(/NaN|Infinity/);
+});
+
+test('cancel search from code only leaves a fitted drawing and preserves selection @browsers', async ({ editor }) => {
+  await editor.open(model('store'));
+  await editor.select('Store on GCP');
+  const selected = await editor.page.evaluate(() => Arc23.editor.selectedIds());
+  await editor.button('Code only').click();
+  await expect.poll(() => editor.drawing.evaluate(e => e.clientWidth)).toBe(0);
+  await editor.page.keyboard.press('Control+k');
+  await expect(field(editor)).toBeVisible();
+  await editor.page.keyboard.press('Escape');
+  await expect(field(editor)).toBeHidden();
+  await expect(editor.drawing).toBeVisible();
+  expect(await editor.page.evaluate(() => Arc23.editor.selectedIds())).toEqual(selected);
+  await expect.poll(() => editor.page.evaluate(() => {
+    const e = Arc23.editor;
+    return Math.max(...e.state.view.map((v, i) => Math.abs(v - e.fitView()[i])));
+  })).toBeLessThan(1);
+});
+
 test('arrow keys, same level, click and nothing found', async ({ editor }) => {
   await editor.open(model('store'));
   await editor.button('Find a box').click();

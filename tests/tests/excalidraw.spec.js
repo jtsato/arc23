@@ -113,7 +113,7 @@ for (const [style, arrows] of [
       style: style === 'sketch' ? 'sketch' : 'c4',
       url: pathToFileURL(path.join(folder, 'editor.html')).href,
     });
-    if (style === 'c4-classic') await editor.button('C4 Model Classic').click();
+    if (style === 'c4-classic') await editor.setStyle('c4-classic');
     let levels = 0,
       freed = 0,
       backed = 0;

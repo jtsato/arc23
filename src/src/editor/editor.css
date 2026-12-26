@@ -187,36 +187,87 @@ nav i {
   color: var(--dim);
   font-style: normal;
 }
+#levels { gap: 2px; }
+#levels .level-step, #levels .level-current {
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100vw - 24px);
+}
+#levels .level-step { gap: 5px; text-align: left; }
+#levels .level-step span { overflow-wrap: anywhere; }
+#levels .level-step svg, #level-menu svg { width: 20px; height: 20px; flex: none; }
+#levels .level-step[aria-current] { color: var(--ink); font-weight: 650; }
+#levels .level-current { position: relative; }
+#levels .level-more { padding: 0 4px; }
+#levels .level-more svg { width: 16px; height: 16px; }
+#level-menu { top: 100%; right: 0; z-index: 6; display: grid; padding: 4px; width: max-content; max-width: calc(100vw - 24px); }
+#level-menu button { display: flex; gap: 8px; align-items: center; text-align: left; }
+#level-menu [aria-checked="true"] { background: var(--sel); }
+#level-menu [aria-checked="true"]::after { content: ''; width: 6px; height: 11px; margin-left: auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 #look {
   display: flex;
   flex: none;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
 }
 #styles {
-  display: flex;
-  background: var(--soft);
-  border-radius: var(--round);
-  padding: var(--pad);
+  position: relative;
 }
-#styles button {
-  min-height: calc(var(--button) - 2 * var(--pad));
-  border-radius: calc(var(--round) - var(--pad));
+#style-button {
   display: flex;
   align-items: center;
   gap: 6px;
-  position: relative;
+  min-height: 40px;
+  padding: 0 8px;
+  background: var(--soft);
+}
+#style-button .style-current {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#styles.icons #style-button .style-current {
+  font-size: 0;
+}
+#styles.icons #style-button .chevron {
+  display: none;
+}
+#style-button .chevron {
+  width: var(--icon);
+  height: var(--icon);
+}
+#style-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  min-width: max-content;
+  padding: 4px;
+}
+#style-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+#style-menu [aria-checked="true"] {
+  background: var(--sel);
+}
+#style-menu [aria-checked="true"]::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-left: auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 #theme {
   width: var(--button);
   padding: 0;
   display: grid;
   place-items: center;
-}
-#styles [aria-pressed="true"] {
-  background: var(--bg);
-  box-shadow: 0 1px 3px #0003;
-  font-weight: 600;
 }
 #menu-area {
   position: relative;
@@ -440,19 +491,35 @@ main {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: var(--code-width, 38%) 9px minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--code-width, min(40%, 800px))) 9px minmax(0, 1fr);
 }
-main.code-hidden {
-  grid-template-columns: var(--group) minmax(0, 1fr);
+main.screen-code-only,
+main.screen-diagram-only {
+  grid-template-columns: minmax(0, 1fr);
 }
-main.code-hidden #divider,
-main.code-hidden .code,
-main.code-hidden #status,
-main.code-hidden #code-head b {
+main.screen-code-only #canvas,
+main.screen-code-only #divider,
+main.screen-diagram-only #code-panel,
+main.screen-diagram-only #divider {
   display: none;
 }
-main.code-hidden #code-panel {
-  border-right: 1px solid var(--rule);
+main.screen-code-only #code-panel {
+  border-right: 0;
+}
+#screen-modes {
+  display: flex;
+  gap: 2px;
+}
+#screen-modes button {
+  width: var(--button);
+  height: var(--button);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#screen-modes button[aria-pressed="true"] {
+  color: var(--ac);
+  background: var(--soft);
 }
 #code-head {
   display: flex;
@@ -470,12 +537,6 @@ main.code-hidden #code-panel {
   padding: 0;
   display: grid;
   place-items: center;
-}
-/* closed, it is the border of the panel, at the right, that takes the 1 px */
-main.code-hidden #code-head {
-  /* no line: forced colors would paint even a transparent one */
-  border-bottom: 0;
-  padding: var(--pad) calc(var(--pad) - 1px) var(--pad) var(--pad);
 }
 #divider {
   cursor: col-resize;
@@ -1193,8 +1254,7 @@ dialog button {
   font-size: 13px;
 }
 /* the names of the styles, where the bar has no room for them, are only for screen readers and the tooltip */
-.only-read,
-#styles.icons span {
+.only-read {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1464,20 +1524,25 @@ main:has(#panel:not([hidden])) #change-cloud {
     min-width: min-content;
   }
 }
+@media (max-width: 500px) {
+  header { gap: 4px; padding-inline: 6px; }
+  #look { gap: 4px; }
+  #screen-modes { gap: 0; }
+  #screen-modes button, #theme, #find, #logo, #menu-button { width: 36px; min-height: 36px; height: 36px; }
+  #style-button { width: 36px; min-height: 36px; height: 36px; padding: 0; justify-content: center; }
+  #style-button .style-current { font-size: 0; }
+  #style-button .style-current svg { width: 20px; height: 20px; }
+  #style-button .chevron { display: none; }
+  h1 { min-width: 0; }
+}
 @media (max-width: 860px) {
   main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: minmax(min(128px, 100%), 1fr) minmax(0, 1fr);
   }
-  main.code-hidden {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-  main.code-hidden #code-panel {
-    border-right: 0;
-  }
-  main.code-hidden #code-head b {
-    display: inline;
+  main.screen-code-only,
+  main.screen-diagram-only {
+    grid-template-rows: minmax(0, 1fr);
   }
   #code-panel {
     order: 2;

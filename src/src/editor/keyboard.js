@@ -35,6 +35,8 @@
     downloadModel,
     pickFile,
     toggleCode,
+    setScreen,
+    ensureDiagram,
     openSearch,
     openShortcuts,
     openLinked,
@@ -166,17 +168,19 @@
     }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[-+=_0]$/.test(k)) {
       e.preventDefault();
+      ensureDiagram(false);
       ZOOM_ACTIONS[k === '0' ? 4 : /[-_]/.test(k) ? 1 : 0][2]();
       return;
     }
     if (e.shiftKey && !c && !e.ctrlKey && !e.metaKey && !e.altKey && /^Digit[12]$/.test(e.code)) {
       e.preventDefault();
+      ensureDiagram(false);
       ZOOM_ACTIONS[e.code === 'Digit1' ? 2 : 3][2]();
       return;
     }
     if ((e.ctrlKey || e.metaKey) && k === 'b') {
       e.preventDefault();
-      toggleCode(main.classList.contains('code-hidden'));
+      setScreen(state.screenMode === 'both' ? 'diagram' : 'both', true);
       return;
     }
     if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) {

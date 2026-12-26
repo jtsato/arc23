@@ -166,7 +166,7 @@ test('pasting in another diagram and inside an empty box', async ({ editor }) =>
   await click(editor, 'Shop');
   await click(editor, 'Customer', ['Shift']);
   await press(editor, 'Control+c');
-  await editor.button('Show code').click();
+  await editor.button('Side by side').click();
   await editor.write('title "New"\nbase = system "Base" {\n  x = web "X"\n}\n');
   await editor.enter('Base');
   await editor.page.evaluate(() => document.activeElement.blur());
@@ -226,7 +226,7 @@ test('copying and pasting the whole model of each example gives the same drawing
       v = await editor.drawing.boundingBox();
     await lasso(editor, [v.x + 90, v.y + 2], [v.x + v.width - 4, v.y + v.height - 70]);
     await press(editor, 'Control+c');
-    await editor.button('Show code').click();
+    await editor.button('Side by side').click();
     await editor.write('');
     await editor.page.evaluate(() => document.activeElement.blur());
     await press(editor, 'Control+v');

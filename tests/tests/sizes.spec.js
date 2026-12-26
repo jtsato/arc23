@@ -9,17 +9,20 @@ const style = (l, ...names) => l.evaluate((e, names) => names.map(n => getComput
 test('buttons of 40 with icons of 20, in the floating groups and in the top bar', async ({ editor }) => {
   await editor.open(model('store'));
   const { page } = editor;
-  for (const i of ['#toolbar button', '#history button', '#code-toggle', '#menu-button', '#find', '#theme', '#help', '#zoom-out', '#zoom-in'])
+  for (const i of ['#toolbar button', '#history button', '#screen-both', '#menu-button', '#find', '#theme', '#help', '#zoom-out', '#zoom-in'])
     expect(await sizes(page.locator(i)), i).toEqual(['40 x 40']);
   expect(await sizes(page.locator('#direction, #auto-arrange, #zoom-level'))).toEqual([
     expect.stringMatching(/x 40$/),
     expect.stringMatching(/x 40$/),
     expect.stringMatching(/x 40$/),
   ]);
-  const icons = page.locator('header button svg:visible, #toolbar svg, #history svg, #code-toggle svg, #controls svg');
+  const icons = page.locator('header button svg:visible, #toolbar svg, #history svg, #screen-modes svg, #controls svg');
   expect(await icons.evaluateAll(l => [...new Set(l.map(e => e.getBoundingClientRect().width))])).toEqual([20]);
-  expect(await box(page.locator('#styles'))).toMatchObject({ height: 40 });
-  expect((await box(page.locator('#styles button').first())).height).toBe(32);
+  expect((await box(page.locator('#style-button'))).height).toBe(40);
+  await expect(page.locator('#style-menu')).toBeHidden();
+  await page.locator('#style-button').click();
+  await expect(page.locator('#style-menu [role="menuitemradio"]')).toHaveCount(3);
+  await expect(page.locator('#style-menu [aria-checked="true"]')).toHaveCount(1);
 });
 
 test('the floating groups have the same padding, corner and shadow; the ones at the bottom are aligned', async ({
@@ -70,15 +73,21 @@ test('undo and redo, one above the other, in a group of their own below the tool
   await expect(editor.button('Redo')).toBeEnabled();
 });
 
-test('the button of the code panel is in a strip of 48 and does not move when the panel opens', async ({ editor }) => {
+test('screen modes live in the header and the split keeps the initial code width', async ({ editor }) => {
+  await editor.page.setViewportSize({ width: 1440, height: 900 });
   await editor.open('');
   const { page } = editor,
-    button = page.locator('#code-toggle'),
-    open = await box(button);
+    button = page.locator('#screen-both'),
+    main = await box(page.locator('main'));
+  expect(await page.locator('#code-toggle').count()).toBe(0);
   expect((await box(page.locator('#code-head'))).height).toBe(48);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect((await box(page.locator('#code-panel'))).width).toBeCloseTo(Math.min(main.width * 0.4, 800), 0);
+  await page.locator('#screen-diagram').click();
+  await expect(page.locator('#code-panel')).toBeHidden();
   await button.click();
-  expect((await box(page.locator('#code-panel'))).width).toBe(48);
-  expect(await box(button)).toEqual(open);
+  await expect(page.locator('#code-panel')).toBeVisible();
+  expect((await box(page.locator('#code-panel'))).width).toBeCloseTo(Math.min(main.width * 0.4, 800), 0);
 });
 
 test('in the lists, the search field is 40 tall, items of one line 40 and of two lines 48, with icons of 20', async ({

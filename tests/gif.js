@@ -28,7 +28,7 @@ await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
 await page.locator('#theme').click(); // Sketch starts dark
 await editor.generic();
 await editor.write('');
-await editor.button('Hide code').click();
+await editor.button('Diagram only').click();
 await page.reload();
 await page.clock.pauseAt(Date.now() + 60_000); // from here on, time passes only with the frames
 
@@ -131,10 +131,11 @@ await hold(500);
 await page.keyboard.press('Escape');
 await drawn();
 
-await click(page.getByRole('navigation', { name: 'Levels' }).getByRole('button', { name: 'Overview' }));
+await click(page.locator('#levels .level-step').first());
 await hold(600);
 
-await click(editor.button('C4 Model'), { time: 500 });
+await click(page.locator('#style-button'));
+await click(page.locator('#style-menu [data-style="c4"]'), { time: 500 });
 await moveTo(SIZE.width / 2, SIZE.height - 120);
 await hold(1700);
 

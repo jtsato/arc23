@@ -166,12 +166,12 @@ test('connecting the child turns the connection of the parent into its own, in b
   expect(await allArrows()).toEqual(['a.x -> b "Uses the" "HTTPS"  // note']);
   await expect(editor.toast).toContainText('The connection “A” → “B” is now “X” → “B”.');
   await expect(editor.panel.getByLabel('Sentence')).toHaveValue('Uses the');
-  await editor.button('Overview').click();
+  await editor.page.locator('#levels .level-step').first().click();
   await editor.enter('B');
   await connect('A', 'Y');
   expect(await allArrows()).toEqual(['a.x -> b.y "Uses the" "HTTPS"  // note']);
   // what is not a detail of the same connection is still a new arrow
-  await editor.button('Overview').click();
+  await editor.page.locator('#levels .level-step').first().click();
   await editor.enter('A');
   await connect('Z', 'B');
   expect((await allArrows()).length).toBe(2);

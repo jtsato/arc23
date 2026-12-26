@@ -5,7 +5,7 @@ import path from 'node:path';
 test('C4 Classic: blue by level, gray for external, and the same shapes', async ({ editor }) => {
   await editor.open(model('store'), { style: 'c4' });
   const shapes = await editor.drawing.locator('.n path, .n rect, .n ellipse').count();
-  await editor.button('C4 Model Classic').click();
+  await editor.setStyle('c4-classic');
   expect(await editor.drawing.locator('.n path, .n rect, .n ellipse').count()).toBe(shapes);
   const background = t => editor.box(t).locator('path, rect').first().getAttribute('fill');
   expect(await background('Customer')).toBe('#08427b');
@@ -19,7 +19,9 @@ test('C4 Classic: blue by level, gray for external, and the same shapes', async 
   await editor.menu('Export', 'Copy to Excalidraw');
   expect(await editor.page.evaluate(() => navigator.clipboard.readText())).toContain('#85bbf0');
   await editor.page.reload();
-  await expect(editor.button('C4 Model Classic')).toHaveAttribute('aria-pressed', 'true');
+  await editor.page.locator('#style-button').click();
+  await expect(editor.page.locator('#style-menu [data-style="c4-classic"]')).toHaveAttribute('aria-checked', 'true');
+  await editor.page.keyboard.press('Escape');
 });
 
 for (const theme of ['light', 'dark'])
@@ -41,7 +43,7 @@ for (const theme of ['light', 'dark'])
     await editor.enter('Accounts');
     await openLedger();
     expect((await paint(frame))[0], 'C4 Model does not change').toBe('none');
-    await editor.button('C4 Model Classic').click();
+    await editor.setStyle('c4-classic');
     await expect(editor.page.locator('#canvas')).toHaveClass(new RegExp(`\\b${theme}\\b`));
     await editor.page.getByRole('navigation', { name: 'Levels' }).getByText('Accounts').click();
     const box = editor.box('Ledger'),

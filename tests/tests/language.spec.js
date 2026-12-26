@@ -20,7 +20,7 @@ const item = (page, name) => page.getByRole('menuitem', { name, exact: true });
 
 async function open(page, text = MODEL) {
   await page.goto(URL);
-  await page.locator('#code-toggle').click();
+  await page.locator('#screen-both').click();
   await page.locator('#source').fill(text);
   await waitDrawing(page);
 }
@@ -173,7 +173,7 @@ test('changing the language applies at once and keeps the work', async ({ editor
   await expect(page.locator('#panel .what')).toHaveText('Caixa');
   await expect(page.locator('#box-title')).toHaveValue('Compras');
   await expect(page.locator('#levels [aria-current]')).toHaveText('Loja');
-  await expect(page.locator('#levels button')).toHaveText('Visão geral');
+  await expect(page.locator('#levels .level-step').first()).toHaveAccessibleName('Visão geral: Loja');
   expect(await page.locator('#source').inputValue()).toBe(code);
   expect(await page.locator('#drawing').getAttribute('viewBox')).toBe(view);
   await button(page, 'Desfazer').click();
@@ -267,7 +267,7 @@ test('no text of the screen is left in English', async ({ editor: { page } }) =>
     await page.locator('#menu-button').click();
     if (await item(page, submenu).isEnabled()) await item(page, submenu).click();
     await scan(submenu);
-    await page.locator('#title').click();
+    await page.locator('#menu-button').click();
   }
   await button(page, 'Selecionar').click();
   await page.locator('#drawing .n[data-id="loja"]').click();
@@ -302,7 +302,7 @@ test('no text of the screen is left in English', async ({ editor: { page } }) =>
   await button(page, 'Mais tipos').click();
   await page.locator('#zoom-level').click();
   await scan('zoom menu');
-  await page.locator('#title').click();
+  await page.keyboard.press('Escape');
   await page.locator('#auto-arrange').click();
   await scan('question');
   await page.getByRole('button', { name: 'Reorganizar' }).click();
@@ -318,7 +318,8 @@ test('no text of the screen is left in English', async ({ editor: { page } }) =>
   await scan('shortcuts');
   await page.locator('#shortcuts-close').click();
   for (const style of ['Modelo C4', 'Modelo C4 clássico']) {
-    await button(page, style).click();
+    await page.locator('#style-button').click();
+    await page.getByRole('menuitemradio', { name: style, exact: true }).click();
     await scan(style);
   }
   expect([...unknown]).toEqual([]);

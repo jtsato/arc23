@@ -350,10 +350,10 @@ for (const [w, h, code] of [
       test('nothing scrolls, overlaps or leaves the screen, and what stays is all there', async ({ page, editor }) => {
         await page.setViewportSize({ width: w, height: h });
         await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
-        await page.locator('#code-toggle').click();
+        await page.locator('#screen-both').click();
         await page.locator('#source').fill(model('store'));
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Store on GCP');
-        if (!code) await page.locator('#code-toggle').click();
+        await page.locator(code ? '#screen-both' : '#screen-diagram').click();
         for (const [cloud] of BARS) {
           await selector(editor).click();
           await page.locator(`#clouds [data-cloud="${cloud}"]`).click();
@@ -512,7 +512,7 @@ for (const [w, h, code] of [
   }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
-    if (code) await page.locator('#code-toggle').click();
+    if (code) await page.locator('#screen-both').click();
     await editor.painted();
     const boxes = () =>
       Promise.all(['#toolbar', '#history', '#legend', '#controls'].map(i => page.locator(i).boundingBox()));

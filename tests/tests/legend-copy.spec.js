@@ -85,7 +85,7 @@ test.beforeEach(({ editor }) => editor.page.addInitScript(DRAWN));
 for (const style of STYLES)
   test(`both copies have the legend below the drawing, in one group, in ${style}`, async ({ editor }) => {
     await editor.open('a = web "A"', { style: style === 'sketch' ? 'sketch' : 'c4' });
-    if (style === 'c4-classic') await editor.button('C4 Model Classic').click();
+    if (style === 'c4-classic') await editor.setStyle('c4-classic');
     let levels = 0;
     for (const text of MODEL_TEXTS) {
       await editor.load(text);
@@ -158,7 +158,7 @@ for (const style of STYLES)
 
 test('in draw.io in C4 Classic, the colors of the legend are the ones of the boxes', async ({ editor }) => {
   await editor.open(model('store'), { style: 'c4' });
-  await editor.button('C4 Model Classic').click();
+  await editor.setStyle('c4-classic');
   await editor.enter('Store on GCP');
   await editor.menu('Export', 'Copy to draw.io');
   const cells = await cellsOf(editor, await editor.page.evaluate(() => navigator.clipboard.readText())),

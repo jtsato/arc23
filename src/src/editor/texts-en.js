@@ -53,11 +53,12 @@
     'dir.toVertical': 'Direction: horizontal. Switch to vertical',
 
     'code.panel': 'Model code',
-    'code.title': 'Code (Ctrl+B)',
     'code.heading': 'Code',
-    'code.hide': 'Hide code',
-    'code.show': 'Show code',
     'code.width': 'Code panel width',
+    'screen.label': 'Screen mode',
+    'screen.code': 'Code only',
+    'screen.both': 'Side by side',
+    'screen.diagram': 'Diagram only',
 
     'bar.diagram': 'Diagram',
     'bar.tools': 'Tools',
@@ -304,7 +305,7 @@
     'keys.fit': 'Fit to screen',
     'keys.zoomSelection': 'Zoom to the selection',
     'keys.find': 'Find a box',
-    'keys.code': 'Hide or show the code',
+    'keys.code': 'Cycle between side by side and diagram only',
     'keys.openFile': 'Open a file',
     'keys.save': 'Save the model',
 

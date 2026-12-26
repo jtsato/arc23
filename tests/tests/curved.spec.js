@@ -190,7 +190,7 @@ test('the option of the Preferences curves the arrows on the screen, the PNG and
   expect(await editor.text()).toBe(text);
 
   // it can be changed in another style too, and it stays when the page is opened again
-  await editor.button('Sketch').click();
+  await editor.setStyle('sketch');
   expect(await preference(editor, true)).toBe(true);
   await again(editor);
   expect(await bent(editor)).toBeLessThan(1);

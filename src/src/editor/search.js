@@ -19,6 +19,7 @@
     toggleMenu,
     t,
     markedList,
+    ensureDiagram,
   } = editor;
 
   let results = [];
@@ -69,6 +70,7 @@
   };
 
   const openSearch = () => {
+    ensureDiagram();
     toggleMenu(false);
     toggleTypes(false);
     if (!canEdit()) return;

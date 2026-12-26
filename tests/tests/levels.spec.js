@@ -8,7 +8,7 @@ const ROOT = 'Overview',
 const TIMES = { change: 335, end: 700 };
 
 const current = editor => editor.page.locator('#levels [aria-current]');
-const path = (editor, name) => editor.page.locator('#levels').getByRole('button', { name, exact: true });
+const path = (editor, name) => name === ROOT ? editor.page.locator('#levels .level-step').first() : editor.page.locator('#levels .level-step').getByText(name, { exact: true });
 
 // opens the store and takes the frames by hand, at the root or inside the levels asked for
 async function start(editor, ...inside) {
@@ -145,7 +145,7 @@ test('after arriving at once, a click keeps the zoom of the person', async ({ ed
   );
   await editor.button('Zoom in').click();
   const zoomed = (await frames.look()).view;
-  await editor.button('Sketch').click();
+  await editor.setStyle('sketch');
   await editor.page.keyboard.press('a');
   await editor.page.mouse.click(500, 150);
   expect((await frames.look()).view).toEqual(zoomed);
@@ -163,7 +163,7 @@ test('every way of leaving takes the same two stages', { tag: '@browsers' }, asy
   for (const [way, action] of Object.entries(ways)) {
     await move(frames, () => doubleClick(editor, STORE));
     expect(times(await move(frames, action)), way).toEqual(TIMES);
-    await expect(current(editor), way).toHaveText(ROOT);
+    await expect(current(editor), way).toHaveAttribute('data-level', '');
   }
   // and the forward button enters again
   await page.goBack();
@@ -185,7 +185,7 @@ test('several levels up take the same time', async ({ editor }) => {
   const frames = await start(editor, STORE, ORDERS);
   const up = await move(frames, () => path(editor, ROOT).click());
   expect(times(up)).toEqual(TIMES);
-  await expect(current(editor)).toHaveText(ROOT);
+  await expect(current(editor)).toHaveAttribute('data-level', '');
   expect(up.seen[up.change].view.slice(2)).toEqual([204, 158]);
 });
 
@@ -304,7 +304,8 @@ test('a click or a key in the middle arrives at once', async ({ editor }) => {
   const frames = await start(editor);
   const page = editor.page;
   const settled = async (level, message) => {
-    await expect(current(editor), message).toHaveText(level);
+    if (level === ROOT) await expect(current(editor), message).toHaveAttribute('data-level', '');
+    else await expect(current(editor), message).toHaveText(level);
     const before = await frames.look();
     expect((await frames.run()).at(-1).view, message).toEqual(before.view);
     return before;
@@ -317,7 +318,7 @@ test('a click or a key in the middle arrives at once', async ({ editor }) => {
     for (const [name, then] of [
       ['click', () => page.mouse.click(400, 300)],
       ['key', () => page.keyboard.press('a')],
-      ['button', () => editor.button('Sketch').click()],
+      ['button', () => editor.setStyle('sketch')],
     ]) {
       await interrupt(frames, () => doubleClick(editor, STORE), ms, then);
       expect(rounded((await settled(STORE, `${name} entering at ${ms}`)).view)).toEqual(rounded(inside));
@@ -336,7 +337,7 @@ test('Escape twice in a row goes up two levels', async ({ editor }) => {
     () => editor.page.keyboard.press('Escape'),
   );
   await frames.run();
-  await expect(current(editor)).toHaveText(ROOT);
+  await expect(current(editor)).toHaveAttribute('data-level', '');
 });
 
 test('a change of the size of the screen in the middle arrives at the other level', async ({ editor }) => {
@@ -344,7 +345,7 @@ test('a change of the size of the screen in the middle arrives at the other leve
   await path(editor, ROOT).click();
   await frames.run(100);
   await editor.page.setViewportSize({ width: 900, height: 700 });
-  await expect(current(editor)).toHaveText(ROOT);
+  await expect(current(editor)).toHaveAttribute('data-level', '');
   await frames.run();
   await expect(editor.box(STORE)).toBeInViewport({ ratio: 1 });
 });
@@ -356,6 +357,6 @@ test('with reduced motion nothing moves', async ({ editor }) => {
   await expect(current(editor)).toHaveText(STORE);
   expect(await frames.pending()).toBe(0);
   await path(editor, ROOT).click();
-  await expect(current(editor)).toHaveText(ROOT);
+  await expect(current(editor)).toHaveAttribute('data-level', '');
   expect(await frames.pending()).toBe(0);
 });

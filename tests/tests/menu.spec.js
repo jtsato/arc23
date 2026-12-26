@@ -382,10 +382,10 @@ for (const [w, h] of [
         await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
         await page.addStyleTag({ content: `#menu, #menu button { letter-spacing: ${spacing}px !important; }` });
         // a drawing of the person's, so that Open recent has where to go
-        await page.locator('#code-toggle').click();
+        await page.locator('#screen-both').click();
         await page.locator('#source').fill(S);
         await page.waitForTimeout(400);
-        await page.locator('#code-toggle').click();
+        await page.locator('#screen-both').click();
         await page.locator('#menu-button').click();
         await page.locator('#menu-new').click();
         await page.locator('#menu-button').click();

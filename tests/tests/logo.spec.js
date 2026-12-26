@@ -66,6 +66,22 @@ test('the page does not ask for favicon.ico', async () => {
   }
 });
 
+test('logo reveals the diagram in code-only at the root and in a deep level @browsers', async ({ editor }) => {
+  await editor.page.setViewportSize({ width: 1440, height: 900 });
+  await editor.open(MODEL);
+  await editor.button('Code only').click();
+  await logo(editor).click();
+  await expect(editor.button('Side by side')).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.drawing).toBeVisible();
+  await editor.enter('Shop');
+  await editor.enter('API');
+  await editor.button('Code only').click();
+  await logo(editor).click();
+  await expect(editor.button('Side by side')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => editor.level()).toBe('Overview');
+  await expect(editor.drawing).toBeVisible();
+});
+
 test('the logo goes to the Overview from any level, and Back undoes it', async ({ editor }) => {
   await editor.open(MODEL);
   const overview = await viewBox(editor);
@@ -124,8 +140,7 @@ const room = editor =>
       hidden = logo.hidden,
       sizes = () => [
         document.querySelector('header').offsetHeight,
-        ...['#title', '#levels']
-          .map(s => document.querySelector(s))
+        ...[document.querySelector('#levels'), ...document.querySelectorAll('#levels .level-step')]
           .flatMap(e => [e.offsetHeight, e.scrollWidth - e.clientWidth]),
         document.documentElement.scrollWidth,
       ];
@@ -179,14 +194,44 @@ for (const [name, text, level] of [
     }
   });
 
+for (const locale of ['en-US', 'pt-BR']) {
+  test.describe(`breadcrumb geometry in ${locale}`, () => {
+    test.use({ locale });
+    test('long title, unbroken word and deep path stay readable across resize @browsers', async ({ editor }) => {
+      const title = 'PlataformaDeArquiteturaComSistemasPagamentosOperacoesEIntegracoesMuitoLongas';
+      await editor.page.goto(new URL(`file:///${path.join(TOOL, 'editor.html').replace(/\\/g, '/')}`).href);
+      await editor.page.locator('#screen-both').click();
+      await editor.page.locator('#source').fill(`title "${title}"\n${DEEP}`);
+      await expect(editor.page.locator('#levels .level-step').first()).toHaveText(title);
+      await editor.page.evaluate(() => (location.hash = 'n-a-b-c-d-e'));
+      await expect.poll(() => editor.page.locator('#levels .level-step').count()).toBe(6);
+      await expect(editor.page.locator('#levels .level-step').first()).toHaveText(title);
+      await expect(editor.page.locator('#levels [aria-current="page"]')).toHaveText('Score calculator');
+      for (const width of [390, 900, 390]) {
+        await editor.page.setViewportSize({ width, height: 800 });
+        await expect.poll(() => editor.page.locator('#levels').evaluate(nav => {
+          const header = document.querySelector('header').getBoundingClientRect();
+          return [...nav.querySelectorAll('.level-step, .level-current')].map(el => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= header.top && r.bottom <= header.bottom + 1 && el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
+          });
+        })).toEqual(Array(6).fill(true));
+        expect(await editor.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        if (width === 390)
+          expect((await editor.page.locator('#levels .level-step').first().locator('span').boundingBox()).height).toBeGreaterThan(30);
+      }
+    });
+  });
+}
+
 test('a name that grows until there is no room hides the logo, and a shorter one brings it back', async ({ editor }) => {
-  await editor.page.setViewportSize({ width: 390, height: 800 });
+  await editor.page.setViewportSize({ width: 900, height: 800 });
   await editor.open(MODEL);
   const seen = new Set();
-  for (let words = 1; words <= 14; words++) {
+  for (let words = 1; words <= 100 && seen.size < 2; words++) {
     const name = 'bank '.repeat(words).trim();
     await editor.write(`title "${name}"\n${MODEL}`);
-    await expect(editor.page.locator('#title')).toHaveText(name);
+    await expect(editor.page.locator('#levels .level-step').first()).toHaveText(name);
     await roomIsRight(editor);
     seen.add((await room(editor)).shown);
   }
