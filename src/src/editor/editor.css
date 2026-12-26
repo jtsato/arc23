@@ -665,17 +665,20 @@ main.screen-code-only #code-panel {
 #code-tip {
   display: none;
 }
-/* with the focus in the code, how to leave it takes the place of the usual message; an error or a warning stays */
-#code-panel:has(#source:focus) #status:is(.together, :empty) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-#code-panel:has(#source:focus) #status:is(.together, :empty) + #code-tip {
-  display: block;
+/* with the focus in the code, how to leave it takes the place of the usual message; an error or a warning stays. Not on
+   touch, where there is usually no Esc key to press */
+@media not (pointer: coarse) {
+  #code-panel:has(#source:focus) #status:is(.together, :empty) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #code-panel:has(#source:focus) #status:is(.together, :empty) + #code-tip {
+    display: block;
+  }
 }
 #status.error {
   color: var(--bad);

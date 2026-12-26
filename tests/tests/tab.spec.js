@@ -203,3 +203,15 @@ for (const [locale, leave, together] of [
       await expect(page.locator('#shortcuts-list p').filter({ hasText: leave }).locator('kbd')).toHaveText(['Esc']);
     });
   });
+
+// on touch there is usually no Esc key, so the screen does not speak of it
+test.describe('how to leave the code, on touch', () => {
+  test.use({ hasTouch: true });
+  test('is not shown: the usual message stays with the focus in the code', async ({ editor, page }) => {
+    await openIn(editor, page, 'en-US');
+    await editor.code.focus();
+    await expect(editor.status).toHaveText('Code and diagram change together.');
+    await expect(editor.status).toHaveCSS('position', 'static');
+    await expect(page.locator('#code-tip')).toBeHidden();
+  });
+});
