@@ -23,8 +23,13 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 
 - At most two developers and one reviewer at the same time.
 - The full browser suite is heavy: one at a time on the machine.
-- For technical uncertainty (cause, CSS, code structure, tests or work order), decide independently. If unsure, ask a new subagent on the strongest available model that did not work on the item. Give it the request, relevant code and what has already been tried; follow the most sensible conclusion.
+- The agents run on Sonnet. Start one on Opus (`model: opus`) only in these cases, and name the reason in **O que decidi sozinho**:
+  - the item changes a rule of the language, or behavior that the core and the editor both depend on;
+  - the same item was returned twice: the next developer and the next review use Opus;
+  - technical uncertainty or a third return, as below.
+  A running agent keeps its model: to move an item to Opus, start a new one.
+- For technical uncertainty (cause, CSS, code structure, tests or work order), decide independently. If unsure, ask a new subagent on Opus that did not work on the item. Give it the request, relevant code and what has already been tried; follow the most sensible conclusion.
 - For product, visual or behavior questions, first check the request, SPEC and ADRs. For small, easily reversible details, choose the simplest option consistent with them and note the decision. Larger decisions belong to the user: collect them with recommendations, ask together, and continue on independent work.
-- If a review returns the same item for a third time, ask a new subagent on the strongest available model that did not work on it to investigate the cause from scratch, without relying on earlier attempts. Continue through the fifth return; then stop and report the reason for each return.
+- If a review returns the same item for a third time, ask a new subagent on Opus that did not work on it to investigate the cause from scratch, without relying on earlier attempts. Continue through the fifth return; then stop and report the reason for each return.
 - Product, visual and behavior decisions still belong to the user, except for the small, easily reversible details above.
 - In the final report, include a section titled **O que decidi sozinho**, with one line per decision and its reason.
