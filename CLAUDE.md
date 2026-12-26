@@ -11,7 +11,7 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 3. Do small changes yourself. No agent for a change of a few lines.
 4. Give each developer the item, the files, what must not change, how to prove it is done, and the base commit: the current local `main`. Their worktrees start from `origin/main`.
 5. Give the reviewer the request, the files, the exact commit, its base and the worktree. Send everything it blocks back to the same developer.
-6. Join one item at a time to the local `main`, one commit per item, only after the reviewer approves that exact commit. If it does not apply cleanly, the developer redoes it on the new base, and it is reviewed again.
+6. Join one item at a time to the local `main`, one commit per item, only after the reviewer approves that exact commit. If it does not apply cleanly, the developer redoes it on the new base, and it is reviewed again. After it is joined, remove its worktree and its local branch.
 7. Only you change what every item would touch: the version, the CHANGELOG, the SPEC, the READMEs, the ROADMAP, and the reference images.
 8. At the end, with everything joined, run `node --test src/test.js` and the full browser suite. Push only if everything passes.
 9. A version counts as published only when the CI passes on GitHub and the published site shows the new version in the Menu. Follow the CI to the end after every push, and check the site.
