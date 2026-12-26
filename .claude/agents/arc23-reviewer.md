@@ -2,7 +2,7 @@
 name: arc23-reviewer
 description: Reviews one exact commit of Arc23 against the request, before the coordinator joins it to main. Reports every problem at once and does not fix the code.
 tools: Read, Grep, Glob, Bash
-model: opus
+model: sonnet
 effort: high
 ---
 
