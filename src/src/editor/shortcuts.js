@@ -25,6 +25,7 @@
         ['Delete', 'keys.delete'],
         ['Ctrl+Z', 'keys.undo'],
         ['Ctrl+Shift+Z', 'keys.redo'],
+      ['Shift+Alt+F', 'keys.formatCode'],
         // the Control key also on a Mac, where Command with the space bar is of the system
         ['keys.ctrlSpace', 'keys.complete', true],
         ['Alt+Esc', 'keys.completeAlt'],

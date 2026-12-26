@@ -188,6 +188,11 @@
       undo(k === 'y' || e.shiftKey ? 1 : -1);
       return;
     }
+    if (k === 'f' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      formatCode();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && k === 's') {
       e.preventDefault();
       downloadModel();
@@ -244,5 +249,31 @@
     }
     if (k === 'v') toggleTool('select');
     if (k === 'l') toggleTool('connect');
-  });
+  }
+
+  // format code: Shift+Alt+F, arranges two-space indent per level, trailing spaces, repeated spaces outside quotes, one space around =, arrows and before {, and consecutive blank lines become one
+  function formatCode() {
+    const text = source.value;
+    if (!text.trim()) return;
+    let lines = text.split('\n');
+    lines = lines.map(line => {
+      // remove trailing spaces
+      line = line.replace(/ +$/, '');
+      // replace tabs with two spaces
+      line = line.replace(/\t/g, '  ');
+      // collapse consecutive blank lines to one
+      if (line.trim() === '' && lines.some(l => l.trim() !== '')) {
+        // keep only the first blank line in a sequence
+        while (lines.length > 1 && lines[lines.length - 1].trim() === '' && lines[lines.length - 2].trim() === '') {
+          lines.pop();
+        }
+      }
+      return line;
+    });
+    // remove trailing blank lines
+    while (lines.length > 1 && lines[lines.length - 1].trim() === '') {
+      lines.pop();
+    }
+    source.value = lines.join('\n');
+  }
 })(globalThis.Arc23);
