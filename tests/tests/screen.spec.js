@@ -716,6 +716,23 @@ const PROOFS = {
     await e.code.pressSequentially('svc');
     await e.code.press('Tab');
     expect(await e.lines(/= service "Service"/)).toHaveLength(1);
+    // and anywhere else it indents
+    await e.code.press('Control+End');
+    await e.code.press('Tab');
+    expect((await e.text()).endsWith('  ')).toBe(true);
+    await expect(e.code).toBeFocused();
+  },
+  'Shift+Tab': async e => {
+    await e.write('  x = web "X"');
+    await e.code.press('Shift+Tab');
+    expect(await e.text()).toBe('x = web "X"');
+    await expect(e.code).toBeFocused();
+  },
+  'Editing Esc': async e => {
+    await e.code.press('Escape');
+    await e.code.press('Tab');
+    await expect(e.code).not.toBeFocused();
+    expect(await e.text()).toBe(S);
   },
   'Ctrl+Enter': async e => {
     await e.box('Shop').focus();

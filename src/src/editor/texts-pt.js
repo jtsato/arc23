@@ -55,6 +55,7 @@
 
     'code.panel': 'Código do modelo',
     'code.heading': 'Código',
+    'code.leave': 'Esc e Tab para sair do código',
     'code.width': 'Largura do painel de código',
     'screen.label': 'Modo de tela',
     'screen.code': 'Só o código',
@@ -283,7 +284,8 @@
     'keys.ctrlSpace': 'Ctrl+Espaço',
     'keys.complete': 'No código, listar o que cabe no cursor',
     'keys.completeAlt': 'O mesmo, onde Ctrl+Espaço é do sistema',
-    'keys.template': 'No código, escrever o bloco de sys, svc, link ou metadata',
+    'keys.template': 'No código, recuar as linhas, ou escrever o bloco de sys, svc, link ou metadata',
+    'keys.unindent': 'No código, tirar dois espaços do começo das linhas',
     'complete.list': 'Sugestões',
     'keys.openHand': 'Abrir uma caixa, com a mão',
     'keys.openSelect': 'Abrir uma caixa, mesmo vazia',

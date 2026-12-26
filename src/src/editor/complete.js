@@ -327,7 +327,7 @@
     fields.value = text;
   }
 
-  // Tab goes to the next text while the cursor is in the one before it; after the last, it leaves the field
+  // Tab goes to the next text while the cursor is in the one before it; after the last, it indents as anywhere else
   function nextField() {
     if (!fields || fields.value !== source.value) return false;
     const [from, to] = fields.ranges[fields.i];
@@ -340,8 +340,13 @@
 
   const plain = e => !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
 
+  // after Esc, the next key may be Tab or Shift+Tab to leave the field
+  let escaped = false;
+
   source.addEventListener('keydown', e => {
     if (e.isComposing || ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
+    const leaving = escaped;
+    escaped = false;
     // Ctrl+Space may belong to the system, as on a Mac
     const asked =
       (e.ctrlKey && !e.altKey && !e.metaKey && (e.code === 'Space' || e.key === ' ')) ||
@@ -358,22 +363,35 @@
         e.preventDefault();
         e.stopPropagation();
         close();
-      } else if (e.key === 'Tab' && plain(e)) {
+        return;
+      }
+      if (e.key === 'Tab' && plain(e)) {
         e.preventDefault();
         choose(open.items[list.querySelector('[aria-selected="true"]').dataset.i]);
-      } else if (
+        return;
+      }
+      if (
         /^(Tab|Home|End|PageUp|PageDown|ArrowLeft|ArrowRight)$/.test(e.key) ||
         ((e.ctrlKey || e.metaKey) && !e.altKey) ||
         (!plain(e) && /^(Enter|ArrowUp|ArrowDown)$/.test(e.key))
       )
         close();
+      // Shift+Tab closes the list and goes on to take the indentation out
+      if (e.key !== 'Tab') return;
+    }
+    if (e.key === 'Escape') {
+      fields = null;
+      escaped = true;
+    }
+    if (e.key !== 'Tab') return;
+    if (leaving || e.ctrlKey || e.metaKey || e.altKey) {
+      fields = null;
       return;
     }
-    if (e.key === 'Escape') fields = null;
-    if (e.key === 'Tab') {
-      if (plain(e) && (nextField() || expand())) e.preventDefault();
-      else fields = null;
-    }
+    e.preventDefault();
+    if (plain(e) && (nextField() || expand())) return;
+    fields = null;
+    editor.indent(e.shiftKey);
   });
 
   // code.js indents the new line on Enter, unless the Enter is for the list
@@ -384,11 +402,15 @@
     if (isOpen()) show(false);
   });
 
-  source.addEventListener('pointerdown', close);
+  source.addEventListener('pointerdown', () => {
+    escaped = false;
+    close();
+  });
 
   source.addEventListener('blur', () => {
     close();
     fields = null;
+    escaped = false;
   });
 
   source.addEventListener('scroll', place);

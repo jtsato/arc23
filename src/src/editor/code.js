@@ -353,6 +353,49 @@
     state.inputTimer = setTimeout(() => update(true, true), 250);
   });
 
+  // Tab in the code: two spaces, never the tab character, at the cursor or before every selected line; back takes
+  // up to two from the start of each line. Each time is one step of undo
+  function indent(back) {
+    const { value, selectionStart: from, selectionEnd: to, selectionDirection: direction } = source;
+    let top = from,
+      bottom = from,
+      text = '  ',
+      start = from + 2,
+      end = start;
+    if (back || from !== to) {
+      top = value.slice(0, from).lastIndexOf('\n') + 1;
+      // a selection that ends at the start of a line does not take that line
+      bottom = value.indexOf('\n', to > from && value[to - 1] === '\n' ? to - 1 : to);
+      if (bottom < 0) bottom = value.length;
+      const lines = value.slice(top, bottom).split('\n'),
+        changes = lines.map(l => (back ? -Math.min(2, l.match(/^ */)[0].length) : 2));
+      if (!changes.some(Boolean)) return;
+      // the same point of the text after the change
+      const moved = at => {
+        let lineStart = top,
+          by = 0;
+        lines.forEach((l, i) => {
+          if (at > lineStart) by += Math.max(changes[i], lineStart - at);
+          lineStart += l.length + 1;
+        });
+        return at + by;
+      };
+      text = lines.map((l, i) => (back ? l.slice(-changes[i]) : '  ' + l)).join('\n');
+      start = moved(from);
+      end = moved(to);
+    }
+    clearTimeout(state.inputTimer);
+    record(true);
+    source.setRangeText(text, top, bottom);
+    source.setSelectionRange(start, end, direction);
+    // as typed text, but drawn at once and apart from what is typed before and after
+    source.dispatchEvent(new Event('input'));
+    clearTimeout(state.inputTimer);
+    state.undoTime = -1e9;
+    update(undefined, true);
+    state.undoTime = -1e9;
+  }
+
   source.addEventListener('select', highlight);
   source.addEventListener('focus', highlight);
   source.addEventListener('blur', highlight);
@@ -488,5 +531,6 @@
     setScreen,
     ensureDiagram,
     syncDefaultCodeWidth,
+    indent,
   });
 })(globalThis.Arc23);

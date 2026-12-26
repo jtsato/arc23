@@ -29,6 +29,8 @@
         ['keys.ctrlSpace', 'keys.complete', true],
         ['Alt+Esc', 'keys.completeAlt'],
         ['Tab', 'keys.template'],
+        ['Shift+Tab', 'keys.unindent'],
+        ['Esc', 'code.leave'],
       ],
     ],
     [

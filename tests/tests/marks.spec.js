@@ -119,6 +119,8 @@ for (const scheme of ['light', 'dark']) {
       await expect(editor.page.locator('#overlay rect.mark-found')).toHaveCount(2);
       for (let i = 0; i < 40; i++) {
         if ((await editor.page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === reach) return;
+        // Tab in the code indents: after Esc it leaves the field
+        if (await editor.code.evaluate(e => e === document.activeElement)) await keyboard.press('Escape');
         await keyboard.press('Tab');
       }
       throw new Error('Tab did not reach the box');

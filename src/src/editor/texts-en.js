@@ -55,6 +55,7 @@
 
     'code.panel': 'Model code',
     'code.heading': 'Code',
+    'code.leave': 'Esc, then Tab, to leave the code',
     'code.width': 'Code panel width',
     'screen.label': 'Screen mode',
     'screen.code': 'Code only',
@@ -283,7 +284,8 @@
     'keys.ctrlSpace': 'Ctrl+Space',
     'keys.complete': 'In the code, list what fits at the cursor',
     'keys.completeAlt': 'The same, where Ctrl+Space belongs to the system',
-    'keys.template': 'In the code, write the block of sys, svc, link or metadata',
+    'keys.template': 'In the code, indent the lines, or write the block of sys, svc, link or metadata',
+    'keys.unindent': 'In the code, take two spaces from the start of the lines',
     'complete.list': 'Suggestions',
     'keys.openHand': 'Open a box, with the hand',
     'keys.openSelect': 'Open a box, even empty',

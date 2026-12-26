@@ -28,11 +28,16 @@ test('overview breadcrumb icon is outlined', async ({ editor }) => {
 
 test('code heading aligns with the status text', async ({ editor }) => {
   await editor.open(S);
-  const positions = await editor.page.evaluate(() => [document.querySelector('#code-head b'), document.querySelector('#status')].map(e => {
-    const r = e.getBoundingClientRect();
-    return r.left + parseFloat(getComputedStyle(e).paddingLeft);
-  }));
-  expect(Math.abs(positions[0] - positions[1])).toBeLessThanOrEqual(1);
+  // under the code is the status, or with the focus in it how to leave the field
+  for (const [focus, below] of [['blur', '#status'], ['focus', '#code-tip']]) {
+    await editor.code[focus]();
+    const positions = await editor.page.evaluate(below => ['#code-head b', below].map(s => {
+      const e = document.querySelector(s),
+        r = e.getBoundingClientRect();
+      return r.left + parseFloat(getComputedStyle(e).paddingLeft);
+    }), below);
+    expect(Math.abs(positions[0] - positions[1]), below).toBeLessThanOrEqual(1);
+  }
 });
 
 test('Portuguese names for screen modes', async ({ editor }) => {

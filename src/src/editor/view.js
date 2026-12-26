@@ -249,16 +249,17 @@
     fitBar();
     // drawing again, as when the screen changes size, does not erase the message of an error in the text
     if (!state.errorLine) {
-      $('status').className = warningDetails.length ? 'error' : '';
-      $('status').textContent = warningDetails.length
-        ? coreText(warningDetails[0]) + '.'
+      const [kind, message] = warningDetails.length
+        ? ['error', coreText(warningDetails[0]) + '.']
         : state.scene.lost
-          ? t('status.lost', { n: state.scene.lost })
+          ? ['', t('status.lost', { n: state.scene.lost })]
           : state.level && !state.model.nodes.get(state.level).kids
-            ? t('status.emptyLevel')
+            ? ['', t('status.emptyLevel')]
             : state.model.nodes.size
-              ? t('status.together')
-              : t('status.start');
+              ? ['together', t('status.together')]
+              : ['', t('status.start')];
+      $('status').className = kind;
+      $('status').textContent = message;
     }
     $('auto-arrange').disabled = !editor.hasHints(state.level);
     $('direction').disabled = state.scene.nodes.length < 2;

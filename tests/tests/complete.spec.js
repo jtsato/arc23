@@ -151,7 +151,7 @@ test('each choice is one step of undo, apart from what was typed', async ({ edit
   expect(await editor.text()).toBe(S + 'x = serv');
 });
 
-test('the templates of Tab write valid models, and Tab goes through their texts and then leaves', async ({ editor }) => {
+test('the templates of Tab write valid models, and Tab goes through their texts and then indents', async ({ editor }) => {
   await editor.open(S);
   await at(editor, S + '|');
   await type(editor, 'sys');
@@ -170,11 +170,12 @@ test('the templates of Tab write valid models, and Tab goes through their texts 
   expect(await selected(editor)).toBe('JDBC');
   await expect(editor.code).toBeFocused();
   await press(editor, 'Tab');
-  await expect(editor.code).not.toBeFocused();
+  await expect(editor.code).toBeFocused();
+  expect(await selected(editor)).toBe('JDBC');
+  expect(await editor.text()).toContain('\n    api2 -> db2 ');
 
-  // one step for the template
-  await editor.code.focus();
-  await press(editor, 'Control+z');
+  // one step for the indent and one for the template
+  await press(editor, 'Control+z', 'Control+z');
   expect(await editor.text()).toBe(S + sys);
   await press(editor, 'Control+z');
   expect(await editor.text()).toBe(S + 'sys');
@@ -217,28 +218,28 @@ test('the connection starts with two boxes, to be changed with Tab and the list'
   expect(await editor.text()).toBe(S + 'u -> bank "Pays" "HTTPS"');
 });
 
-test('in every other case Tab and Shift+Tab leave the field', async ({ editor }) => {
+test('in every other case Tab indents, and Shift+Tab takes the indentation out', async ({ editor }) => {
   await editor.open(S);
   for (const text of ['|', 'u = person "A"\n|', 'sys |', 'x = sys|', '// sys|', 'sys| x', 'metadata|', 'api = service "A" {\n  metadata {\n    sys|\n  }\n}', 'a = system "A" {\n  metadata {\n  }\n  metadata|\n}', 'Sys|']) {
     await at(editor, text);
     await press(editor, 'Tab');
-    await expect(editor.code, text).not.toBeFocused();
-    expect(await editor.text(), text).toBe(text.replace('|', ''));
+    await expect(editor.code, text).toBeFocused();
+    expect(await editor.text(), text).toBe(text.replace('|', '  '));
   }
-  // during a template: Shift+Tab, Esc, a click elsewhere in the text or an undo end it
-  for (const end of [
-    () => press(editor, 'Shift+Tab'),
-    async () => press(editor, 'Escape', 'Tab'),
-    async () => {
-      await editor.code.evaluate(s => s.setSelectionRange(0, 0));
-      await press(editor, 'Tab');
-    },
+  // Shift+Tab, Esc or a click elsewhere in the text end a template: the next Tab indents, not going to its next text
+  const block = 'api = service "Service" "What it does" "Technology"';
+  for (const [name, keys, text, picked] of [
+    ['Shift+Tab', ['Shift+Tab', 'Tab'], '  ' + block, 'Service'],
+    ['Esc and another key', ['Escape', 'ArrowLeft', 'Tab'], block.replace('"Service"', '"  Service"'), ''],
+    ['a click elsewhere', [() => editor.code.evaluate(s => s.setSelectionRange(0, 0)), 'Tab'], '  ' + block, ''],
   ]) {
     await at(editor, '|');
     await type(editor, 'svc');
     await press(editor, 'Tab');
-    await end();
-    await expect(editor.code).not.toBeFocused();
+    for (const k of keys) await (typeof k === 'string' ? press(editor, k) : k());
+    expect(await editor.text(), name).toBe(text);
+    expect(await selected(editor), name).toBe(picked);
+    await expect(editor.code, name).toBeFocused();
   }
 });
 
