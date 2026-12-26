@@ -1,6 +1,6 @@
 // Changes to the text of a model: moving, copying and pasting boxes.
 (Arc23 => {
-  const { parse } = Arc23;
+  const { parse, findName, shortestName } = Arc23;
 
   const indentOf = l => l.match(/^\s*/)[0],
     // the line up to its comment, and the comment
@@ -70,15 +70,23 @@
         throw { line: n ? n.lineIndex + 1 : 1, m, key, values };
       },
       inside = i => i === id || i.startsWith(id + '.');
-    if (!n) fail('error.undefined', `"${id}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api`, { name: id });
-    if (to && !model.nodes.has(to)) fail('error.undefined', `"${to}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api`, { name: to });
+    const undefinedName = name => {
+      const block = parentId(name) || model.title || 'Overview';
+      fail('error.undefined', `"${name}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`, { name, block });
+    };
+    if (!n) undefinedName(id);
+    if (to && !model.nodes.has(to)) undefinedName(to);
     if (inside(to)) fail('error.insideItself', 'a box cannot go inside itself');
     if (to && n.kind === 'person') fail('error.peopleOverview', 'people always stay in the Overview');
     const links = model.rels.filter(r => inside(r.a) !== inside(r.b)).length;
     if (parentId(id) === to) return { src, id, links, hints: 0 };
     const baseName = id.split('.').pop(),
       target = model.nodes.get(to);
-    for (let k = 1; k < 50; k++) {
+    // One more candidate than the number of existing name segments guarantees a fresh segment.
+    // A fresh segment cannot introduce any name shadowing, so further candidates cannot fix it.
+    const segmentCount = new Set([...model.nodes.keys()].flatMap(i => i.split('.'))).size;
+    let conflict;
+    for (let k = 1; k <= segmentCount + 1; k++) {
       const name = baseName + (k > 1 ? k : ''),
         newId = (to ? to + '.' : '') + name;
       if (model.nodes.has(newId)) continue;
@@ -86,30 +94,31 @@
         ids = new Set([...model.nodes.keys()].map(renamed)),
         lines = src.split('\n'),
         endLine = n.endIndex ?? n.lineIndex,
-        drop = new Set();
-      // what a reference reaches in the new model, climbing one level at a time
-      const reach = (refTo, scope) => {
-        for (let s = scope; ; s = parentId(s)) {
-          const f = (s ? s + '.' : '') + refTo;
-          if (ids.has(f)) return f;
-          if (!s) return null;
-        }
-      };
+        drop = new Set(),
+        relocated = [];
+      let unreachable = false;
       const refTo = (oldRef, target, scope) => {
-        if (reach(oldRef, scope) === target) return oldRef;
-        const p = target.split('.');
-        for (let i = p.length - 1; i >= 0; i--) {
-          const c = p.slice(i).join('.');
-          if (reach(c, scope) === target) return c;
-        }
-        return target;
+        if (findName(ids, oldRef, scope) === target) return oldRef;
+        const ref = shortestName(ids, target, scope);
+        if (ref !== null) return ref;
+        unreachable = true;
+        const head = target.split('.')[0], shadow = findName(ids, head, scope);
+        conflict = { target: head, shadow: shadow || head };
+        return oldRef;
       };
-      for (const x of model.rels)
-        lines[x.line - 1] = lines[x.line - 1].replace(
-          /^(\s*)[\w.]+(\s*(?:-->|->)\s*)[\w.]+/,
-          (_, e, out) =>
-            e + refTo(x.ra, renamed(x.a), renamed(x.scope)) + out + refTo(x.rb, renamed(x.b), renamed(x.scope)),
-        );
+      for (const x of model.rels) {
+        const scope = renamed(x.scope), a = renamed(x.a), b = renamed(x.b),
+          moveLine = !inside(x.scope) && (shortestName(ids, a, scope) === null || shortestName(ids, b, scope) === null),
+          newScope = moveLine ? '' : scope,
+          line = lines[x.line - 1].replace(
+            /^(\s*)[\w.]+(\s*(?:-->|->)\s*)[\w.]+/,
+            (_, e, out) => (moveLine ? '' : e) + refTo(x.ra, a, newScope) + out + refTo(x.rb, b, newScope),
+          );
+        if (moveLine) {
+          drop.add(x.line - 1);
+          relocated.push(line);
+        } else lines[x.line - 1] = line;
+      }
       // a hint about the box in its old place no longer applies
       const kept = [];
       for (const d of model.hints) {
@@ -138,6 +147,7 @@
           );
         } else drop.add(d.line - 1);
       }
+      if (unreachable) continue;
       lines[n.lineIndex] = lines[n.lineIndex].replace(/^(\s*)\w+/, '$1' + name);
       const indent = l => l.match(/^\s*/)[0],
         oldIndent = indent(lines[n.lineIndex]),
@@ -172,6 +182,7 @@
           out.push(l);
         if (i === at) out.push(...block);
       });
+      if (relocated.length) out.push(...relocated);
       // check: the same boxes, connections and hints, only with the new path
       const text = out.join('\n');
       let result;
@@ -191,6 +202,8 @@
       )
         return { src: text, id: newId, links, hints: model.hints.length - kept.length };
     }
+    if (conflict)
+      fail('error.moveNameConflict', `could not move this box: "${conflict.target}" is hidden by "${conflict.shadow}". Rename one of these boxes and try again`, conflict);
     fail('error.moveChangesLinks', 'could not move this box without changing its connections. Move it in the code');
   }
 
@@ -198,48 +211,38 @@
   const parentOf = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : '');
 
   // the shortest reference that reaches target from scope; the old one stays if it still works
-  function shortestRef(ids, oldRef, target, scope) {
-    const reach = c => {
-      for (let s = scope; ; s = parentOf(s)) {
-        const f = (s ? s + '.' : '') + c;
-        if (ids.has(f)) return f;
-        if (!s) break;
-      }
-      const l = [...ids].filter(k => k.endsWith('.' + c));
-      return l.length === 1 ? l[0] : null;
-    };
-    if (reach(oldRef) === target) return oldRef;
-    const p = target.split('.');
-    for (let i = p.length - 1; i >= 0; i--) {
-      const c = p.slice(i).join('.');
-      if (reach(c) === target) return c;
-    }
+  function shortestRef(ids, oldRef, target, scope, operation = 'paste') {
+    if (findName(ids, oldRef, scope) === target) return oldRef;
+    const ref = shortestName(ids, target, scope);
+    if (ref !== null) return ref;
+    const head = target.split('.')[0], shadow = findName(ids, head, scope) || head;
+    if (operation === 'copy') throw new Error('copyBoxes: unreachable reference invariant');
     return target;
   }
 
-  const rewriteLink = (l, ids, r, a, b, scope) =>
+  const rewriteLink = (l, ids, r, a, b, scope, operation = 'paste') =>
     l.replace(
       /^(\s*)[\w.]+(\s*(?:-->|->)\s*)[\w.]+/,
-      (_, e, o) => e + shortestRef(ids, r.ra, a, scope) + o + shortestRef(ids, r.rb, b, scope),
+      (_, e, o) => e + shortestRef(ids, r.ra, a, scope, operation) + o + shortestRef(ids, r.rb, b, scope, operation),
     );
 
-  const rewriteHint = (l, ids, d, renamed, scope) =>
+  const rewriteHint = (l, ids, d, renamed, scope, operation = 'paste') =>
     l.replace(/^(\s*)([\w.]+)(\s+\S+\s+)([\w.]+(?:\s*,\s*[\w.]+)*)/, (_, e, x, o, q) => {
       const v = [d.y, ...d.ys];
       return (
         e +
-        shortestRef(ids, x, renamed(d.x), scope) +
+        shortestRef(ids, x, renamed(d.x), scope, operation) +
         o +
         q
           .split(/\s*,\s*/)
           .slice(0, v.length)
-          .map((c, i) => shortestRef(ids, c, renamed(v[i]), scope))
+          .map((c, i) => shortestRef(ids, c, renamed(v[i]), scope, operation))
           .join(', ')
       );
     });
 
   // text blocks of the top boxes of source, with their new names; links and hints that point outside are dropped
-  function extractBlocks(source, src, tops, names, renamed, ids) {
+  function extractBlocks(source, src, tops, names, renamed, ids, operation = 'paste', defer = line => line) {
     const lines = src.split('\n'),
       drop = new Set();
     for (const r of source.rels) {
@@ -247,19 +250,22 @@
         b = renamed(r.b),
         scope = renamed(r.scope);
       if (!scope) continue;
-      if (a && b) lines[r.line - 1] = rewriteLink(lines[r.line - 1], ids, r, a, b, scope);
+      if (a && b) lines[r.line - 1] = defer(rewriteLink(lines[r.line - 1], ids, r, a, b, scope, operation));
       else drop.add(r.line - 1);
     }
     for (const d of source.hints) {
       const scope = renamed(d.scope);
       if (!scope) continue;
       if ([d.x, d.y, ...d.ys].every(renamed))
-        lines[d.line - 1] = rewriteHint(lines[d.line - 1], ids, d, renamed, scope);
+        lines[d.line - 1] = defer(rewriteHint(lines[d.line - 1], ids, d, renamed, scope, operation));
       else drop.add(d.line - 1);
+    }
+    for (const [id, name] of names) {
+      const n = source.nodes.get(id);
+      lines[n.lineIndex] = lines[n.lineIndex].replace(/^(\s*)\w+/, '$1' + name);
     }
     return tops.map(n => {
       const indent = indentOf(lines[n.lineIndex]);
-      lines[n.lineIndex] = lines[n.lineIndex].replace(/^(\s*)\w+/, '$1' + names.get(n.id));
       const o = [];
       for (let i = n.lineIndex; i <= (n.endIndex ?? n.lineIndex); i++) {
         if (drop.has(i)) continue;
@@ -293,17 +299,35 @@
       used.add(v);
       names.set(n.id, v);
     }
-    const renamed = i => {
-        const n = tops.find(n => i === n.id || i.startsWith(n.id + '.'));
+    const owner = i => tops.find(n => i === n.id || i.startsWith(n.id + '.')),
+      renamed = i => {
+        const n = owner(i);
         return n ? names.get(n.id) + i.slice(n.id.length) : null;
       },
-      newIds = new Set([...model.nodes.keys()].map(renamed).filter(Boolean)),
-      lines = src.split('\n');
+      reserved = new Set([...model.nodes.keys()].filter(owner).flatMap(i => i.split('.'))),
+      adjusted = new Set();
+    let newIds;
+    for (;;) {
+      newIds = new Set([...model.nodes.keys()].map(renamed).filter(Boolean));
+      const references = [
+        ...model.rels.filter(r => renamed(r.a) && renamed(r.b)).flatMap(r => [[r.a, renamed(r.scope) || ''], [r.b, renamed(r.scope) || '']]),
+        ...model.hints.filter(d => renamed(d.scope) && [d.x, d.y, ...d.ys].every(renamed)).flatMap(d => [d.x, d.y, ...d.ys].map(i => [i, renamed(d.scope)])),
+      ];
+      const missing = references.find(([i, scope]) => shortestName(newIds, renamed(i), scope) === null);
+      if (!missing) break;
+      const [id, scope] = missing, n = owner(id);
+      if (adjusted.has(n.id)) shortestRef(newIds, id, renamed(id), scope, 'copy');
+      const name = uniqueName(n.id.split('.').pop(), x => reserved.has(x) || [...names.values()].includes(x));
+      names.set(n.id, name);
+      reserved.add(name);
+      adjusted.add(n.id);
+    }
+    const lines = src.split('\n');
     const outer = model.rels
       .filter(r => !renamed(r.scope) && renamed(r.a) && renamed(r.b))
-      .map(r => rewriteLink(lines[r.line - 1], newIds, r, renamed(r.a), renamed(r.b), '').trim());
+      .map(r => rewriteLink(lines[r.line - 1], newIds, r, renamed(r.a), renamed(r.b), '', 'copy').trim());
     return [
-      ...extractBlocks(model, src, tops, names, renamed, newIds).flat(),
+      ...extractBlocks(model, src, tops, names, renamed, newIds, 'copy').flat(),
       ...(outer.length ? ['', ...outer] : []),
       '',
     ].join('\n');
@@ -323,19 +347,60 @@
       used = new Set(model.nodes.keys()),
       join = (to, x) => (to ? to + '.' : '') + x;
     for (const n of tops) {
-      // at the top, a name that already exists anywhere would be confused with the inner one
-      const v = uniqueName(
-        n.id,
-        x => used.has(join(targetOf(n), x)) || (!targetOf(n) && [...used].some(i => i.endsWith('.' + x))),
-      );
-      used.add(join(targetOf(n), v));
+      const target = targetOf(n),
+        shadowsReference = x => {
+          const base = join(target, x),
+            ids = new Set([...used, ...[...pasted.nodes.keys()].filter(i => i === n.id || i.startsWith(n.id + '.')).map(i => base + i.slice(n.id.length))]);
+          return model.rels.some(r => [r.a, r.b].some(id => shortestName(ids, id, r.scope) === null)) ||
+            model.hints.some(d => [d.x, d.y, ...d.ys].some(id => shortestName(ids, id, d.scope) === null));
+        },
+        hiddenFromTopLink = x => !target && model.nodes.has(to) &&
+          pasted.rels.some(r => !r.scope && (r.a === n.id || r.a.startsWith(n.id + '.') || r.b === n.id || r.b.startsWith(n.id + '.'))) &&
+          !!findName(used, x, to),
+        v = uniqueName(n.id, x => used.has(join(target, x)) || shadowsReference(x) || hiddenFromTopLink(x));
+      for (const id of pasted.nodes.keys())
+        if (id === n.id || id.startsWith(n.id + '.')) used.add(join(target, v) + id.slice(n.id.length));
       names.set(n.id, v);
     }
     const renamed = i => {
-        const n = i && pasted.nodes.get(i.split('.')[0]);
-        return n ? join(targetOf(n), names.get(n.id)) + i.slice(n.id.length) : null;
+        const parts = i && i.split('.'), n = parts && pasted.nodes.get(parts[0]);
+        if (!n) return null;
+        return join(targetOf(n), parts.map((part, index) => names.get(parts.slice(0, index + 1).join('.')) || part).join('.'));
       },
+      scope = model.nodes.has(to) ? to : '',
+      initialNames = new Map(names),
+      adjusted = new Set(),
+      reserved = new Set([...model.nodes.keys(), ...pasted.nodes.keys()].flatMap(i => i.split('.')));
+    let ids;
+    for (;;) {
       ids = new Set([...model.nodes.keys(), ...[...pasted.nodes.keys()].map(renamed)]);
+      const references = [
+        ...pasted.rels.flatMap(r => [[r.a, r.scope ? renamed(r.scope) : scope], [r.b, r.scope ? renamed(r.scope) : scope]]),
+        ...pasted.hints.flatMap(d => [d.x, d.y, ...d.ys].map(id => [id, renamed(d.scope)])),
+      ];
+      const missing = references.find(([id, from]) => shortestName(ids, renamed(id), from) === null);
+      if (!missing) break;
+      const [original, from] = missing, top = pasted.nodes.get(original.split('.')[0]);
+      if (adjusted.has(top.id)) {
+        const previous = join(targetOf(top), names.get(top.id));
+        names.set(top.id, initialNames.get(top.id));
+        const restored = join(targetOf(top), names.get(top.id)),
+          restoredScope = from === previous || from.startsWith(previous + '.') ? restored + from.slice(previous.length) : from;
+        ids = new Set([...model.nodes.keys(), ...[...pasted.nodes.keys()].map(renamed)]);
+        const head = renamed(original).split('.')[0], shadow = findName(ids, head, restoredScope),
+          hidden = [...pasted.nodes.keys()].find(id => parentOf(id) && renamed(id) === shadow);
+        if (!hidden) shortestRef(ids, original, renamed(original), restoredScope);
+        const base = hidden.split('.').pop(), name = uniqueName(base, x => reserved.has(x));
+        names.set(hidden, name);
+        reserved.add(name);
+        adjusted.delete(top.id);
+        continue;
+      }
+      const name = uniqueName(top.id, x => reserved.has(x) || [...names.values()].includes(x));
+      names.set(top.id, name);
+      reserved.add(name);
+      adjusted.add(top.id);
+    }
     const lines = src.split('\n'),
       pastedLines = clip.replace(/\r\n?/g, '\n').split('\n'),
       same = i => i;
@@ -343,12 +408,17 @@
     for (const indent of model.rels)
       lines[indent.line - 1] = rewriteLink(lines[indent.line - 1], ids, indent, indent.a, indent.b, indent.scope);
     for (const to of model.hints) lines[to.line - 1] = rewriteHint(lines[to.line - 1], ids, to, same, to.scope);
-    const topLinks = pasted.rels.filter(indent => !renamed(indent.scope)),
-      scope = model.nodes.has(to) ? to : '',
+    const deferred = [], marker = uniqueName('arc23Deferred', x => src.includes(x) || clip.includes(x)),
+      defer = line => {
+        const token = marker + deferred.length + 'End';
+        deferred.push([token, line.trimStart()]);
+        return indentOf(line) + '// ' + token;
+      },
+      topLinks = pasted.rels.filter(indent => !renamed(indent.scope)),
       linkLines = topLinks.map(indent =>
         rewriteLink(pastedLines[indent.line - 1], ids, indent, renamed(indent.a), renamed(indent.b), scope).trim(),
       ),
-      blocks = extractBlocks(pasted, pastedLines.join('\n'), tops, names, renamed, ids);
+      blocks = extractBlocks(pasted, pastedLines.join('\n'), tops, names, renamed, ids, 'paste', defer);
     let text = lines.join('\n');
     for (const to of new Set(tops.map(targetOf))) {
       const current = parse(text),
@@ -374,6 +444,7 @@
       }
       text = out.join('\n');
     }
+    for (const [token, line] of deferred) text = text.replace('// ' + token, () => line);
     if (linkLines.length) {
       const current = parse(text),
         out = text.split('\n'),

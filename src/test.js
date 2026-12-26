@@ -613,13 +613,13 @@ test('a connection to the whole system shows in the image, with the arrow outsid
 
 test('copy and paste: names, references and what is left out', () => {
   const s =
-    's = system "S" {\n  a = service "A" {\n    x = component "X"\n    y = component "Y"\n    x -> y\n    y -> b "leaves"\n    y below x\n  }\n  b = database "B"\n  a.y -> b "Reads"\n}\nu = person "U"\nu -> x "Uses"\n';
+    's = system "S" {\n  a = service "A" {\n    x = component "X"\n    y = component "Y"\n    x -> y\n    y -> b "leaves"\n    y below x\n  }\n  b = database "B"\n  a.y -> b "Reads"\n}\nu = person "U"\nu -> s.a.x "Uses"\n';
   assert.equal(
     Arc23.copyBoxes(s, ['s.a']),
     'a = service "A" {\n  x = component "X"\n  y = component "Y"\n  x -> y\n  y below x\n}\n',
   );
   assert.equal(Arc23.copyBoxes(s, ['s.b', 's.a']).trim().split('\n').pop(), 'a.y -> b "Reads"');
-  // "x" was the only short name in the model and no longer is: the old connection now says the path
+  // The connection from the top keeps reaching the same nested box by its path.
   const r = Arc23.pasteBoxes(s, Arc23.copyBoxes(s, ['s.a']), 's'),
     M = Arc23.parse(r.src);
   assert.deepEqual(r.ids, ['s.a2']);
@@ -1521,7 +1521,10 @@ test('every error of the core has a key, in both languages, with the English mes
     fails(() => Arc23.parse(text));
   fails(() => Arc23.moveBox('s = system "S"', 's', 's'));
   fails(() => Arc23.moveBox('p = person "P"\ns = system "S"', 'p', 's'));
+  fails(() => Arc23.moveBox('api = service "Top"\nworker = service "Worker" {\n child = service "Child"\n child -> api\n}\nroot = system "Root" {\n api = service "Local"\n}', 'worker', 'root'));
   fails(() => Arc23.pasteBoxes(boxes, '', ''));
+  const pasted = Arc23.pasteBoxes('s = system "Destination"', 'ex = external "External" {\n s = service "Shadow"\n child = service "Child"\n child -> b\n}\nb = service "Target"', 's');
+  assert.equal(Arc23.parse(pasted.src).rels[0].b, 's.b');
   // the warnings about colors.js and clouds.js, which are read when the core loads
   const core = { COLORS: {} };
   Object.assign(core.COLORS, {

@@ -21,6 +21,32 @@
     t,
   } = editor;
 
+  // Rewrite in the original scope when both ends can be reached there. Otherwise
+  // move the relation to the overview, where full paths cannot be shadowed.
+  function rewriteLinks(lines, changes) {
+    const moved = [], result = new Map();
+    for (const { link, a, b } of changes) {
+      const x = state.model.shortName(a, link.scope), y = state.model.shortName(b, link.scope),
+        old = lines[link.line - 1], comment = trailingComment(old),
+        relocate = x == null || y == null,
+        text = `${relocate ? '' : old.match(/^\s*/)[0]}${relocate ? a : a === link.a ? link.ra : x} ${link.dash ? '-->' : '->'} ${relocate ? b : b === link.b ? link.rb : y}${quoted(link.label, link.tech)}${comment ? '  ' + comment : ''}`;
+      if (relocate) {
+        lines[link.line - 1] = null;
+        moved.push({ link, text });
+      } else lines[link.line - 1] = text;
+    }
+    const removed = moved.map(m => m.link.line);
+    for (const { link } of changes)
+      if (!removed.includes(link.line))
+        result.set(link.line, link.line - removed.filter(n => n < link.line).length + (moved.length ? moved.length + 1 : 0));
+    for (let i = lines.length - 1; i >= 0; i--) if (lines[i] === null) lines.splice(i, 1);
+    if (moved.length) {
+      lines.unshift(...moved.map(({ text }) => text), '');
+      moved.forEach(({ link }, i) => result.set(link.line, i + 1));
+    }
+    return result;
+  }
+
   // a connection that went to the whole system now goes to an inner box; sentence, protocol and direction stay
   function refineLink(system, inner, links) {
     if (!canEdit()) return;
@@ -29,17 +55,13 @@
       linkLines = new Set(links.map(r => r.line)),
       title = state.model.nodes.get(system).title,
       incomplete = links.some(r => !r.label);
-    for (const r of state.model.rels)
-      if (linkLines.has(r.line)) {
-        const l = lines[r.line - 1],
-          c = trailingComment(l),
-          x = state.model.shortName(inner, r.scope);
-        lines[r.line - 1] =
-          `${l.match(/^\s*/)[0]}${r.a === state.level ? x : r.ra} ${r.dash ? '-->' : '->'} ${r.b === state.level ? x : r.rb}${quoted(r.label, r.tech)}${c ? '  ' + c : ''}`;
-      }
+    const changes = state.model.rels.filter(r => linkLines.has(r.line)).map(link => ({
+      link, a: link.a === state.level ? inner : link.a, b: link.b === state.level ? inner : link.b,
+    }));
+    const lineNumbers = rewriteLinks(lines, changes);
     clearSelection();
     smoothly(() => writeLines(lines));
-    select({ type: 'arrow', line: links[0].line }, incomplete);
+    select({ type: 'arrow', line: lineNumbers.get(links[0].line) }, incomplete);
     toast(() => t(incomplete ? 'msg.nowConnectedIncomplete' : 'msg.nowConnected', { from: title, to: n.title }));
   }
 
@@ -71,13 +93,10 @@
     if (!canEdit()) return;
     const link = state.model.rels.find(r => r.line === state.selection.line),
       lines = sourceLines(),
-      l = lines[link.line - 1],
-      c = trailingComment(l),
-      x = state.model.shortName(id, link.scope);
-    lines[link.line - 1] =
-      `${l.match(/^\s*/)[0]}${end === 'a' ? x : link.ra} ${link.dash ? '-->' : '->'} ${end === 'b' ? x : link.rb}${quoted(link.label, link.tech)}${c ? '  ' + c : ''}`;
+      lineNumbers = rewriteLinks(lines, [{ link, a: end === 'a' ? id : link.a, b: end === 'b' ? id : link.b }]),
+      line = lineNumbers.get(link.line);
     smoothly(() => writeLines(lines));
-    if (!state.selection) state.selection = { type: 'arrow', line: link.line };
+    state.selection = { type: 'arrow', line };
     editor.renderPanel();
     drawOverlay();
     const title = state.model.nodes.get(id).title;
@@ -101,16 +120,13 @@
       const newFrom = nesting(from, existing.a) === 1 ? from : existing.a,
         newTo = nesting(to, existing.b) === 1 ? to : existing.b,
         lines = sourceLines(),
-        l = lines[existing.line - 1],
-        c = trailingComment(l),
         titleOf = i => state.model.nodes.get(i).title,
         a = titleOf(existing.a),
-        b = titleOf(existing.b);
-      lines[existing.line - 1] =
-        `${l.match(/^\s*/)[0]}${state.model.shortName(newFrom, existing.scope)} ${existing.dash ? '-->' : '->'} ${state.model.shortName(newTo, existing.scope)}${quoted(existing.label, existing.tech)}${c ? '  ' + c : ''}`;
+        b = titleOf(existing.b),
+        lineNumbers = rewriteLinks(lines, [{ link: existing, a: newFrom, b: newTo }]);
       state.selection = null;
       smoothly(() => writeLines(lines));
-      select({ type: 'arrow', line: existing.line }, !existing.label);
+      select({ type: 'arrow', line: lineNumbers.get(existing.line) }, !existing.label);
       const names = { a, b, c: titleOf(newFrom), d: titleOf(newTo) };
       return toast(() => t('msg.nowDetailed', names), false, 7000);
     }
@@ -118,14 +134,23 @@
       pb = to.split('.');
     let i = 0;
     while (i < pa.length - 1 && i < pb.length - 1 && pa[i] === pb[i]) i++;
-    const c = pa.slice(0, i).join('.'),
-      x = c ? c.length + 1 : 0,
-      owner = state.model.nodes.get(c),
+    let c = pa.slice(0, i).join('.'),
+      a = state.model.shortName(from, c), b = state.model.shortName(to, c);
+    const fallback = a == null || b == null;
+    if (fallback) {
+      c = '';
+      a = from;
+      b = to;
+    }
+    const owner = state.model.nodes.get(c),
       lines = sourceLines(),
       links = state.model.rels.filter(r => r.scope === c),
-      newLine = (owner ? lines[owner.lineIndex].match(/^\s*/)[0] + '  ' : '') + `${from.slice(x)} -> ${to.slice(x)}`;
+      newLine = (owner ? lines[owner.lineIndex].match(/^\s*/)[0] + '  ' : '') + `${a} -> ${b}`;
     let at;
-    if (links.length) {
+    if (fallback) {
+      at = 0;
+      lines.unshift(newLine, '');
+    } else if (links.length) {
       at = Math.max(...links.map(r => r.line));
       lines.splice(at, 0, newLine);
     } else if (owner) {

@@ -35,6 +35,7 @@
     hasHints,
     autoArrange,
     placeBeside,
+    renamedBoxLines,
     writeBox,
     writeLink,
     clearSelection,
@@ -58,6 +59,7 @@
   // Only one metadata row is edited at a time. A new row is a draft until named.
   const listOf = v => [v].flat();
   let metadataBox = null, openKey = null, newMetadata = false, renderedSelection = null, renderingPanel = false;
+  let newBoxTitleEdit = null;
 
   function metadataValues(key, values) {
     return values.map((v, i) => `<div class="metadata-value-line"><input class="metadata-value" value="${escapeXml(v)}" autocomplete="off" spellcheck="false" data-i="${i}" aria-label="${escapeXml(t('panel.itemValue', { name: key, n: i + 1 }))}">${values.length > 1 ? `<button type="button" data-action="metadata-value-delete" data-i="${i}" aria-label="${escapeXml(t('panel.metadataValueDelete', { name: key, value: v }))}">×</button>` : ''}</div>`).join('');
@@ -388,6 +390,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     const v = i => cleanText($(i).value);
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
+      if (e.target.id === 'box-title' && n.id === state.newBox && newBoxTitleEdit?.id !== n.id)
+        newBoxTitleEdit = { id: n.id, text: source.value };
       writeBox(n, $('box-kind').value, v('box-title') || kindName(n.kind), v('box-description'), v('box-technology'));
       if (e.target.id === 'box-kind') renderPanel();
     } else {
@@ -428,22 +432,24 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     }
     // in the text, a new box gets a name that resembles its title
     if (e.target.id === 'box-title' && state.selection?.id === state.newBox && canEdit()) {
-      const n = state.model.nodes.get(state.selection.id);
-      if (
-        !n ||
-        n.kids ||
-        state.model.rels.some(r => r.a === n.id || r.b === n.id) ||
-        state.model.hints.some(d => [d.x, d.y, ...d.ys].includes(n.id))
-      )
-        return;
-      const p = parentId(n.id),
-        L = sourceLines(),
-        id = freeId(n.title, p, n.kind);
+      const n = state.model.nodes.get(state.selection.id),
+        before = newBoxTitleEdit?.id === state.selection.id ? newBoxTitleEdit.text : null;
+      newBoxTitleEdit = null;
+      if (!n) return;
+      const p = parentId(n.id), id = freeId(n.title, p, n.kind);
       if (id.replace(/\d+$/, '') === n.id.split('.').pop()) return;
-      L[n.lineIndex] = L[n.lineIndex].replace(/^(\s*)\w+/, '$1' + id);
+      const { lines, conflicts } = renamedBoxLines(n, id);
+      if (conflicts.length) {
+        if (before !== null) {
+          writeLines(before.split('\n'), true);
+          e.target.value = state.model.nodes.get(n.id).title;
+        }
+        toast(() => t('msg.positionNameConflict', { boxes: conflicts.join(', ') }));
+        return;
+      }
       state.newBox = (p ? p + '.' : '') + id;
       state.selection = { type: 'box', id: state.newBox };
-      writeLines(L, true);
+      writeLines(lines, true);
       $('panel').querySelector('.metadata').dataset.box = state.newBox;
       metadataBox = state.newBox;
     }

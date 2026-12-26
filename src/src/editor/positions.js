@@ -145,7 +145,7 @@
       // looks for the neighbor, or pair of neighbors, that keeps it closest to where it already is
       const z = state.scene.nodes.find(n => n.id === d.x),
         no = follow(d.x),
-        candidates = z ? state.scene.nodes.filter(n => n.id !== box && !no.has(n.id) && (z.ext || !n.ext)) : [];
+        candidates = z ? state.scene.nodes.filter(n => n.id !== box && !no.has(n.id) && (z.ext || !n.ext) && state.model.shortName(n.id, state.level) != null) : [];
       let best = 1e9,
         m = null;
       for (const l of SIDES)
@@ -181,6 +181,26 @@
   }
 
   function placedText(box, side, to, others = [], own = false, release = true) {
+    if (side) {
+      const unreachable = [box, to, ...others].filter(id => state.model.shortName(id, state.level) == null);
+      if (unreachable.length) {
+        const names = new Set(unreachable.map(id => {
+          const root = id.split('.')[0];
+          return state.model.nodes.has(root) ? root : id;
+        }));
+        for (const id of unreachable) {
+          for (let scope = state.level; scope; scope = scope.includes('.') ? scope.slice(0, scope.lastIndexOf('.')) : '') {
+            const shadow = scope + '.' + id.split('.')[0];
+            if (state.model.nodes.has(shadow)) {
+              names.add(shadow);
+              break;
+            }
+          }
+        }
+        toast(() => t('msg.positionNameConflict', { boxes: [...names].join(', ') }));
+        return null;
+      }
+    }
     const lines = sourceLines();
     if (side && release) releaseFollowers(lines, box);
     const hint = hintOf(box),

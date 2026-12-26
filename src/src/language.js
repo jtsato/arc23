@@ -31,6 +31,32 @@
     );
   }
 
+  // Resolve the first segment in the nearest block before looking inside that box.
+  const parentOfName = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '');
+  function findName(ids, ref, scope) {
+    const dot = ref.indexOf('.'),
+      head = dot < 0 ? ref : ref.slice(0, dot),
+      rest = dot < 0 ? '' : ref.slice(dot + 1);
+    for (let s = scope; ; s = parentOfName(s)) {
+      const base = (s ? s + '.' : '') + head;
+      if (ids.has(base)) {
+        const full = rest ? base + '.' + rest : base;
+        return ids.has(full) ? full : null;
+      }
+      if (!s) break;
+    }
+    return null;
+  }
+
+  function shortestName(ids, id, scope) {
+    const parts = id.split('.');
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const ref = parts.slice(i).join('.');
+      if (findName(ids, ref, scope) === id) return ref;
+    }
+    return null;
+  }
+
   function parse(src) {
     const nodes = new Map(),
       raw = [],
@@ -178,25 +204,27 @@
       };
     }
     const find = (refTo, scope, line) => {
-      for (let s = scope; ; s = s.includes('.') ? s.slice(0, s.lastIndexOf('.')) : '') {
-        const f = (s ? s + '.' : '') + refTo;
-        if (nodes.has(f)) return f;
-        if (!s) break;
-      }
-      const c = [...nodes.keys()].filter(k => k.endsWith('.' + refTo));
-      if (c.length === 1) return c[0];
-      if (c.length)
+      const found = findName(nodes, refTo, scope);
+      if (found) return found;
+      const block = scope || title || 'Overview',
+        paths = [...nodes.keys()]
+          .filter(k => k === refTo || k.endsWith('.' + refTo))
+          .map(k => shortestName(nodes, k, scope))
+          .filter((p, i, all) => p && all.indexOf(p) === i)
+          .sort((a, b) => a.length - b.length)
+          .slice(0, 3);
+      if (paths.length)
         throw {
           line,
-          m: `"${refTo}" exists in more than one place. Write the path, like ${c[0]}`,
-          key: 'error.ambiguous',
-          values: { name: refTo, path: c[0] },
+          m: `"${refTo}" is not in "${block}". Did you mean ${paths.join(' and ')}?`,
+          key: 'error.nameElsewhere',
+          values: { name: refTo, block, paths },
         };
       throw {
         line,
-        m: `"${refTo}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api`,
+        m: `"${refTo}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`,
         key: 'error.undefined',
-        values: { name: refTo },
+        values: { name: refTo, block },
       };
     };
     // position hints: they belong to the level where they are written
@@ -254,22 +282,8 @@
         };
       walkBack(c, []);
     }
-    // the shortest name that reaches a box from a level
-    const shortName = (id, scope) => {
-      const p = id.split('.');
-      for (let i = p.length - 1; i >= 0; i--) {
-        const c = p.slice(i).join('.');
-        for (let s = scope; ; s = parentId(s)) {
-          const f = (s ? s + '.' : '') + c;
-          if (nodes.has(f)) {
-            if (f === id) return c;
-            break;
-          }
-          if (!s) break;
-        }
-      }
-      return id;
-    };
+    // the shortest name that reaches a box from a level, or null when none does
+    const shortName = (id, scope) => shortestName(nodes, id, scope);
     return {
       title,
       nodes,
@@ -280,5 +294,5 @@
     };
   }
 
-  Object.assign(Arc23, { parse, SIDE_KEYWORDS });
+  Object.assign(Arc23, { parse, SIDE_KEYWORDS, findName, shortestName });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

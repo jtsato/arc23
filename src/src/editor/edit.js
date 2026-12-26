@@ -1,6 +1,6 @@
 // Changes made in the diagram, written in the text of the model.
 (Arc23 => {
-  const { editor, parse } = Arc23;
+  const { editor, parse, findName, shortestName } = Arc23;
 
   const {
     state,
@@ -153,6 +153,46 @@
     writeLines(L, true);
   };
 
+  // Renaming can shadow references anywhere in the model, even references that
+  // do not point at the renamed box. Prepare the entire edit before writing it.
+  function renamedBoxLines(n, name) {
+    const old = n.id, parent = parentId(old), next = (parent ? parent + '.' : '') + name,
+      moved = id => id === old ? next : id.startsWith(old + '.') ? next + id.slice(old.length) : id,
+      nodes = new Map([...state.model.nodes].map(([id, node]) => [moved(id), node])),
+      lines = sourceLines(), conflicts = new Set();
+    lines[n.lineIndex] = lines[n.lineIndex].replace(/^(\s*)\w+/, '$1' + name);
+    const reference = (raw, id, scope) => {
+      const target = moved(id), level = moved(scope);
+      if (findName(nodes, raw, level) === target) return raw;
+      const replacement = shortestName(nodes, target, level);
+      if (replacement != null) return replacement;
+      const head = target.split('.')[0];
+      conflicts.add(nodes.has(head) ? head : target);
+      for (let scope = level; ; scope = parentId(scope)) {
+        const shadow = (scope ? scope + '.' : '') + head;
+        if (nodes.has(shadow)) {
+          conflicts.add(shadow);
+          if (nodes.has(head)) conflicts.add(head);
+          break;
+        }
+        if (!scope) break;
+      }
+      return raw;
+    };
+    for (const r of state.model.rels) {
+      lines[r.line - 1] = lines[r.line - 1].replace(/^(\s*)([\w.]+)(\s*(?:-->|->)\s*)([\w.]+)/,
+        (_, indent, a, op, b) => indent + reference(a, r.a, r.scope) + op + reference(b, r.b, r.scope));
+    }
+    for (const h of state.model.hints) {
+      lines[h.line - 1] = lines[h.line - 1].replace(/^(\s*)([\w.]+)(\s+(?:above|below|right-of|left-of)\s+)([\w.]+(?:\s*,\s*[\w.]+)*)/i,
+        (_, indent, x, side, refs) => {
+          return indent + reference(x, h.x, h.scope) + side + refs.replace(/[\w.]+/g,
+            raw => reference(raw, findName(state.model.nodes, raw, h.scope), h.scope));
+        });
+    }
+    return { lines, conflicts: [...conflicts] };
+  }
+
   const writeBox = (n, k, t, d, x) =>
     rewriteLine(n.lineIndex, () => `${n.id.split('.').pop()} = ${k}${quoted(t, d, x) || ' ""'}${n.opens ? ' {' : ''}`);
 
@@ -168,6 +208,7 @@
     freeId,
     addBox,
     deleteSelection,
+    renamedBoxLines,
     writeBox,
     writeLink,
   });

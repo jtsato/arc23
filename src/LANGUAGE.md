@@ -57,7 +57,9 @@ mail -> events "Reads from" "AMQP"
 
 ## Names and paths
 
-Two boxes of the same level cannot share a name, but boxes inside different boxes can. A name is looked up in the level where the line is written, then in the levels above it, and then anywhere, if only one box has it. When more than one has it, write the path: the names from an outer box, joined by dots, as in `store.api`.
+Two boxes of the same level cannot share a name, but boxes inside different boxes can. A name is looked up in the block where the line is written, then in each outer block up to the top. For a path, the first segment is looked up once in the nearest block; the rest must be inside that box. A name inside a block hides the same name outside it; to use the outer box, write the arrow at the top of the file or rename one of the boxes. Autocomplete shows boxes reachable from the line with their titles and a valid name or path; it omits boxes for which no path works from that block.
+
+When drawing an arrow or changing its end, the editor uses a valid path from the line's block. If there is none, it writes the arrow at the top, with full paths, keeping its sentence, technology and arrow type. Moving a box preserves references with paths and can move a connection to the top level; it refuses the move if a reference inside the moved block cannot name its target. Renaming similarly refuses if a connection or position cannot name its target after the rename. A position is refused if one of its boxes has no path from that level. In these refusals the text stays unchanged and the message identifies the conflicting names and asks for one to be renamed. Pasting chooses free names for the pasted boxes when necessary to avoid hiding existing references. If a pasted box would hide a name needed by a reference, the editor can give that pasted box a free name as well.
 
 ```arc
 store = system "Store" {
@@ -349,8 +351,8 @@ An error shows its line number, and the editor keeps the last valid drawing. A w
 | `"<name>", opened on line <open>, is missing its closing }. Write } alone on a line after what is inside` | A box or a metadata block was opened and never closed. |
 | `unknown type "<type>". Write a type such as system, service or database: all are under More types, in the editor` | The type is not in the list of types above. Use the closest one, or a generic one. |
 | `"<name>" already names a box at this level, on line <line>. Give this one another name` | Two boxes side by side cannot share a name. Boxes inside different boxes can. |
-| `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api` | A connection or a position uses a name that no box has: the box was not declared, the title was written instead of the name, the capitals differ, or the path is wrong. |
-| `"<name>" exists in more than one place. Write the path, like <path>` | More than one box has this name. Write the path from an outer box, such as store.api. |
+| `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "<block>"` | A connection or a position uses a name that is not in its block or an outer block: the box was not declared, the title was written instead of the name, the capitals differ, or the path is wrong. |
+| `"<name>" is not in "<block>". Did you mean <paths>?` | The name is not in that block or an outer block. A box of another block is reached by the shortest path, such as transfers.api. |
 | `with above and below, write own-column, not own-row` | own-row is for the sides left-of and right-of. |
 | `with right-of and left-of, write own-row, not own-column` | own-column is for the sides above and below. |
 | `"<name>" cannot be placed relative to itself. Name another box after the side` | The same box is on both sides of the position. |
@@ -379,10 +381,11 @@ The editor also writes in the text what you do in the drawing, and may refuse to
 
 | Message | Why, and what to do |
 | --- | --- |
-| `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api` | The box was removed from the text in the meantime. |
+| `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "<block>"` | The box was removed from the text in the meantime. |
 | `a box cannot go inside itself` | Drop the box outside what it contains. |
 | `people always stay in the Overview` | A person is not moved into another box. |
 | `could not move this box without changing its connections. Move it in the code` | The names in the connections would point elsewhere. Write the paths and move the lines by hand. |
+| `could not move this box: "<target>" is hidden by "<shadow>". Rename one of these boxes and try again` | A box would hide another needed by a connection or position. Rename one of the named boxes and try again. |
 | `there are no boxes to paste` | Copy a box before pasting. |
 | `could not paste these boxes here` | The copy would not be a valid model at this level. Paste at another level. |
 
