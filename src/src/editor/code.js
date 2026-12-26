@@ -204,7 +204,9 @@
     return changed;
   };
 
+  let visibleErrorLine = 0;
   function highlight() {
+    const cursorLine = document.activeElement === source ? source.value.slice(0, source.selectionStart).split('\n').length : 0;
     const current = new Set(
       state.selection?.type === 'arrow'
         ? [state.selection.line]
@@ -214,7 +216,7 @@
       .split('\n')
       .map(
         (l, i) =>
-          `<div${i + 1 === state.errorLine ? ' class="error"' : current.has(i + 1) ? ' class="current"' : ''}>` +
+          `<div${i + 1 === visibleErrorLine && i + 1 !== cursorLine ? ' class="error"' : current.has(i + 1) ? ' class="current"' : ''}>` +
           l.replace(/("[^"]*"?)|(\/\/.*)|(--?>)|(=\s*)([^\s"]+)|([^"/=-]+|.)/g, (m, s, c, a, q, k) =>
             s
               ? `<span class="text">${escapeXml(s)}</span>`
@@ -243,17 +245,42 @@
   };
 
   // the error in the text, to write it again in another language
-  let lastError;
-  const showError = () =>
-    ($('status').textContent = t('status.error', { line: lastError.line, message: coreText(lastError) }));
+  let lastError, errorTimer, errorDrawingId = state.currentId, lastInputText, errorDue = 0;
+  const showError = () => {
+    const message = t('status.error', { line: lastError.line, message: coreText(lastError) });
+    if ($('status').textContent !== message) $('status').textContent = message;
+  };
+  const scheduleError = () => {
+    clearTimeout(errorTimer);
+    errorTimer = setTimeout(() => {
+      if (!lastError || !state.errorLine) return;
+      visibleErrorLine = state.errorLine;
+      $('status').className = 'error';
+      showError();
+      if (screenMode() === 'diagram') setScreen('both');
+      highlight();
+    }, source.value === lastInputText ? Math.max(0, errorDue - Date.now()) : 500);
+  };
 
-  function update(join) {
+  function update(join, fromInput = false) {
+    if (!fromInput) clearTimeout(errorTimer);
+    if (errorDrawingId !== state.currentId) {
+      errorDrawingId = state.currentId;
+      lastInputText = undefined;
+      visibleErrorLine = 0;
+      lastError = null;
+      $('status').className = '';
+      $('status').textContent = '';
+    }
     stopAnimation();
     state.errorLine = 0;
     saveRecent();
     if (join !== false) record(join);
     try {
       const m = parse(source.value);
+      clearTimeout(errorTimer);
+      lastError = null;
+      visibleErrorLine = 0;
       state.model = m;
       const levelBefore = state.level;
       while (state.level && !canOpen(state.model.nodes.get(state.level)))
@@ -290,25 +317,45 @@
     } catch (e) {
       if (!e.line) throw e;
       state.errorLine = e.line;
-      $('status').className = 'error';
       lastError = e;
-      showError();
+      if (visibleErrorLine) visibleErrorLine = e.line;
+      if (!fromInput) scheduleError();
       clearSelection();
-      // the message is in the code panel: without it, nothing would say that the text has an error
-      if (screenMode() === 'diagram') setScreen('both');
     }
     highlight();
     editor.checkChangeCloud?.();
   }
 
   source.addEventListener('input', () => {
-    state.errorLine = 0;
+    lastInputText = source.value;
+    errorDue = Date.now() + 500;
+    try {
+      parse(source.value);
+      state.errorLine = 0;
+      lastError = null;
+      visibleErrorLine = 0;
+      clearTimeout(errorTimer);
+      if ($('status').className === 'error') {
+        $('status').className = '';
+        $('status').textContent = '';
+      }
+    } catch (e) {
+      if (!e.line) throw e;
+      state.errorLine = e.line;
+      lastError = e;
+      if (visibleErrorLine) visibleErrorLine = e.line;
+      scheduleError();
+    }
     if (state.selection) clearSelection();
     highlight();
+    editor.checkChangeCloud?.();
     clearTimeout(state.inputTimer);
-    state.inputTimer = setTimeout(() => update(true), 200);
+    state.inputTimer = setTimeout(() => update(true, true), 250);
   });
 
+  source.addEventListener('select', highlight);
+  source.addEventListener('focus', highlight);
+  source.addEventListener('blur', highlight);
   source.addEventListener('scroll', syncScroll);
 
   source.addEventListener('keydown', e => {
@@ -422,7 +469,7 @@
   });
   addEventListener('resize', syncDefaultCodeWidth);
   onLanguage(() => {
-    if (state.errorLine) showError();
+    if (visibleErrorLine && lastError) showError();
   });
 
   Object.assign(editor, {

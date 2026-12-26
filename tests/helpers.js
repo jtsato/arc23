@@ -68,9 +68,8 @@ export const random = seed => {
   };
 };
 
-// the tool draws 200 ms after the last change of the text. This timer of the page is as long and set after it, so it
-// ends after the drawing, however slow the machine is
-export const waitDrawing = page => page.evaluate(() => new Promise(r => setTimeout(r, 200)));
+// The drawing and any error have settled after the last change of the text.
+export const waitDrawing = page => page.evaluate(() => new Promise(r => setTimeout(r, 500)));
 
 // Only Chromium lets a test read the clipboard. In the other browsers, what the page writes there is also noted, once
 // the write of the browser has accepted it
