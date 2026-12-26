@@ -909,11 +909,17 @@ test('dialogs are readable in the dark theme', async ({ editor }) => {
   for (const [background, letter] of dialogs) expect(letter - background).toBeGreaterThan(120);
 });
 
-test('an error switches from code-only to side by side and preserves the error message', async ({ editor }) => {
+test('an error keeps code-only but opens code from diagram-only', async ({ editor }) => {
   await editor.open(S);
   await editor.button('Code only').click();
-  await editor.write('a = robot "A"\n');
+  await editor.code.fill('a = robot "A"\n');
+  await editor.waitDrawing();
   await expect(editor.code).toBeVisible();
+  await expect(editor.button('Code only')).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.status).toContainText('Line 1: unknown type "robot"');
+  await editor.write(S);
+  await editor.button('Diagram only').click();
+  await editor.page.evaluate(() => { const source = document.querySelector('#source'); source.value = 'a = robot "A"\n'; source.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect(editor.button('Side by side')).toHaveAttribute('aria-pressed', 'true');
   await expect(editor.status).toContainText('Line 1: unknown type "robot"');
 });

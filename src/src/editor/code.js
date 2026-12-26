@@ -112,7 +112,7 @@
       showError();
       clearSelection();
       // the message is in the code panel: without it, nothing would say that the text has an error
-      if (screenMode() !== 'both') setScreen('both');
+      if (screenMode() === 'diagram') setScreen('both');
     }
     highlight();
     editor.checkChangeCloud?.();

@@ -168,6 +168,8 @@
     if (menu && !menu.hidden && menu.contains(e.target) && !menu.contains(e.relatedTarget)) closeLevelMenu(false);
   });
   $('levels').addEventListener('keydown', e => {
+    const trigger = e.target.closest('.level-more');
+    if (trigger && e.key === 'ArrowDown') { e.preventDefault(); trigger.click(); return; }
     const menu = $('level-menu');
     if (!menu || menu.hidden) return;
     const items = [...menu.querySelectorAll('[role="menuitemradio"]')], i = items.indexOf(document.activeElement);

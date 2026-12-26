@@ -528,7 +528,7 @@ main.screen-code-only #code-panel {
   gap: var(--gap);
   height: var(--group);
   /* the border takes 1 px of the padding, so the button does not move when the panel opens */
-  padding: var(--pad) var(--pad) calc(var(--pad) - 1px);
+  padding: var(--pad) 14px calc(var(--pad) - 1px);
   border-bottom: 1px solid var(--rule);
   font-size: 14px;
 }

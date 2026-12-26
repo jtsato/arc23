@@ -171,6 +171,9 @@
   };
 
   function build() {
+    // Measure the drawing as it would be in the split, even while code-only hides the canvas.
+    const hiddenCanvas = document.querySelector('main').classList.contains('screen-code-only');
+    if (hiddenCanvas) document.querySelector('main').classList.remove('screen-code-only');
     const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
     const sceneFor = composer(state.model, state.level, direction, state.style, state.theme, false, curvesArrows());
     state.scene = sceneFor(600, 500);
@@ -192,6 +195,7 @@
     state.scene.content = state.scene.bounds;
     state.scene.margins = [left, top, bottom];
     state.scene.bounds = frameView(state.scene.content);
+    if (hiddenCanvas) document.querySelector('main').classList.add('screen-code-only');
     editor.keepFocus(() => {
       drawing.innerHTML =
         paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
@@ -220,7 +224,7 @@
     delete $('title').dataset.i18n;
     $('title').textContent = state.model.title || t('bar.untitled');
     const diagramName = state.model.title || t('bar.untitled'),
-      diagramIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8 12h3v3H8zM14 16h2M11 13h3v3" /></svg>',
+      diagramIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8 12h3v3H8zM14 16h2M11 13h3v3" /></svg>',
       parent = id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
       siblings = state.level ? [...state.model.nodes.values()].filter(n => parent(n.id) === parent(state.level) && n.kids > 0) : [],
       steps = ['', ...path.map((_, i) => path.slice(0, i + 1).join('.'))];
@@ -233,7 +237,7 @@
         trigger = `<button type="button" class="level-step" data-level="${escapeXml(p)}" aria-label="${label}" title="${label}"${current ? ' aria-current="page"' : ''}>${icon}<span>${name}</span></button>`;
       if (!current || siblings.length < 2) return trigger;
       const items = siblings.map(n => `<button type="button" role="menuitemradio" tabindex="-1" data-sibling="${escapeXml(n.id)}" aria-checked="${n.id === p}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}</span></button>`).join('');
-      return `<span class="level-current">${trigger}<button type="button" class="level-more" aria-label="${escapeXml(t('bar.levels'))}" aria-haspopup="menu" aria-expanded="false" aria-controls="level-menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg></button><span id="level-menu" class="float" role="menu" hidden>${items}</span></span>`;
+      return `<span class="level-current">${trigger}<button type="button" class="level-more" aria-label="${escapeXml(t('bar.siblings'))}" aria-haspopup="menu" aria-expanded="false" aria-controls="level-menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg></button><span id="level-menu" class="float" role="menu" aria-label="${escapeXml(t('bar.siblings'))}" hidden>${items}</span></span>`;
     }).join('<i aria-hidden="true">/</i>');
     fitBar();
     // drawing again, as when the screen changes size, does not erase the message of an error in the text

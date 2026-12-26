@@ -38,6 +38,7 @@
     'change.nothing': 'Nada a trocar para {cloud}.',
 
     'bar.levels': 'Níveis',
+    'bar.siblings': 'Níveis vizinhos',
     'bar.find': 'Buscar uma caixa',
     'bar.findTitle': 'Buscar uma caixa (Ctrl+K)',
     'bar.styles': 'Estilo do desenho',
@@ -56,9 +57,9 @@
     'code.heading': 'Código',
     'code.width': 'Largura do painel de código',
     'screen.label': 'Modo de tela',
-    'screen.code': 'Somente código',
+    'screen.code': 'Só o código',
     'screen.both': 'Lado a lado',
-    'screen.diagram': 'Somente diagrama',
+    'screen.diagram': 'Só o desenho',
 
     'bar.diagram': 'Diagrama',
     'bar.tools': 'Ferramentas',

@@ -38,6 +38,7 @@
     'change.nothing': 'Nothing to change to {cloud}.',
 
     'bar.levels': 'Levels',
+    'bar.siblings': 'Sibling levels',
     'bar.find': 'Find a box',
     'bar.findTitle': 'Find a box (Ctrl+K)',
     'bar.styles': 'Drawing style',
