@@ -25,6 +25,21 @@ test('drawing and errors wait independently after typing', async ({ editor }) =>
   await expect(errors(editor)).toHaveCount(1);
 });
 
+test('the line is marked as soon as the cursor leaves it, with the focus still in the code', { tag: '@browsers' }, async ({ editor }) => {
+  await open(editor);
+  await editor.code.fill('a = system "A"\nbroken');
+  await run(editor, 500);
+  await expect(editor.status).toHaveClass(/error/);
+  await expect(errors(editor)).toHaveCount(0);
+  await editor.page.keyboard.press('ArrowUp');
+  await expect(errors(editor)).toHaveCount(1);
+  await editor.page.keyboard.press('ArrowDown');
+  await expect(errors(editor)).toHaveCount(0);
+  await editor.code.click({ position: { x: 20, y: 14 } });
+  await expect(errors(editor)).toHaveCount(1);
+  await expect(editor.code).toBeFocused();
+});
+
 test('a persistent error follows its line without repeated live announcements', async ({ editor }) => {
   await open(editor);
   await editor.code.fill('broken\na = system "A"');

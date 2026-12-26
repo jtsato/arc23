@@ -30,6 +30,9 @@ for (const scheme of ['light', 'dark']) {
       expect((await icon()).content).toBe('none');
       await editor.write(TEXT + '\nx = nothing "X"');
       await expect(editor.status).toContainText('Line 6');
+      // the line with the cursor is not marked: the mark comes when the cursor leaves it
+      await expect(line).toHaveCount(0);
+      await editor.page.keyboard.press('Control+Home');
       expect((await drawn(line, '::after')).content).toBe('"!"');
       expect((await icon()).content).toBe('""');
       expect((await icon()).display).toBe('inline-block');

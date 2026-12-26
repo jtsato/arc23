@@ -356,6 +356,13 @@
   source.addEventListener('select', highlight);
   source.addEventListener('focus', highlight);
   source.addEventListener('blur', highlight);
+  // the line with the cursor has no mark of error: it gets it as soon as the cursor leaves. Moving the cursor fires none
+  // of the events above, and not every browser tells it with selectionchange
+  const cursorMoved = () => {
+    if (visibleErrorLine && document.activeElement === source) highlight();
+  };
+  for (const type of ['keyup', 'pointerup']) source.addEventListener(type, cursorMoved);
+  document.addEventListener('selectionchange', cursorMoved);
   source.addEventListener('scroll', syncScroll);
 
   source.addEventListener('keydown', e => {
