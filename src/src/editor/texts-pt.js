@@ -186,7 +186,6 @@
     'panel.whole': '{title} (inteiro)',
     'panel.connect': 'Conectar',
     'panel.open': 'Abrir',
-    'panel.arrangeContents': 'Organizar o conteúdo',
     'panel.details': 'Detalhar',
     'panel.detailsTitle': 'Abre o interior desta caixa, para dizer do que ela é feita',
     'panel.group': ['Esta seta agrupa {n} conexão', 'Esta seta agrupa {n} conexões'],

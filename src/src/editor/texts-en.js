@@ -186,7 +186,6 @@
     'panel.whole': '{title} (whole)',
     'panel.connect': 'Connect',
     'panel.open': 'Open',
-    'panel.arrangeContents': 'Auto-arrange its contents',
     'panel.details': 'Details',
     'panel.detailsTitle': 'Opens the inside of this box, to say what it is made of',
     'panel.group': ['This arrow groups {n} connection', 'This arrow groups {n} connections'],

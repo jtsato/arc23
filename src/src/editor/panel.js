@@ -220,7 +220,7 @@ ${(() => {
         .join('')}</select></label>`
     : '';
 })()}
-<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') + (hasHints(n.id) ? action('arrange', 'panel.arrangeContents', 'outline wide') : '') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${propsSection(n)}`;
+<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${propsSection(n)}`;
       panel.querySelectorAll('.prop[data-key]').forEach(labelProp);
       if (draft) [$('prop-new-key').value, $('prop-new-value').value] = draft;
     } else {
@@ -349,7 +349,6 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (a === 'delete') deleteSelection();
     if (a === 'copy') editor.copyText(copyBoxes(source.value, selectedIds()), editor.copiedMessage());
     if (a === 'open') goTo(state.selection.id);
-    if (a === 'arrange') return autoArrange(state.selection.id);
     if (a === 'connect') {
       const id = state.selection.id;
       clearSelection();

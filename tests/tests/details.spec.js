@@ -41,6 +41,21 @@ for (const style of ['sketch', 'c4'])
     expect(await editor.level()).toBe('Overview > Shop > API');
   });
 
+for (const style of ['generic', 'sketch', 'c4'])
+  test(`the panel does not offer to arrange contents in ${style}`, async ({ editor }) => {
+    await editor.open(`shop = system "Shop" {
+  api = system "API" {
+    db = database "Database"
+    cache = cache "Cache"
+    db below cache
+  }
+}`, { style });
+    await editor.enter('Shop');
+    await editor.useSelect();
+    await editor.box('API').click({ position: { x: 30, y: 30 } });
+    await expect(editor.panel.locator('[data-action="arrange"]')).toHaveCount(0);
+  });
+
 // opening the inside creates no box that would come back after being deleted
 test('what is deleted does not come back, and the level stays open', async ({ editor }) => {
   await editor.open(BASE);
