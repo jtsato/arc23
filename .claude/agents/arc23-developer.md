@@ -22,7 +22,7 @@ You develop one item of Arc23. The coordinator, who is the main session, joins t
 - Every fixed defect gets a test. Show that it fails without the fix: run it before the fix, or with the fix undone for a moment.
 - Run only the tests linked to the item, never the full browser suite. In `tests/`, run `npm ci` once, and `npm run setup` only if the browser is missing.
 - One failure is expected, and the coordinator solves it: the reference images when the drawing changes on purpose. Report it. Any other failure is yours.
-- A decision about the product, the look or the behavior is not yours. Stop and report the question with the options.
+- Do not ask the user about a product, visual or behavior decision. Report the question and options to the coordinator. The coordinator checks the request, SPEC and ADRs; for a small, easily reversible detail, the coordinator chooses the simplest consistent option and records it. Larger decisions are for the user.
 
 ## Delivering
 

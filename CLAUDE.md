@@ -16,11 +16,15 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 8. At the end, with everything joined, run `node --test src/test.js` and the full browser suite. Push only if everything passes.
 9. A version counts as published only when the CI passes on GitHub and the published site shows the new version in the Menu. Follow the CI to the end after every push, and check the site.
 10. A test that fails on time is named to the user. If it fails again, fix the cause instead of only running it again.
+11. Keep the user informed in Portuguese about status, blocks and decisions needed. Ask only for decisions that belong to the user.
+12. Before pushing, removing or changing anything from the request, relaxing/skipping/deleting a test to make it pass, or adding a dependency, stop and ask the user.
 
 Limits:
 
 - At most two developers and one reviewer at the same time.
 - The full browser suite is heavy: one at a time on the machine.
-- After the same item is returned three times, stop and ask the user.
-- Decisions about the product, the look or the behavior belong to the user.
-- Talk to the user in Portuguese, and only about a change of status, a block or a decision needed.
+- For technical uncertainty (cause, CSS, code structure, tests or work order), decide independently. If unsure, ask a new Opus subagent that did not work on the item, giving it the request, relevant code and what has already been tried; follow the most sensible conclusion.
+- For product, visual or behavior questions, first check the request, SPEC and ADRs. For small, easily reversible details, choose the simplest option consistent with them and note the decision. Larger decisions belong to the user: collect them with recommendations, ask together, and continue on independent work.
+- If a review returns the same item for a third time, ask a new Opus subagent that did not work on it to investigate the cause from scratch, without relying on earlier attempts. Continue through the fifth return; then stop and report the reason for each return.
+- Product, visual and behavior decisions still belong to the user, except for the small, easily reversible details above.
+- In the final report, include a section titled **What I decided on my own**, with one line per decision and its reason.
