@@ -62,8 +62,8 @@ test('Ctrl+Space and Alt+Esc open what fits at each place', async ({ editor }) =
   await open(S + '|');
   expect((await inserts(editor)).slice(0, 4)).toEqual(['title', 'direction', '//', 'u']);
   await open(S.replace('"Shop DB"', '"Shop DB"\n  |'));
-  expect((await inserts(editor)).slice(0, 4)).toEqual(['direction', 'props', '}', '//']);
-  await open(S.replace('"Shop DB"', '"Shop DB"\n  props {\n    |\n  }'));
+  expect((await inserts(editor)).slice(0, 4)).toEqual(['direction', 'metadata', '}', '//']);
+  await open(S.replace('"Shop DB"', '"Shop DB"\n  metadata {\n    |\n  }'));
   expect(await inserts(editor)).toEqual(['}']);
   await open(S + 'direction |');
   expect(await inserts(editor)).toEqual(['horizontal', 'vertical']);
@@ -186,7 +186,7 @@ test('templates inside braces: indented, with free names and valid', async ({ ed
   for (const [name, written] of [
     ['svc', '  api2 = service "Service" "What it does" "Technology"'],
     ['link', '  api -> db "Sentence that links the two" "Protocol"'],
-    ['props', '  props {\n    owner: "Team"\n  }'],
+    ['metadata', '  metadata {\n    owner: "Team"\n  }'],
     ['sys', '  store = system "System" {\n    api2 = service "Service"\n    db2 = database "Database"\n\n    api2 -> db2 "Reads and writes in the" "JDBC"\n  }'],
   ]) {
     await at(editor, text);
@@ -219,7 +219,7 @@ test('the connection starts with two boxes, to be changed with Tab and the list'
 
 test('in every other case Tab and Shift+Tab leave the field', async ({ editor }) => {
   await editor.open(S);
-  for (const text of ['|', 'u = person "A"\n|', 'sys |', 'x = sys|', '// sys|', 'sys| x', 'props|', 'api = service "A" {\n  props {\n    sys|\n  }\n}', 'a = system "A" {\n  props {\n  }\n  props|\n}', 'Sys|']) {
+  for (const text of ['|', 'u = person "A"\n|', 'sys |', 'x = sys|', '// sys|', 'sys| x', 'metadata|', 'api = service "A" {\n  metadata {\n    sys|\n  }\n}', 'a = system "A" {\n  metadata {\n  }\n  metadata|\n}', 'Sys|']) {
     await at(editor, text);
     await press(editor, 'Tab');
     await expect(editor.code, text).not.toBeFocused();

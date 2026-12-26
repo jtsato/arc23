@@ -1458,36 +1458,53 @@ main:has(#panel:not([hidden])) #change-cloud {
   font-size: 14px;
   color: var(--dim);
 }
-#panel .props {
+#panel .metadata {
   border: 0;
   border-top: 1px solid var(--rule);
   margin: 12px 0 0;
   padding: 8px 0 0;
   min-width: 0;
 }
-#panel .props legend {
+#panel .metadata legend, #panel .metadata-label {
   font-size: 13px;
   color: var(--dim);
   padding: 0 6px 0 0;
 }
-#panel .prop {
+#panel .metadata-row { border-bottom: 1px solid var(--rule); }
+#panel .metadata-summary {
   display: grid;
-  gap: 4px;
-  margin-top: 8px;
+  grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-#panel .prop-line {
-  display: flex;
-  gap: 4px;
+#panel .metadata-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#panel .metadata-summary span:first-child { color: var(--dim); }
+#panel .metadata-edit {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  margin: 4px 0;
+  border-radius: 8px;
+  background: var(--field-bg, rgba(127,127,127,.1));
 }
-#panel .prop-line button {
-  flex: none;
+#panel .metadata-key { font-weight: 600; }
+#panel .metadata-value-line { display: flex; position: relative; }
+#panel .metadata-value-line input { min-width: 0; width: 100%; padding-right: 34px; }
+#panel .metadata-value-line button {
+  position: absolute; right: 2px; top: 2px; bottom: 2px;
+  border: 0; background: transparent; color: inherit; cursor: pointer;
 }
-#panel .prop-line input {
-  min-width: 0;
-}
-#panel .prop-key {
-  font-weight: 600;
-}
+#panel .metadata-more { border: 0; background: transparent; text-align: left; color: var(--link, #1768b8); cursor: pointer; padding: 6px 0; }
+#panel .metadata-add, #panel .metadata-delete { width: 100%; }
+#panel .metadata-add { margin-top: 8px; }
 #panel .checkbox {
   display: flex;
   gap: 9px;

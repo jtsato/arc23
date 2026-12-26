@@ -40,16 +40,16 @@
   const directionLine = (level, sourceLines) => {
     let found = -1;
     const scopes = [];
-    // a line inside props is a key and its values, whatever it looks like
-    let inProps = false;
+    // a line inside metadata is a key and its values, whatever it looks like
+    let inMetadata = false;
     const lines = sourceLines.map(l => l.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim());
     lines.forEach((t, i) => {
-      if (inProps) {
-        inProps = t !== '}';
+      if (inMetadata) {
+        inMetadata = t !== '}';
         return;
       }
-      if (/^props\s*\{$/.test(t)) {
-        inProps = true;
+      if (/^metadata\s*\{$/.test(t)) {
+        inMetadata = true;
         return;
       }
       if (t === '}') {

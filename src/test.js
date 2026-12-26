@@ -1498,8 +1498,8 @@ test('every error of the core has a key, in both languages, with the English mes
     'title Store',
     'direction up',
     'a under b below',
-    'a = web "A" {\nprops {\n: "1"\n}\n}',
-    'a = web "A" {\nprops {\nk: "1" }\n}',
+    'a = web "A" {\nmetadata {\n: "1"\n}\n}',
+    'a = web "A" {\nmetadata {\nk: "1" }\n}',
     boxes + 'c below a\nc right-of b',
     boxes + 'c below a\nc below b',
     's = system "S" {',
@@ -1510,13 +1510,13 @@ test('every error of the core has a key, in both languages, with the English mes
     boxes + 's = system "S" {\n x = web "X"\n x below a\n}',
     boxes + 'a below b\na above c',
     boxes + 'a below b\nb below a',
-    'props {\n}',
-    's = web "S" {\n Props {\n }\n}',
-    's = web "S" {\n props {\n }\n props {\n }\n}',
-    's = web "S" {\n props {\n x\n }\n}',
-    's = web "S" {\n props {\n x y: "1"\n }\n}',
-    's = web "S" {\n props {\n x: 1\n }\n}',
-    's = web "S" {\n props {\n x: "1"\n x: "2"\n }\n}',
+    'metadata {\n}',
+    's = web "S" {\n Metadata {\n }\n}',
+    's = web "S" {\n metadata {\n }\n metadata {\n }\n}',
+    's = web "S" {\n metadata {\n x\n }\n}',
+    's = web "S" {\n metadata {\n x y: "1"\n }\n}',
+    's = web "S" {\n metadata {\n x: 1\n }\n}',
+    's = web "S" {\n metadata {\n x: "1"\n x: "2"\n }\n}',
   ])
     fails(() => Arc23.parse(text));
   fails(() => Arc23.moveBox('s = system "S"', 's', 's'));
@@ -2285,11 +2285,11 @@ test('GKE is known also by its full name: the technology says it once, and a gen
   );
 });
 
-// ---------- free properties of a box, in its props block
-const WITH_PROPS = `title "Payments"
+// ---------- free properties of a box, in its metadata block
+const WITH_METADATA = `title "Payments"
 pay = system "Payments" {
   api = cloudrun "Payments API" {
-    props {
+    metadata {
       squad: "Pagamentos"  // who answers for it
       cost: "R$ 1.000.000"
       tags: "pci", "critical"
@@ -2297,7 +2297,7 @@ pay = system "Payments" {
     }
   }
   db = database "Orders" {
-    props {
+    metadata {
       toString: ""
     }
   }
@@ -2308,98 +2308,100 @@ user = person "User"
 user -> pay.api "Uses the"
 `;
 // the same model without the blocks, and without the braces that only held them
-const NO_PROPS = WITH_PROPS.replace(/\n +props \{[^}]*\}/g, '').replace(/ \{\n +\}/g, '');
+const NO_METADATA = WITH_METADATA.replace(/\n +metadata \{[^}]*\}/g, '').replace(/ \{\n +\}/g, '');
 const shown = model => [...model.nodes.values()].map(n => [n.id, n.kind, n.title, n.kids, n.tech]);
 
-test('props are read in the order of the text, a text for one value and a list for more', () => {
-  const { nodes, rels, hints } = Arc23.parse(WITH_PROPS),
-    { props } = nodes.get('pay.api');
-  assert.deepEqual(Object.keys(props), ['squad', 'cost', 'tags', 'constructor']);
-  assert.equal(props.squad, 'Pagamentos');
-  assert.equal(props.cost, 'R$ 1.000.000');
-  assert.deepEqual(props.tags, ['pci', 'critical']);
-  assert.equal(props.constructor, 'a // b');
-  assert.equal(nodes.get('pay.db').props.toString, '');
-  assert.equal(nodes.get('user').props, undefined);
+test('metadata are read in the order of the text, a text for one value and a list for more', () => {
+  const { nodes, rels, hints } = Arc23.parse(WITH_METADATA),
+    { metadata } = nodes.get('pay.api');
+  assert.deepEqual(Object.keys(metadata), ['squad', 'cost', 'tags', 'constructor']);
+  assert.equal(metadata.squad, 'Pagamentos');
+  assert.equal(metadata.cost, 'R$ 1.000.000');
+  assert.deepEqual(metadata.tags, ['pci', 'critical']);
+  assert.equal(metadata.constructor, 'a // b');
+  assert.equal(nodes.get('pay.db').metadata.toString, '');
+  assert.equal(nodes.get('user').metadata, undefined);
   assert.deepEqual([rels.length, hints.length], [2, 1]);
-  assert.deepEqual(shown(Arc23.parse(WITH_PROPS)), shown(Arc23.parse(NO_PROPS)));
-  assert.equal(Arc23.parse('props = web "P"\nq = web "Q"\nprops -> q').rels.length, 1);
+  assert.deepEqual(shown(Arc23.parse(WITH_METADATA)), shown(Arc23.parse(NO_METADATA)));
+  assert.equal(Arc23.parse('metadata = web "P"\nq = web "Q"\nmetadata -> q').rels.length, 1);
+  assert.throws(() => Arc23.parse('a = web "A" {\n  props {\n    key: "value"\n  }\n}'), e => e.line === 2);
+  assert.equal(Arc23.parse('props = web "P"').nodes.has('props'), true);
 });
 
-test('a wrong props block says the line and what was expected', () => {
+test('a wrong metadata block says the line and what was expected', () => {
   const at = (inside, line, key, values) =>
-    assert.throws(() => Arc23.parse(`a = web "A" {\n  props {\n${inside}\n  }\n}`), e => {
+    assert.throws(() => Arc23.parse(`a = web "A" {\n  metadata {\n${inside}\n  }\n}`), e => {
       assert.deepEqual([e.line, e.key], [line, key]);
       if (values) assert.deepEqual(e.values, values);
       return true;
     });
-  at('squad: Pagamentos', 3, 'error.propsValue', { name: 'squad' });
-  at('squad: "A" "B"', 3, 'error.propsValue');
-  at('squad: "A",', 3, 'error.propsValue');
-  at('equipe técnica: "A"', 3, 'error.propsKey', { name: 'equipe técnica' });
-  at('a: "1"\na: "2"', 4, 'error.propsKeyTwice', { name: 'a', line: 3 });
-  at('x = web "X"', 3, 'error.propsLine');
-  at('a -> b', 3, 'error.propsLine');
-  at('b below a', 3, 'error.propsLine');
-  assert.throws(() => Arc23.parse('a = web "A" {\n props {\n }\n props {\n }\n}'), { line: 4, key: 'error.propsTwice' });
-  assert.throws(() => Arc23.parse('props {\n}'), { line: 1, key: 'error.propsOutside' });
-  for (const open of ['props { k: "x" }', 'Props {', 'props {}'])
-    assert.throws(() => Arc23.parse(`a = web "A" {\n ${open}\n}`), { line: 2, key: 'error.propsOpen' });
-  assert.throws(() => Arc23.parse('a = web "A" {\n props {'), { line: 2, key: 'error.missingBrace' });
+  at('squad: Pagamentos', 3, 'error.metadataValue', { name: 'squad' });
+  at('squad: "A" "B"', 3, 'error.metadataValue');
+  at('squad: "A",', 3, 'error.metadataValue');
+  at('equipe técnica: "A"', 3, 'error.metadataKey', { name: 'equipe técnica' });
+  at('a: "1"\na: "2"', 4, 'error.metadataKeyTwice', { name: 'a', line: 3 });
+  at('x = web "X"', 3, 'error.metadataLine');
+  at('a -> b', 3, 'error.metadataLine');
+  at('b below a', 3, 'error.metadataLine');
+  assert.throws(() => Arc23.parse('a = web "A" {\n metadata {\n }\n metadata {\n }\n}'), { line: 4, key: 'error.metadataTwice' });
+  assert.throws(() => Arc23.parse('metadata {\n}'), { line: 1, key: 'error.metadataOutside' });
+  for (const open of ['metadata { k: "x" }', 'Metadata {', 'metadata {}'])
+    assert.throws(() => Arc23.parse(`a = web "A" {\n ${open}\n}`), { line: 2, key: 'error.metadataOpen' });
+  assert.throws(() => Arc23.parse('a = web "A" {\n metadata {'), { line: 2, key: 'error.missingBrace' });
 });
 
-test('a box with only props gives the same images, in every style, and no level of its own', () => {
-  const [a, b] = [WITH_PROPS, NO_PROPS].map(Arc23.parse);
+test('a box with only metadata gives the same images, in every style, and no level of its own', () => {
+  const [a, b] = [WITH_METADATA, NO_METADATA].map(Arc23.parse);
   assert.deepEqual(Arc23.levelsOf(a), Arc23.levelsOf(b));
   for (const style of Object.keys(Arc23.STYLES))
     for (const level of Arc23.levelsOf(a))
       assert.equal(Arc23.renderSvg(a, level, 'auto', style), Arc23.renderSvg(b, level, 'auto', style), `${style} ${level}`);
 });
 
-const propsOf = (src, id) => JSON.stringify(Arc23.parse(src).nodes.get(id).props);
+const metadataOf = (src, id) => JSON.stringify(Arc23.parse(src).nodes.get(id).metadata);
 
-test('props go along on copy, paste, move and change of cloud, and the braces stay right', () => {
-  const api = propsOf(WITH_PROPS, 'pay.api');
-  const clip = Arc23.copyBoxes(WITH_PROPS, ['pay.api']),
-    pasted = Arc23.pasteBoxes(WITH_PROPS, clip, 'pay');
-  assert.equal(propsOf(pasted.src, pasted.ids[0]), api);
-  assert.equal(propsOf(pasted.src, 'pay.api'), api);
-  // into a box that only has props, and out to the top
-  const into = Arc23.moveBox(WITH_PROPS, 'pay.api', 'pay.db');
-  assert.equal(propsOf(into.src, 'pay.db.api'), api);
-  assert.equal(propsOf(into.src, 'pay.db'), propsOf(WITH_PROPS, 'pay.db'));
-  assert.ok(into.src.indexOf('toString') < into.src.indexOf('api = '), 'props stay first');
+test('metadata go along on copy, paste, move and change of cloud, and the braces stay right', () => {
+  const api = metadataOf(WITH_METADATA, 'pay.api');
+  const clip = Arc23.copyBoxes(WITH_METADATA, ['pay.api']),
+    pasted = Arc23.pasteBoxes(WITH_METADATA, clip, 'pay');
+  assert.equal(metadataOf(pasted.src, pasted.ids[0]), api);
+  assert.equal(metadataOf(pasted.src, 'pay.api'), api);
+  // into a box that only has metadata, and out to the top
+  const into = Arc23.moveBox(WITH_METADATA, 'pay.api', 'pay.db');
+  assert.equal(metadataOf(into.src, 'pay.db.api'), api);
+  assert.equal(metadataOf(into.src, 'pay.db'), metadataOf(WITH_METADATA, 'pay.db'));
+  assert.ok(into.src.indexOf('toString') < into.src.indexOf('api = '), 'metadata stay first');
   const out = Arc23.moveBox(into.src, 'pay.db.api', '');
-  assert.equal(propsOf(out.src, out.id), api);
-  assert.equal(propsOf(out.src, 'pay.db'), propsOf(WITH_PROPS, 'pay.db'));
-  const inner = Arc23.pasteBoxes(WITH_PROPS, 'x = web "X"\n', 'pay.db');
-  assert.ok(inner.src.indexOf('toString') < inner.src.indexOf('x = web'), 'props stay first');
-  const cloud = Arc23.convertCloud(WITH_PROPS, 'aws').src;
-  assert.notEqual(cloud, WITH_PROPS);
-  assert.equal(propsOf(cloud, 'pay.api'), api);
+  assert.equal(metadataOf(out.src, out.id), api);
+  assert.equal(metadataOf(out.src, 'pay.db'), metadataOf(WITH_METADATA, 'pay.db'));
+  const inner = Arc23.pasteBoxes(WITH_METADATA, 'x = web "X"\n', 'pay.db');
+  assert.ok(inner.src.indexOf('toString') < inner.src.indexOf('x = web'), 'metadata stay first');
+  const cloud = Arc23.convertCloud(WITH_METADATA, 'aws').src;
+  assert.notEqual(cloud, WITH_METADATA);
+  assert.equal(metadataOf(cloud, 'pay.api'), api);
 });
 
 test('adding, changing and deleting a property writes only its lines', () => {
   const start = 'a = web "A"  // note\nb = web "B"\n';
-  const added = Arc23.addProp(start, 'a', 'squad', ['X']);
-  assert.equal(added, 'a = web "A" { // note\n  props {\n    squad: "X"\n  }\n}\nb = web "B"\n');
-  const two = Arc23.addProp(added, 'a', 'tags', ['p', 'q']);
+  const added = Arc23.addMetadata(start, 'a', 'squad', ['X']);
+  assert.equal(added, 'a = web "A" { // note\n  metadata {\n    squad: "X"\n  }\n}\nb = web "B"\n');
+  const two = Arc23.addMetadata(added, 'a', 'tags', ['p', 'q']);
   assert.match(two, /squad: "X"\n    tags: "p", "q"\n  \}/);
-  assert.match(Arc23.setProp(two, 'a', 'tags', ['q']), /\n    tags: "q"\n/);
-  assert.match(Arc23.renameProp(two, 'a', 'tags', 'labels'), /\n    labels: "p", "q"\n/);
-  const one = Arc23.setProp(two, 'a', 'squad', []);
-  assert.equal(propsOf(one, 'a'), '{"tags":["p","q"]}');
-  assert.equal(Arc23.setProp(one, 'a', 'tags', []), 'a = web "A" { // note\n}\nb = web "B"\n');
+  assert.match(Arc23.setMetadata(two, 'a', 'tags', ['q']), /\n    tags: "q"\n/);
+  assert.match(Arc23.renameMetadata(two, 'a', 'tags', 'labels'), /\n    labels: "p", "q"\n/);
+  const one = Arc23.setMetadata(two, 'a', 'squad', []);
+  assert.equal(metadataOf(one, 'a'), '{"tags":["p","q"]}');
+  assert.equal(Arc23.setMetadata(one, 'a', 'tags', []), 'a = web "A" { // note\n}\nb = web "B"\n');
   // the comments of the block stay, and the one of a line stays with it
-  const commented = 'a = web "A" {\n  props {\n    // why\n    k: "1" // one\n  }\n  c = web "C"\n}';
-  assert.match(Arc23.setProp(commented, 'a', 'k', ['2']), /k: "2"  \/\/ one/);
-  assert.equal(Arc23.setProp(commented, 'a', 'k', []), 'a = web "A" {\n    // why\n  c = web "C"\n}');
-  const framed = 'a = web "A" {\n  props { // of the team\n    k: "1"\n  } // end\n}';
-  assert.equal(Arc23.setProp(framed, 'a', 'k', []), 'a = web "A" {\n  // of the team\n  // end\n}');
+  const commented = 'a = web "A" {\n  metadata {\n    // why\n    k: "1" // one\n  }\n  c = web "C"\n}';
+  assert.match(Arc23.setMetadata(commented, 'a', 'k', ['2']), /k: "2"  \/\/ one/);
+  assert.equal(Arc23.setMetadata(commented, 'a', 'k', []), 'a = web "A" {\n    // why\n  c = web "C"\n}');
+  const framed = 'a = web "A" {\n  metadata { // of the team\n    k: "1"\n  } // end\n}';
+  assert.equal(Arc23.setMetadata(framed, 'a', 'k', []), 'a = web "A" {\n  // of the team\n  // end\n}');
   // a box that was already open gets the block before what it holds
   assert.equal(
-    Arc23.addProp('a = web "A" {\n  c = web "C"\n}', 'a', 'k', ['1']),
-    'a = web "A" {\n  props {\n    k: "1"\n  }\n  c = web "C"\n}',
+    Arc23.addMetadata('a = web "A" {\n  c = web "C"\n}', 'a', 'k', ['1']),
+    'a = web "A" {\n  metadata {\n    k: "1"\n  }\n  c = web "C"\n}',
   );
 });
 
@@ -2537,8 +2539,8 @@ test('the source of the manuals describes every word, type and template, in both
   for (const kind in kinds) assert.ok(kind in Arc23.ICONS && !Arc23.PRODUCTS[kind]?.[4], kind);
   for (const side of Object.values(Arc23.SIDE_KEYWORDS)) assert.ok(words.some(w => w.word === side), side);
   for (const { about } of [...words, ...Object.values(kinds), ...templates]) assert.ok(about.en && about.pt);
-  assert.deepEqual(templates.map(t => t.name), ['sys', 'svc', 'link', 'props']);
-  const inside = { link: t => `from = service "A"\nto = service "B"\n${t}`, props: t => `a = service "A" {\n${t}\n}` };
+  assert.deepEqual(templates.map(t => t.name), ['sys', 'svc', 'link', 'metadata']);
+  const inside = { link: t => `from = service "A"\nto = service "B"\n${t}`, metadata: t => `a = service "A" {\n${t}\n}` };
   for (const t of templates) assert.doesNotThrow(() => valid((inside[t.name] || (x => x))(t.text)), t.name);
 });
 
@@ -2575,20 +2577,20 @@ const errorOf = text => {
 test('each error says its line, what is wrong and what was expected, in both languages', () => {
   const box = 'a = service "A"\n';
   for (const [text, key, line] of [
-    ['a = service "A" {\n  props {\n    squad: "X" }\n}', 'error.propsClose', 3],
-    ['a = service "A" {\n  props {\n    : "1"\n  }\n}', 'error.propsNoKey', 3],
+    ['a = service "A" {\n  metadata {\n    squad: "X" }\n}', 'error.metadataClose', 3],
+    ['a = service "A" {\n  metadata {\n    : "1"\n  }\n}', 'error.metadataNoKey', 3],
     ['title “Store”', 'error.curlyQuotes', 1],
     [box + '{', 'error.braceAlone', 2],
     ['a = service "A" { }', 'error.braceClose', 1],
     [box + 'a -> a calls', 'error.linkLine', 2],
     [box + 'a => b', 'error.linkLine', 2],
     [box + 'a → b', 'error.linkLine', 2],
-    ['a = service "A" {\n  props = {\n  }\n}', 'error.propsOpen', 2],
-    ['a = service "A" {\n  props: {\n  }\n}', 'error.propsOpen', 2],
-    ['a = service "A" {\n  props\n  {\n  }\n}', 'error.propsOpen', 2],
+    ['a = service "A" {\n  metadata = {\n  }\n}', 'error.metadataOpen', 2],
+    ['a = service "A" {\n  metadata: {\n  }\n}', 'error.metadataOpen', 2],
+    ['a = service "A" {\n  metadata\n  {\n  }\n}', 'error.metadataOpen', 2],
     ['a = service "A"\n{\n}', 'error.braceAlone', 2],
-    ['a = service "A" {\n  props {\n    squad: “X”\n  }\n}', 'error.curlyQuotes', 3],
-    ['a = service "A" {\n  props {\n    “squad”: "X"\n  }\n}', 'error.curlyQuotes', 3],
+    ['a = service "A" {\n  metadata {\n    squad: “X”\n  }\n}', 'error.curlyQuotes', 3],
+    ['a = service "A" {\n  metadata {\n    “squad”: "X"\n  }\n}', 'error.curlyQuotes', 3],
     ['a = web "A"\nb = web "B"\nc = web "C"\nc below a\nc below b', 'error.hintTwice', 5],
     ['a = web "A"\nb = web "B"\nc = web "C"\nc below a\nc right-of b', 'error.hintSides', 5],
     ['api gateway = apigee "G"', 'error.boxName', 1],

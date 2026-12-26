@@ -9,7 +9,7 @@ title "Payments"
 
 pay = system "Payments" {
   api = cloudrun "Payments API" "Takes the payments" {
-    props {
+    metadata {
       squad: "Pagamentos"
       tags: "pci", "critical"
     }
@@ -25,7 +25,7 @@ pay --> bare
 `;
 
 const EXPECTED = {
-  format: 1,
+  format: 2,
   title: 'Payments',
   boxes: [
     { id: 'pay', type: 'system', title: 'Payments' },
@@ -36,7 +36,7 @@ const EXPECTED = {
       title: 'Payments API',
       description: 'Takes the payments',
       technology: 'Cloud Run',
-      props: { squad: 'Pagamentos', tags: ['pci', 'critical'] },
+      metadata: { squad: 'Pagamentos', tags: ['pci', 'critical'] },
     },
     { id: 'pay.db', parent: 'pay', type: 'database', title: 'Database', technology: 'PostgreSQL' },
     { id: 'bare', type: 'service' },
@@ -75,7 +75,7 @@ test('one model goes to the screen, with its fields in the order of the text and
 });
 
 test('a model without title and links has no title, and an empty list of links', () => {
-  expect(JSON.parse(json('a = service "A"\n'))).toEqual({ format: 1, boxes: [{ id: 'a', type: 'service', title: 'A' }], links: [] });
+  expect(JSON.parse(json('a = service "A"\n'))).toEqual({ format: 2, boxes: [{ id: 'a', type: 'service', title: 'A' }], links: [] });
 });
 
 test('the type is the English name, also for aliases and the clouds', () => {
@@ -208,7 +208,7 @@ test('a wrong color in colors.js does not stop the JSON, which has no colors', (
   const r = run('--json');
   expect(r.status).toBe(0);
   expect(r.stderr).toContain('Warning: colors.js');
-  expect(JSON.parse(r.stdout).format).toBe(1);
+  expect(JSON.parse(r.stdout).format).toBe(2);
 });
 
 test('the JSON of the examples has every box and every link of the text, with the ends among the boxes', () => {

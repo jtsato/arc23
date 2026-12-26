@@ -132,9 +132,9 @@ site = web &quot;Site&quot;
 api = service &quot;API&quot;
 site -&gt; api &quot;Calls&quot;</code></pre>
 <h2 id="properties">Properties</h2>
-<p>A box can keep information for other programs to read, such as a team, an owner or a cost, in a <code>props</code> block. Each line is <code>key: &quot;value&quot;</code>. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.</p>
+<p>A box can keep information for other programs to read, such as a team, an owner or a cost, in a <code>metadata</code> block. Each line is <code>key: &quot;value&quot;</code>. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.</p>
 <pre><code>api = cloudrun &quot;Payments API&quot; {
-  props {
+  metadata {
     squad: &quot;Payments&quot;
     cost: &quot;US$ 1,000&quot;
     tags: &quot;pci&quot;, &quot;critical&quot;
@@ -151,7 +151,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>title</code></td><td><code>title &quot;Store&quot;</code></td><td>The name of the diagram</td></tr>
 <tr><td><code>=</code></td><td><code>api = cloudrun &quot;Orders&quot;</code></td><td>Declares a box: name = type &quot;Title&quot;</td></tr>
 <tr><td><code>{</code></td><td><code>store = system &quot;Store&quot; {</code></td><td>Opens a box that has something inside, at the end of its line</td></tr>
-<tr><td><code>}</code></td><td><code>}</code></td><td>Closes a box or a props block, alone on its line</td></tr>
+<tr><td><code>}</code></td><td><code>}</code></td><td>Closes a box or a metadata block, alone on its line</td></tr>
 <tr><td><code>-&gt;</code></td><td><code>api -&gt; db &quot;Reads from&quot;</code></td><td>A direct call</td></tr>
 <tr><td><code>--&gt;</code></td><td><code>api --&gt; events &quot;Publishes to&quot;</code></td><td>An asynchronous message, drawn dashed</td></tr>
 <tr><td><code>above</code></td><td><code>cache above db</code></td><td>Places a box above another</td></tr>
@@ -163,7 +163,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>direction</code></td><td><code>direction horizontal</code></td><td>The direction of this level</td></tr>
 <tr><td><code>horizontal</code></td><td><code>direction horizontal</code></td><td>Boxes follow from left to right</td></tr>
 <tr><td><code>vertical</code></td><td><code>direction vertical</code></td><td>Boxes follow from top to bottom</td></tr>
-<tr><td><code>props</code></td><td><code>props {</code></td><td>Free information about a box; it does not change the drawing</td></tr>
+<tr><td><code>metadata</code></td><td><code>metadata {</code></td><td>Free information about a box; it does not change the drawing</td></tr>
 <tr><td><code>//</code></td><td><code>// a note</code></td><td>A comment, up to the end of the line</td></tr>
 </tbody>
 </table></div>
@@ -333,7 +333,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <div class="table"><table>
 <thead><tr><th>Message</th><th>Why, and what to do</th></tr></thead>
 <tbody>
-<tr><td><code>could not read this line. Write a box (name = type &quot;Title&quot;), a connection (a -&gt; b), a position (a below b), title, direction, props, } or a // comment</code></td><td>The line fits no form of the language. Compare it with the forms above.</td></tr>
+<tr><td><code>could not read this line. Write a box (name = type &quot;Title&quot;), a connection (a -&gt; b), a position (a below b), title, direction, metadata, } or a // comment</code></td><td>The line fits no form of the language. Compare it with the forms above.</td></tr>
 <tr><td><code>write straight quotes, like &quot;text&quot;, and not curly ones</code></td><td>Text copied from a document often has curly quotes. Replace them with straight ones.</td></tr>
 <tr><td><code>write a box as name = type &quot;Title&quot; &quot;Description&quot; &quot;Technology&quot;, with { at the end if it has something inside</code></td><td>A line with = declares a box, and something in it is missing or out of place: a quote, the title, or a fourth text.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces</code></td><td>A name is how links reach a box. Write it without spaces, hyphens or accents; the title can have them.</td></tr>
@@ -341,10 +341,10 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>write the title as title &quot;Name of the diagram&quot;</code></td><td>The title takes one text between quotes.</td></tr>
 <tr><td><code>write direction horizontal or direction vertical</code></td><td>A level is drawn either horizontally or vertically.</td></tr>
 <tr><td><code>write a position as box below other, with above, below, right-of or left-of, then own-column or own-row if needed</code></td><td>A position names the box to move, the side and the box it is placed by.</td></tr>
-<tr><td><code>{ goes at the end of the line that it opens, as in store = system &quot;Store&quot; { or props {, and not on a line of its own</code></td><td>Move the { to the end of the line above.</td></tr>
+<tr><td><code>{ goes at the end of the line that it opens, as in store = system &quot;Store&quot; { or metadata {, and not on a line of its own</code></td><td>Move the { to the end of the line above.</td></tr>
 <tr><td><code>write the } that closes a box alone on its line</code></td><td>Put the } on a line of its own.</td></tr>
 <tr><td><code>this } closes nothing. Remove it, or write { at the end of the line of the box</code></td><td>There is one } more than there are boxes opened with {.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot;, opened on line &lt;open&gt;, is missing its closing }. Write } alone on a line after what is inside</code></td><td>A box or a props block was opened and never closed.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot;, opened on line &lt;open&gt;, is missing its closing }. Write } alone on a line after what is inside</code></td><td>A box or a metadata block was opened and never closed.</td></tr>
 <tr><td><code>unknown type &quot;&lt;type&gt;&quot;. Write a type such as system, service or database: all are under More types, in the editor</code></td><td>The type is not in the list of types above. Use the closest one, or a generic one.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; already names a box at this level, on line &lt;line&gt;. Give this one another name</code></td><td>Two boxes side by side cannot share a name. Boxes inside different boxes can.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; is not defined. Declare the box as name = type &quot;Title&quot;, or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api</code></td><td>A connection or a position uses a name that no box has: the box was not declared, the title was written instead of the name, the capitals differ, or the path is wrong.</td></tr>
@@ -357,14 +357,14 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;. Keep one, with its boxes separated by commas</code></td><td>Each box takes one position line at each level. With the same side, one line takes several boxes.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;, with another side. Keep only one of the two</code></td><td>Each box takes one position line at each level, with a single side.</td></tr>
 <tr><td><code>the hints on lines &lt;lines&gt; contradict each other. Change or remove one of them</code></td><td>The positions ask for places that cannot all be true.</td></tr>
-<tr><td><code>props goes inside a box: write it between the { } of a box</code></td><td>Properties belong to a box.</td></tr>
-<tr><td><code>write props { in lower case and alone on its line, then one key: &quot;value&quot; per line, and } on its own line</code></td><td>The word props and its { stay alone on the line, in lower case.</td></tr>
-<tr><td><code>this box already has a props block, on line &lt;line&gt;. Keep all the keys in that one</code></td><td>A box has a single props block.</td></tr>
-<tr><td><code>inside props, each line is key: &quot;value&quot;. Close the block with }</code></td><td>The line is not a key and a value. This is also what a missing } shows.</td></tr>
+<tr><td><code>metadata goes inside a box: write it between the { } of a box</code></td><td>Properties belong to a box.</td></tr>
+<tr><td><code>write metadata { in lower case and alone on its line, then one key: &quot;value&quot; per line, and } on its own line</code></td><td>The word metadata and its { stay alone on the line, in lower case.</td></tr>
+<tr><td><code>this box already has a metadata block, on line &lt;line&gt;. Keep all the keys in that one</code></td><td>A box has a single metadata block.</td></tr>
+<tr><td><code>inside metadata, each line is key: &quot;value&quot;. Close the block with }</code></td><td>The line is not a key and a value. This is also what a missing } shows.</td></tr>
 <tr><td><code>write the key before &quot;:&quot;, like squad: &quot;Payments&quot;</code></td><td>Each value needs a key.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; cannot be a key. Start with a letter and use only letters, digits and _, without accents or spaces</code></td><td>Keys follow the rule of names. The value can have spaces and accents.</td></tr>
 <tr><td><code>write the value of &quot;&lt;name&gt;&quot; in quotes: &quot;one value&quot;, or &quot;one&quot;, &quot;two&quot; for a list</code></td><td>Every value is a text between quotes, even a number or a date.</td></tr>
-<tr><td><code>put the } that closes props alone on the line after &quot;&lt;name&gt;&quot;</code></td><td>The } cannot share the line with a key.</td></tr>
+<tr><td><code>put the } that closes metadata alone on the line after &quot;&lt;name&gt;&quot;</code></td><td>The } cannot share the line with a key.</td></tr>
 <tr><td><code>the key &quot;&lt;name&gt;&quot; is already on line &lt;line&gt;. Write it once, with its values separated by commas</code></td><td>For more than one value, write them on one line, separated by commas.</td></tr>
 </tbody>
 </table></div>

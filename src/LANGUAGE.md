@@ -115,11 +115,11 @@ site -> api "Calls"
 
 ## Properties
 
-A box can keep information for other programs to read, such as a team, an owner or a cost, in a `props` block. Each line is `key: "value"`. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.
+A box can keep information for other programs to read, such as a team, an owner or a cost, in a `metadata` block. Each line is `key: "value"`. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.
 
 ```arc
 api = cloudrun "Payments API" {
-  props {
+  metadata {
     squad: "Payments"
     cost: "US$ 1,000"
     tags: "pci", "critical"
@@ -145,7 +145,7 @@ site = web "Store" "https://example.com"   // made-up address
 | `title` | `title "Store"` | The name of the diagram |
 | `=` | `api = cloudrun "Orders"` | Declares a box: name = type "Title" |
 | `{` | `store = system "Store" {` | Opens a box that has something inside, at the end of its line |
-| `}` | `}` | Closes a box or a props block, alone on its line |
+| `}` | `}` | Closes a box or a metadata block, alone on its line |
 | `->` | `api -> db "Reads from"` | A direct call |
 | `-->` | `api --> events "Publishes to"` | An asynchronous message, drawn dashed |
 | `above` | `cache above db` | Places a box above another |
@@ -157,7 +157,7 @@ site = web "Store" "https://example.com"   // made-up address
 | `direction` | `direction horizontal` | The direction of this level |
 | `horizontal` | `direction horizontal` | Boxes follow from left to right |
 | `vertical` | `direction vertical` | Boxes follow from top to bottom |
-| `props` | `props {` | Free information about a box; it does not change the drawing |
+| `metadata` | `metadata {` | Free information about a box; it does not change the drawing |
 | `//` | `// a note` | A comment, up to the end of the line |
 
 <!-- /list -->
@@ -335,7 +335,7 @@ An error shows its line number, and the editor keeps the last valid drawing. A w
 
 | Message | Why, and what to do |
 | --- | --- |
-| `could not read this line. Write a box (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, props, } or a // comment` | The line fits no form of the language. Compare it with the forms above. |
+| `could not read this line. Write a box (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, metadata, } or a // comment` | The line fits no form of the language. Compare it with the forms above. |
 | `write straight quotes, like "text", and not curly ones` | Text copied from a document often has curly quotes. Replace them with straight ones. |
 | `write a box as name = type "Title" "Description" "Technology", with { at the end if it has something inside` | A line with = declares a box, and something in it is missing or out of place: a quote, the title, or a fourth text. |
 | `"<name>" cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces` | A name is how links reach a box. Write it without spaces, hyphens or accents; the title can have them. |
@@ -343,10 +343,10 @@ An error shows its line number, and the editor keeps the last valid drawing. A w
 | `write the title as title "Name of the diagram"` | The title takes one text between quotes. |
 | `write direction horizontal or direction vertical` | A level is drawn either horizontally or vertically. |
 | `write a position as box below other, with above, below, right-of or left-of, then own-column or own-row if needed` | A position names the box to move, the side and the box it is placed by. |
-| `{ goes at the end of the line that it opens, as in store = system "Store" { or props {, and not on a line of its own` | Move the { to the end of the line above. |
+| `{ goes at the end of the line that it opens, as in store = system "Store" { or metadata {, and not on a line of its own` | Move the { to the end of the line above. |
 | `write the } that closes a box alone on its line` | Put the } on a line of its own. |
 | `this } closes nothing. Remove it, or write { at the end of the line of the box` | There is one } more than there are boxes opened with {. |
-| `"<name>", opened on line <open>, is missing its closing }. Write } alone on a line after what is inside` | A box or a props block was opened and never closed. |
+| `"<name>", opened on line <open>, is missing its closing }. Write } alone on a line after what is inside` | A box or a metadata block was opened and never closed. |
 | `unknown type "<type>". Write a type such as system, service or database: all are under More types, in the editor` | The type is not in the list of types above. Use the closest one, or a generic one. |
 | `"<name>" already names a box at this level, on line <line>. Give this one another name` | Two boxes side by side cannot share a name. Boxes inside different boxes can. |
 | `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api` | A connection or a position uses a name that no box has: the box was not declared, the title was written instead of the name, the capitals differ, or the path is wrong. |
@@ -359,14 +359,14 @@ An error shows its line number, and the editor keeps the last valid drawing. A w
 | `"<name>" already has a hint on line <line>. Keep one, with its boxes separated by commas` | Each box takes one position line at each level. With the same side, one line takes several boxes. |
 | `"<name>" already has a hint on line <line>, with another side. Keep only one of the two` | Each box takes one position line at each level, with a single side. |
 | `the hints on lines <lines> contradict each other. Change or remove one of them` | The positions ask for places that cannot all be true. |
-| `props goes inside a box: write it between the { } of a box` | Properties belong to a box. |
-| `write props { in lower case and alone on its line, then one key: "value" per line, and } on its own line` | The word props and its { stay alone on the line, in lower case. |
-| `this box already has a props block, on line <line>. Keep all the keys in that one` | A box has a single props block. |
-| `inside props, each line is key: "value". Close the block with }` | The line is not a key and a value. This is also what a missing } shows. |
+| `metadata goes inside a box: write it between the { } of a box` | Properties belong to a box. |
+| `write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line` | The word metadata and its { stay alone on the line, in lower case. |
+| `this box already has a metadata block, on line <line>. Keep all the keys in that one` | A box has a single metadata block. |
+| `inside metadata, each line is key: "value". Close the block with }` | The line is not a key and a value. This is also what a missing } shows. |
 | `write the key before ":", like squad: "Payments"` | Each value needs a key. |
 | `"<name>" cannot be a key. Start with a letter and use only letters, digits and _, without accents or spaces` | Keys follow the rule of names. The value can have spaces and accents. |
 | `write the value of "<name>" in quotes: "one value", or "one", "two" for a list` | Every value is a text between quotes, even a number or a date. |
-| `put the } that closes props alone on the line after "<name>"` | The } cannot share the line with a key. |
+| `put the } that closes metadata alone on the line after "<name>"` | The } cannot share the line with a key. |
 | `the key "<name>" is already on line <line>. Write it once, with its values separated by commas` | For more than one value, write them on one line, separated by commas. |
 
 <!-- /list -->

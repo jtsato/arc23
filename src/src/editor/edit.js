@@ -89,7 +89,7 @@
       const last = siblings.length
         ? Math.max(...siblings.map(n => n.endIndex ?? n.lineIndex))
         : owner
-          ? (owner.propsBlock?.end ?? owner.lineIndex)
+          ? (owner.metadataBlock?.end ?? owner.lineIndex)
           : state.model.title
             ? lines.findIndex(l => /^\s*title\s+"/i.test(l))
             : -1;

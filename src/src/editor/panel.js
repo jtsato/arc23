@@ -1,6 +1,6 @@
 // The properties panel of the selected box or arrow.
 (Arc23 => {
-  const { editor, GCP, AWS, AZURE, PRODUCTS, escapeXml, parse, copyBoxes, addProp, setProp, renameProp } = Arc23;
+  const { editor, GCP, AWS, AZURE, PRODUCTS, escapeXml, parse, copyBoxes, addMetadata, setMetadata, renameMetadata } = Arc23;
 
   const {
     state,
@@ -55,44 +55,30 @@
       )
       .join('');
 
-  // the free properties of a box: one group for each key, and below them the fields of a new one
-  const listOf = v => [v].flat(),
-    propsSection = n => {
-      const button = (action, text, more = '') =>
-          `<button type="button" class="outline" data-action="${action}"${more}>${text}</button>`,
-        input = (className, value, more = '') =>
-          `<input class="${className}" value="${escapeXml(value)}" autocomplete="off" spellcheck="false"${more}>`,
-        row = ([key, value]) => {
-          const values = listOf(value);
-          return `<div class="prop" role="group" data-key="${key}"><div class="prop-line">${input('prop-key', key)}${button('prop-delete', '✕')}</div>${values
-            .map(
-              (v, i) =>
-                `<div class="prop-line">${input('prop-value', v, ` data-i="${i}"`)}${values.length > 1 ? button('value-delete', '−', ` data-i="${i}"`) : ''}</div>`,
-            )
-            .join('')}${button('value-add', t('panel.valueAdd'))}</div>`;
-        };
-      return `<fieldset class="props" data-box="${n.id}"><legend>${t('panel.props')}</legend>${Object.entries(n.props || {})
-        .map(row)
-        .join('')}<div class="prop new"><input id="prop-new-key" placeholder="${t('panel.newKey')}" aria-label="${t('panel.newKey')}" autocomplete="off" spellcheck="false"><input id="prop-new-value" placeholder="${t('panel.value')}" aria-label="${t('panel.newValue')}" autocomplete="off">${button('prop-add', t('panel.propAdd'))}</div></fieldset>`;
-    },
-    // what each control of a key is called, for whoever listens; again when the key changes its name
-    labelProp = group => {
-      const name = group.dataset.key,
-        inputs = group.querySelectorAll('.prop-value'),
-        label = (e, key, n) => e.setAttribute('aria-label', t(key, { name, n }));
-      label(group, 'panel.propGroup');
-      label(group.querySelector('.prop-key'), 'panel.propKey');
-      label(group.querySelector('[data-action="prop-delete"]'), 'panel.propDelete');
-      label(group.querySelector('[data-action="value-add"]'), 'panel.valueAddTo');
-      inputs.forEach((e, i) => label(e, inputs.length > 1 ? 'panel.itemValue' : 'panel.propValue', i + 1));
-      group.querySelectorAll('[data-action="value-delete"]').forEach(e => label(e, 'panel.valueDelete', +e.dataset.i + 1));
-    };
+  // Only one metadata row is edited at a time. A new row is a draft until named.
+  const listOf = v => [v].flat();
+  let metadataBox = null, openKey = null, newMetadata = false, renderedSelection = null, renderingPanel = false;
 
-  // writes a change of the properties, if the text is still a model; else says why. The drawing stays where it is
-  function writeProps(text, ownStep) {
-    try {
-      parse(text);
-    } catch (e) {
+  function metadataValues(key, values) {
+    return values.map((v, i) => `<div class="metadata-value-line"><input class="metadata-value" value="${escapeXml(v)}" autocomplete="off" spellcheck="false" data-i="${i}" aria-label="${escapeXml(t('panel.itemValue', { name: key, n: i + 1 }))}">${values.length > 1 ? `<button type="button" data-action="metadata-value-delete" data-i="${i}" aria-label="${escapeXml(t('panel.metadataValueDelete', { name: key, value: v }))}">×</button>` : ''}</div>`).join('');
+  }
+
+  function metadataSection(n, draftValues) {
+    const button = (action, text, more = '') => `<button type="button" data-action="${action}"${more}>${text}</button>`,
+      input = (className, value, more = '') => `<input class="${className}" value="${escapeXml(value)}" autocomplete="off" spellcheck="false"${more}>`,
+      edit = (key, values, fresh = false) => `<div class="metadata-edit" data-key="${escapeXml(key)}"${fresh ? ' data-new="true"' : ''}>
+        <label>${t('panel.metadataKeyLabel')}${input('metadata-key', key, ` aria-label="${escapeXml(t('panel.metadataKeyLabel'))}"`)}</label>
+        <span class="metadata-label">${t('panel.metadataValuesLabel')}</span>${metadataValues(key, values)}
+        ${button('metadata-value-add', t('panel.valueAdd'), ' class="metadata-more"')}${fresh ? '' : button('metadata-delete', '<span aria-hidden="true">🗑</span> ' + t('panel.metadataDelete'), ' class="outline danger metadata-delete"')}</div>`,
+      rows = Object.entries(n.metadata || {}).map(([key, value]) => {
+        const values = listOf(value), expanded = !newMetadata && openKey === key;
+        return `<div class="metadata-row"><button type="button" class="metadata-summary" data-action="metadata-open" data-key="${escapeXml(key)}" aria-expanded="${expanded}" aria-label="${escapeXml(key + ': ' + values.join(', '))}"><span>${escapeXml(key)}</span><span>${escapeXml(values.join(', '))}</span></button>${expanded ? edit(key, values) : ''}</div>`;
+      }).join('');
+    return `<fieldset class="metadata" data-box="${escapeXml(n.id)}"><legend>${t('panel.metadata')}</legend>${rows}${newMetadata ? edit('', draftValues || [''], true) : ''}${button('metadata-add', t('panel.metadataAdd'), ' class="outline metadata-add"')}</fieldset>`;
+  }
+
+  function writeMetadata(text, ownStep) {
+    try { parse(text); } catch (e) {
       const m = coreText(e);
       toast(() => m[0].toUpperCase() + m.slice(1) + '.');
       return false;
@@ -103,80 +89,161 @@
     return true;
   }
 
-  // draws the panel again where it was scrolled, with the focus on a control of the properties
-  function renderProps(key, selector) {
-    const panel = $('panel'),
-      top = panel.scrollTop;
+  function renderMetadata(selector, focusKey = openKey) {
+    const panel = $('panel'), top = panel.scrollTop;
     renderPanel();
     panel.scrollTop = top;
-    const group = key && panel.querySelector(`.prop[data-key="${key}"]`),
-      found = group ? group.querySelectorAll(selector) : [];
-    (found[found.length - 1] || $('prop-new-key')).focus();
+    const target = selector === '.metadata-summary' ? [...panel.querySelectorAll(selector)].find(x => x.dataset.key === focusKey) : panel.querySelector(selector);
+    target?.focus();
   }
 
-  const badKey = name => ({
-    key: 'error.propsKey',
-    values: { name },
-    m: `"${name}" cannot be a key`,
-  });
-
-  function propAction(action, button) {
-    if (!canEdit()) return;
-    const id = state.selection.id,
-      props = state.model.nodes.get(id).props,
-      group = button.closest('.prop'),
-      key = group.dataset.key;
-    if (action === 'prop-add') {
-      const name = $('prop-new-key').value.trim();
-      if (!name) return $('prop-new-key').focus();
-      // a key with a colon or a quote would be read as something else
-      if (!/^[A-Za-z]\w*$/.test(name)) {
-        const m = coreText(badKey(name));
-        return toast(() => m[0].toUpperCase() + m.slice(1) + '.');
-      }
-      if (!writeProps(addProp(source.value, id, name, [cleanText($('prop-new-value').value)]), true)) return;
-      $('prop-new-key').value = $('prop-new-value').value = '';
-      return renderProps();
-    }
-    const values = [...listOf(props[key])];
-    if (action === 'prop-delete') {
-      const keys = Object.keys(props),
-        next = keys[keys.indexOf(key) + 1];
-      if (writeProps(setProp(source.value, id, key, []), true)) renderProps(next, '.prop-key');
-      return;
-    }
-    if (action === 'value-add') values.push('');
-    else values.splice(+button.dataset.i, 1);
-    if (writeProps(setProp(source.value, id, key, values), true)) renderProps(key, '.prop-value');
+  function syncMetadataSummary(group) {
+    const summary = group.closest('.metadata-row')?.querySelector('.metadata-summary');
+    if (!summary) return;
+    const key = group.dataset.key, value = [...group.querySelectorAll('.metadata-value')].map(input => input.value).join(', '),
+      spans = summary.querySelectorAll('span');
+    summary.dataset.key = key;
+    spans[0].textContent = key;
+    spans[1].textContent = value;
+    summary.setAttribute('aria-label', key + ': ' + value);
   }
 
-  // typing in a field of the properties: a value goes to the text at once, a key when the person leaves it
-  function typedValue(field) {
-    const key = field.closest('.prop').dataset.key,
-      id = state.selection.id,
-      values = [...listOf(state.model.nodes.get(id).props[key])];
-    values[+field.dataset.i] = cleanText(field.value);
-    writeProps(setProp(source.value, id, key, values));
-  }
-
+  const badKey = name => ({ key: 'error.metadataKey', values: { name }, m: `"${name}" cannot be a key` });
   function renamedKey(field) {
-    const group = field.closest('.prop'),
-      key = group.dataset.key,
-      name = field.value.trim();
-    if (name === key) return (field.value = key);
-    const valid = /^[A-Za-z]\w*$/.test(name);
-    if (!valid) {
+    const group = field.closest('.metadata-edit'), old = group.dataset.key, name = field.value.trim(),
+      id = field.closest('.metadata').dataset.box, fresh = group.hasAttribute('data-new');
+    if (fresh && !name) return true;
+    if (!fresh && name === old) { field.value = old; return true; }
+    if (!/^[A-Za-z]\w*$/.test(name)) {
       const m = coreText(badKey(name));
       toast(() => m[0].toUpperCase() + m.slice(1) + '.');
+      if (!fresh) field.value = old;
+      return false;
     }
-    // the box of the field: the panel may already be closed, or on another box
-    const id = field.closest('.props').dataset.box;
-    if (valid && state.model.nodes.get(id)?.props?.[key] !== undefined && writeProps(renameProp(source.value, id, key, name), true)) {
-      // drawn again, the panel would lose the focus that is moving on with Tab
-      group.dataset.key = name;
-      labelProp(group);
+    const node = state.model.nodes.get(id);
+    if (!node || (!fresh && node.metadata?.[old] === undefined)) return false;
+    const values = [...group.querySelectorAll('.metadata-value')].map(x => cleanText(x.value));
+    if (writeMetadata(fresh ? addMetadata(source.value, id, name, values) : renameMetadata(source.value, id, old, name), true)) {
+      group.dataset.key = openKey = name;
+      group.removeAttribute('data-new');
+      newMetadata = false;
       field.value = name;
-    } else field.value = key;
+      group.querySelectorAll('.metadata-value').forEach((input, i) => {
+        input.setAttribute('aria-label', t('panel.itemValue', { name, n: i + 1 }));
+        input.parentElement.querySelector('[data-action="metadata-value-delete"]')?.setAttribute('aria-label', t('panel.metadataValueDelete', { name, value: input.value }));
+      });
+      if (fresh) {
+        group.insertAdjacentHTML('beforeend', `<button type="button" data-action="metadata-delete" class="outline danger metadata-delete"><span aria-hidden="true">🗑</span> ${t('panel.metadataDelete')}</button>`);
+        const active = group.contains(document.activeElement) ? document.activeElement : null,
+          start = active?.selectionStart, end = active?.selectionEnd, direction = active?.selectionDirection,
+          top = $('panel').scrollTop,
+          row = document.createElement('div'), summary = document.createElement('button');
+        row.className = 'metadata-row';
+        summary.type = 'button';
+        summary.className = 'metadata-summary';
+        summary.dataset.action = 'metadata-open';
+        summary.setAttribute('aria-expanded', 'true');
+        summary.innerHTML = '<span></span><span></span>';
+        group.before(row);
+        row.append(summary, group);
+        if (active && document.activeElement !== active) {
+          active.focus({ preventScroll: true });
+          if (typeof start === 'number') active.setSelectionRange(start, end, direction);
+          $('panel').scrollTop = top;
+        }
+      }
+      syncMetadataSummary(group);
+      return true;
+    }
+    if (!fresh) field.value = old;
+    return false;
+  }
+
+  function typedMetadata(field) {
+    const group = field.closest('.metadata-edit');
+    if (group.hasAttribute('data-new')) {
+      field.parentElement.querySelector('[data-action="metadata-value-delete"]')?.setAttribute('aria-label', t('panel.metadataValueDelete', { name: group.dataset.key, value: field.value }));
+      return;
+    }
+    const key = group.dataset.key, id = state.selection.id,
+      values = [...listOf(state.model.nodes.get(id).metadata[key])];
+    values[+field.dataset.i] = cleanText(field.value);
+    field.parentElement.querySelector('[data-action="metadata-value-delete"]')?.setAttribute('aria-label', t('panel.metadataValueDelete', { name: key, value: field.value }));
+    if (writeMetadata(setMetadata(source.value, id, key, values))) syncMetadataSummary(group);
+  }
+
+  function metadataAction(action, button) {
+    if (!canEdit()) return;
+    const id = state.selection.id, group = button.closest('.metadata-edit');
+    if (action === 'metadata-open') {
+      const key = button.dataset.key;
+      if (!newMetadata && openKey === key) { openKey = null; return renderMetadata('.metadata-summary', key); }
+      newMetadata = false; openKey = key;
+      return renderMetadata('.metadata-value');
+    }
+    if (action === 'metadata-add') {
+      openKey = null; newMetadata = true;
+      return renderMetadata('.metadata-key');
+    }
+    if (!group) return;
+    const key = group.dataset.key;
+    if (action === 'metadata-delete') {
+      const keys = Object.keys(state.model.nodes.get(id).metadata), next = keys[keys.indexOf(key) + 1] || keys[keys.indexOf(key) - 1];
+      if (writeMetadata(setMetadata(source.value, id, key, []), true)) { openKey = null; renderMetadata(next ? '.metadata-summary' : '.metadata-add', next); }
+      return;
+    }
+    if (group.hasAttribute('data-new')) {
+      const values = [...group.querySelectorAll('.metadata-value')].map(input => input.value);
+      if (action === 'metadata-value-add') values.push('');
+      else values.splice(+button.dataset.i, 1);
+      group.querySelectorAll('.metadata-value-line').forEach(line => line.remove());
+      group.querySelector('.metadata-label').insertAdjacentHTML('afterend', metadataValues(key, values));
+      const fields = group.querySelectorAll('.metadata-value');
+      fields[action === 'metadata-value-add' ? fields.length - 1 : Math.min(+button.dataset.i, fields.length - 1)]?.focus();
+      return;
+    }
+    const values = [...listOf(state.model.nodes.get(id).metadata[key])];
+    if (action === 'metadata-value-add') values.push('');
+    else values.splice(+button.dataset.i, 1);
+    if (writeMetadata(setMetadata(source.value, id, key, values), true)) {
+      group.remove();
+      renderMetadata(action === 'metadata-value-add' ? '.metadata-value-line:last-of-type .metadata-value' : '.metadata-value');
+    }
+  }
+
+  // A redraw must not take the cursor away from a control that still represents the same selection.
+  function rememberPanelFocus(panel) {
+    const el = document.activeElement;
+    if (!panel.contains(el)) return null;
+    const group = el.closest('.metadata-edit'), summary = el.closest('.metadata-summary');
+    return {
+      id: el.id, key: group?.dataset.key, fresh: group?.hasAttribute('data-new'),
+      summary: summary?.dataset.key, action: el.dataset.action, index: el.dataset.i,
+      metadataKey: el.matches('.metadata-key'), metadataValue: el.matches('.metadata-value'),
+      start: typeof el.selectionStart === 'number' ? el.selectionStart : null,
+      end: typeof el.selectionEnd === 'number' ? el.selectionEnd : null,
+      direction: el.selectionDirection, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop,
+    };
+  }
+
+  function restorePanelFocus(panel, saved) {
+    if (!saved) return;
+    let el;
+    if (saved.summary !== undefined) el = [...panel.querySelectorAll('.metadata-summary')].find(x => x.dataset.key === saved.summary);
+    else if (saved.metadataKey || saved.metadataValue || (saved.action && saved.key !== undefined)) {
+      const group = [...panel.querySelectorAll('.metadata-edit')].find(x => x.dataset.key === saved.key && x.hasAttribute('data-new') === saved.fresh);
+      if (group) {
+        if (saved.metadataKey) el = group.querySelector('.metadata-key');
+        else if (saved.metadataValue) el = [...group.querySelectorAll('.metadata-value')].find(x => x.dataset.i === saved.index);
+        else el = [...group.querySelectorAll('[data-action]')].find(x => x.dataset.action === saved.action && x.dataset.i === saved.index);
+      }
+    } else if (saved.id) el = document.getElementById(saved.id);
+    else if (saved.action) el = [...panel.querySelectorAll('[data-action]')].find(x => x.dataset.action === saved.action);
+    if (!el || !panel.contains(el)) return;
+    el.focus({ preventScroll: true });
+    if (saved.start !== null && typeof el.setSelectionRange === 'function') el.setSelectionRange(saved.start, saved.end, saved.direction);
+    el.scrollLeft = saved.scrollLeft;
+    el.scrollTop = saved.scrollTop;
   }
 
   function renderPanel() {
@@ -189,13 +256,25 @@
         `<div class="head"><div><h2>${t('panel.label')}</h2><p class="${className}">${what}</p></div>${closeButton}</div>`,
       action = (name, key, className = 'outline') =>
         `<button type="button" class="${className}" data-action="${name}">${t(key)}</button>`;
-    // a new key typed and not added yet stays while the panel is drawn again for the same box
-    const shown = !panel.hidden && panel.querySelector('.props'),
-      draft = shown && shown.dataset.box === state.selection.id ? [$('prop-new-key').value, $('prop-new-value').value] : null;
+    const selection = state.selection, selectionKey = selection.type + ':' + (selection.id ?? selection.line ?? selection.ids?.join(',') ?? ''),
+      sameSelection = !panel.hidden && renderedSelection === selectionKey,
+      focused = sameSelection ? rememberPanelFocus(panel) : null,
+      shown = panel.hidden ? null : panel.querySelector('.metadata'), oldGroup = shown?.querySelector('.metadata-edit'),
+      sameBox = shown && shown.dataset.box === state.selection.id,
+      draft = sameBox && oldGroup && ((newMetadata && oldGroup.hasAttribute('data-new')) || (!newMetadata && oldGroup.dataset.key === openKey))
+        ? [oldGroup.querySelector('.metadata-key').value, ...[...oldGroup.querySelectorAll('.metadata-value')].map(x => x.value)] : null,
+      top = panel.scrollTop;
+    if (sameBox && newMetadata && oldGroup?.hasAttribute('data-new') && !oldGroup.querySelector('.metadata-key').value.trim() && !oldGroup.contains(document.activeElement)) newMetadata = false;
+    if (metadataBox !== state.selection.id) { metadataBox = state.selection.id; openKey = null; newMetadata = false; }
+    renderedSelection = selectionKey;
+    renderingPanel = true;
     panel.hidden = false;
     panel.scrollTop = 0;
     if (state.selection.type === 'boxes') {
       panel.innerHTML = `${head(t('panel.boxes', { n: state.selection.ids.length }))}<p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons">${action('copy', 'panel.copy')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
+      restorePanelFocus(panel, focused);
+      if (sameSelection) panel.scrollTop = top;
+      renderingPanel = false;
       return;
     }
     if (state.selection.type === 'box') {
@@ -220,9 +299,19 @@ ${(() => {
         .join('')}</select></label>`
     : '';
 })()}
-<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${propsSection(n)}`;
-      panel.querySelectorAll('.prop[data-key]').forEach(labelProp);
-      if (draft) [$('prop-new-key').value, $('prop-new-value').value] = draft;
+<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${metadataSection(n, newMetadata && draft ? draft.slice(1) : null)}`;
+      if (draft) {
+        const group = panel.querySelector('.metadata-edit');
+        if (group) {
+          group.querySelector('.metadata-key').value = draft[0];
+          if (!newMetadata) {
+            group.querySelectorAll('.metadata-value').forEach((input, i) => {
+              if (draft[i + 1] !== undefined && cleanText(draft[i + 1]) === input.value) input.value = draft[i + 1];
+            });
+            syncMetadataSummary(group);
+          }
+        }
+      }
     } else {
       const e = selectedArrow(),
         r = state.model.rels.find(r => r.line === state.selection.line),
@@ -249,6 +338,9 @@ ${(() => {
 ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r.label, t('panel.sentenceHint'))}${endField('b', t('panel.to'))}${field('link-protocol', t('panel.protocol'), r.tech, t('panel.protocolHint'))}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>${t('panel.async')}</label>
 <div class="buttons">${action('reverse', 'panel.reverse')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
     }
+    restorePanelFocus(panel, focused);
+    if (sameSelection) panel.scrollTop = top;
+    renderingPanel = false;
   }
 
   $('panel').addEventListener('submit', e => {
@@ -256,17 +348,31 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     document.activeElement?.blur();
   });
 
-  // Escape and undo leave a key half typed: it goes back to what it was before the panel closes
   $('panel').addEventListener('keydown', e => {
+    const group = e.target.closest('.metadata-edit');
+    if (!group || e.isComposing) return;
     const undoes = (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key);
-    if (e.target.matches('.prop-key') && (e.key === 'Escape' || undoes)) e.target.value = e.target.closest('.prop').dataset.key;
+    if (undoes && e.target.matches('.metadata-key')) e.target.value = group.dataset.key;
+    if (e.key !== 'Escape' && e.key !== 'Enter') return;
+    if (e.key === 'Enter' && e.target.closest('button')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Enter' && (e.target.matches('.metadata-key') || group.hasAttribute('data-new')) && !renamedKey(group.querySelector('.metadata-key'))) return;
+    else if (e.key === 'Escape' && e.target.matches('.metadata-key')) e.target.value = group.dataset.key;
+    const key = group.dataset.key;
+    openKey = null; newMetadata = false;
+    renderMetadata(key ? '.metadata-summary' : '.metadata-add', key);
   });
 
-  // Enter in the fields of a new key adds it
-  $('panel').addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || !/^prop-new-/.test(e.target.id) || e.isComposing) return;
-    e.preventDefault();
-    propAction('prop-add', e.target);
+  $('panel').addEventListener('focusout', e => {
+    const group = e.target.closest('.metadata-edit[data-new]');
+    if (!group) return;
+    setTimeout(() => {
+      if (group.isConnected && group.hasAttribute('data-new') && !group.querySelector('.metadata-key').value.trim() && !group.contains(document.activeElement)) {
+        newMetadata = false;
+        group.remove();
+      }
+    }, 0);
   });
 
   $('panel').addEventListener('input', e => {
@@ -274,11 +380,11 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       !state.selection ||
       state.selection.type === 'boxes' ||
       /^(link-group|link-a|link-b|box-side|box-reference|box-inside)$/.test(e.target.id) ||
-      (e.target.closest('.props') && !e.target.matches('.prop-value')) ||
+      (e.target.closest('.metadata') && !e.target.matches('.metadata-value')) ||
       !canEdit()
     )
       return;
-    if (e.target.matches('.prop-value')) return typedValue(e.target);
+    if (e.target.matches('.metadata-value')) return typedMetadata(e.target);
     const v = i => cleanText($(i).value);
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
@@ -291,7 +397,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   });
 
   $('panel').addEventListener('change', e => {
-    if (e.target.matches('.prop-key')) {
+    if (renderingPanel) return;
+    if (e.target.matches('.metadata-key')) {
       if (canEdit()) renamedKey(e.target);
       return;
     }
@@ -337,14 +444,15 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       state.newBox = (p ? p + '.' : '') + id;
       state.selection = { type: 'box', id: state.newBox };
       writeLines(L, true);
-      $('panel').querySelector('.props').dataset.box = state.newBox;
+      $('panel').querySelector('.metadata').dataset.box = state.newBox;
+      metadataBox = state.newBox;
     }
   });
 
   $('panel').addEventListener('click', e => {
     const a = e.target.closest('[data-action]')?.dataset.action;
     if (!a) return;
-    if (/^(prop|value)-/.test(a)) return propAction(a, e.target.closest('[data-action]'));
+    if (/^metadata-/.test(a)) return metadataAction(a, e.target.closest('[data-action]'));
     if (a === 'close') clearSelection();
     if (a === 'delete') deleteSelection();
     if (a === 'copy') editor.copyText(copyBoxes(source.value, selectedIds()), editor.copiedMessage());

@@ -17,6 +17,7 @@ One element on each line:
 - `title "Name of the diagram"`
 - `name = type "Title" "Description" "Technology"` is a box. Description and technology are optional.
 - A box with things inside ends with `{`; `}` alone on a line closes it.
+- Inside a box, `metadata {` opens free metadata. Write one `key: "value"` per line; lists use `key: "one", "two"`. Close the block with `}` alone. Keys follow the same naming rules as boxes.
 - `a -> b "Sentence" "Protocol"` is a call; `a --> b` is an asynchronous message. Sentence and protocol are optional.
 - `direction horizontal` or `direction vertical`, if the picture clearly flows one way.
 - `b below a` (also `above`, `left-of`, `right-of`) places a box. Use only when the layout matters.

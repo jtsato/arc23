@@ -135,11 +135,11 @@ function toJson(model) {
         title: n.title,
         description: n.description,
         technology: n.tech,
-        props: n.props,
+        metadata: n.metadata,
       }),
     ),
     links = model.rels.map(r => filled({ from: r.a, to: r.b, label: r.label, protocol: r.tech, async: r.dash }));
-  const whole = filled({ format: 1, title: model.title, boxes, links });
+  const whole = filled({ format: 2, title: model.title, boxes, links });
   return JSON.stringify(whole, null, 2) + '\n';
 }
 

@@ -8,7 +8,7 @@
     ['title', 'title "Store"', 'start', 'The name of the diagram', 'O nome do diagrama'],
     ['=', 'api = cloudrun "Orders"', 'name', 'Declares a box: name = type "Title"', 'Declara uma caixa: nome = tipo "Título"'],
     ['{', 'store = system "Store" {', 'box', 'Opens a box that has something inside, at the end of its line', 'Abre uma caixa com algo dentro, no fim da linha dela'],
-    ['}', '}', 'start', 'Closes a box or a props block, alone on its line', 'Fecha uma caixa ou um bloco props, sozinho na linha'],
+    ['}', '}', 'start', 'Closes a box or a metadata block, alone on its line', 'Fecha uma caixa ou um bloco metadata, sozinho na linha'],
     ['->', 'api -> db "Reads from"', 'link', 'A direct call', 'Uma chamada direta'],
     ['-->', 'api --> events "Publishes to"', 'link', 'An asynchronous message, drawn dashed', 'Uma mensagem assíncrona, tracejada'],
     ['above', 'cache above db', 'hint', 'Places a box above another', 'Põe uma caixa acima de outra'],
@@ -20,7 +20,7 @@
     ['direction', 'direction horizontal', 'start', 'The direction of this level', 'A direção deste nível'],
     ['horizontal', 'direction horizontal', 'direction', 'Boxes follow from left to right', 'As caixas seguem da esquerda para a direita'],
     ['vertical', 'direction vertical', 'direction', 'Boxes follow from top to bottom', 'As caixas seguem de cima para baixo'],
-    ['props', 'props {', 'start', 'Free information about a box; it does not change the drawing', 'Informações livres de uma caixa; não mudam o desenho'],
+    ['metadata', 'metadata {', 'start', 'Free information about a box; it does not change the drawing', 'Informações livres de uma caixa; não mudam o desenho'],
     ['//', '// a note', 'start', 'A comment, up to the end of the line', 'Um comentário, até o fim da linha'],
   ].map(([word, write, where, en, pt]) => ({ word, write, where, about: { en, pt } }));
 
@@ -95,7 +95,7 @@
     ],
     ['svc', 'api = service "Service" "What it does" "Technology"', 'A service', 'Um serviço'],
     ['link', 'from -> to "Sentence that links the two" "Protocol"', 'A connection with a sentence and a protocol', 'Uma conexão com frase e protocolo'],
-    ['props', 'props {\n  owner: "Team"\n}', 'Properties of a box', 'Propriedades de uma caixa'],
+    ['metadata', 'metadata {\n  owner: "Team"\n}', 'Properties of a box', 'Propriedades de uma caixa'],
   ].map(([name, text, en, pt]) => ({ name, text, about: { en, pt } }));
 
   Object.assign(Arc23, { REFERENCE: { words, kinds, templates, kindInfo } });

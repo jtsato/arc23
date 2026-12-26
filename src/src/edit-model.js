@@ -12,22 +12,22 @@
       const [code, comment] = splitComment(l);
       return code.trimEnd() + ' {' + (comment ? ' ' + comment : '');
     },
-    // where what comes first inside a box goes: after its own line, or after its props
-    insideStart = n => n.propsBlock?.end ?? n.lineIndex;
+    // where what comes first inside a box goes: after its own line, or after its metadata
+    insideStart = n => n.metadataBlock?.end ?? n.lineIndex;
 
-  // ---------- the free properties of a box, in its props block. The values are a list; the text takes them as written
-  const propText = (key, values) => `${key}: ${values.map(v => `"${v}"`).join(', ')}`;
+  // ---------- the free properties of a box, in its metadata block. The values are a list; the text takes them as written
+  const metadataText = (key, values) => `${key}: ${values.map(v => `"${v}"`).join(', ')}`;
 
   // writes a new line, and the block and the braces of the box when they are not there yet. The parser checks the key
-  function addProp(src, id, key, values) {
+  function addMetadata(src, id, key, values) {
     const n = parse(src).nodes.get(id),
       lines = src.split('\n'),
-      block = n.propsBlock,
+      block = n.metadataBlock,
       indent = indentOf(lines[n.lineIndex]),
-      line = indent + '    ' + propText(key, values);
+      line = indent + '    ' + metadataText(key, values);
     if (block) lines.splice(block.end, 0, line);
     else {
-      const added = [indent + '  props {', line, indent + '  }'];
+      const added = [indent + '  metadata {', line, indent + '  }'];
       if (n.opens) lines.splice(n.lineIndex + 1, 0, ...added);
       else lines.splice(n.lineIndex, 1, openBrace(lines[n.lineIndex]), ...added, indent + '}');
     }
@@ -35,13 +35,13 @@
   }
 
   // new values for a key that is there. Without values the key goes, and with the last key, the block; comments stay
-  function setProp(src, id, key, values) {
-    const { propsBlock: block } = parse(src).nodes.get(id),
+  function setMetadata(src, id, key, values) {
+    const { metadataBlock: block } = parse(src).nodes.get(id),
       lines = src.split('\n'),
       at = block?.lines.get(key);
     if (at === undefined) return src;
     const comment = splitComment(lines[at])[1];
-    if (values.length) lines[at] = indentOf(lines[at]) + propText(key, values) + (comment ? '  ' + comment : '');
+    if (values.length) lines[at] = indentOf(lines[at]) + metadataText(key, values) + (comment ? '  ' + comment : '');
     else if (block.lines.size > 1) lines.splice(at, 1);
     else {
       const comments = lines.slice(block.start, block.end + 1).flatMap((l, i) => {
@@ -54,8 +54,8 @@
     return lines.join('\n');
   }
 
-  function renameProp(src, id, key, to) {
-    const at = parse(src).nodes.get(id).propsBlock?.lines.get(key),
+  function renameMetadata(src, id, key, to) {
+    const at = parse(src).nodes.get(id).metadataBlock?.lines.get(key),
       lines = src.split('\n');
     if (at !== undefined) lines[at] = lines[at].replace(/^(\s*)\w+/, (_, indent) => indent + to);
     return lines.join('\n');
@@ -408,5 +408,5 @@
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
 
-  Object.assign(Arc23, { moveBox, copyBoxes, pasteBoxes, addProp, setProp, renameProp });
+  Object.assign(Arc23, { moveBox, copyBoxes, pasteBoxes, addMetadata, setMetadata, renameMetadata });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

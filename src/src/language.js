@@ -10,10 +10,10 @@
   function unreadable(s, fail) {
     const bare = s.replace(/"[^"]*"/g, '""');
     if (/[“”]/.test(bare)) fail('error.curlyQuotes', 'write straight quotes, like "text", and not curly ones');
-    if (bare === '{') fail('error.braceAlone', '{ goes at the end of the line that it opens, as in store = system "Store" { or props {, and not on a line of its own');
+    if (bare === '{') fail('error.braceAlone', '{ goes at the end of the line that it opens, as in store = system "Store" { or metadata {, and not on a line of its own');
     if (bare.includes('}')) fail('error.braceClose', 'write the } that closes a box alone on its line');
-    if (/^props$/i.test(s))
-      fail('error.propsOpen', 'write props { in lower case and alone on its line, then one key: "value" per line, and } on its own line');
+    if (/^metadata$/i.test(s))
+      fail('error.metadataOpen', 'write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line');
     if (/->|<-|--|=>|[←→⇒]/.test(bare))
       fail('error.linkLine', 'write a connection as from -> to "Sentence" "Protocol", or --> for a message. One on each line, texts in quotes');
     const name = s.match(/^([^="]*?)\s*=/)?.[1];
@@ -27,7 +27,7 @@
       fail('error.hintLine', 'write a position as box below other, with above, below, right-of or left-of, then own-column or own-row if needed');
     fail(
       'error.unreadable',
-      'could not read this line. Write a box (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, props, } or a // comment',
+      'could not read this line. Write a box (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, metadata, } or a // comment',
     );
   }
 
@@ -38,8 +38,8 @@
       rawHints = [],
       directions = new Map();
     let title = '';
-    // the box whose props block is being read
-    let propsOf = null;
+    // the box whose metadata block is being read
+    let metadataOf = null;
     src.split('\n').forEach((full, i) => {
       const s = full.replace(/("[^"]*")|\/\/.*$/g, (m, q) => q || '').trim(),
         fail = (key, m, values) => {
@@ -47,36 +47,36 @@
         };
       let m;
       if (!s) return;
-      // inside props, a line is a key and its values, never a box, a link or a hint
-      if (propsOf) {
+      // inside metadata, a line is a key and its values, never a box, a link or a hint
+      if (metadataOf) {
         if (/[“”]/.test(s.replace(/"[^"]*"/g, '""'))) fail('error.curlyQuotes', 'write straight quotes, like "text", and not curly ones');
-        const block = propsOf.propsBlock;
+        const block = metadataOf.metadataBlock;
         if (s === '}') {
           block.end = i;
-          propsOf = null;
+          metadataOf = null;
           return;
         }
         if (!(m = s.match(/^([^:"]*?)\s*:\s*(.*)$/)))
-          fail('error.propsLine', 'inside props, each line is key: "value". Close the block with }');
+          fail('error.metadataLine', 'inside metadata, each line is key: "value". Close the block with }');
         const [, name, values] = m;
-        if (!name) fail('error.propsNoKey', 'write the key before ":", like squad: "Payments"');
+        if (!name) fail('error.metadataNoKey', 'write the key before ":", like squad: "Payments"');
         if (!/^[A-Za-z]\w*$/.test(name))
-          fail('error.propsKey', `"${name}" cannot be a key. Start with a letter and use only letters, digits and _, without accents or spaces`, { name });
+          fail('error.metadataKey', `"${name}" cannot be a key. Start with a letter and use only letters, digits and _, without accents or spaces`, { name });
         if (/^"[^"]*"(?:\s*,\s*"[^"]*")*\s*\}$/.test(values))
-          fail('error.propsClose', `put the } that closes props alone on the line after "${name}"`, { name });
+          fail('error.metadataClose', `put the } that closes metadata alone on the line after "${name}"`, { name });
         if (!/^"[^"]*"(?:\s*,\s*"[^"]*")*$/.test(values))
-          fail('error.propsValue', `write the value of "${name}" in quotes: "one value", or "one", "two" for a list`, { name });
+          fail('error.metadataValue', `write the value of "${name}" in quotes: "one value", or "one", "two" for a list`, { name });
         if (block.lines.has(name)) {
           const line = block.lines.get(name) + 1;
-          fail('error.propsKeyTwice', `the key "${name}" is already on line ${line}. Write it once, with its values separated by commas`, {
+          fail('error.metadataKeyTwice', `the key "${name}" is already on line ${line}. Write it once, with its values separated by commas`, {
             name,
             line,
           });
         }
         const list = [...values.matchAll(/"([^"]*)"/g)].map(v => v[1]);
         // without a prototype, a key like "constructor" is only a key
-        propsOf.props ??= Object.create(null);
-        propsOf.props[name] = list.length > 1 ? list : list[0];
+        metadataOf.metadata ??= Object.create(null);
+        metadataOf.metadata[name] = list.length > 1 ? list : list[0];
         block.lines.set(name, i);
         return;
       }
@@ -86,16 +86,16 @@
         nodes.get(stack.pop()).endIndex = i;
         return;
       }
-      if (/^props\s*[=:]?\s*\{/i.test(s)) {
-        if (!/^props\s*\{$/.test(s))
-          fail('error.propsOpen', 'write props { in lower case and alone on its line, then one key: "value" per line, and } on its own line');
-        if (!scope) fail('error.propsOutside', 'props goes inside a box: write it between the { } of a box');
-        propsOf = nodes.get(scope);
-        if (propsOf.propsBlock) {
-          const line = propsOf.propsBlock.start + 1;
-          fail('error.propsTwice', `this box already has a props block, on line ${line}. Keep all the keys in that one`, { line });
+      if (/^metadata\s*[=:]?\s*\{/i.test(s)) {
+        if (!/^metadata\s*\{$/.test(s))
+          fail('error.metadataOpen', 'write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line');
+        if (!scope) fail('error.metadataOutside', 'metadata goes inside a box: write it between the { } of a box');
+        metadataOf = nodes.get(scope);
+        if (metadataOf.metadataBlock) {
+          const line = metadataOf.metadataBlock.start + 1;
+          fail('error.metadataTwice', `this box already has a metadata block, on line ${line}. Keep all the keys in that one`, { line });
         }
-        propsOf.propsBlock = { start: i, end: i, lines: new Map() };
+        metadataOf.metadataBlock = { start: i, end: i, lines: new Map() };
         return;
       }
       if ((m = s.match(/^title\s+"([^"]*)"$/i))) {
@@ -167,9 +167,9 @@
       }
       unreadable(s, fail);
     });
-    if (propsOf || stack.length) {
-      const name = propsOf ? 'props' : stack.pop(),
-        open = (propsOf ? propsOf.propsBlock.start : nodes.get(name).lineIndex) + 1;
+    if (metadataOf || stack.length) {
+      const name = metadataOf ? 'metadata' : stack.pop(),
+        open = (metadataOf ? metadataOf.metadataBlock.start : nodes.get(name).lineIndex) + 1;
       throw {
         line: src.split('\n').length,
         m: `"${name}", opened on line ${open}, is missing its closing }. Write } alone on a line after what is inside`,

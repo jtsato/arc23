@@ -18,20 +18,20 @@
   // the boxes declared in the text, and where the line of the cursor is
   function scan(lines, cursorLine) {
     const boxes = new Map(),
-      withProps = new Set(),
+      withMetadata = new Set(),
       stack = [];
-    let inProps = false,
-      at = { scope: '', inProps: false };
+    let inMetadata = false,
+      at = { scope: '', inMetadata: false };
     lines.forEach((full, i) => {
       const s = code(full),
         scope = stack[stack.length - 1] || '';
-      if (i === cursorLine) at = { scope, inProps };
+      if (i === cursorLine) at = { scope, inMetadata };
       let m;
-      if (inProps) inProps = s !== '}';
+      if (inMetadata) inMetadata = s !== '}';
       else if (s === '}') stack.pop();
-      else if (/^props\s*\{$/.test(s)) {
-        inProps = true;
-        withProps.add(scope);
+      else if (/^metadata\s*\{$/.test(s)) {
+        inMetadata = true;
+        withMetadata.add(scope);
       } else if ((m = s.match(/^([A-Za-z]\w*)\s*=\s*([^\s"]+)\s+"([^"]*)".*?(\{)?$/))) {
         const id = (scope ? scope + '.' : '') + m[1],
           kind = m[2].toLowerCase();
@@ -39,7 +39,7 @@
         if (m[4]) stack.push(id);
       }
     });
-    return { boxes, withProps, ...at };
+    return { boxes, withMetadata, ...at };
   }
 
   // the same search of a name as the one of the language: from the level of the line up, and then anywhere, if only one
@@ -101,7 +101,7 @@
     if (bare.includes('//') || (bare.match(/"/g) || []).length % 2) return null;
     let m;
     const found = (word, type, items) => ({ word, type, items });
-    if (place.inProps) return (m = before.match(/^\s*(\}?)$/)) && found(m[1], 'close', wordItems(['}']));
+    if (place.inMetadata) return (m = before.match(/^\s*(\}?)$/)) && found(m[1], 'close', wordItems(['}']));
     if ((m = before.match(/^\s*[A-Za-z]\w*\s*=\s*([\w\-/]*)$/))) return found(m[1], 'kind', kindItems());
     if ((m = before.match(/^\s*([\w.]+)\s*(?:-->|->)\s*([\w.]*)$/))) return found(m[2], 'target', boxItems(place, [m[1]]));
     if ((m = before.match(new RegExp(`^\\s*([\\w.]+)\\s+${POSITION}\\s+((?:[\\w.]+\\s*,\\s*)*)([\\w.]*)$`, 'i'))))
@@ -112,7 +112,7 @@
       return found(m[2], 'own', wordItems([/^(ab|be)/i.test(m[1]) ? 'own-column' : 'own-row']));
     // after the texts of a box, what opens it
     if ((m = bare.match(/^\s*[A-Za-z]\w*\s*=\s*[^\s"]+(?:\s+""){1,3}\s+(\{?)$/))) return found(m[1], 'open', wordItems(['{']));
-    if ((m = before.match(/^\s*props\s+(\{?)$/))) return place.scope ? found(m[1], 'open', wordItems(['{'])) : null;
+    if ((m = before.match(/^\s*metadata\s+(\{?)$/))) return place.scope ? found(m[1], 'open', wordItems(['{'])) : null;
     if ((m = before.match(/^\s*([\w.]+)\s+([\w\-=>]*)$/))) {
       if (/^(title|direction)$/i.test(m[1])) return null;
       const declares = !m[1].includes('.') && !place.boxes.has((place.scope ? place.scope + '.' : '') + m[1]);
@@ -124,7 +124,7 @@
         ...wordItems([
           ...(inside ? [] : ['title']),
           'direction',
-          ...(inside && !place.withProps.has(inside) ? ['props'] : []),
+          ...(inside && !place.withMetadata.has(inside) ? ['metadata'] : []),
           ...(inside ? ['}'] : []),
           '//',
         ]),
@@ -282,8 +282,8 @@
     const { at, before, after, place: where } = here(),
       m = before.match(/^(\s*)(\w+)$/),
       template = m && templates.find(x => x.name === m[2]);
-    if (!template || after.trim() || where.inProps || source.selectionEnd !== at) return false;
-    if (template.name === 'props' && (!where.scope || where.withProps.has(where.scope))) return false;
+    if (!template || after.trim() || where.inMetadata || source.selectionEnd !== at) return false;
+    if (template.name === 'metadata' && (!where.scope || where.withMetadata.has(where.scope))) return false;
     const used = new Set([...where.boxes.keys()].flatMap(id => id.split('.'))),
       names = Object.fromEntries(
         [...template.text.matchAll(/^\s*(\w+) =/gm)].map(x => [x[1], freeName(x[1], used)]),
