@@ -246,7 +246,7 @@
 
   reducedMotion.addEventListener('change', runPulses);
 
-  drawing.addEventListener('pointerleave', () => focusBox());
+  drawing.addEventListener('pointerleave', dropMouseFocus);
 
   // whoever goes through the boxes with the keyboard sees the same
   const holdBox = (id, ringOnly) => {

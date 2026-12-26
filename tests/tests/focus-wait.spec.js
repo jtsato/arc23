@@ -304,6 +304,19 @@ test('the focus of the keyboard stays with its box when the diagram is drawn aga
   }
 });
 
+test('the mouse leaving the drawing does not cancel the focus of the keyboard', async ({ editor }) => {
+  await open(editor);
+  await editor.page.mouse.move(...(await blank(editor)));
+  await editor.box('C').focus();
+  await editor.page.keyboard.press('Shift+Tab');
+  await editor.page.keyboard.press('Tab');
+  await run(editor, 500);
+  expect(await seen(editor)).toEqual(ON_C);
+  await editor.page.mouse.move(5, 5);
+  await expect(editor.box('C')).toBeFocused();
+  expect(await seen(editor)).toEqual(ON_C);
+});
+
 // finds a box with Ctrl+K and goes to it
 const find = async (editor, title) => {
   await editor.page.keyboard.press('Control+k');

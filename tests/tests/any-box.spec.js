@@ -157,7 +157,7 @@ for (const tool of ['the hand', 'Select'])
     if (tool === 'Select') await editor.useSelect();
     const p = await at(editor, 'Empty', 0.2);
     await editor.page.mouse.click(...p);
-    await editor.page.getByRole('heading', { name: 'Untitled diagram' }).click();
+    await editor.page.getByRole('button', { name: 'Arc23: go to the Overview' }).click();
     await editor.page.mouse.click(...p);
     await arrive(frames);
     expect(await editor.level()).toBe('Overview');
