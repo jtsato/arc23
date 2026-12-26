@@ -33,7 +33,8 @@ for (const scheme of ['light', 'dark']) {
       // the line with the cursor is not marked: the mark comes when the cursor leaves it
       await expect(line).toHaveCount(0);
       await editor.page.keyboard.press('Control+Home');
-      expect((await drawn(line, '::after')).content).toBe('"!"');
+      // the highlight is drawn again when the cursor moves: an element read in between has no style
+      await expect.poll(async () => (await drawn(line, '::after')).content).toBe('"!"');
       expect((await icon()).content).toBe('""');
       expect((await icon()).display).toBe('inline-block');
       await editor.write(TEXT);
