@@ -122,7 +122,7 @@ test('with no other drawing, Open recent is disabled', async ({ editor }) => {
   await editor.button('Menu').click();
   await expect(editor.menuItem('Open recent')).toBeEnabled();
   await editor.menuItem('Open recent').click();
-  await expect(menu(editor, 'Open recent').getByRole('menuitem')).toHaveText([/^New system|^My system/, /^Untitled/]);
+  await expect(menu(editor, 'Open recent').locator('[data-recent]')).toHaveText([/^New system|^My system/, /^Untitled/]);
 });
 
 test('the search is a button of the top bar, and Ctrl+K still opens it', async ({ editor }) => {
@@ -247,7 +247,7 @@ const SUBMENUS = ['Export', 'Examples', 'Preferences', 'Open recent'];
 const options = m =>
   m.evaluate(m =>
     [...m.querySelectorAll('button, a')]
-      .filter(b => b.offsetParent)
+      .filter(b => b.offsetParent && !b.matches('[data-delete-recent]'))
       .map(b => {
         const range = document.createRange(),
           words = [...b.childNodes].find(n => !n.matches?.('svg, .keys')),

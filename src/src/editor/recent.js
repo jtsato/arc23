@@ -63,20 +63,50 @@
           : new Date(q).toLocaleDateString(editor.locale(), { day: 'numeric', month: 'short' });
   };
 
-  const listRecent = () => {
+  const listRecent = (focusId = '') => {
     clearTimeout(state.inputTimer);
     saveRecent();
     const list = readRecent(),
       ordered = list.filter(d => d.i === state.currentId).concat(list.filter(d => d.i !== state.currentId));
     $('recent').innerHTML = ordered
-      .map(
-        d =>
-          `<button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${d.i === state.currentId ? ' aria-current="true"' : ''}><span>${escapeXml(recentTitle(d))}</span><small>${d.i === state.currentId ? t('recent.open') : timeAgo(d.q)}</small></button>`,
-      )
+      .map(d => {
+        const title = recentTitle(d),
+          current = d.i === state.currentId;
+        return `<div class="recent-item" role="none"><button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${current ? ' aria-current="true"' : ''}><span>${escapeXml(title)}</span><small>${current ? t('recent.open') : timeAgo(d.q)}</small></button>${current ? '' : `<button type="button" role="menuitem" tabindex="-1" class="recent-delete" data-delete-recent="${escapeXml(d.i)}" aria-label="${escapeXml(t('recent.delete', { title }))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 3v7m4-7v7"/></svg></button>`}</div>`;
+      })
       .join('');
     // with only the open one, there is no other to go to
     $('menu-recent').disabled = ordered.every(d => d.i === state.currentId);
+    if (focusId) $('recent').querySelector(`[data-recent="${CSS.escape(focusId)}"]`)?.focus();
   };
+
+  async function deleteRecent(id, focusAttribute = 'data-delete-recent') {
+    const drawing = readRecent().find(d => d.i === id);
+    if (!drawing || id === state.currentId) return;
+    const confirmed = await ask(
+      t('dialog.deleteRecent'),
+      t('dialog.deleteRecentText', { title: recentTitle(drawing) }),
+      t('dialog.deleteRecentOk'),
+    );
+    if (!confirmed) {
+      editor.toggleMenu(true);
+      $('menu-recent').click();
+      listRecent(id);
+      $('recent').querySelector(`[${focusAttribute}="${CSS.escape(id)}"]`)?.focus();
+      return;
+    }
+    const latest = readRecent(),
+      latestOrdered = latest.filter(d => d.i === state.currentId).concat(latest.filter(d => d.i !== state.currentId)),
+      latestIndex = latestOrdered.findIndex(d => d.i === id),
+      next = latest.filter(d => d.i !== id),
+      remainingInDisplayOrder = latestOrdered.filter(d => d.i !== id),
+      nextId =
+        remainingInDisplayOrder[Math.min(Math.max(latestIndex, 0), remainingInDisplayOrder.length - 1)]?.i || state.currentId;
+    editor.toggleMenu(true);
+    $('menu-recent').click();
+    writeRecent(next);
+    listRecent(nextId);
+  }
 
   // puts a drawing on the screen; Undo starts over, because the previous one is still in the list
   function showDrawing(drawing, message) {
@@ -155,8 +185,20 @@
   }
 
   $('recent').addEventListener('click', e => {
+    const remove = e.target.closest('[data-delete-recent]');
+    if (remove) return deleteRecent(remove.dataset.deleteRecent);
     const b = e.target.closest('[data-recent]');
     if (b) openRecent(b.dataset.recent);
+  });
+
+  $('recent').addEventListener('keydown', e => {
+    if (e.key !== 'Delete') return;
+    const item = e.target.closest('[data-recent], [data-delete-recent]');
+    if (!item) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (item.hasAttribute('data-delete-recent')) return deleteRecent(item.dataset.deleteRecent);
+    if (item.getAttribute('aria-current') !== 'true') deleteRecent(item.dataset.recent, 'data-recent');
   });
 
   Object.assign(editor, { readRecent, writeRecent, setCurrent, saveRecent, listRecent, newDrawing });

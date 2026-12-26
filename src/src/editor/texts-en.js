@@ -221,6 +221,10 @@
     'dialog.removeOldestText':
       'The list keeps {max} drawings. “{title}” will be removed from this browser, and there is no undo.',
     'dialog.removeOldestOk': 'Remove and continue',
+    'dialog.deleteRecent': 'Delete this drawing?',
+    'dialog.deleteRecentText': '“{title}” will be permanently deleted from this browser. This cannot be undone.',
+    'dialog.deleteRecentOk': 'Delete drawing',
+    'recent.delete': 'Delete {title}',
     'dialog.rearrange': 'Rearrange the diagram?',
     'dialog.rearrangePositions': [
       'The boxes in “{level}” will go back to the automatic layout. This removes {n} position you chose. You can undo it.',
@@ -276,7 +280,7 @@
     'keys.addRemove': 'Add or remove a box from the selection',
     'keys.copy': 'Copy the selected boxes',
     'keys.paste': 'Paste boxes in this level',
-    'keys.delete': 'Delete the selected boxes or arrow',
+    'keys.delete': 'Delete the selected boxes or arrow; on a recent drawing, delete it after confirmation',
     'keys.undo': 'Undo',
     'keys.redo': 'Redo',
     'keys.ctrlSpace': 'Ctrl+Space',

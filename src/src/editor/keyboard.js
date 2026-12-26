@@ -234,7 +234,7 @@
       return openShortcuts();
     }
     if (c || e.ctrlKey || e.metaKey || e.altKey) return;
-    if ((k === 'delete' || k === 'backspace') && state.selection) {
+    if ((k === 'delete' || k === 'backspace') && state.selection && $('menu').hidden) {
       e.preventDefault();
       deleteSelection();
     }

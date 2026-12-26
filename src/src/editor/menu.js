@@ -124,7 +124,7 @@
     item.setAttribute('aria-expanded', 'false');
     $('menu-main').hidden = false;
     menu.hidden = true;
-    if (focusItem) item.focus();
+    if (focusItem) (item.disabled ? itemsOf($('menu-main'))[0] || $('menu-button') : item).focus();
   };
 
   const openSubmenu = (item, focusFirst) => {

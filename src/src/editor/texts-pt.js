@@ -221,6 +221,10 @@
     'dialog.removeOldestText':
       'A lista guarda {max} desenhos. “{title}” será removido deste navegador, e não há como desfazer.',
     'dialog.removeOldestOk': 'Remover e continuar',
+    'dialog.deleteRecent': 'Apagar este desenho?',
+    'dialog.deleteRecentText': '“{title}” será apagado permanentemente deste navegador. Não é possível desfazer esta ação.',
+    'dialog.deleteRecentOk': 'Apagar desenho',
+    'recent.delete': 'Apagar {title}',
     'dialog.rearrange': 'Reorganizar o diagrama?',
     'dialog.rearrangePositions': [
       'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posição que você escolheu. É possível desfazer.',
@@ -276,7 +280,7 @@
     'keys.addRemove': 'Incluir ou tirar da seleção',
     'keys.copy': 'Copiar as caixas selecionadas',
     'keys.paste': 'Colar caixas neste nível',
-    'keys.delete': 'Excluir o que está selecionado',
+    'keys.delete': 'Excluir o que está selecionado; em um desenho recente, excluir após confirmar',
     'keys.undo': 'Desfazer',
     'keys.redo': 'Refazer',
     'keys.ctrlSpace': 'Ctrl+Espaço',

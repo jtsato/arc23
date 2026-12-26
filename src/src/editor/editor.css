@@ -377,13 +377,36 @@ nav i {
 #recent {
   display: grid;
 }
+#recent .recent-item {
+  display: flex;
+  min-width: 0;
+}
+#recent .recent-item > [data-recent] {
+  flex: 1;
+  min-width: 0;
+}
 /* the name of a drawing stays in one line, and is cut */
 #menu #recent button {
   white-space: nowrap;
   overflow-wrap: normal;
 }
+#menu #recent .recent-delete {
+  justify-content: center;
+  width: var(--button);
+  min-width: var(--button);
+  padding: var(--pad);
+}
+#recent .recent-delete svg {
+  width: var(--icon);
+  height: var(--icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* a drawing has no icon: its column stays empty */
-#recent button::before {
+#recent [data-recent]::before {
   content: "";
   flex: none;
   width: var(--icon);
