@@ -280,7 +280,6 @@
     'keys.delete': 'Delete the selected boxes or arrow; on a recent drawing, delete it after confirmation',
     'keys.undo': 'Undo',
     'keys.redo': 'Redo',
-   'keys.formatCode': 'Format code',
     'keys.ctrlSpace': 'Ctrl+Space',
     'keys.complete': 'In the code, list what fits at the cursor',
     'keys.completeAlt': 'The same, where Ctrl+Space belongs to the system',

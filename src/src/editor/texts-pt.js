@@ -281,7 +281,6 @@
     'keys.undo': 'Desfazer',
     'keys.redo': 'Refazer',
     'keys.ctrlSpace': 'Ctrl+Espaço',
-   'keys.formatCode': 'Format code',
     'keys.complete': 'No código, listar o que cabe no cursor',
     'keys.completeAlt': 'O mesmo, onde Ctrl+Espaço é do sistema',
     'keys.template': 'No código, escrever o bloco de sys, svc, link ou metadata',

@@ -122,28 +122,16 @@
     syncStyle();
     closeStyles(true);
   });
-  // Global theme: light or dark, applies to all styles (sketch, c4, c4-classic).
-  // Starts light by default, even if the system is dark.
-  // Changing style does not change the theme.
-  // PNG exports use the current screen theme; Excalidraw/draw.io copies stay light.
-  // Button text: "Light theme. Switch to dark" / "Dark theme. Switch to light"
-  const themeKey = 'tema-v1';
-  const toggleTheme = () => {
-    state.theme = state.theme === 'light' ? 'dark' : 'light';
+  syncStyle();
+
+  $('theme').onclick = () => {
+    state.theme = themesOf(state.style).find(t => t !== state.scene.theme);
     try {
-      localStorage.setItem(themeKey, state.theme);
+      localStorage.setItem('tema-v1', state.theme);
     } catch {}
-    $('html').setAttribute('data-theme', state.theme);
     build();
     animateTo(state.view, 0);
   };
-  // initial: light unless the user had already chosen dark
-  if (!state.theme) {
-    state.theme = localStorage.getItem(themeKey) || 'light';
-    $('html').setAttribute('data-theme', state.theme);
-  }
-  // the button toggles light/dark
-  $('theme').onclick = toggleTheme;
 
   const closeLevelMenu = focus => {
     const menu = $('level-menu'), trigger = $('levels').querySelector('.level-more');
