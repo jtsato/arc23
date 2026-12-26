@@ -273,13 +273,13 @@ export async function handFrames(page) {
     performance.now = () => now;
     window.requestAnimationFrame = f => (queue.set(++id, f), id);
     window.cancelAnimationFrame = i => queue.delete(i);
-    const look = ms => ({
-      ms,
-      level: document.querySelector('#levels [aria-current]').textContent,
-      view: drawing.getAttribute('viewBox').split(' ').map(Number),
-      width: drawing.clientWidth,
-      height: drawing.clientHeight,
-    });
+    // the size of the drawing is read again only at another level: reading it makes the browser lay out the page, which
+    // at each ms takes most of the time of a test
+    const look = (ms, last) => {
+      const level = document.querySelector('#levels [aria-current]').textContent,
+        { width, height } = last?.level === level ? last : { width: drawing.clientWidth, height: drawing.clientHeight };
+      return { ms, level, view: drawing.getAttribute('viewBox').split(' ').map(Number), width, height };
+    };
     window.frames_ = {
       pending: () => queue.size,
       look: () => look(0),
@@ -292,7 +292,7 @@ export async function handFrames(page) {
             queue.delete(i);
             f(now);
           }
-          seen.push(look(now - t0));
+          seen.push(look(now - t0, seen.at(-1)));
         }
         // a later click is not the second of a double click
         if (!queue.size) now += 1000;

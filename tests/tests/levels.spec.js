@@ -95,20 +95,21 @@ async function found(editor, title, message) {
   expect(Math.abs(b.y + b.height / 2 - d.y - d.height / 2), message).toBeLessThan(3);
 }
 
-test('a click, a key or the wheel on the way to what the search found arrives at it', async ({ editor }) => {
-  const frames = await start(editor);
-  const page = editor.page,
-    mark = editor.drawing.locator('.mark-found').first(),
-    width = async () => (await frames.look()).view[2];
-  // an empty spot of the diagram, beside the code
-  const d = await editor.drawing.boundingBox(),
-    empty = [d.x + d.width - 40, d.y + 90];
-  // into another level, two levels down, and in the level already open
-  for (const [title, ms] of [
-    ['Cache', 355],
-    ['REST API', 500],
-    ['Rules engine', 60],
-  ]) {
+// into another level, two levels down, and in the level already open. One test each: under the load of the whole suite,
+// the three together went past the time of a test
+for (const [title, ms] of [
+  ['Cache', 355],
+  ['REST API', 500],
+  ['Rules engine', 60],
+])
+  test(`a click, a key or the wheel on the way to what the search found arrives at it: ${title}`, async ({ editor }) => {
+    const frames = await start(editor);
+    const page = editor.page,
+      mark = editor.drawing.locator('.mark-found').first(),
+      width = async () => (await frames.look()).view[2];
+    // an empty spot of the diagram, beside the code
+    const d = await editor.drawing.boundingBox(),
+      empty = [d.x + d.width - 40, d.y + 90];
     const before = title === 'Rules engine' ? 'REST API' : null;
     for (const [name, then] of [
       ['click', () => page.mouse.click(...empty)],
@@ -132,8 +133,7 @@ test('a click, a key or the wheel on the way to what the search found arrives at
       await found(editor, title, message);
       if (name !== 'click') await expect(mark, message).toBeVisible();
     }
-  }
-});
+  });
 
 test('after arriving at once, a click keeps the zoom of the person', async ({ editor }) => {
   const frames = await start(editor);
