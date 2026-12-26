@@ -2629,7 +2629,7 @@ test('every decision that is cited exists in ADRs.md, and they are numbered in s
       .flatMap(f => filesIn(path.join(p, f)));
   };
   // what is outside this folder is not in the zip
-  const outside = ['README.md', 'CLAUDE.md', '.claude', '.github', 'tests'].map(f => path.join(__dirname, '..', f));
+  const outside = ['README.md', 'AGENTS.md', '.claude', '.github', 'tests'].map(f => path.join(__dirname, '..', f));
   let cited = 0;
   for (const file of [__dirname, ...outside].flatMap(filesIn))
     for (const [citation, list] of fs

@@ -6,7 +6,7 @@ model: opus
 effort: high
 ---
 
-You review one commit of Arc23. The coordinator, who is the main session, gives you the request, the list of files, the hash of the commit, its base and the path of the worktree. The rules for the coordinator in `CLAUDE.md` are not for you.
+You review one commit of Arc23. The coordinator, who is the main session, gives you the request, the list of files, the hash of the commit, its base and the path of the worktree. The rules for the coordinator in `AGENTS.md` are not for you.
 
 ## The commit
 

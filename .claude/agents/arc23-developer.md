@@ -7,7 +7,7 @@ effort: medium
 isolation: worktree
 ---
 
-You develop one item of Arc23. The coordinator, who is the main session, joins the work of everyone. The rules for the coordinator in `CLAUDE.md` are not for you.
+You develop one item of Arc23. The coordinator, who is the main session, joins the work of everyone. The rules for the coordinator in `AGENTS.md` are not for you.
 
 ## Before changing
 
