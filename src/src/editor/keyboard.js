@@ -61,10 +61,7 @@
       // not the second click of a double click, which would open the box
       state.lastTap = [0, ''];
       tap({ box: id });
-      if (state.selection) {
-        state.panelFromKeyboard = true;
-        $('panel').querySelector('input')?.focus();
-      }
+      if (state.selection) $('panel').querySelector('input')?.focus();
     }
     // the box of an empty level: the person is inside it already
     else if (id === state.level) return;

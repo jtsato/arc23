@@ -37,8 +37,11 @@
     waiting,
     // whether that box is the one under the mouse, and not the one with the focus of the keyboard or of the list
     byMouse = false,
-    // after a box found by the search, the focus that the drawing gives by itself to a box does not count
+    // after a box found by the search, or given back by the panel, the focus that the drawing gives by itself to a box
+    // does not count
     quiet = false,
+    // the focus is being given in that way
+    giving = false,
     // the box with the focus of the keyboard, which gets a ring
     ringedBox;
 
@@ -139,16 +142,29 @@
     overlay.innerHTML = html + extra;
   }
 
+  // the box that was in the panel: of several, the last one chosen; of an arrow, its source, or its other end when it
+  // leaves from the whole system
+  const boxInPanel = () => {
+    const arrow = selectedArrow();
+    return (arrow ? [arrow.a, arrow.b] : selectedIds().toReversed()).find(sceneBox);
+  };
+
+  // gives the focus to a box, which does not fade the rest by itself
+  const focusQuietly = id => {
+    quiet = giving = true;
+    boxElement(id)?.focus({ preventScroll: true });
+    giving = false;
+  };
+
   function clearSelection() {
-    // whoever opened the panel with Enter goes back to the box
-    const back = state.panelFromKeyboard && $('panel').contains(document.activeElement) && state.selection?.id;
-    state.panelFromKeyboard = false;
+    // whoever was in the panel goes on from its box. A press on the drawing gives the focus by itself
+    const back = !state.press && editor.inPanel() && boxInPanel();
     state.selection = null;
     state.newBox = '';
     $('panel').hidden = true;
     drawOverlay();
     if (state.model) editor.highlight();
-    if (back) boxElement(back)?.focus({ preventScroll: true });
+    if (back) focusQuietly(back);
   }
 
   function select(s, focusField) {
@@ -257,7 +273,7 @@
 
   drawing.addEventListener('focusin', e => {
     if (!e.target.matches('.n:focus-visible')) return;
-    if (!state.rebuilding) quiet = false;
+    if (!state.rebuilding && !giving) quiet = false;
     holdBox(e.target.dataset.id, quiet);
     if (!state.rebuilding) showBox(ringedBox);
   });

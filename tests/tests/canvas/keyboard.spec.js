@@ -529,3 +529,163 @@ for (const theme of ['light', 'dark'])
     await walk('types', 12);
     expect(problems).toEqual({});
   });
+
+// Closing the panel: the focus goes to the box that was in it, and never by itself fades the others
+
+const inPortuguese = async e => {
+  await e.menu('Preferences');
+  await e.page.getByRole('menuitemradio', { name: 'Português', exact: true }).click();
+  await press(e, 'Escape', 'Escape');
+};
+const LANGUAGES = [
+  { language: 'English', close: 'Close panel', remove: 'Delete', kind: 'Service', connection: 'Connection' },
+  { language: 'Portuguese', close: 'Fechar painel', remove: 'Excluir', kind: 'Serviço', connection: 'Conexão' },
+];
+const panelOf = e => e.page.locator('#panel');
+// the focus is on the box, with nothing faded, even after the wait
+const quietlyOn = async (e, title) => {
+  await expect(panelOf(e)).toBeHidden();
+  await expect(e.box(title)).toBeFocused();
+  // on a phone the toolbar is above, and not beside
+  if (e.page.viewportSize().width > 500) await showsRing(e, title);
+  else await expect(ring(e)).toBeInViewport({ ratio: 1 });
+  await e.waitFocus();
+  await expect(e.drawing.locator('.faded')).toHaveCount(0);
+};
+const PAIR = 'a = web "Shop"\nb = service "Orders"\nc = service "Alone"\na -> b "Calls"\n';
+
+for (const { language, close, remove, kind, connection } of LANGUAGES)
+  for (const width of [1440, 390])
+    test(`closing the panel leaves the focus on its box, in ${language}, at ${width} px`, { tag: '@browsers' }, async ({
+      editor,
+    }) => {
+      const { page } = editor,
+        ways = {
+          Esc: () => press(editor, 'Escape'),
+          'its button, by the keyboard': () => panelOf(editor).getByRole('button', { name: close }).press('Enter'),
+          'Enter in the field, and then Esc': () => press(editor, 'Enter', 'Escape'),
+        };
+      await editor.open(PAIR);
+      await editor.generic();
+      if (language !== 'English') await inPortuguese(editor);
+      await page.setViewportSize({ width, height: 844 });
+      if (width < 500) await page.locator('#screen-diagram').click();
+      // a new box, with the keyboard only
+      for (const [way, closes] of Object.entries(ways))
+        await test.step(`a new box, with ${way}`, async () => {
+          await page.locator('#toolbar [data-kind=service]').press('Enter');
+          await expect(panelOf(editor).locator('#box-title')).toBeFocused();
+          await page.keyboard.type('New ' + way.slice(0, 5));
+          await closes();
+          await quietlyOn(editor, 'New ' + way.slice(0, 5));
+        });
+      // More types goes back to it too, and from it the next box is a key away
+      const last = await focused(editor);
+      await press(editor, 'a');
+      await expect(page.locator('#types-search')).toBeFocused();
+      await press(editor, 'Escape');
+      await expect(editor.box(last)).toBeFocused();
+      // a new arrow, from Alone to Orders
+      await page.locator('#toolbar [data-tool=connect]').press('Enter');
+      await editor.box('Alone').press('Enter');
+      await editor.box('Orders').press('Enter');
+      await expect(panelOf(editor)).toContainText(connection);
+      await expect(panelOf(editor).locator('#link-sentence')).toBeFocused();
+      await page.keyboard.type('Asks');
+      await press(editor, 'Escape');
+      await quietlyOn(editor, 'Alone');
+      // the box deleted from the panel: the focus stays in the drawing
+      await press(editor, 'Control+Enter');
+      await panelOf(editor).getByRole('button', { name: remove, exact: true }).press('Enter');
+      await expect(editor.box('Alone')).toHaveCount(0);
+      await expect(panelOf(editor)).toBeHidden();
+      await expect(editor.drawing.locator('.n:focus')).toHaveCount(1);
+      await expect(ring(editor)).toHaveCount(1);
+      await expect(page.locator('#toolbar [data-kind=service]')).toHaveAccessibleName(kind);
+    });
+
+test('the button of the panel, with the mouse, leaves the focus on the box with no ring', { tag: '@browsers' }, async ({ editor }) => {
+  await editor.open(PAIR);
+  for (const [what, choose, title] of [
+    ['a box', () => editor.select('Orders'), 'Orders'],
+    ['an arrow', () => editor.selectArrow('a', 'b'), 'Shop'],
+  ])
+    await test.step(what, async () => {
+      await choose();
+      await editor.panel.locator('input').first().click();
+      await editor.button('Close panel').click();
+      await expect(editor.panel).toBeHidden();
+      await expect(editor.box(title)).toBeFocused();
+      await expect(ring(editor)).toHaveCount(0);
+      await expect(editor.drawing.locator('.faded')).toHaveCount(0);
+    });
+});
+
+test('with several boxes selected, closing the panel goes to the last one chosen', async ({ editor }) => {
+  await editor.open(PAIR);
+  await editor.select('Alone');
+  await editor.box('Shop').click({ modifiers: ['Shift'], ...(await editor.point('Shop')) });
+  await editor.button('Close panel').press('Enter');
+  await quietlyOn(editor, 'Shop');
+  await expect(editor.drawing.locator('.mark-selected')).toHaveCount(0);
+});
+
+test('only a panel that has the focus gives it back', async ({ editor }) => {
+  await editor.open(PAIR);
+  // in another box
+  await editor.select('Orders');
+  await editor.box('Alone').focus();
+  await press(editor, 'Escape');
+  await expect(editor.panel).toBeHidden();
+  await expect(editor.box('Alone')).toBeFocused();
+  // in the code, where typing closes the panel
+  await editor.select('Shop');
+  await editor.code.focus();
+  await press(editor, 'Control+End');
+  await editor.page.keyboard.type('// x');
+  await expect(editor.panel).toBeHidden();
+  await expect(editor.code).toBeFocused();
+  // Enter in a field, and then a press on the drawing
+  await editor.waitDrawing();
+  await editor.select('Alone');
+  await editor.panel.locator('input').first().press('Enter');
+  const c = await editor.drawing.boundingBox();
+  await editor.page.mouse.click(c.x + c.width / 2, c.y + 12);
+  await expect(editor.panel).toBeHidden();
+  await expect(editor.drawing.locator('.n:focus')).toHaveCount(0);
+});
+
+test.describe('with touch', () => {
+  test.use({ hasTouch: true });
+  test('a tap out of the boxes closes the panel and moves neither the focus to a box nor the screen', async ({ editor }) => {
+    await editor.open(PAIR);
+    await editor.hideCode();
+    await editor.select('Orders');
+    await editor.panel.locator('input').first().focus();
+    // part of the box out of the screen, so that showing it would move the screen
+    for (let i = 0; i < 4; i++) await press(editor, 'Control++');
+    const c = await editor.drawing.boundingBox(),
+      view = await editor.drawing.getAttribute('viewBox'),
+      empty = await editor.page.evaluate(({ x, y, width, height }) => {
+        for (let i = 1; i < 40; i++)
+          for (let j = 1; j < 40; j++) {
+            const at = [x + (width * i) / 40, y + (height * j) / 40];
+            if (document.elementFromPoint(...at)?.id === 'drawing') return at;
+          }
+      }, c);
+    await editor.page.touchscreen.tap(...empty);
+    await expect(editor.panel).toBeHidden();
+    await expect(ring(editor)).toHaveCount(0);
+    expect(await editor.drawing.getAttribute('viewBox')).toBe(view);
+  });
+});
+
+test('Ctrl+Z in the panel of a new box leaves the focus in the drawing', async ({ editor }) => {
+  await editor.open(PAIR);
+  await editor.generic();
+  await editor.button('Service').press('Enter');
+  await press(editor, 'Control+z');
+  await expect(editor.panel).toBeHidden();
+  expect(await editor.text()).toBe(PAIR);
+  await expect(editor.drawing.locator('.n:focus')).toHaveCount(1);
+});

@@ -462,6 +462,23 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     document.activeElement?.blur();
   });
 
+  // Safari takes the focus away from the panel when one of its buttons is pressed: during the click, what counts is where
+  // the focus was before the press
+  let pressedInside = false,
+    clickedInside = false;
+  const hasFocus = () => $('panel').contains(document.activeElement),
+    inPanel = () => clickedInside || hasFocus();
+  $('panel').addEventListener('pointerdown', () => (pressedInside = hasFocus()), true);
+  $('panel').addEventListener(
+    'click',
+    () => {
+      clickedInside = pressedInside;
+      pressedInside = false;
+      setTimeout(() => (clickedInside = false));
+    },
+    true,
+  );
+
   $('panel').addEventListener('keydown', e => {
     const group = e.target.closest('.metadata-edit');
     if (!group || e.isComposing) return;
@@ -606,5 +623,5 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (state.selection) renderPanel();
   });
 
-  Object.assign(editor, { renderPanel });
+  Object.assign(editor, { renderPanel, inPanel });
 })(globalThis.Arc23);
