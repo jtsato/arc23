@@ -428,6 +428,9 @@ ${(() => {
       }
     } else {
       const e = selectedArrow(),
+        // a row of the list of connected boxes may be of more than one arrow, as a solid one and a dashed one
+        arrows = e && state.panelFromKeyboard ? state.scene.edges.filter(x => x.a === e.a && x.b === e.b) : e ? [e] : [],
+        links = arrows.length > 1 ? arrows.flatMap(x => x.rels).sort((x, y) => x.line - y.line) : (e?.rels ?? []),
         r = state.model.rels.find(r => r.line === state.selection.line),
         T = i => escapeXml(state.model.nodes.get(i).title),
         endField = (k, name) => {
@@ -448,7 +451,7 @@ ${(() => {
                 .join('')}</select></label>`
             : `<p>${name}: <b>${T(v)}</b></p>`;
         };
-      panel.innerHTML = `${head(t('panel.connection'))}${e && e.rels.length > 1 ? `<label>${t('panel.group', { n: e.rels.length })}<select id="link-group">${e.rels.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
+      panel.innerHTML = `${head(t('panel.connection'))}${links.length > 1 ? `<label>${t(arrows.length > 1 ? 'panel.groups' : 'panel.group', { n: links.length })}<select id="link-group">${links.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
 ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r.label, t('panel.sentenceHint'))}${endField('b', t('panel.to'))}${field('link-protocol', t('panel.protocol'), r.tech, t('panel.protocolHint'))}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>${t('panel.async')}</label>
 <div class="buttons">${action('reverse', 'panel.reverse')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
     }
@@ -567,7 +570,9 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       return;
     }
     if (e.target.id === 'link-group') {
-      select({ type: 'arrow', line: +e.target.value });
+      select({ type: 'arrow', line: +e.target.value }, false, state.panelFromKeyboard);
+      // the panel is made again for the other connection: the person may go on to the next one
+      $('link-group')?.focus({ preventScroll: true });
       return;
     }
     // in the text, a new box gets a name that resembles its title

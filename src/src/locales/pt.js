@@ -192,6 +192,7 @@
     'panel.details': 'Detalhar',
     'panel.detailsTitle': 'Abre o interior desta caixa, para dizer do que ela é feita',
     'panel.group': ['Esta seta agrupa {n} conexão', 'Esta seta agrupa {n} conexões'],
+    'panel.groups': 'Estas setas agrupam {n} conexões',
     'panel.from': 'De',
     'panel.to': 'Para',
     'panel.sentence': 'Frase',
@@ -255,6 +256,7 @@
     'linked.none': 'Nenhuma conexão',
     'linked.out': 'Vai para',
     'linked.in': 'Vem de',
+    'linked.edit': 'Editar conexão ({keys})',
 
     'keys.title': 'Atalhos do teclado',
     'keys.close': 'Fechar atalhos',

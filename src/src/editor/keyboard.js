@@ -188,6 +188,11 @@
       'keys.editing',
       [
         { keys: 'Ctrl+Enter', does: 'keys.properties', place: 'box', on: ['enter'], when: command, run: (e, id) => openBox(e, id, true) },
+        {
+          keys: 'Ctrl+Enter',
+          hidden: 'in the list of connected boxes, edits the connection of the marked row, as the button of the list says',
+          by: 'panels/linked',
+        },
         { keys: 'keys.shiftClick', does: 'keys.addRemove', by: 'canvas/pointer' },
         { keys: 'Ctrl+C', does: 'keys.copy', by: 'canvas/clipboard' },
         { keys: 'Ctrl+V', does: 'keys.paste', by: 'canvas/clipboard' },

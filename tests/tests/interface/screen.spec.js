@@ -1040,6 +1040,13 @@ const UNSHOWN = {
     await expect(e.panel.locator('.metadata-edit')).toHaveCount(0);
     await expect(e.panel).toBeVisible();
   },
+  'panels/linked Ctrl+Enter': async e => {
+    await e.box('Customer').focus();
+    await e.page.keyboard.press('g');
+    await e.page.keyboard.press('Control+Enter');
+    await expect(e.panel.getByLabel('Sentence')).toHaveValue('Uses');
+    await expect(e.panel.getByLabel('Sentence')).toBeFocused();
+  },
   'panels/menu keys.arrows': async e => {
     await e.button('Menu').focus();
     await e.page.keyboard.press('ArrowDown');

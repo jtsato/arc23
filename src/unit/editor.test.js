@@ -126,7 +126,7 @@ const KEY_LISTENERS = {
   'code/code': [3],
   'code/complete': [1],
   'panels/change-cloud': [1, 'Esc closes the panel with the focus in it'],
-  'panels/linked': [1, 'Esc closes the list, and any other key goes to the box'],
+  'panels/linked': [2],
   'panels/list': [1, 'the arrows and Enter in a list, as in panels/menu'],
   'panels/menu': [4],
   'panels/panel': [1],

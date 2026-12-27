@@ -1,4 +1,5 @@
-// The boxes connected to the one with the focus, listed beside it: G opens the list, and choosing one goes to it
+// The boxes connected to the one with the focus, listed beside it: G opens the list, and choosing one goes to it. The
+// button under the list edits the connection of the marked row
 (Arc23 => {
   const { editor, escapeXml, interfaceIcon } = Arc23;
 
@@ -7,6 +8,8 @@
     $,
     drawing,
     t,
+    onLanguage,
+    isMac,
     toast,
     isNarrow,
     stopAnimation,
@@ -16,8 +19,32 @@
     holdBox,
     leaveBox,
     drawOverlay,
+    select,
+    setMode,
     markedList,
   } = editor;
+
+  // the list and, below it, its button. A list of options holds nothing else, so the two are in a group. The focus stays
+  // on the list, where Ctrl+Enter does the same
+  const group = document.createElement('div'),
+    editButton = document.createElement('button');
+  group.id = 'linked-group';
+  group.className = 'float';
+  editButton.id = 'linked-edit';
+  editButton.type = 'button';
+  editButton.tabIndex = -1;
+  editButton.className = 'outline';
+  editButton.setAttribute('aria-keyshortcuts', isMac ? 'Meta+Enter' : 'Control+Enter');
+  $('linked').before(group);
+  $('linked').classList.remove('float');
+  $('linked').setAttribute('aria-describedby', editButton.id);
+  group.append($('linked'), editButton);
+  const labelEdit = () => (editButton.textContent = t('linked.edit', { keys: isMac ? '⌘Enter' : 'Ctrl+Enter' }));
+  labelEdit();
+  onLanguage(labelEdit);
+
+  const show = on => (group.hidden = $('linked').hidden = !on);
+  show(false);
 
   // an arrow that leaves a line, and one that arrives at a line
   const WAY_ICONS = { out: 'arrow-from-line', in: 'arrow-to-line' };
@@ -53,7 +80,7 @@
   ];
 
   const option = ({ way, id, rels }) =>
-    `<button type="button" role="option" tabindex="-1" data-id="${id}">` +
+    `<button type="button" role="option" tabindex="-1" data-id="${id}" data-line="${Math.min(...rels.map(r => r.line))}">` +
     interfaceIcon(WAY_ICONS[way]) +
     `<span><span class="only-read">${t(way === 'out' ? 'linked.out' : 'linked.in')} </span>${escapeXml(state.model.nodes.get(id).title)}` +
     textsOf(rels)
@@ -64,6 +91,7 @@
   // beside the box, inside the free part of the screen, over as little as possible of the boxes that it is about
   const place = (from, others) => {
     const list = $('linked'),
+      foot = editButton.offsetHeight,
       canvas = $('canvas'),
       panel = $('panel'),
       narrow = isNarrow(),
@@ -88,9 +116,9 @@
       clamp = (v, min, max) => Math.max(min, Math.min(v, max)),
       // the list as it is in a room [left, top, right, bottom], and its size there
       sizeIn = ([a, b, c, d]) => {
-        list.style.maxWidth = c - a + 'px';
-        list.style.maxHeight = Math.min(320, d - b) + 'px';
-        return [list.offsetWidth, list.offsetHeight];
+        group.style.maxWidth = c - a + 'px';
+        group.style.maxHeight = Math.min(320 + foot, d - b) + 'px';
+        return [group.offsetWidth, group.offsetHeight];
       },
       covered = (x, y, w, h) =>
         linked.reduce(
@@ -123,8 +151,8 @@
     // with no room on any side, as on a very small screen, over the box
     const room = best?.room || [left, top, right, bottom],
       [w, h] = sizeIn(room);
-    list.style.left = (best ? best.x : clamp(box[2] + gap, left, right - w)) + 'px';
-    list.style.top = (best ? best.y : clamp(box[1], top, bottom - h)) + 'px';
+    group.style.left = (best ? best.x : clamp(box[2] + gap, left, right - w)) + 'px';
+    group.style.top = (best ? best.y : clamp(box[1], top, bottom - h)) + 'px';
   };
 
   // closes the list; back gives the focus to the box it came from
@@ -132,7 +160,7 @@
     if (!state.linked) return;
     const { from } = state.linked;
     state.linked = null;
-    $('linked').hidden = true;
+    show(false);
     const box = back && boxElement(from);
     if (box) box.focus({ preventScroll: true, focusVisible: true });
     else leaveBox();
@@ -141,10 +169,21 @@
 
   const goToBox = id => {
     state.linked = null;
-    $('linked').hidden = true;
+    show(false);
     // the focus moves the screen to show the box, as with the arrow keys
     boxElement(id).focus({ preventScroll: true, focusVisible: true });
     drawOverlay();
+  };
+
+  // opens the properties of the connection of the marked row, with the cursor in its sentence, as Ctrl+Enter does on a
+  // box. Closing them goes back to the box that the list came from
+  const editMarked = () => {
+    const { from } = state.linked,
+      line = +$('linked').querySelector('[aria-selected="true"]').dataset.line;
+    closeLinked(false);
+    if (state.mode !== 'select') setMode('select');
+    select({ type: 'arrow', line }, false, from);
+    $('link-sentence').focus();
   };
 
   const markFirst = markedList({
@@ -169,7 +208,7 @@
     holdBox(id);
     const list = $('linked');
     list.innerHTML = rows.map(option).join('');
-    list.hidden = false;
+    show(true);
     place(
       id,
       rows.map(r => r.id),
@@ -177,6 +216,21 @@
     markFirst();
     list.focus({ preventScroll: true });
   };
+
+  // before the list, where Enter goes to the box
+  group.addEventListener(
+    'keydown',
+    e => {
+      // a key may close the list before it gets here (panels/list)
+      if (!state.linked || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) editMarked();
+    },
+    true,
+  );
+
+  editButton.addEventListener('click', editMarked);
 
   $('linked').addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -188,8 +242,11 @@
     if (!e.repeat && !/^(Arrow(Up|Down)|Enter|Shift|Control|Alt|Meta)$/.test(e.key)) closeLinked(true);
   });
 
-  // the focus stays on the list, so the box chosen with the mouse shows as with the keyboard
-  $('linked').addEventListener('mousedown', e => e.target.closest('[role="option"]') && e.preventDefault());
+  // the focus stays on the list, so the box chosen with the mouse shows as with the keyboard. Only the list itself takes
+  // the press, to scroll
+  group.addEventListener('mousedown', e => {
+    if (e.target !== $('linked')) e.preventDefault();
+  });
 
   $('linked').addEventListener('click', e => {
     const o = e.target.closest('[role="option"]');
@@ -198,7 +255,7 @@
 
   $('linked').addEventListener('focusout', e => {
     // leaving the window keeps the list, which still has the focus
-    if (document.activeElement !== $('linked') && !$('linked').contains(e.relatedTarget)) closeLinked(false);
+    if (document.activeElement !== $('linked') && !group.contains(e.relatedTarget)) closeLinked(false);
   });
 
   // the press that closes the list opens no box, which with the hand a single click would do. It still moves the screen
@@ -206,7 +263,7 @@
   addEventListener(
     'pointerdown',
     e => {
-      closing = !!state.linked && !$('linked').contains(e.target);
+      closing = !!state.linked && !group.contains(e.target);
       if (closing) closeLinked(false);
     },
     true,

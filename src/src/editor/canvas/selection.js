@@ -142,11 +142,11 @@
     overlay.innerHTML = html + extra;
   }
 
-  // the box that was in the panel: of several, the last one chosen; of an arrow, its source, or its other end when it
-  // leaves from the whole system
+  // the box that was in the panel: of several, the last one chosen; of an arrow, the box whose list of connections opened
+  // the panel, or its source, or its other end when it leaves from the whole system
   const boxInPanel = () => {
     const arrow = selectedArrow();
-    return (arrow ? [arrow.a, arrow.b] : selectedIds().toReversed()).find(sceneBox);
+    return (arrow ? [state.panelFromKeyboard, arrow.a, arrow.b] : selectedIds().toReversed()).find(sceneBox);
   };
 
   // gives the focus to a box, which does not fade the rest by itself. "still": the screen does not move to show it, as
@@ -161,6 +161,7 @@
   function clearSelection() {
     // whoever was in the panel goes on from its box. A press on the drawing gives the focus by itself
     const back = !state.press && editor.inPanel() && boxInPanel();
+    state.panelFromKeyboard = false;
     state.selection = null;
     state.newBox = '';
     $('panel').hidden = true;
@@ -169,8 +170,10 @@
     if (back) focusQuietly(back);
   }
 
-  function select(s, focusField) {
+  // from: the box whose list of connected boxes asked for the arrow
+  function select(s, focusField, from = false) {
     state.selection = s;
+    state.panelFromKeyboard = from;
     state.found = '';
     if (s.id !== state.newBox) state.newBox = '';
     editor.renderPanel();

@@ -192,6 +192,7 @@
     'panel.details': 'Details',
     'panel.detailsTitle': 'Opens the inside of this box, to say what it is made of',
     'panel.group': ['This arrow groups {n} connection', 'This arrow groups {n} connections'],
+    'panel.groups': 'These arrows group {n} connections',
     'panel.from': 'From',
     'panel.to': 'To',
     'panel.sentence': 'Sentence',
@@ -255,6 +256,7 @@
     'linked.none': 'No connections',
     'linked.out': 'Goes to',
     'linked.in': 'Comes from',
+    'linked.edit': 'Edit connection ({keys})',
 
     'keys.title': 'Keyboard shortcuts',
     'keys.close': 'Close shortcuts',

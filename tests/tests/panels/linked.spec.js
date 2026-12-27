@@ -411,3 +411,165 @@ test('with the hand, a click that closes the list does not also open the box und
   await editor.box('A').click(await editor.point('A'));
   await expect.poll(() => editor.level()).toBe('Overview > A');
 });
+
+// Editing the connection of the marked row, with no mouse and no code
+for (const { language, edit, close, sentence } of [
+  { language: 'English', edit: 'Edit connection (Ctrl+Enter)', close: 'Close panel', sentence: 'Sentence' },
+  { language: 'Portuguese', edit: 'Editar conexão (Ctrl+Enter)', close: 'Fechar painel', sentence: 'Frase' },
+])
+  for (const width of [1440, 390])
+    test(`Ctrl+Enter in the list edits the connection, and closing goes back to its box, in ${language}, at ${width} px`, {
+      tag: '@browsers',
+    }, async ({ editor }) => {
+      const { page } = editor,
+        panel = page.locator('#panel'),
+        phrase = panel.locator('#link-sentence'),
+        listbox = page.locator('#linked'),
+        button = page.getByRole('button', { name: edit, exact: true });
+      await editor.open(LINKS);
+      if (language === 'Portuguese') {
+        await editor.menu('Preferences');
+        await page.getByRole('menuitemradio', { name: 'Português', exact: true }).click();
+        await press(editor, 'Escape', 'Escape');
+      }
+      await page.setViewportSize({ width, height: 844 });
+      if (width < 500) await page.locator('#screen-diagram').click();
+      // the new size draws again, which would close the list
+      await editor.painted();
+
+      await editor.box('Api').focus();
+      await press(editor, 'g');
+      await expect(listbox).toBeFocused();
+      await expect(listbox).toHaveAccessibleDescription(edit);
+      await expect(page.locator('#linked-group')).toHaveCSS('outline-style', 'solid');
+      await inside(editor, page.locator('#linked-group'));
+      await expect(button).toBeInViewport({ ratio: 1 });
+      // one that comes from the other box: Data -> Api
+      await press(editor, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Control+Enter');
+      await expect(listbox).toBeHidden();
+      await expect(phrase).toBeFocused();
+      await expect(phrase).toHaveValue('Notifies');
+      await expect(panel.getByLabel(sentence, { exact: true })).toHaveValue('Notifies');
+      await phrase.fill('Warns');
+      expect(await editor.lines(/^db -> api/)).toEqual(['db -> api "Warns"']);
+      await press(editor, 'Escape');
+      await expect(panel).toBeHidden();
+      // the box of the list, and not the source of the arrow
+      await expect(editor.box('Api')).toBeFocused();
+      await editor.waitFocus();
+      await expect(editor.drawing.locator('.faded')).toHaveCount(0);
+
+      // two arrows in one row: each connection can be reached
+      await press(editor, 'g', 'ArrowDown', 'Control+Enter');
+      await expect(phrase).toHaveValue('Reads from');
+      const group = panel.locator('#link-group');
+      await expect(group.locator('option')).toHaveCount(2);
+      await group.selectOption({ index: 1 });
+      await expect(phrase).toHaveValue('Writes later to');
+      await phrase.fill('Archives in');
+      expect(await editor.lines(/^api -+> db/)).toEqual(['api -> db "Reads from"', 'api --> db "Archives in"']);
+      await panel.getByRole('button', { name: close }).press('Enter');
+      await expect(panel).toBeHidden();
+      await expect(editor.box('Api')).toBeFocused();
+
+      // the button does the same, on the marked row
+      await press(editor, 'g', 'ArrowUp');
+      await button.click();
+      await expect(phrase).toBeFocused();
+      await expect(phrase).toHaveValue('');
+      await phrase.fill('Feeds');
+      expect(await editor.lines(/^q -> api/)).toEqual(['q -> api "Feeds"']);
+      await press(editor, 'Escape');
+      await expect(editor.box('Api')).toBeFocused();
+    });
+
+test('an arrow that joins several connections, edited from the list, offers all of them', async ({ editor }) => {
+  await editor.open('a = web "Site"\ns = system "Shop" {\n b = service "Orders"\n c = service "Stock"\n}\na -> s.b "Buys"\na -> s.c "Checks"\n');
+  await openList(editor, 'Shop');
+  await expect(rows(editor)).toHaveCount(1);
+  await press(editor, 'Control+Enter');
+  await expect(editor.panel).toContainText('This arrow groups 2 connections');
+  await expect(editor.panel.getByLabel('Sentence')).toHaveValue('Buys');
+  await editor.panel.locator('#link-group').selectOption({ index: 1 });
+  await editor.panel.getByLabel('Sentence').fill('Counts');
+  expect(await editor.lines(/^a -> s\.c/)).toEqual(['a -> s.c "Counts"']);
+  await editor.panel.getByLabel('Sentence').press('Escape');
+  await expect(editor.box('Shop')).toBeFocused();
+});
+
+test('after the list, an arrow chosen with the mouse shows only its own connections, and goes back to its source', async ({
+  editor,
+}) => {
+  await editor.open(LINKS);
+  await openList(editor, 'Data');
+  await press(editor, 'ArrowDown', 'Control+Enter');
+  await expect(editor.panel).toContainText('These arrows group 2 connections');
+  await editor.selectArrow('db', 'api');
+  await expect(editor.panel.locator('#link-group')).toHaveCount(0);
+  await editor.panel.getByLabel('Sentence').press('Escape');
+  await expect(editor.box('Data')).toBeFocused();
+  await editor.selectArrow('api', 'bill');
+  await editor.panel.getByLabel('Sentence').press('Escape');
+  await expect(editor.box('Api')).toBeFocused();
+});
+
+test('deleting the connection opened from the list leaves the focus on its box', async ({ editor }) => {
+  await editor.open(LINKS);
+  await openList(editor, 'Api');
+  await press(editor, 'Control+Enter');
+  await editor.panel.getByRole('button', { name: 'Delete' }).press('Enter');
+  expect(await editor.lines(/bill"? "Charges/)).toEqual([]);
+  await expect(editor.panel).toBeHidden();
+  await expect(editor.box('Api')).toBeFocused();
+});
+
+test('on a low screen the list scrolls and its button stays in sight', async ({ editor }) => {
+  const names = Array.from({ length: 12 }, (_, i) => 'b' + i);
+  await editor.page.setViewportSize({ width: 390, height: 600 });
+  await editor.open(`a = service "Api"\n${names.map(n => `${n} = service "Box ${n}"\na -> ${n} "Calls"`).join('\n')}\n`);
+  await editor.hideCode();
+  await openList(editor, 'Api');
+  expect(await list(editor).evaluate(l => l.scrollHeight > l.clientHeight)).toBe(true);
+  await press(editor, 'ArrowUp');
+  await expect(marked(editor)).toBeInViewport({ ratio: 0.99 });
+  await expect(editor.button('Edit connection (Ctrl+Enter)')).toBeInViewport({ ratio: 1 });
+  await inside(editor, editor.page.locator('#linked-group'));
+});
+
+// the connections of one arrow, and the ones of a solid arrow and a dashed one
+for (const [what, text, from, group] of [
+  ['one arrow', 'a = web "Site"\ns = system "Shop" {\n b = service "Orders"\n c = service "Stock"\n}\na -> s.b "Buys"\na -> s.c "Checks"\n', 'Shop', /This arrow groups 2/],
+  ['two arrows', 'a = web "Site"\nb = service "Orders"\na -> b "Buys"\na --> b "Checks"\n', 'Orders', /These arrows group 2/],
+])
+  test(`choosing another connection of ${what} with the keyboard keeps the focus there, and Esc goes back to the box`, {
+    tag: '@browsers',
+  }, async ({ editor }) => {
+    await editor.open(text);
+    await openList(editor, from);
+    await press(editor, 'Control+Enter');
+    const connections = editor.panel.getByLabel(group);
+    await connections.focus();
+    for (const [key, sentence] of [['ArrowDown', 'Checks'], ['ArrowUp', 'Buys'], ['ArrowDown', 'Checks']]) {
+      await press(editor, key);
+      await expect(editor.panel.getByLabel('Sentence')).toHaveValue(sentence);
+      await expect(connections).toBeFocused();
+    }
+    await press(editor, 'Escape');
+    await expect(editor.panel).toBeHidden();
+    await expect(editor.box(from)).toBeFocused();
+    await expect(editor.drawing.locator('.focus-ring')).toHaveCount(1);
+  });
+
+test('a press on the margin around the button of the list keeps the list and its focus', { tag: '@browsers' }, async ({ editor }) => {
+  await editor.open(LINKS);
+  await openList(editor, 'Api');
+  const g = await editor.page.locator('#linked-group').boundingBox();
+  // under the button, and beside it
+  for (const [x, y] of [[g.width / 2, g.height - 3], [3, g.height - 20]]) {
+    await editor.page.mouse.click(g.x + x, g.y + y);
+    await expect(list(editor)).toBeVisible();
+    await expect(list(editor)).toBeFocused();
+  }
+  await press(editor, 'Escape');
+  await expect(editor.box('Api')).toBeFocused();
+});
