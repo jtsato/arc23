@@ -3,7 +3,7 @@
 const fs = require('node:fs'),
   path = require('node:path'),
   Arc23 = require('./src/index.js');
-require('./src/editor/texts-en.js');
+require('./src/locales/en.js');
 
 const { ICONS, GCP, AWS, AZURE, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, texts } = Arc23,
   { words, kindInfo } = REFERENCE,
@@ -21,7 +21,7 @@ const { ICONS, GCP, AWS, AZURE, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, 
 
 // why each error happens and what to do. A test checks that every error of the two files of the core is here
 const ERRORS = {
-  'language.js': {
+  'dsl/parse.js': {
     'error.unreadable': 'The line fits no form of the language. Compare it with the forms above.',
     'error.curlyQuotes': 'Text copied from a document often has curly quotes. Replace them with straight ones.',
     'error.boxLine': 'A line with = declares a box, and something in it is missing or out of place: a quote, the title, or a fourth text.',
@@ -57,7 +57,7 @@ const ERRORS = {
     'error.metadataClose': 'The } cannot share the line with a key.',
     'error.metadataKeyTwice': 'For more than one value, write them on one line, separated by commas.',
   },
-  'edit-model.js': {
+  'dsl/edit-model.js': {
     'error.undefined': 'The box was removed from the text in the meantime.',
     'error.insideItself': 'Drop the box outside what it contains.',
     'error.peopleOverview': 'A person is not moved into another box.',
@@ -108,8 +108,8 @@ const LISTS = {
     const aliases = Object.entries(KIND_ALIASES);
     return table(['Also accepted', 'Same as'], aliases.map(([a, k]) => [code(a), code(k)]));
   },
-  errors: () => errorsOf('language.js'),
-  'editor-errors': () => errorsOf('edit-model.js'),
+  errors: () => errorsOf('dsl/parse.js'),
+  'editor-errors': () => errorsOf('dsl/edit-model.js'),
   'short-types': () =>
     [
       'Generic:',

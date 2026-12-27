@@ -1,6 +1,6 @@
 // Team equivalences of Change cloud. This file is optional, and as it is, it changes nothing.
 //
-// The two tables are in src/equivalences.js. Write here only the lines to change: the name of the concept or of the
+// The two tables are in src/clouds/equivalences.js. Write here only the lines to change: the name of the concept or of the
 // generic type, the cloud (gcp, aws or azure) and a type of that cloud. A wrong line warns and is ignored.
 // In a concept, null says that the cloud has no type for it: the box becomes generic, with the old product in its
 // technology. A change that does not come back as the same type is listed as approximate.

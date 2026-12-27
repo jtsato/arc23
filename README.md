@@ -1,4 +1,4 @@
-# <img src="src/logo.svg" width="32" height="32" alt=""> Arc23
+# <img src="src/src/assets/logo.svg" width="32" height="32" alt=""> Arc23
 
 **[Open the editor](https://jtsato.github.io/arc23/)**
 
@@ -160,4 +160,4 @@ The browser tests run in full in Chromium. The main actions are also tested in F
 
 ## License
 
-[MIT](src/LICENSE). Comic Relief, the font of the Sketch style, has its own license, in [font-OFL.txt](src/font-OFL.txt).
+[MIT](src/LICENSE). Comic Relief, the font of the Sketch style, has its own license, in [font-OFL.txt](src/src/assets/font-OFL.txt).

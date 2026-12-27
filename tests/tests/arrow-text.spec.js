@@ -85,7 +85,7 @@ for (const style of ['c4', 'c4-classic'])
   }) => {
     let spots = 0;
     await page.setContent('');
-    await page.addScriptTag({ path: path.join(TOOL, 'src', 'geometry.js') });
+    await page.addScriptTag({ path: path.join(TOOL, 'src', 'layout', 'geometry.js') });
     for (const file of FILES)
       for (const [name, svg] of Object.entries(render(file, style, 'auto', 'light'))) {
         const found = await holes(page, svg, '', 1.125);
@@ -152,7 +152,7 @@ for (const [what, name] of [
     let points = 0;
     const found = [];
     await page.setContent('');
-    await page.addScriptTag({ path: path.join(TOOL, 'src', 'geometry.js') });
+    await page.addScriptTag({ path: path.join(TOOL, 'src', 'layout', 'geometry.js') });
     for (const file of [modelPath('agent'), modelPath('three-levels'), path.join(TOOL, 'example', 'always-on-agent.arc')])
       for (const style of ['c4', 'c4-classic'])
         for (const direction of ['auto', ...DIRECTIONS])

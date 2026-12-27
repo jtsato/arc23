@@ -5,7 +5,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { test, expect, TOOL } from '../helpers.js';
 
-const LOGO = fs.readFileSync(path.join(TOOL, 'logo.svg'), 'utf8').trim();
+const LOGO = fs.readFileSync(path.join(TOOL, 'src/assets/logo.svg'), 'utf8').trim();
 const MODEL = `shop = system "Shop" {
   api = service "API" {
     core = component "Core"
@@ -15,7 +15,7 @@ const MODEL = `shop = system "Shop" {
 const logo = editor => editor.button('Arc23: go to the Overview');
 const viewBox = editor => editor.drawing.getAttribute('viewBox');
 
-test('the icon of the tab and the one of the bar load, and are src/logo.svg', async ({ editor }) => {
+test('the icon of the tab and the one of the bar load, and are src/assets/logo.svg', async ({ editor }) => {
   await editor.open(MODEL);
   await expect(logo(editor)).toHaveAttribute('title', 'Arc23: go to the Overview');
   const sources = await editor.page.evaluate(() =>

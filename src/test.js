@@ -27,17 +27,95 @@ test.afterEach(() => {
 const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 // files that the page loads, in order
 const PAGE_FILES = [...read('editor.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+// the .js files of a folder of src/ and of the folders inside it, such as editor/canvas/view.js
+const filesIn = (folder = '') =>
+  fs
+    .readdirSync(path.join(__dirname, 'src', folder), { recursive: true })
+    .map(f => path.posix.join(folder, f.replaceAll('\\', '/')))
+    .filter(f => f.endsWith('.js'))
+    .sort();
 const cli = (...a) => spawnSync('node', [path.join(__dirname, 'cli.js'), ...a], { encoding: 'utf8' });
 
 test('the page and Node load the same core files, in the same order, and no file is left out', () => {
   const core = read('src/index.js')
-      .match(/'[\w-]+',/g)
+      .match(/'[\w/-]+',/g)
       .map(x => `src/${x.slice(1, -2)}.js`),
-    editor = fs.readdirSync(path.join(__dirname, 'src/editor')).filter(f => f.endsWith('.js'));
+    editor = ['editor', 'examples', 'exports', 'locales'].flatMap(filesIn);
   assert.deepEqual(PAGE_FILES.slice(0, core.length + 2), ['colors.js', 'clouds.js', ...core]);
-  assert.deepEqual(PAGE_FILES.slice(core.length + 2).sort(), editor.map(f => `src/editor/${f}`).sort());
-  const all = fs.readdirSync(path.join(__dirname, 'src')).filter(f => f.endsWith('.js'));
-  assert.deepEqual(all.sort(), [...core.map(f => f.slice(4)), 'index.js', 'namespace.js'].sort());
+  assert.deepEqual(PAGE_FILES.slice(core.length + 2).sort(), editor.map(f => `src/${f}`).sort());
+  assert.deepEqual(filesIn(), [...core.map(f => f.slice(4)), ...editor, 'index.js', 'namespace.js'].sort());
+});
+
+// What each folder may not use, as in CONTRIBUTING.md
+const CORE_FOLDERS = ['dsl', 'layout', 'notations', 'clouds', 'icons'],
+  FORBIDDEN = {
+    ...Object.fromEntries(CORE_FOLDERS.map(f => [f, ['editor', 'exports', 'locales']])),
+    exports: ['editor'],
+  },
+  // The files that break the rule today, with what they use. The list only gets shorter: a line goes away with its use
+  KNOWN_EXCEPTIONS = {
+    'exports/drawio.js': ['editor', 'editor.copyText', 'editor.settleDrawing', 'editor.state'],
+    'exports/excalidraw.js': ['editor', 'editor.state'],
+    'exports/png.js': [
+      'editor',
+      'editor.$',
+      'editor.curvesArrows',
+      'editor.saveFile',
+      'editor.settleDrawing',
+      'editor.state',
+      'editor.toast',
+      'editor.toggleMenu',
+    ],
+  };
+
+test('the folders of the core use nothing of the screen, and the exports nothing of the editor', () => {
+  // the names between the { and its }, without what is inside each one
+  const namesFrom = (text, start) => {
+      const names = [];
+      let depth = 0;
+      for (let i = start; i < text.length; i++) {
+        if ('{[('.includes(text[i])) depth++;
+        if ('}])'.includes(text[i]) && !--depth) break;
+        if (depth === 1 && '{,'.includes(text[i])) names.push(text.slice(i + 1).match(/^\s*([\w$]*)/)[1]);
+      }
+      return names.filter(Boolean);
+    },
+    full = (holder, name) => (holder === 'editor' ? 'editor.' : '') + name,
+    folderOf = file => (file.includes('/') ? file.split('/')[0] : ''),
+    code = Object.fromEntries(filesIn().map(f => [f, read('src/' + f).replace(/(^|\s)\/\/.*$/gm, '')])),
+    // each name that a file puts in Arc23 or in Arc23.editor, and the folder of that file
+    owner = new Map();
+  for (const [file, text] of Object.entries(code)) {
+    const offered = [
+      ...[...text.matchAll(/Object\.assign\((Arc23|editor), (?=\{)/g)].flatMap(m =>
+        namesFrom(text, m.index + m[0].length).map(n => full(m[1], n)),
+      ),
+      ...[...text.matchAll(/\b(Arc23|editor)\.([\w$]+) (?:\?\?)?=(?![=>])/g)].map(m => full(m[1], m[2])),
+    ];
+    for (const m of text.matchAll(/\bArc23\.editor = (?=\{)/g))
+      offered.push(...namesFrom(text, m.index + m[0].length).map(n => 'editor.' + n));
+    for (const name of offered) {
+      assert.equal(owner.get(name) ?? folderOf(file), folderOf(file), `${name} is offered by two folders`);
+      owner.set(name, folderOf(file));
+    }
+  }
+  const found = {};
+  for (const [file, text] of Object.entries(code)) {
+    const forbidden = FORBIDDEN[folderOf(file)];
+    if (!forbidden) continue;
+    // a name made while running, or a file loaded by its path, would not be seen here
+    assert.doesNotMatch(text, /\b(?:Arc23|editor)(?:\?\.)?\[/, file);
+    for (const [, target] of text.matchAll(/\brequire\(([^)]*)\)/g))
+      assert.ok(/^'[./]+(namespace|colors|clouds)\.js'$/.test(target), `${file} loads ${target}`);
+    const used = new Set([
+      ...[...text.matchAll(/(\{[^{}]*\})\s*=\s*(Arc23|editor)\b(?!\.)/g)].flatMap(m => namesFrom(m[1], 0).map(n => full(m[2], n))),
+      ...[...text.matchAll(/\b(Arc23|editor)\??\.(?=([\w$]+))/g)].map(m => full(m[1], m[2])),
+    ]);
+    for (const name of used) assert.ok(owner.has(name), `${file} uses ${name}, which no file offers`);
+    const broken = [...used].filter(name => forbidden.includes(owner.get(name))).sort();
+    if (broken.length) found[file] = broken;
+  }
+  assert.deepEqual(found, KNOWN_EXCEPTIONS);
 });
 
 test('the examples of the editor are the ones in the example folder', () => {
@@ -45,7 +123,7 @@ test('the examples of the editor are the ones in the example folder', () => {
     ['EXAMPLE', 'ecommerce'],
     ['BANK_EXAMPLE', 'digital-bank'],
   ]) {
-    const code = read('src/editor/examples.js').match(new RegExp(`const ${name} = (\`[\\s\\S]*?\`);`))[1];
+    const code = read('src/examples/examples.js').match(new RegExp(`const ${name} = (\`[\\s\\S]*?\`);`))[1];
     assert.equal(new Function('return ' + code)(), read(`example/${file}.arc`));
   }
 });
@@ -1189,9 +1267,9 @@ function editorInNode() {
     plural: (n, one, more) => `${n} ${n === 1 ? one : more}`,
     clearSelection: () => {},
   });
-  load('edit');
-  load('positions');
-  load('drop');
+  load('code/edit');
+  load('canvas/positions');
+  load('canvas/drop');
   globalThis.Arc23 = saved;
   const act = (text, level, change) => {
     source.value = text;
@@ -1294,7 +1372,7 @@ function arrowsInNode() {
       Arc23: { editor, BOX_WIDTH: Arc23.BOX_WIDTH, BOX_HEIGHT: Arc23.BOX_HEIGHT },
       matchMedia: () => ({ matches: false, addEventListener: () => {} }),
     });
-  vm.runInContext(read('src/editor/selection.js'), page);
+  vm.runInContext(read('src/editor/canvas/selection.js'), page);
   return editor.nearestBox;
 }
 const RIGHT = [1, 0],
@@ -1381,7 +1459,7 @@ test('in every level of the examples and of the test models, the arrow keys reac
   console.log(`arrow keys checked in ${levels} levels`);
 });
 
-for (const f of ['texts-en', 'texts-pt', 'i18n']) require(`./src/editor/${f}.js`);
+for (const f of ['en', 'pt', 'i18n']) require(`./src/locales/${f}.js`);
 const { texts: TEXTS, translate } = Arc23;
 const placeholders = text => (text.match(/\{\w+\}/g) || []).sort().join();
 
@@ -1403,11 +1481,12 @@ test('every text the screen uses exists, and every text is used', () => {
   const { en } = TEXTS,
     prefixes = [...new Set(Object.keys(en).map(k => k.split('.')[0]))].join('|'),
     html = read('editor.html'),
-    sources = [
-      ...fs.readdirSync(path.join(__dirname, 'src/editor')).filter(f => f.endsWith('.js') && !f.startsWith('texts-')),
-    ].map(f => read('src/editor/' + f)),
+    sources = ['editor', 'examples', 'exports', 'locales']
+      .flatMap(filesIn)
+      .filter(f => !['locales/en.js', 'locales/pt.js'].includes(f))
+      .map(f => read('src/' + f)),
     used = new Set(
-      [...sources, read('src/language.js'), read('src/edit-model.js'), read('src/palette.js'), read('src/equivalences.js')].flatMap(s =>
+      [...sources, read('src/dsl/parse.js'), read('src/dsl/edit-model.js'), read('src/notations/palette.js'), read('src/clouds/equivalences.js')].flatMap(s =>
         [...s.matchAll(new RegExp(`'((?:${prefixes})\\.\\w+)'`, 'g'))].map(m => m[1]),
       ),
     );
@@ -1417,7 +1496,7 @@ test('every text the screen uses exists, and every text is used', () => {
     kinds = names('src/editor/page.js', /KIND_NAMES = \{([^}]+)\}/, /^\s*(\w+):/gm),
     // the buttons of the toolbar, and the types in the menu of Client
     toolbar = [/\[\s*('person'[^\]]+)\]/, /CLIENT_KINDS = \[([^\]]+)\]/].flatMap(block =>
-      names('src/editor/toolbar.js', block, /'(\w+)'/g),
+      names('src/editor/panels/toolbar.js', block, /'(\w+)'/g),
     );
   assert.equal(kinds.length, Object.keys(en).filter(k => k.startsWith('kind.')).length);
   for (const k of kinds) used.add('kind.' + k);
@@ -1454,7 +1533,7 @@ test('in English, the page says what its texts say', () => {
 });
 
 test('every error of the core has a key, in both languages, with the English message of the command line', () => {
-  const sources = ['src/language.js', 'src/edit-model.js', 'src/palette.js', 'src/equivalences.js'].map(read),
+  const sources = ['src/dsl/parse.js', 'src/dsl/edit-model.js', 'src/notations/palette.js', 'src/clouds/equivalences.js'].map(read),
     keys = new Set();
   for (const s of sources) {
     // nothing fails or warns without a key
@@ -1543,7 +1622,7 @@ test('every error of the core has a key, in both languages, with the English mes
     generic: { web: {}, service: 'gke' },
   };
   vm.createContext(core);
-  for (const f of ['text', 'icons', 'kinds', 'palette', 'equivalences']) vm.runInContext(read(`src/${f}.js`), core);
+  for (const f of ['text', 'icons/icons', 'dsl/kinds', 'notations/palette', 'clouds/equivalences']) vm.runInContext(read(`src/${f}.js`), core);
   const warnings = vm.runInContext('Arc23.warningDetails.map((w, i) => ({ ...w, printed: Arc23.warnings[i] }))', core);
   for (const w of warnings) {
     assert.equal(w.printed, w.m);
@@ -1560,8 +1639,8 @@ test('the names written in two places agree: the types, the roles and the legend
       .match(new RegExp(`const ${name} = \\{\n([\\s\\S]*?)\n  \\};`))[1],
     entries = text => [...text.matchAll(/^\s*'?([\w ]+?)'?: '([^']*)',$/gm)].map(m => [m[1], m[2]]),
     kinds = entries(block('src/editor/page.js', 'KIND_NAMES')),
-    classic = entries(block('src/editor/view.js', 'CLASSIC_NAMES')),
-    colors = [...block('src/style-c4-classic.js', 'CLASSIC_COLORS').matchAll(/^\s*'?([\w ]+?)'?: \[/gm)].map(m => m[1]);
+    classic = entries(block('src/editor/canvas/view.js', 'CLASSIC_NAMES')),
+    colors = [...block('src/notations/c4-classic/style.js', 'CLASSIC_COLORS').matchAll(/^\s*'?([\w ]+?)'?: \[/gm)].map(m => m[1]);
   const written = prefix => Object.entries(TEXTS.en).filter(([k]) => k.startsWith(prefix));
   assert.deepEqual(written('kind.').sort(), kinds.map(([k, name]) => ['kind.' + k, name]).sort());
   assert.deepEqual(
@@ -1884,8 +1963,8 @@ test('in the Sketch frame of an empty level, the technology is apart from a desc
   assert.deepEqual(steps('Sells'), [17]);
 });
 
-test('the tab icon and the logo of the bar are src/logo.svg, inside the page', () => {
-  const logo = read('logo.svg').trim(),
+test('the tab icon and the logo of the bar are src/assets/logo.svg, inside the page', () => {
+  const logo = read('src/assets/logo.svg').trim(),
     icons = [...read('editor.html').matchAll(/(?:href|src)="data:image\/svg\+xml,([^"]+)"/g)].map(m => m[1]);
   assert.equal(icons.length, 2);
   for (const data of icons) {
@@ -2278,7 +2357,7 @@ test('a wrong line of clouds.js warns, is ignored and does not take the right on
   );
   assert.deepEqual(core.warnings, [
     'clouds.js: unknown "concept" in CLOUDS. Use concepts, generic',
-    'clouds.js: unknown concept "wide-colum". Use a name from src/equivalences.js',
+    'clouds.js: unknown concept "wide-colum". Use a name from src/clouds/equivalences.js',
     'clouds.js: "redis" in concepts.cache is not a type of AWS',
     'clouds.js: unknown "oracle" in concepts.cache. Use gcp, aws, azure',
     'clouds.js: concepts.cdn must be between { }',
@@ -3124,7 +3203,7 @@ function scopeEditor(text, model, level = 's') {
     $: () => ({}), DIRECTIONS: [], ask() {},
   };
   const Arc23 = { editor, SIDE_KEYWORDS: { right: 'right-of' }, slotBeside() {} };
-  for (const file of ['connections.js', 'positions.js'])
+  for (const file of ['canvas/connections.js', 'canvas/positions.js'])
     vm.runInNewContext(read('src/editor/' + file), { Arc23 });
   return { editor, state, source, notices };
 }
@@ -3219,7 +3298,7 @@ function textEditor(text, id = null, level = '') {
     update: () => { state.model = Arc23.parse(source.value); }, settleDrawing: () => { editor.update(); return true; },
   };
   const context = { Arc23: { ...Arc23, editor }, clearTimeout, setTimeout };
-  for (const file of ['edit.js', 'connections.js', 'panel.js']) vm.runInNewContext(read('src/editor/' + file), context);
+  for (const file of ['code/edit.js', 'canvas/connections.js', 'panels/panel.js']) vm.runInNewContext(read('src/editor/' + file), context);
   return { editor, state, source, notices, change: () => events.change({ target: { id: 'box-title', matches: () => false } }) };
 }
 
@@ -3412,7 +3491,7 @@ test('formatting every example and test model keeps the drawing and the JSON, an
   };
   // and what the editor writes by itself: the templates, where the manual puts them, and the blank model
   const inside = { link: t => `from = service "A"\nto = service "B"\n${t}`, metadata: t => `a = service "A" {\n${t}\n}` },
-    blank = read('src/editor/examples.js').match(/const BLANK = (`[\s\S]*?`);/)[1],
+    blank = read('src/examples/examples.js').match(/const BLANK = (`[\s\S]*?`);/)[1],
     texts = [
       ...models.map(file => [file, fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')]),
       ...Arc23.REFERENCE.templates.map(t => [`template ${t.name}`, (inside[t.name] || (x => x))(t.text)]),
