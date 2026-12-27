@@ -23,11 +23,7 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 
 - At most two developers and one reviewer at the same time.
 - The full browser suite is heavy: one at a time on the machine.
-- The agents run on Sonnet. Start one on Opus (`model: opus`) only in these cases, and name the reason in **O que decidi sozinho**:
-  - the item changes a rule of the language, or behavior that the core and the editor both depend on;
-  - the same item was returned twice: the next developer and the next review use Opus;
-  - technical uncertainty or a third return, as below.
-  A running agent keeps its model: to move an item to Opus, start a new one.
+- Every agent runs on Opus at low effort, the ones started to investigate too. The agents in `.claude/agents/` say so in their files; pass `model: opus` and `effort: low` when starting any other.
 - For technical uncertainty (cause, CSS, code structure, tests or work order), decide independently. If unsure, ask a new subagent on Opus that did not work on the item. Give it the request, relevant code and what has already been tried; follow the most sensible conclusion.
 - For product, visual or behavior questions, first check the request, SPEC and ADRs. For small, easily reversible details, choose the simplest option consistent with them and note the decision. Larger decisions belong to the user: collect them with recommendations, ask together, and continue on independent work.
 - If a review returns the same item for a third time, ask a new subagent on Opus that did not work on it to investigate the cause from scratch, without relying on earlier attempts. Continue through the fifth return; then stop and report the reason for each return.

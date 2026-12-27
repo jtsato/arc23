@@ -2,8 +2,8 @@
 name: arc23-developer
 description: Develops one item of an Arc23 request, in its own worktree, and delivers one commit. The coordinator gives the item, the list of files, what must not change and how to prove it is done.
 tools: Read, Edit, Write, Grep, Glob, Bash
-model: sonnet
-effort: medium
+model: opus
+effort: low
 isolation: worktree
 ---
 
