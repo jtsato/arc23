@@ -14,7 +14,8 @@ npm run setup     # downloads the browser, only the first time
 npm test
 ```
 
-- A single group: `npm test -- drag`
+- A single group, by the name of its file: `npm test -- drag`. It also runs the ones whose name or folder has that word, and `npm test -- drag.spec` runs only the file
+- A whole folder: `npm test -- canvas/`
 - Watching the browser: `npm test -- arrows --headed`
 - Another folder of the tool: `ARC23=../other npm test`
 - One of four parts, as in the pipeline of the repository: `npm test -- --shard=1/4`
@@ -41,70 +42,152 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 
 ## What is tested
 
+Each folder of `tests/` follows a folder of the code, in `src/src/`, or a part of the screen, which is in `editor/` there. `interface` is what is beside its folders, and `tool` is what belongs to none.
+
+### `code/`
+
+The panel of the text.
+
 | File | What it checks |
 | --- | --- |
-| `details` | Opening the inside of a box that has nothing yet |
+| `complete-names` | The list with boxes of the same name in different blocks, and that every option is accepted |
+| `complete` | The list of what fits in the code panel, and the templates of `Tab` |
+| `cursor` | The cursor in the code after undo, redo and what writes the whole text |
 | `edit` | Adding, editing, deleting, undoing, pasting models that are right and wrong |
-| `arrows` | Connecting, reversing, moving an end, connection to the whole system |
+| `format` | Format code: the button, the shortcut, the message with an error, the cursor and undo |
+| `tab` | `Tab` and `Shift+Tab` in the code, leaving it after `Esc`, and the line that says so |
+| `timing` | When the drawing and the error come, the red line, and what is done right after typing |
+
+### `canvas/`
+
+The drawing: boxes, arrows, levels, mouse and keyboard over it.
+
+| File | What it checks |
+| --- | --- |
+| `any-box` | Opening any box with a double click or `Enter`, even with nothing inside |
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
-| `focus-wait` | The half second before a box gets the focus, and what cancels it, with the clock of the test |
+| `arrows` | Connecting, reversing, moving an end, connection to the whole system |
+| `box-names` | A new box whose title would take the name of another |
+| `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |
+| `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
+| `details` | Opening the inside of a box that has nothing yet |
 | `drag` | Moving boxes, the frame that grows, the empty corners, and 96 random drags: the box stops where the outline showed |
+| `focus-wait` | The half second before a box gets the focus, and what cancels it, with the clock of the test |
+| `hand` | Opening a box with one click of the hand, without opening it when dragging, and the double click |
+| `keyboard` | Going through the boxes and the levels with the keyboard, and the focus, which always shows |
+| `levels` | Entering and leaving a level: the two stages, their speed and what ends them |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
-| `screen` | Hand, screen modes, trail, legend, direction, dark theme and every shortcut in the list |
+| `paste-names` | Pasting beside a box of the same name |
+| `right-button` | Moving the screen with the right or the middle button, and the menu of the browser |
+| `selection` | Selecting several boxes, copying, pasting and deleting |
+| `trail` | The trail of levels in the bar: its icon, and the menu of the levels beside the open one |
+
+### `panels/`
+
+The other parts of the interface: Menu, panel, lists and toolbar.
+
+| File | What it checks |
+| --- | --- |
+| `linked` | The list of connected boxes, with `G` |
+| `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen |
+| `metadata` | Metadata in the text and compact panel, and nothing in the drawing |
+| `recent` | The list of drawings and the drawing of each tab |
+| `search` | Finding a box and going to it |
+| `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
+| `types` | The marked result in More types |
+
+### `interface/`
+
+What is of the whole screen.
+
+| File | What it checks |
+| --- | --- |
+| `interface-icons` | The icons of the screen are there from the first moment |
+| `logo` | The logo of the bar, the icon of the tab and the room they take |
+| `marks` | What does not depend only on color: the outlines, the code, the tool in use, the search and the legend |
 | `open` | The page opens with no JavaScript error, at the first visit and at the next ones |
 | `page` | Levels, styles, zoom, opening, downloading, saving, phone and the language of the screen |
-| `language` | The editor in English and in Portuguese, the choice in the Preferences, and no text left in English |
-| `marks` | What does not depend only on color: the outlines, the code, the tool in use, the search and the legend |
-| `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen |
-| `logo` | The logo of the bar, the icon of the tab and the room they take |
-| `keyboard` | Going through the boxes and the levels with the keyboard, and the focus, which always shows |
-| `linked` | The list of connected boxes, with `G` |
-| `levels` | Entering and leaving a level: the two stages, their speed and what ends them |
-| `hand` | Opening a box with one click of the hand, without opening it when dragging, and the double click |
-| `any-box` | Opening any box with a double click or `Enter`, even with nothing inside |
-| `right-button` | Moving the screen with the right or the middle button, and the menu of the browser |
-| `types` | The marked result in More types |
-| `selection` | Selecting several boxes, copying, pasting and deleting |
-| `search` | Finding a box and going to it |
-| `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |
-| `recent` | The list of drawings and the drawing of each tab |
-| `theme` | One theme for the whole tool in the three styles, with the system light or dark, the contrast of every text, and the command line |
-| `new-cloud`, `new-style`, `new-language`, `new-example`, `new-export` | An invented one, added to a copy of the tool with its own file and its line, appears in every place it should |
-| `interface-icons` | The icons of the screen are there from the first moment |
-| `storage` | What is saved in the browser: the same keys and values, with a full or blocked storage, and what version 50 saved |
-| `style-names` | The names of the styles in both languages, and only their icons when the bar has no room |
-| `clouds` | The types of each cloud in the toolbar, its selector, and the room on the screen |
+| `screen` | Hand, screen modes, trail, legend, direction, dark theme and every shortcut in the list |
 | `sizes` | The sizes of the buttons, icons, lists and groups of the screen |
-| `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
-| `temp-folders` | The temporary folders of the tests are deleted, even when a test fails, with a warning when one cannot be |
-| `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
-| `gathered-texts` | The texts of two connections in one arrow, on the screen and in the copies |
-| `frame-texts` | The text of an arrow that would fall on the border of the frame |
-| `level-legend` | The box of an empty level in the legend |
+| `storage` | What is saved in the browser: the same keys and values, with a full or blocked storage, and what version 50 saved |
+| `theme` | One theme for the whole tool in the three styles, with the system light or dark, the contrast of every text, and the command line |
+
+### `clouds/`
+
+The clouds.
+
+| File | What it checks |
+| --- | --- |
 | `change-cloud` | The menu, the panel and the undo of Change cloud |
+| `clouds` | The types of each cloud in the toolbar, its selector, and the room on the screen |
+| `new-cloud` | An invented cloud, added to a copy of the tool with its own file and its line, appears in every place it should |
+
+### `notations/`
+
+The styles, with their legends and options.
+
+| File | What it checks |
+| --- | --- |
+| `classic-legend` | The five bands of the legend of C4 Classic |
 | `classic` | The colors of C4 Classic |
 | `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |
+| `level-legend` | The box of an empty level in the legend |
+| `new-style` | An invented style, added to a copy of the tool with its own file and its line, appears in every place it should |
+| `sketch-legend-png` | The same icons, in the PNG |
+| `sketch-legend` | The icons of the legend of Sketch, on screen and in the image |
+| `style-names` | The names of the styles in both languages, and only their icons when the bar has no room |
+
+### `layout/`
+
+Where the texts of the arrows go.
+
+| File | What it checks |
+| --- | --- |
 | `arrow-text` | The space behind the text of an arrow, where its line never shows |
-| `excalidraw` | The copied content. Pasting in the site is still checked by hand |
-| `legend-copy` | The legend in the copies to Excalidraw and draw.io |
+| `frame-texts` | The text of an arrow that would fall on the border of the frame |
+| `gathered-texts` | The texts of two connections in one arrow, on the screen and in the copies |
+
+### `exports/`
+
+The image and the copies to other tools.
+
+| File | What it checks |
+| --- | --- |
+| `code-only-exports` | With only the code on the screen, the image and the copies are the same as with the drawing beside it |
 | `drawio` | The copy to draw.io: boxes, arrows and colors. Pasting there is still checked by hand |
-| `png` | The image of the open level, made by the browser |
-| `pipeline` | The pipeline of the repository points to files that exist, runs every part of the tests, and the images and the site wait for them |
-| `metadata` | Metadata in the text and compact panel, and nothing in the drawing |
-| `complete` | The list of what fits in the code panel, and the templates of `Tab` |
-| `scope-completion-new` | The list with boxes of the same name in different blocks, and that every option is accepted |
-| `paste-scope-new` | Pasting beside a box of the same name |
-| `rename-atomic-new` | A new box whose title would take the name of another |
-| `tab` | `Tab` and `Shift+Tab` in the code, leaving it after `Esc`, and the line that says so |
-| `format` | Format code: the button, the shortcut, the message with an error, the cursor and undo |
-| `cursor` | The cursor in the code after undo, redo and what writes the whole text |
-| `timing` | When the drawing and the error come, the red line, and what is done right after typing |
+| `excalidraw` | The copied content. Pasting in the site is still checked by hand |
 | `export-timing` | Images, copies, clicks and drags right after typing |
-| `classic-legend` | The five bands of the legend of C4 Classic |
-| `sketch-legend`, `sketch-legend-png` | The icons of the legend of Sketch, on screen and in the image |
-| `review-46`, `review-46-arrow` | Defects found in the review of version 46 |
-| `json` | The output of the command line in JSON |
+| `legend-copy` | The legend in the copies to Excalidraw and draw.io |
+| `new-export` | Two invented exports, added to a copy of the tool with their files and their lines, appear in every place they should |
+| `png` | The image of the open level, made by the browser |
+
+### `locales/`
+
+The languages of the screen.
+
+| File | What it checks |
+| --- | --- |
+| `language` | The editor in English and in Portuguese, the choice in the Preferences, and no text left in English |
+| `new-language` | An invented language, added to a copy of the tool with its own file and its line, appears in every place it should |
+
+### `examples/`
+
+The examples of the Menu.
+
+| File | What it checks |
+| --- | --- |
+| `new-example` | An invented example, added to a copy of the tool with its own file and its line, appears in every place it should |
+
+### `tool/`
+
+The reference images, the command line, the pipeline and the tests themselves.
+
+| File | What it checks |
+| --- | --- |
 | `images` | The models in every style and direction, the reference images and the command line |
+| `json` | The output of the command line in JSON |
+| `pipeline` | The pipeline of the repository points to files that exist, runs every part of the tests, and the images and the site wait for them |
+| `temp-folders` | The temporary folders of the tests are deleted, even when a test fails, with a warning when one cannot be |
 
 The tests use the screen, the text of the model and the generated images, and not the internal functions of the tool.
 
@@ -123,7 +206,7 @@ The reference image test will fail. Run `npm run reference` and review the diffe
 ## A new test
 
 - A new model in `models/` is already part of every image test.
-- For a screen script, see the examples in `tests/` and the ready-made actions in `helpers.js`.
+- For a screen script, put it in the file of its subject, or in a new one in the folder of that part. The name says the subject. See the other tests and the ready-made actions in `helpers.js`.
 
 ## Pipelines
 
