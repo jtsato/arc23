@@ -132,7 +132,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** large files are hard to work with, and the usual modules of JavaScript do not load when the page is opened from the folder, without a server.
 **Decision:** each part is a plain script that takes from the global `Arc23` what it uses and puts there what it offers. The page lists the files in order.
-**Consequence:** the editor opens with a double-click. In exchange, the loading order is maintained by hand, and a test checks it.
+**Consequence:** the editor opens with a double-click. In exchange, the loading order is maintained by hand, and a test checks it. The files are in folders by subject (decision 33).
 
 ## 23. PNG only in the editor
 
@@ -193,6 +193,12 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Context:** the white text of two boxes of C4 Classic has less than the 4.5 of contrast asked of common text: 4.1 on the gray of what is external and 3.5 on the blue of the container. They are the colors of C4-PlantUML.
 **Decision:** an exception to the contrast rule. The colors of the boxes stay: the style exists to match older C4 diagrams.
 **Consequence:** only these two colors of this style are accepted below 4.5, and at least 3 is still asked, which the test of the theme checks. Who needs more contrast has the Sketch and the C4 Model.
+
+## 33. A new thing is a new file in its folder
+
+**Context:** the files were side by side, and a new cloud, style, language, example or copy meant changing many of them, with the risk of breaking what already worked.
+**Decision:** one folder for each subject, and what is new enters as a new file in its folder. The language, the layout, the styles, the clouds and the icons do not know the editor, the copies or the languages of the screen.
+**Consequence:** it is done in steps. The files are in their folders, and a test checks who uses whom, with a list of the exceptions still to be removed. What people copy and call, such as `cli.js`, `editor.html` and `colors.js`, stays where it was.
 
 ## Discarded ideas
 

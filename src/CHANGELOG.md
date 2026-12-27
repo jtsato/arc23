@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 50
+
+- Nothing changes for whoever uses it. The code was reorganized: each file is now in the folder of its subject. The logo and the license of the Sketch font are in `src/assets/`
+
 ## 48
 
 - **A box of another block now needs its path,** such as `transfers.api`. A name is looked up in its block and then outward, never in a block beside or inside it, so deleting a box no longer moves an arrow to another with the same name. The error suggests the path. The list of `Ctrl+Space` shows and writes it, and after a position it offers only the boxes that fit

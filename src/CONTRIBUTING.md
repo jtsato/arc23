@@ -40,7 +40,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 
 ### The folders of `src/`
 
-A new thing is a new file in its folder. The name of a file does not repeat the one of its folder.
+A new thing is a new file in its folder. The name of a file does not repeat the one of its folder, except the main file of a folder, which may have the same name.
 
 | Folder | What is in it |
 | --- | --- |
@@ -99,6 +99,16 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 - `exports` does not use `editor`, except what it receives from it.
 
 A test reads this from the code. The files that still break the rule are in its list, `KNOWN_EXCEPTIONS`, with the names they use. The test also fails when one of them is no longer used, so the list only gets shorter.
+
+### To include something new
+
+Every new file also needs its line in `editor.html` and, when the command line uses it, in `src/index.js`, in the same place of the order.
+
+- **A cloud:** its types in `dsl/kinds`, their descriptions in `dsl/reference`, new drawings in `icons/icons`, what matches the other clouds in `clouds/equivalences`, and its option in `editor/panels/clouds`. Then run `node manual.js`.
+- **A style:** a folder in `notations/`, its colors in `notations/palette`, its legend in `notations/legend`, its name in `STYLES` of `compose`, its option in the menu, and its translation in each copy of `exports/`.
+- **A language:** a file in `locales/` with every text, its choice in `locales/i18n`, its option in the menu, and its descriptions in `dsl/reference`.
+- **An example:** the `.arc` in `example/`, the same text in `examples/examples`, and its option in the menu.
+- **A copy or an image for another tool:** a file in `exports/`, its option in the menu, and its texts in each file of `locales/`.
 
 ### How the files talk to each other
 
