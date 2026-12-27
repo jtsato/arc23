@@ -1,6 +1,6 @@
 // The properties panel of the selected box or arrow.
 (Arc23 => {
-  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, parse, copyBoxes, addMetadata, setMetadata, renameMetadata } = Arc23;
+  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, interfaceIcon, parse, copyBoxes, addMetadata, setMetadata, renameMetadata } = Arc23;
 
   const {
     state,
@@ -62,13 +62,16 @@
     return values.map((v, i) => `<div class="metadata-value-line"><input class="metadata-value" value="${escapeXml(v)}" autocomplete="off" spellcheck="false" data-i="${i}" aria-label="${escapeXml(t('panel.itemValue', { name: key, n: i + 1 }))}">${values.length > 1 ? `<button type="button" data-action="metadata-value-delete" data-i="${i}" aria-label="${escapeXml(t('panel.metadataValueDelete', { name: key, value: v }))}">×</button>` : ''}</div>`).join('');
   }
 
+  // the same bin as in the recent drawings
+  const deleteKeyLabel = () => interfaceIcon('bin') + t('panel.metadataDelete');
+
   function metadataSection(n, draftValues) {
     const button = (action, text, more = '') => `<button type="button" data-action="${action}"${more}>${text}</button>`,
       input = (className, value, more = '') => `<input class="${className}" value="${escapeXml(value)}" autocomplete="off" spellcheck="false"${more}>`,
       edit = (key, values, fresh = false) => `<div class="metadata-edit" data-key="${escapeXml(key)}"${fresh ? ' data-new="true"' : ''}>
         <label>${t('panel.metadataKeyLabel')}${input('metadata-key', key, ` aria-label="${escapeXml(t('panel.metadataKeyLabel'))}"`)}</label>
         <span class="metadata-label">${t('panel.metadataValuesLabel')}</span>${metadataValues(key, values)}
-        ${button('metadata-value-add', t('panel.valueAdd'), ' class="metadata-more"')}${fresh ? '' : button('metadata-delete', '<span aria-hidden="true">🗑</span> ' + t('panel.metadataDelete'), ' class="outline danger metadata-delete"')}</div>`,
+        ${button('metadata-value-add', t('panel.valueAdd'), ' class="metadata-more"')}${fresh ? '' : button('metadata-delete', deleteKeyLabel(), ' class="outline danger metadata-delete"')}</div>`,
       rows = Object.entries(n.metadata || {}).map(([key, value]) => {
         const values = listOf(value), expanded = !newMetadata && openKey === key;
         return `<div class="metadata-row"><button type="button" class="metadata-summary" data-action="metadata-open" data-key="${escapeXml(key)}" aria-expanded="${expanded}" aria-label="${escapeXml(key + ': ' + values.join(', '))}"><span>${escapeXml(key)}</span><span>${escapeXml(values.join(', '))}</span></button>${expanded ? edit(key, values) : ''}</div>`;
@@ -132,7 +135,7 @@
         input.parentElement.querySelector('[data-action="metadata-value-delete"]')?.setAttribute('aria-label', t('panel.metadataValueDelete', { name, value: input.value }));
       });
       if (fresh) {
-        group.insertAdjacentHTML('beforeend', `<button type="button" data-action="metadata-delete" class="outline danger metadata-delete"><span aria-hidden="true">🗑</span> ${t('panel.metadataDelete')}</button>`);
+        group.insertAdjacentHTML('beforeend', `<button type="button" data-action="metadata-delete" class="outline danger metadata-delete">${deleteKeyLabel()}</button>`);
         const active = group.contains(document.activeElement) ? document.activeElement : null,
           start = active?.selectionStart, end = active?.selectionEnd, direction = active?.selectionDirection,
           top = $('panel').scrollTop,

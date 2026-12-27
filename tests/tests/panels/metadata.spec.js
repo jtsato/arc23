@@ -79,6 +79,29 @@ test('add and delete a key, rejecting invalid names without changing the text', 
   expect(await block(editor)).not.toContain('owner: "Ana"');
 });
 
+test('Delete key has the bin of the recent drawings, in an open key and in one just named', async ({ editor }) => {
+  const shapes = place => place.locator('svg[aria-hidden="true"] > *').evaluateAll(l => l.map(e => e.getAttribute('d')));
+  await editor.open('title "Other"\n');
+  await editor.menu('New');
+  await open(editor, METADATA);
+  await editor.menu('Open recent');
+  const bin = await shapes(editor.page.getByRole('menuitem', { name: 'Delete Other' })),
+    button = editor.panel.getByRole('button', { name: 'Delete key', exact: true });
+  for (let i = 0; i < 2; i++) await editor.page.keyboard.press('Escape');
+  expect(bin).toHaveLength(1);
+  await press(editor, 'squad: Payments');
+  await expect(button).toHaveText('Delete key');
+  expect(await shapes(button)).toEqual(bin);
+  // the color of the text, as every icon
+  const [stroke, color] = await button.evaluate(b => [getComputedStyle(b.querySelector('svg')).stroke, getComputedStyle(b).color]);
+  expect(stroke).toBe(color);
+  await press(editor, 'Add');
+  await field(editor, 'Key').fill('owner');
+  await field(editor, 'Key').press('Tab');
+  await expect(button).toHaveText('Delete key');
+  expect(await shapes(button)).toEqual(bin);
+});
+
 test('six rows open one at a time and expose full values', async ({ editor }) => {
   const text = METADATA.replace('      tags:', '      a: "one"\n      b: "two"\n      c: "three"\n      d: "four"\n      tags:');
   await open(editor, text);

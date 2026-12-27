@@ -85,6 +85,7 @@
 #panel .metadata-more { border: 0; background: transparent; text-align: left; color: var(--ac); cursor: pointer; padding: 6px 0; }
 #panel .metadata-add, #panel .metadata-delete { width: 100%; }
 #panel .metadata-add { margin-top: 8px; }
+#panel .metadata-delete { display: flex; align-items: center; justify-content: center; gap: 6px; }
 #panel .checkbox {
   display: flex;
   gap: 9px;
