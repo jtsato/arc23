@@ -680,3 +680,75 @@ test('a waiting key follows its box to another path, and ends with the drawing a
     await press(editor, 'Delete');
   }
 });
+
+test('with two boxes of one name, each waiting key goes with its own box, and with a doubt none changes box', async ({ editor }) => {
+  const text = `r = system "R" {
+  a = system "A" {
+    x = service "API"
+  }
+  b = system "B" {
+    x = service "API"
+  }
+}
+`,
+    key = field(editor, 'Key'),
+    go = async id => {
+      await editor.page.evaluate(id => {
+        const ed = Arc23.editor;
+        ed.goTo(id.slice(0, id.lastIndexOf('.')));
+        ed.select({ type: 'box', id });
+      }, id);
+      await expect(editor.panel).toBeVisible();
+    },
+    waits = async () => {
+      await editor.open(text);
+      for (const [id, typed] of [['r.a.x', '111'], ['r.b.x', '222']]) {
+        await go(id);
+        await press(editor, 'Add');
+        await key.fill(typed);
+        await key.press('Tab');
+        await expect(note(editor)).toContainText('cannot be a key');
+      }
+    };
+  await waits();
+  await editor.write(text.replace('r =', 'q ='));
+  await go('q.b.x');
+  await expect(key).toHaveValue('222');
+  await go('q.a.x');
+  await expect(key).toHaveValue('111');
+
+  // both blocks have another name: nothing says which box is which, and what waited is still there on the way back
+  await waits();
+  await editor.write(text.replace('a =', 'c =').replace('b =', 'd ='));
+  for (const id of ['r.c.x', 'r.d.x']) {
+    await go(id);
+    await expect(editor.panel.locator('.metadata-edit')).toHaveCount(0);
+  }
+  await editor.write(text);
+  await go('r.b.x');
+  await expect(key).toHaveValue('222');
+
+  // one of the two is gone: the other does not take what waited in it
+  await waits();
+  await editor.write('q = system "R" {\n  b = system "B" {\n    x = service "API"\n  }\n}\n');
+  await go('q.b.x');
+  await expect(key).toHaveValue('222');
+});
+
+test('the error of a closed row goes and comes with the key it repeats', async ({ editor }) => {
+  await open(editor, METADATA);
+  await press(editor, 'tags: pci, critical');
+  await field(editor, 'Key').fill('squad');
+  await press(editor, 'squad: Payments');
+  const closed = editor.panel.getByRole('button', { name: 'tags: pci, critical' }),
+    said = editor.panel.locator('.metadata-row', { has: editor.page.locator('[data-key="tags"]') }).locator('.metadata-note');
+  await expect(said).toContainText('already on line 6');
+  await field(editor, 'Key').fill('team');
+  await field(editor, 'Key').press('Tab');
+  await expect(field(editor, 'Value 1 of team')).toBeFocused();
+  await expect(said).toHaveCount(0);
+  await expect(closed).toHaveAccessibleDescription('');
+  await field(editor, 'Key').fill('squad');
+  await field(editor, 'Key').press('Tab');
+  await expect(closed).toHaveAccessibleDescription(/already on line 6/);
+});

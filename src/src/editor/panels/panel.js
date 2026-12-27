@@ -63,14 +63,27 @@
   const drafts = new Map();
   let draftsDrawing = null, fixed = null;
 
+  const titlesOf = nodes => new Map([...nodes.values()].map(n => [n.id, n.title]));
+
   function draftsOf(id) {
     const { nodes } = state.model, n = nodes.get(id);
     if (!drafts.has(id) && n) {
-      // the box has another path since then: it, or a box around it, was moved or renamed
-      const from = [...drafts].find(([old, d]) => d.keys.size && !nodes.has(old) && !d.known.has(id) && d.title === n.title)?.[0];
-      if (from !== undefined) {
-        drafts.set(id, { ...drafts.get(from), known: new Set(nodes.keys()) });
-        drafts.delete(from);
+      // The box has another path since then: it, or a box around it, was moved or renamed. The end of the path says which
+      // one it was. With two that match as well, none takes what waits in another
+      const same = (p, q) => {
+          const [u, v] = [p, q].map(x => x.split('.').reverse()), i = u.findIndex((name, k) => name !== v[k]);
+          return i < 0 ? u.length : i;
+        },
+        from = [...drafts].filter(([old, { keys, known, title }]) => {
+          if (!keys.size || nodes.has(old) || known.has(id) || title !== n.title) return false;
+          const match = same(old, id);
+          return ![...nodes.values()].some(x => x.id !== id && x.title === title && !known.has(x.id) && same(old, x.id) >= match)
+            && ![...known].some(([x, name]) => x !== old && name === title && !nodes.has(x) && same(x, id) >= match);
+        });
+      if (from.length === 1) {
+        const [[old, draft]] = from;
+        drafts.set(id, { ...draft, known: titlesOf(nodes) });
+        drafts.delete(old);
       }
     }
     const kept = drafts.get(id);
@@ -88,7 +101,7 @@
   function keepDraft(group) {
     const id = boxOf(group), keys = draftsOf(id);
     keys.set(group.dataset.key, { typed: group.querySelector('.metadata-key').value, values: valuesOf(group) });
-    drafts.set(id, { title: state.model.nodes.get(id)?.title, known: new Set(state.model.nodes.keys()), keys });
+    drafts.set(id, { title: state.model.nodes.get(id)?.title, known: titlesOf(state.model.nodes), keys });
   }
 
   // the key as the language takes it: no accents, and _ for the spaces
@@ -126,6 +139,18 @@
     if (note.textContent !== text) note.textContent = text;
     group.querySelector('.metadata-key').setAttribute('aria-invalid', error);
     if (error && !group.querySelector('.metadata-delete')) group.insertAdjacentHTML('beforeend', deleteKeyButton());
+    // what this key was called, or is called now, may be what another one waits for
+    group.closest('.metadata').querySelectorAll('.metadata-row').forEach((row, i) => {
+      if (row.contains(group)) return;
+      const summary = row.querySelector('.metadata-summary'), old = row.querySelector('.metadata-note'),
+        now = noteOf(boxOf(group), summary.dataset.key), id = 'metadata-note-' + i;
+      if ((old?.textContent ?? '') === now.text) return;
+      old?.remove();
+      summary.removeAttribute('aria-describedby');
+      if (!now.text) return;
+      row.insertAdjacentHTML('beforeend', noteHtml(now, id));
+      summary.setAttribute('aria-describedby', id);
+    });
   }
   function released() {
     pressing = false;
