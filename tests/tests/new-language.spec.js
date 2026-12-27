@@ -5,12 +5,14 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect, newFolder, TOOL } from '../helpers.js';
 
-// every text is the one in English between ‹ and ›, but one, which the language does not have
+// every text is the one in English between ‹ and ›, but one, which the language does not have, and one name with letters
+// alone, which can be typed in the code where a type goes
 const ESPERANTO = `(Arc23 => {
   const language = { id: 'eo', tag: 'eo', name: 'Esperanto', browser: ['eo'], place: 1.5 };
   const mark = text => (Array.isArray(text) ? text.map(mark) : '‹' + text + '›');
   language.texts = Object.fromEntries(Object.entries(Arc23.LANGUAGE_LIST[0].texts).map(([key, text]) => [key, mark(text)]));
   delete language.texts['about.queue'];
+  language.texts['kind.streaming'] = 'Fluado';
   Arc23.LANGUAGE_LIST.push(language);
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
 `;
@@ -102,6 +104,21 @@ test('a new language is in the Menu, and the whole screen changes to it and stay
   // an error of the text
   await editor.code.fill('a -> b');
   await expect(editor.status).toContainText('‹Line 1:');
+
+  // a type is found by its name in this language also with the screen in another one
+  await openPreferences(page);
+  await page.getByRole('menuitemradio', { name: 'English', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await editor.button('More types').click();
+  await page.locator('#types-search').fill('fluado');
+  await expect(page.locator('#types-list [data-kind]')).toHaveCount(1);
+  await expect(page.locator('#types-list [data-kind=streaming] span')).toHaveText('Streaming');
+  await editor.button('More types').click();
+  await editor.code.fill('a = fluado');
+  await editor.code.press('End');
+  await editor.code.press('Control+Space');
+  await expect(page.locator('#complete [role=option] b')).toHaveText(['streaming']);
 });
 
 for (const [locale, saved] of [
@@ -116,15 +133,16 @@ for (const [locale, saved] of [
       await page.goto(urlOf(folder));
       await onlyEsperanto(page);
 
-      // served as a site, to stop at the texts and look at the page while it waits
+      // served as a site, to stop at the texts and look at the page while it waits. With https, or the page has no clipboard,
+      // which the tests of Firefox and WebKit listen to
       let release;
       const wait = new Promise(r => (release = r));
-      await page.route('http://arc23.test/**', async route => {
+      await page.route('https://arc23.test/**', async route => {
         const file = new URL(route.request().url()).pathname.slice(1);
         if (file.endsWith('/i18n.js')) await wait;
         await route.fulfill({ path: path.join(folder, file) });
       });
-      await page.goto('http://arc23.test/editor.html', { waitUntil: 'commit' });
+      await page.goto('https://arc23.test/editor.html', { waitUntil: 'commit' });
       await expect(page.locator('#shortcuts')).toBeAttached();
       await expect(page.locator('body')).toBeHidden();
       release();
