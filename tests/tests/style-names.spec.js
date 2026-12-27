@@ -70,6 +70,8 @@ test('new bar controls expose visible keyboard focus and text contrast in normal
       if (selector.startsWith('#screen-')) await page.locator(selector).click();
       if (selector.startsWith('#levels ')) await page.locator('#screen-both').click();
       const control = page.locator(selector).first();
+      // in the code, Tab indents: Esc first lets it leave the field
+      await page.keyboard.press('Escape');
       await page.keyboard.press('Tab');
       await control.focus();
       const info = await control.evaluate(el => {
