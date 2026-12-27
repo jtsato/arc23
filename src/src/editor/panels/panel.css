@@ -76,6 +76,27 @@
   background: var(--field-bg, rgba(127,127,127,.1));
 }
 #panel .metadata-key { font-weight: 600; }
+#panel .metadata-key[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+#panel .metadata-note { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+/* it stays there for the screen readers, and takes no room */
+#panel .metadata-note:empty { position: absolute; }
+#panel .metadata-row > .metadata-note { padding-bottom: 8px; }
+#panel .metadata-note.error { position: relative; padding-left: 22px; color: var(--bad); }
+/* the same mark as in the line of the code with an error */
+#panel .metadata-note.error::before {
+  content: "!";
+  content: "!" / "";
+  position: absolute;
+  box-sizing: border-box;
+  left: 0;
+  top: 1px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: bold 12px/14px system-ui, sans-serif;
+  text-align: center;
+}
 #panel .metadata-value-line { display: flex; position: relative; }
 #panel .metadata-value-line input { min-width: 0; width: 100%; padding-right: 34px; }
 #panel .metadata-value-line button {

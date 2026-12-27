@@ -200,6 +200,7 @@
     'panel.reverse': 'Inverter',
     'panel.metadata': 'Metadados',
     'panel.metadataKeyLabel': 'Chave',
+    'panel.metadataKeyFixed': 'Trocada para {name}: a chave não tem acentos nem espaços.',
     'panel.metadataValuesLabel': 'Valores',
     'panel.metadataDelete': 'Excluir chave',
     'panel.metadataAdd': 'Adicionar',

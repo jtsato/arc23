@@ -200,6 +200,7 @@
     'panel.reverse': 'Reverse',
     'panel.metadata': 'Metadata',
     'panel.metadataKeyLabel': 'Key',
+    'panel.metadataKeyFixed': 'Changed to {name}: a key has no accents or spaces.',
     'panel.metadataValuesLabel': 'Values',
     'panel.metadataDelete': 'Delete key',
     'panel.metadataAdd': 'Add',

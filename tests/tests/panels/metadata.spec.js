@@ -1,5 +1,25 @@
 // The free properties of a box: its metadata block, written in the panel and kept by every change of the drawing
-import { test, expect } from '../../helpers.js';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { test, expect, TOOL } from '../../helpers.js';
+
+const url = pathToFileURL(path.join(TOOL, 'editor.html')).href;
+// how much a text stands out from what is behind it
+const contrast = e => {
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }),
+    behind = [];
+  for (let x = e; x; x = x.parentElement) behind.unshift(getComputedStyle(x).backgroundColor);
+  const light = () => {
+    const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+  };
+  for (const color of behind) { c.fillStyle = color; c.fillRect(0, 0, 1, 1); }
+  const back = light();
+  c.fillStyle = getComputedStyle(e).color;
+  c.fillRect(0, 0, 1, 1);
+  const front = light();
+  return Math.max(back, front) / Math.min(back, front);
+};
 
 const BASE = `title "Test"
 
@@ -37,6 +57,8 @@ const block = async editor => {
   return at < 0 ? null : all.slice(at + 1, all.indexOf('}', at));
 };
 const field = (editor, name) => editor.panel.getByRole('textbox', { name, exact: true });
+// what is said beside the key
+const note = editor => editor.panel.locator('.metadata-edit .metadata-note');
 const press = (editor, name) => editor.panel.getByRole('button', { name, exact: true }).click();
 
 test('the compact panel edits metadata and restores focus with the keyboard', async ({ editor }) => {
@@ -67,9 +89,9 @@ test('add and delete a key, rejecting invalid names without changing the text', 
   await open(editor, METADATA);
   await press(editor, 'Add');
   await expect(field(editor, 'Key')).toBeFocused();
-  await field(editor, 'Key').fill('bad name');
+  await field(editor, 'Key').fill('123');
   await field(editor, 'Key').press('Tab');
-  await expect(editor.toast).toContainText('cannot be a key');
+  await expect(note(editor)).toContainText('cannot be a key');
   expect(await editor.text()).toBe(METADATA);
   await field(editor, 'Key').fill('owner');
   await field(editor, 'Key').press('Tab');
@@ -265,13 +287,13 @@ test('duplicate and malformed keys are rejected without changing metadata', asyn
   await press(editor, 'tags: pci, critical');
   await field(editor, 'Key').fill('squad');
   await field(editor, 'Key').press('Tab');
-  await expect(editor.toast).toContainText('already on line');
-  await expect(field(editor, 'Key')).toHaveValue('tags');
+  await expect(note(editor)).toContainText('already on line 6');
+  await expect(field(editor, 'Key')).toHaveValue('squad');
   expect(await editor.text()).toBe(METADATA);
   await field(editor, 'Key').fill('a: "b" //');
   await field(editor, 'Key').press('Tab');
-  await expect(editor.toast).toContainText('cannot be a key');
-  await expect(field(editor, 'Key')).toHaveValue('tags');
+  await expect(note(editor)).toContainText('cannot be a key');
+  await expect(field(editor, 'Key')).toHaveValue('a: "b" //');
   expect(await editor.text()).toBe(METADATA);
 });
 
@@ -306,11 +328,11 @@ test('a multiple-value draft survives redraw and invalid Enter, and keeps distin
     await expect(group.locator('.metadata-value').nth(i)).toHaveValue(value);
     await expect(group.locator('.metadata-value').nth(i)).toHaveAttribute('data-i', String(i));
   }
-  await field(editor, 'Key').fill('bad name');
+  await field(editor, 'Key').fill('123');
   await field(editor, 'Key').press('Enter');
-  await expect(editor.toast).toContainText('cannot be a key');
+  await expect(note(editor)).toContainText('cannot be a key');
   await expect(field(editor, 'Key')).toBeFocused();
-  await expect(field(editor, 'Key')).toHaveValue('bad name');
+  await expect(field(editor, 'Key')).toHaveValue('123');
   await expect(group.locator('.metadata-value').nth(2)).toHaveValue('third');
   await field(editor, 'Key').fill('languages');
   await field(editor, 'Key').press('Tab');
@@ -324,14 +346,14 @@ test('Enter in a draft value rejects an invalid key without losing either field'
   await open(editor, BASE);
   await press(editor, 'Add');
   const key = field(editor, 'Key'), value = editor.panel.locator('.metadata-value');
-  await key.fill('bad name');
+  await key.fill('123');
   await key.press('Tab');
-  await expect(editor.toast).toContainText('cannot be a key');
+  await expect(note(editor)).toContainText('cannot be a key');
   await value.fill('important draft');
   await value.press('Enter');
-  await expect(editor.toast).toContainText('cannot be a key');
+  await expect(note(editor)).toContainText('cannot be a key');
   await expect(value).toBeFocused();
-  await expect(key).toHaveValue('bad name');
+  await expect(key).toHaveValue('123');
   await expect(value).toHaveValue('important draft');
   expect(await block(editor)).toBeNull();
   await key.fill('owner');
@@ -497,4 +519,164 @@ test('redraw does not revive an unnamed draft after focus has left', async ({ ed
   });
   await expect(editor.panel.locator('.metadata-edit')).toHaveCount(0);
   await expect(editor.panel.getByRole('button', { name: 'Add', exact: true })).toBeFocused();
+});
+
+for (const [locale, words, tag] of [
+  ['en-US', { add: 'Add', key: 'Key', more: 'Add value', drop: 'Delete key', fixed: 'Changed to Versao', bad: '"123" cannot be a key', twice: '"Versao" is already on line' }, '@browsers'],
+  ['pt-BR', { add: 'Adicionar', key: 'Chave', more: 'Adicionar valor', drop: 'Excluir chave', fixed: 'Trocada para Versao', bad: '"123" não pode ser uma chave', twice: '"Versao" já está na linha' }],
+])
+  for (const theme of ['light', 'dark'])
+    for (const width of [1440, 390])
+      test.describe(`${locale}, ${theme}, ${width} px`, () => {
+        test.use({ locale, viewport: { width, height: 844 } });
+
+        test('a key with an accent is corrected, and one with no correction waits beside its error', tag ? { tag } : {}, async ({ editor }) => {
+          await editor.page.goto(url);
+          if (theme === 'dark') await editor.page.locator('#theme').click();
+          await expect(editor.page.locator('html')).toHaveAttribute('data-theme', theme);
+          await editor.page.evaluate(text => {
+            const ed = Arc23.editor;
+            ed.writeLines(text.split('\n'), true);
+            ed.goTo('shop');
+          }, BASE);
+          const go = id => editor.page.evaluate(id => Arc23.editor.select({ type: 'box', id }), id),
+            panel = editor.page.locator('#panel'),
+            key = panel.getByRole('textbox', { name: words.key, exact: true }),
+            value = panel.locator('.metadata-value'),
+            said = panel.locator('.metadata-edit .metadata-note'),
+            add = panel.getByRole('button', { name: words.add, exact: true }),
+            text = () => editor.page.evaluate(() => Arc23.editor.source.value);
+          await go('shop.api');
+
+          await add.click();
+          await key.fill('Versão');
+          await key.press('Tab');
+          await expect(key).toHaveValue('Versao');
+          await expect(said).toContainText(words.fixed);
+          await expect(key).toHaveAccessibleDescription(new RegExp(words.fixed));
+          await expect(key).toHaveAttribute('aria-invalid', 'false');
+          await value.fill('1.4.2');
+          expect(await text()).toContain('Versao: "1.4.2"');
+
+          // with the mouse
+          await add.click();
+          await key.fill('123');
+          await value.click();
+          await expect(said).toContainText(words.bad);
+          await value.fill('kept');
+          await expect(key).toHaveAttribute('aria-invalid', 'true');
+          await expect(key).toHaveAccessibleDescription(new RegExp(words.bad));
+          await expect(said).toHaveAttribute('role', 'status');
+          await expect(editor.page.locator('#toast')).not.toContainText('123');
+          // right below the field, inside the panel, and readable
+          const [k, m, p] = await Promise.all([key, said, panel].map(x => x.boundingBox()));
+          expect(m.y - k.y - k.height).toBeLessThan(12);
+          expect(m.x + m.width).toBeLessThanOrEqual(p.x + p.width);
+          expect(await panel.evaluate(e => e.scrollWidth - e.clientWidth)).toBe(0);
+          expect(await said.evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
+
+          await go('shop.db');
+          await expect(panel.locator('.metadata-edit')).toHaveCount(0);
+          await go('shop.api');
+          await expect(key).toHaveValue('123');
+          await expect(value).toHaveValue('kept');
+          await expect(said).toContainText(words.bad);
+          expect(await text()).not.toContain('123');
+
+          // with the keyboard, two keys never become one
+          await key.fill('Versão');
+          await key.press('Enter');
+          await expect(said).toContainText(words.twice);
+          await expect(key).toHaveValue('Versão');
+          await expect(key).toBeFocused();
+          await panel.getByRole('button', { name: words.drop, exact: true }).press('Enter');
+          await expect(panel.locator('.metadata-edit')).toHaveCount(0);
+          await expect(add).toBeFocused();
+          expect((await text()).match(/Versao/g)).toHaveLength(1);
+        });
+      });
+
+test('spaces of a key become _, and Enter leaves the note below the closed row', async ({ editor }) => {
+  await open(editor, METADATA);
+  await press(editor, 'squad: Payments');
+  await field(editor, 'Key').fill('  Área do   negócio ');
+  await field(editor, 'Key').press('Enter');
+  expect((await block(editor))[0]).toBe('Area_do_negocio: "Payments"');
+  const row = editor.panel.getByRole('button', { name: 'Area_do_negocio: Payments' });
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAccessibleDescription(/^Changed to Area_do_negocio/);
+  // read, it goes with the next row that opens
+  await press(editor, 'tags: pci, critical');
+  await expect(editor.panel.locator('.metadata-note:not(:empty)')).toHaveCount(0);
+});
+
+test('a refused key waits while other keys are edited, and is accepted when the other one is gone', async ({ editor }) => {
+  await open(editor, METADATA);
+  await press(editor, 'tags: pci, critical');
+  await field(editor, 'Key').fill('squad');
+  await press(editor, 'squad: Payments');
+  const closed = editor.panel.getByRole('button', { name: 'tags: pci, critical' });
+  await expect(closed).toHaveAccessibleDescription(/already on line 6/);
+  await press(editor, 'Delete key');
+  await closed.click();
+  await expect(field(editor, 'Key')).toHaveValue('squad');
+  await expect(field(editor, 'Key')).toBeFocused();
+  await expect(note(editor)).toHaveText('');
+  await field(editor, 'Key').press('Tab');
+  expect(await block(editor)).toEqual(['squad: "pci", "critical"']);
+});
+
+test('a new key that waits is a closed row while another is open, and Add goes back to it', async ({ editor }) => {
+  await open(editor, METADATA);
+  await press(editor, 'Add');
+  await editor.panel.locator('.metadata-value').fill('kept');
+  await field(editor, 'Key').fill('123');
+  await field(editor, 'Key').press('Tab');
+  await press(editor, 'squad: Payments');
+  await expect(editor.panel.getByRole('button', { name: '123: kept' })).toHaveAccessibleDescription(/cannot be a key/);
+  await press(editor, 'Add');
+  await expect(field(editor, 'Key')).toHaveValue('123');
+  await expect(editor.panel.locator('.metadata-value')).toHaveValue('kept');
+  await field(editor, 'Key').press('Escape');
+  await expect(editor.panel.locator('.metadata-row')).toHaveCount(2);
+  expect(await editor.text()).toBe(METADATA);
+});
+
+test('the button under the pointer does not move away when the error appears', async ({ editor }) => {
+  await open(editor, METADATA);
+  await press(editor, 'squad: Payments');
+  await field(editor, 'Key').fill('123');
+  await press(editor, 'Add value');
+  await expect(field(editor, 'Value 2 of squad')).toBeFocused();
+  await expect(note(editor)).toContainText('cannot be a key');
+  await expect(field(editor, 'Key')).toHaveValue('123');
+});
+
+test('a waiting key follows its box to another path, and ends with the drawing and with a new box of the same name', async ({ editor }) => {
+  const wait = async () => {
+    await press(editor, 'Add');
+    await field(editor, 'Key').fill('123');
+    await field(editor, 'Key').press('Tab');
+    await expect(note(editor)).toContainText('cannot be a key');
+  };
+  await open(editor, BASE);
+  await wait();
+  await editor.write(BASE.replace('shop =', 'store ='));
+  await editor.enter('Shop');
+  await editor.select('API');
+  await expect(field(editor, 'Key')).toHaveValue('123');
+  await editor.menu('New');
+  await editor.write(BASE.replace('shop =', 'store ='));
+  await editor.enter('Shop');
+  await editor.select('API');
+  await expect(editor.panel.locator('.metadata-edit')).toHaveCount(0);
+
+  await editor.write('');
+  await editor.generic();
+  for (let i = 0; i < 2; i++) {
+    await editor.button('Service').click();
+    await expect(editor.panel.locator('.metadata-edit')).toHaveCount(0);
+    await wait();
+    await press(editor, 'Delete');
+  }
 });
