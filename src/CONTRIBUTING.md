@@ -19,7 +19,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 ## Tests
 
 ```
-node --test test.js
+node --test
 ```
 
 This test installs nothing. The browser tests are in another folder, `tests`, with the instructions there. Run both.
@@ -45,6 +45,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | --- | --- |
 | `language` | Reads the text of a model |
 | `edit-model` | Moves, copies and pastes boxes in the text, and writes their metadata and other properties |
+| `format` | Tidies the spaces and blank lines of the text of a model |
 | `reference` | The words, kinds and templates, with their descriptions, for the manual and the autocomplete |
 | `kinds`, `icons`, `palette`, `text`, `font` | Kinds of box, icons, colors, texts and the font of Sketch |
 | `view` | Decides what a level shows |

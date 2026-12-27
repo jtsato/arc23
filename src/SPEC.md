@@ -6,6 +6,7 @@ What the product does. The reasons are in [ADRs.md](ADRs.md).
 
 The words, kinds and errors of the `.arc` files are in the [manual](LANGUAGE.md), with a [page](LANGUAGE.html) made from it and a [short version for an AI](LANGUAGE-AI.md). **Menu > Language manual** opens the page.
 
+- A name is looked up in the block of the line, then in each outer block up to the top, never in a block beside or inside it. A box of another block is reached by its path, such as `transfers.api`, whose first name is looked up the same way. This holds for arrows and positions. The error says that the name is not in that block and suggests up to three paths that work from the line.
 - An error shows the line number. The editor keeps the last valid drawing.
 - A box can be called `metadata`, and a box with only metadata is still empty.
 
@@ -53,12 +54,12 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Wit
 | Inside a container | `[Component: technology]` |
 | Person, anywhere | `[Person]` |
 
-**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. A box shows up to two lines below the title: if the description takes both, no technology. The legend has one 20 px icon per role, in the role's color, chosen from the first kind present in the fixed legend order. Support uses a lifebuoy when its kinds have different icons. A dashed line, **Asynchronous**, appears when there is such an arrow. On screen, icon colors follow the panel's system theme; in images they follow the drawing. Copies use the same light colors as their own boxes, independent of the drawing theme.
+**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. A box shows up to two lines below the title: if the description takes both, no technology. The legend has one 20 px icon per role, in the role's color, chosen from the first kind present in the fixed legend order. Support uses a lifebuoy when its kinds have different icons. A dashed line, **Asynchronous**, appears when there is such an arrow. Icon colors follow the theme, on screen and in images. Copies use the same light colors as their own boxes, independent of the drawing theme.
 
-**C4 Classic:** to match older diagrams. The C4 shapes, filled, in blue by level (person, system, container, component) and gray for what is external.
+**C4 Classic:** to match older diagrams. The C4 shapes, filled, in blue by level (person, system, container, component) and gray for what is external. Its legend, titled **Legend**, is five bands of color with the name inside, always all five at any level: **Person**, **Software System**, **Container**, **Component** and **External System**. The band and its text have the colors of the box; the text is bold and large, for a contrast of at least 3. On screen it is in the language of the editor, never covers a box or a button and, without height for the stack, sets the bands side by side.
 
 - On screen they are **Sketch**, **C4 Model** and **C4 Model Classic**; in the command line, the address and `colors.js`, `sketch`, `c4` and `c4-classic`. A narrow bar keeps the name of the drawing and the path of the levels, then the style names, then the logo. Without names, the styles show icons, with the name in the tip.
-- Each style has a light and a dark theme: Sketch starts dark, the others light. Only colors change. The sun or the moon switches it, and the browser remembers. The copy to Excalidraw is the same in both.
+- Each style has a light and a dark theme, and all start light, also in the command line. Only colors change. In the editor the theme is one for the whole tool (code, bars, menus, panels, legend, windows, messages and drawing): the sun or the moon switches it, the browser remembers it for the three styles, and the theme of the system is not followed. High contrast of the system still works. The copy to Excalidraw is the same in both.
 - What the tool writes in the drawing is in English, whatever the language of the editor. The texts of the model stay as written.
 - No information depends only on color, in the drawing or in the editor: it also has a word, an icon or a kind of line.
 
@@ -111,7 +112,8 @@ Everything done in the diagram becomes text, and can be undone.
 - **Room on screen:** in a low window, types move to **More types** one by one, from **NoSQL** up to **Client**; **System** and **Person** leave last, in this order. **External**, **Select**, **Connect**, the cloud, **More types**, **Undo** and **Redo** always show. In a very low or narrow window, **Undo** and **Redo** are in the row of the legend.
 - **Sizes:** buttons of 40 px and icons of 20 px on a grid of 8, set at the top of `editor.css`.
 - **Undo and Redo:** a group below the toolbar.
-- **Adding:** from the toolbar. In **More types**, the first search result is marked, arrows change it and `Enter` adds it. People and external systems go to the Overview.
+- **Adding:** from the toolbar. In **More types**, the first search result is marked, arrows change it and `Enter` adds it. People and external systems go to the Overview. A new or retitled box takes the next free code name when its own would hide or take an arrow or a position.
+- **Names the editor writes:** connecting, moving, renaming, pasting and placing write the path of a box of another block. An arrow that can no longer be written in its block goes to the top of the model; when a connection or a position could not name its box, the change is refused and says which names to change.
 - **Connecting:** with **Connect**, click the two boxes or drag from one to the other.
 - **Moving:** by dragging. An outline shows the destination, and the editor writes the hint. A box goes beside another or to an empty spot where a row crosses a column. The others keep their order; if one hint is not enough, it writes as few others as possible. The room left may close. **Position** in the panel does the same.
 - **New row or column:** drag to the edge of the frame, which grows on all four sides.
@@ -124,11 +126,14 @@ Everything done in the diagram becomes text, and can be undone.
 
 ### Code panel
 
-The top bar offers drawing only, drawing and code, and code only. On first opening, wide screens start with drawing and code, and narrow screens with drawing only. An explicit choice is remembered. In the split view the code initially takes 40% of the width, up to 800 px; dragging the divider changes it and remembers the width. On narrow screens the panes stack. `Ctrl+B` switches between drawing only and drawing with code. An error in drawing-only mode opens drawing and code; in code-only mode it keeps code-only. The error has a `!` beside the line number and an icon on the message. The line of the selected box or connection has a bar.
+The top bar offers drawing only, drawing and code, and code only. On first opening, wide screens start with drawing and code, and narrow screens with drawing only. An explicit choice is remembered. In the split view the code initially takes 40% of the width, up to 800 px; dragging the divider changes it and remembers the width. On narrow screens the panes stack. `Ctrl+B` switches between drawing only and drawing with code. The drawing follows the text 250 ms after the last key. An error shows after 500 ms without typing: the message below the code, and the line in red. The line with the cursor is not red, and turns red as soon as the cursor leaves it, if it is still wrong. The mark of another line stays while typing and follows its line; when the first error moves, mark and message change together, after the pause. A screen reader hears an error once. In drawing-only mode an error opens drawing and code, after the same pause; in code-only mode it keeps code-only. What is done with a text just typed (a click, a drag, a copy, an image, the change of cloud) draws it first; with an error in the text, copies and images have the last valid drawing. The error has a `!` beside the line number and an icon on the message. The line of the selected box or connection has a bar.
 
 - **Autocomplete:** `Ctrl+Space` (or `Alt+Esc`, where the system takes `Ctrl+Space`) lists what fits at the cursor: kinds after `=`, box names after an arrow or a position, words at the start of a line. It filters while typing and never opens by itself. Arrows move, `Enter` or `Tab` choose, `Esc` closes.
-- **Templates:** `sys`, `svc`, `link` or `metadata` alone in a line and `Tab` writes the block with the first text selected; each `Tab` goes to the next text. Anywhere else, `Tab` leaves the field.
-- Each choice or block is one `Ctrl+Z`.
+- **Names in the list:** every box, with its title; a box in reach by its short name, another by its path, as it will be written. After a position, only the boxes that the position accepts.
+- **Templates:** `sys`, `svc`, `link` or `metadata` alone in a line and `Tab` writes the block with the first text selected; each `Tab` goes to the next text.
+- **Indenting:** anywhere else, `Tab` indents by two spaces, at the cursor or on every selected line, keeping the selection, and `Shift+Tab` takes up to two from the start of each. `Esc` and then `Tab` or `Shift+Tab` leaves the field; that `Esc` counts for the next key only. With the focus in the code, and not on touch, the line below the code says it instead of its usual message.
+- **Format code:** the button at the top of the code, or `Shift+Alt+F` from the code or the drawing, never by itself. It sets two spaces of indentation per level, takes out spaces at the end of lines and repeated spaces outside quotes, puts one space around `=` and arrows and before `{`, and leaves one of several empty lines. Line order, quoted texts, words and comments stay, and the drawing does not change. With an error nothing changes, and a message says the line. With nothing to change, there is no undo step.
+- Each choice, block, indent or formatting is one `Ctrl+Z`. After undo and redo with the focus in the code, the cursor is at the end of what changed, scrolled into view; from the drawing, it stays at the same point of the text.
 
 ### Menu and files
 

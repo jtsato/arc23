@@ -37,7 +37,7 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 
 ## In the pipeline of the repository
 
-`node --test src/test.js` runs in a job of its own. The browser tests run in Chromium in four machines, and Firefox and WebKit each in one more. The last job joins them all in one report, the file `report` of the run.
+`node --test`, inside `src/`, runs every test file of the core in a job of its own. The browser tests run in Chromium in four machines, and Firefox and WebKit each in one more. The last job joins them all in one report, the file `report` of the run.
 
 ## What is tested
 
@@ -51,6 +51,7 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 | `drag` | Moving boxes, the frame that grows, the empty corners, and 96 random drags: the box stops where the outline showed |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
 | `screen` | Hand, screen modes, trail, legend, direction, dark theme and every shortcut in the list |
+| `open` | The page opens with no JavaScript error, at the first visit and at the next ones |
 | `page` | Levels, styles, zoom, opening, downloading, saving, phone and the language of the screen |
 | `language` | The editor in English and in Portuguese, the choice in the Preferences, and no text left in English |
 | `marks` | What does not depend only on color: the outlines, the code, the tool in use, the search and the legend |
@@ -67,7 +68,7 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 | `search` | Finding a box and going to it |
 | `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |
 | `recent` | The list of drawings and the drawing of each tab |
-| `theme` | Light and dark in the three styles, in the editor and on the command line |
+| `theme` | One theme for the whole tool in the three styles, with the system light or dark, the contrast of every text, and the command line |
 | `style-names` | The names of the styles in both languages, and only their icons when the bar has no room |
 | `clouds` | The types of each cloud in the toolbar, its selector, and the room on the screen |
 | `sizes` | The sizes of the buttons, icons, lists and groups of the screen |
@@ -87,7 +88,18 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 | `png` | The image of the open level, made by the browser |
 | `pipeline` | The pipeline of the repository points to files that exist, runs every part of the tests, and the images and the site wait for them |
 | `metadata` | Metadata in the text and compact panel, and nothing in the drawing |
-| `complete` | The list of what fits in the code panel, the templates of `Tab`, and `Tab` leaving the field |
+| `complete` | The list of what fits in the code panel, and the templates of `Tab` |
+| `scope-completion-new` | The list with boxes of the same name in different blocks, and that every option is accepted |
+| `paste-scope-new` | Pasting beside a box of the same name |
+| `rename-atomic-new` | A new box whose title would take the name of another |
+| `tab` | `Tab` and `Shift+Tab` in the code, leaving it after `Esc`, and the line that says so |
+| `format` | Format code: the button, the shortcut, the message with an error, the cursor and undo |
+| `cursor` | The cursor in the code after undo, redo and what writes the whole text |
+| `timing` | When the drawing and the error come, the red line, and what is done right after typing |
+| `export-timing` | Images, copies, clicks and drags right after typing |
+| `classic-legend` | The five bands of the legend of C4 Classic |
+| `sketch-legend`, `sketch-legend-png` | The icons of the legend of Sketch, on screen and in the image |
+| `review-46`, `review-46-arrow` | Defects found in the review of version 46 |
 | `json` | The output of the command line in JSON |
 | `images` | The models in every style and direction, the reference images and the command line |
 

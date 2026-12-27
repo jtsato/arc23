@@ -176,6 +176,24 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Decision:** while the tool has no users from outside, a change may break models and settings, with no conversion and no warning.
 **Consequence:** whoever keeps a model or a `colors.js` of their own adjusts it by hand. Git keeps the previous versions.
 
+## 30. A name is looked up only outward
+
+**Context:** a name not found in its block or in the outer ones was looked for in the whole file. Deleting a box then moved its arrows, without any error, to another box with the same name.
+**Decision:** a name is looked up in its block and in each outer block, and stops there. Another block needs the path. The parser, the list of the code and the editor use the same search.
+**Consequence:** some models need a path where a short name did, and the error says which. A box never changes of arrow by itself.
+
+## 31. One theme for the whole tool, light at first
+
+**Context:** the sun and the moon changed only the drawing, and the rest followed the system, so a screen could be half light and half dark, with no way to change it.
+**Decision:** one theme for everything, chosen in the editor, light for every style until chosen, also in the command line. The theme of the system is not followed; its high contrast is.
+**Consequence:** whoever wants dark asks once in the editor, and with `--theme dark` in the command line. The language manual is a page apart, with no button, and follows the system.
+
+## 32. C4 Classic keeps its colors, below the usual contrast
+
+**Context:** the white text of two boxes of C4 Classic has less than the 4.5 of contrast asked of common text: 4.1 on the gray of what is external and 3.5 on the blue of the container. They are the colors of C4-PlantUML.
+**Decision:** an exception to the contrast rule. The colors of the boxes stay: the style exists to match older C4 diagrams.
+**Consequence:** only these two colors of this style are accepted below 4.5, and at least 3 is still asked, which the test of the theme checks. Who needs more contrast has the Sketch and the C4 Model.
+
 ## Discarded ideas
 
 - **Moving several boxes together.** The automatic layout already keeps them in order, and the position is a relation between boxes.

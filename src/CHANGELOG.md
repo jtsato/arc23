@@ -2,6 +2,15 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 48
+
+- **A box of another block now needs its path,** such as `transfers.api`. A name is looked up in its block and then outward, never in a block beside or inside it, so deleting a box no longer moves an arrow to another with the same name. The error suggests the path. The list of `Ctrl+Space` shows and writes it, and after a position it offers only the boxes that fit
+- **One theme for the whole tool:** the sun or the moon changes code, menus, panels and drawing together. Every style starts light, whatever the system says
+- **Sketch is light by default, also in the command line.** For dark images, use `--theme dark`
+- **C4 Model Classic has a new legend,** five bands of color with the name inside. Its images have to be generated again
+- **Code:** `Tab` and `Shift+Tab` indent; `Esc` and then `Tab` leaves the field. **Format code** has a button and `Shift+Alt+F`. Undo and redo keep the cursor
+- The drawing follows the text a quarter of a second after the last key. An error waits half a second without typing, and the line with the cursor is not red
+
 ## 47
 
 - **Sketch legend:** one role-colored icon per role, with a lifebuoy for mixed Support icons. Screen colors follow the panel theme; images follow the drawing, and copies match their own boxes.

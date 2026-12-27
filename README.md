@@ -76,7 +76,7 @@ The complete language and the list of kinds are in the [manual of the language](
 | Open a level, and go back | Click the box. `Esc` goes back |
 | Edit or move | Turn **Select** on, then click or drag |
 | Find a box | `Ctrl+K` |
-| Write the model | Choose drawing, drawing and code, or code only in the top bar; `Ctrl+B` switches the code on or off, and `Ctrl+Space` lists what fits at the cursor |
+| Write the model | Choose drawing, drawing and code, or code only in the top bar; `Ctrl+B` switches the code on or off, `Ctrl+Space` lists what fits at the cursor, `Tab` indents (`Esc`, then `Tab`, leaves the code) and `Shift+Alt+F` formats it |
 | Take the drawing elsewhere | **Menu > Export**: PNG image, Excalidraw or draw.io |
 
 The `?` key shows every shortcut, and the [SPEC](src/SPEC.md#editor) says all that the editor does. The interface is in English or in Portuguese. The drawings stay only in your browser: download the model to have a safe copy.
@@ -90,7 +90,7 @@ node arc23/cli.js <model or folder of models> <folder> [options]
 | Option | Values | Default |
 | --- | --- | --- |
 | `--style` | `sketch`, `c4` or `c4-classic` | `sketch` |
-| `--theme` | `light` or `dark` | dark in `sketch`, light in the others |
+| `--theme` | `light` or `dark` | `light` |
 | `--direction` | `auto`, `horizontal` or `vertical` | `auto`, whichever fits better |
 | `--check` | Writes nothing. Fails if the images are outdated | off |
 | `--json` | Writes the model as data in JSON (format 2, with `metadata`), instead of the images | off |
@@ -98,8 +98,8 @@ node arc23/cli.js <model or folder of models> <folder> [options]
 Examples:
 
 ```
-# light sketch, for documents and printing
-node arc23/cli.js docs/store.arc docs/diagrams --style sketch --theme light
+# dark sketch
+node arc23/cli.js docs/store.arc docs/diagrams --style sketch --theme dark
 
 # C4 in the dark theme
 node arc23/cli.js docs/store.arc docs/diagrams --style c4 --theme dark
