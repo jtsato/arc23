@@ -22,7 +22,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      - run: node --test src/test.js
+      - run: node --test
+        working-directory: src
 
   # The browser tests, in four machines. The image of Playwright, which already has the browser, was measured and was not
   # faster than installing it here (21 to 29 s to start the container, 16 to 19 s to install), so it is not used
