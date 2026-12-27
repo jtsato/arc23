@@ -912,8 +912,8 @@ test('list of shortcuts: opens and closes, and every shortcut in it works', asyn
 
 // in the dark theme, a dialog does not have a white background with light letters
 test('dialogs are readable in the dark theme', async ({ editor }) => {
-  await editor.page.emulateMedia({ colorScheme: 'dark' });
   await editor.open(S);
+  await editor.page.locator('#theme').click();
   const dialogs = await editor.page.locator('dialog').evaluateAll(l =>
     l.map(d => {
       d.showModal();

@@ -444,8 +444,8 @@ test('with the mouse, a click on a box shows no ring', async ({ editor }) => {
 // the outline of the focus, in every button and field: thick enough, with contrast, and not cut by what is around it
 for (const theme of ['light', 'dark'])
   test(`the focus always shows, in the buttons and in the panel, in the ${theme} theme`, async ({ editor }) => {
-    await editor.page.emulateMedia({ colorScheme: theme });
     await editor.open(S);
+    if (theme === 'dark') await editor.page.locator('#theme').click();
     const problems = {};
     const walk = async (where, steps) => {
       for (let i = 0; i < steps; i++) {

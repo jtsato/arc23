@@ -12,8 +12,8 @@
       level: '',
       // sketch, c4 or c4-classic
       style: 'sketch',
-      // light or dark; empty uses the default of the style
-      theme: '',
+      // light or dark, the same for the whole tool and for the three styles
+      theme: 'light',
       // visible area: x, y, width and height
       view: [0, 0, 100, 100],
       // line with an error in the text as it is now, or 0, also before the error shows. Only code.js writes it

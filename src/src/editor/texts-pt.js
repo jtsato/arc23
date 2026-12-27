@@ -48,8 +48,8 @@
     'bar.untitled': 'Diagrama sem título',
     'bar.logo': 'Arc23: ir para a Visão geral',
     'bar.overview': 'Visão geral',
-    'theme.toLight': 'Diagrama no tema escuro. Mudar para o claro',
-    'theme.toDark': 'Diagrama no tema claro. Mudar para o escuro',
+    'theme.toLight': 'Tema escuro. Mudar para o claro',
+    'theme.toDark': 'Tema claro. Mudar para o escuro',
     'dir.toHorizontal': 'Direção: vertical. Mudar para horizontal',
     'dir.toVertical': 'Direção: horizontal. Mudar para vertical',
 

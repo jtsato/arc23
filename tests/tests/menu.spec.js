@@ -325,8 +325,8 @@ for (const scheme of ['light', 'dark'])
     page,
     editor,
   }) => {
-    await page.emulateMedia({ colorScheme: scheme });
     await editor.open(S);
+    if (scheme === 'dark') await page.locator('#theme').click();
     await editor.button('Menu').click();
     const item = editor.menuItem('Save model');
     // the colors, as the canvas of the browser reads them

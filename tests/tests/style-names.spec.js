@@ -65,6 +65,9 @@ test('new bar controls expose visible keyboard focus and text contrast in normal
   await open(page, SHORT);
   for (const [forcedColors, colorScheme] of [['none', 'light'], ['none', 'dark'], ['active', 'light'], ['active', 'dark']]) {
     await page.emulateMedia({ forcedColors, colorScheme });
+    // the theme of the system does not change the one of the editor: its button does
+    if ((await page.locator('html').getAttribute('data-theme')) !== colorScheme) await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
     for (const selector of ['#style-button', '#screen-diagram', '#screen-both', '#screen-code', '#levels .level-step']) {
       // Test each screen-mode button while selected, then restore the diagram for the path.
       if (selector.startsWith('#screen-')) await page.locator(selector).click();

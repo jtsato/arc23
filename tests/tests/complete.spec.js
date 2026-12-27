@@ -319,8 +319,8 @@ for (const theme of ['light', 'dark'])
   ])
     test(`the list is by the cursor and inside the window, ${theme} at ${viewport.width}`, async ({ editor }) => {
       await editor.page.setViewportSize(viewport);
-      await editor.page.emulateMedia({ colorScheme: theme });
       await editor.open(S);
+      if (theme === 'dark') await editor.page.locator('#theme').click();
       for (const text of [S + 'x = |', S + '\n'.repeat(40) + 'x = |', S + ' '.repeat(45) + 'u -> |']) {
         await at(editor, text);
         await press(editor, 'Control+Space');

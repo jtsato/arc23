@@ -179,7 +179,7 @@ for (const scheme of ['light', 'dark']) {
       expect(await counts(editor)).toEqual({ selected: 0, found: 0, link: 1 });
     });
 
-    test('the icons and the dashed sample of the legend show on the panel, with either theme of the drawing', async ({
+    test('the icons and the dashed sample of the legend show on the panel, also after changing the theme', async ({
       editor,
     }) => {
       // relative luminance of an "rgb(r, g, b)"
@@ -203,7 +203,7 @@ for (const scheme of ['light', 'dark']) {
           const [low, high] = [light(mark), light(panel)].sort((a, b) => a - b);
           expect((high + 0.05) / (low + 0.05), `${mark} on ${panel}`).toBeGreaterThanOrEqual(3);
         }
-        // the other theme of the drawing, on the same panel
+        // the other theme, of the panel and of the drawing
         await editor.page.locator('#theme').click();
       }
     });

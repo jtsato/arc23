@@ -1,6 +1,6 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
-  const { editor, warningDetails, ROLE_NAMES, ROLE_COLORS, legendItems, legendIconSvg, escapeXml, composer, paint, themesOf, C4_CURVED } = Arc23;
+  const { editor, warningDetails, ROLE_NAMES, legendItems, legendIconSvg, escapeXml, composer, paint, C4_CURVED } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage } =
     editor;
 
@@ -209,14 +209,11 @@
       editor.boxTheFrame();
     });
     updateCanvasClass();
-    // the icon shows the current theme; it goes away when the style has only one
-    const otherTheme = themesOf(state.style).find(t => t !== state.scene.theme);
-    $('theme').hidden = !otherTheme;
-    if (otherTheme) {
-      $('theme').innerHTML = THEME_ICONS[state.scene.theme];
-      $('theme').title = t(otherTheme === 'light' ? 'theme.toLight' : 'theme.toDark');
-      $('theme').ariaLabel = $('theme').title;
-    }
+    // the page follows the theme of the drawing (editor.css), and the icon shows it
+    document.documentElement.dataset.theme = state.theme;
+    $('theme').innerHTML = THEME_ICONS[state.theme];
+    $('theme').title = t(state.theme === 'dark' ? 'theme.toLight' : 'theme.toDark');
+    $('theme').ariaLabel = $('theme').title;
     const styleItem = document.querySelector(`#style-menu [data-style="${state.style}"]`),
       styleButton = $('style-button');
     if (styleItem && styleButton) {
@@ -324,9 +321,8 @@
         if (!sketch) return `<i style="background:${x.color}"></i>`;
         const kind = x.icons[0], role = Object.keys(ROLE_NAMES).find(r => ROLE_NAMES[r] === x.name),
           label = kind === null ? '' : kindLabel(kind), name = legendName(x.name),
-          redundant = !label || label.toLocaleLowerCase() === name.toLocaleLowerCase() || (role === 'people' && kind === 'person'),
-          colors = ROLE_COLORS[role];
-        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:light-dark(${colors[2]},${colors[0]})" ${redundant ? 'aria-hidden="true"' : `role="img" aria-label="${escapeXml(label)}"`}>${legendIconSvg(kind, 0, 0, 1)}</svg>`;
+          redundant = !label || label.toLocaleLowerCase() === name.toLocaleLowerCase() || (role === 'people' && kind === 'person');
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:${x.color}" ${redundant ? 'aria-hidden="true"' : `role="img" aria-label="${escapeXml(label)}"`}>${legendIconSvg(kind, 0, 0, 1)}</svg>`;
       },
       h = l
         .map(x =>

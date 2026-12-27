@@ -25,11 +25,12 @@
       try {
         state.style = localStorage.getItem('estilo-v1');
       } catch {}
-    state.theme = saved?.theme || '';
+    state.theme = saved?.theme;
     if (!state.theme)
       try {
-        state.theme = localStorage.getItem('tema-v1') || '';
+        state.theme = localStorage.getItem('tema-v1');
       } catch {}
+    if (state.theme !== 'dark') state.theme = 'light';
     if (!STYLES.includes(state.style)) state.style = 'sketch';
     // the drawing of this tab; in a new tab, the last one used
     const list = readRecent();

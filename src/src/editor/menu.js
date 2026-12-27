@@ -1,6 +1,6 @@
 // The header: menu, style, theme and path of levels.
 (Arc23 => {
-  const { editor, themesOf } = Arc23;
+  const { editor } = Arc23;
 
   const {
     state,
@@ -125,7 +125,7 @@
   syncStyle();
 
   $('theme').onclick = () => {
-    state.theme = themesOf(state.style).find(t => t !== state.scene.theme);
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
     try {
       localStorage.setItem('tema-v1', state.theme);
     } catch {}

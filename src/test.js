@@ -215,12 +215,13 @@ test('a direction written in the model wins over the size of the screen', () => 
   assert.equal(Arc23.compose(M, 's', 3000, 300).horizontal, false);
   assert.equal(Arc23.compose(M, 's', 300, 3000).horizontal, false);
 });
+// in the dark theme, where a light color of colors.js stays as it is written
 const withColors = c => {
   const d = newFolder();
   for (const f of ['cli.js', 'src']) fs.cpSync(path.join(__dirname, f), path.join(d, f), { recursive: true });
   if (c !== null) fs.writeFileSync(path.join(d, 'colors.js'), `module.exports=${c}`);
   fs.writeFileSync(path.join(d, 'm'), 'a = auth "A"\nb = database "B"\na --> b');
-  const r = spawnSync('node', [path.join(d, 'cli.js'), path.join(d, 'm'), path.join(d, 's')], { encoding: 'utf8' });
+  const r = spawnSync('node', [path.join(d, 'cli.js'), path.join(d, 'm'), path.join(d, 's'), '--theme', 'dark'], { encoding: 'utf8' });
   return { r, x: r.status ? '' : fs.readFileSync(path.join(d, 's/overview.svg'), 'utf8') };
 };
 
@@ -242,7 +243,7 @@ test('in Sketch, people have a role of their own, and authentication is in Suppo
       ['Support', ['auth']],
     ],
   );
-  assert.equal(items[0].color, Arc23.ROLE_COLORS.people[0]);
+  assert.equal(items[0].color, Arc23.ROLE_COLORS.people[2]);
 });
 
 test('a colors.js from before the role of people gives no warning, and one with it is followed', () => {
@@ -447,7 +448,7 @@ test('a loose box does not hide what is linked only to it', () => {
 test('the Sketch title is centered, with no background in the frame', () => {
   const x = Arc23.renderSvg(Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8')), 'ecommerce', 'horizontal', 'sketch');
   assert.match(x, /rx="34" fill="none"/);
-  assert.match(x, /text-anchor="middle" font-size="22"[^>]*fill="#f2f2f2"[^>]*>E-commerce Platform</);
+  assert.match(x, /text-anchor="middle" font-size="22"[^>]*fill="#1b1b1f"[^>]*>E-commerce Platform</);
 });
 
 test('repeating the GCP product in the technology does not duplicate it', () => {
@@ -647,7 +648,7 @@ test('a whole model copied and pasted into another one stays complete', () => {
   assert.equal(N.rels.length, 2 * M.rels.length);
 });
 
-test('light theme of Sketch: only the colors change, and every text is readable', () => {
+test('light theme of Sketch, the default: only the colors change, and every text is readable', () => {
   const M = Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8')),
     luminance = h =>
       [1, 3, 5]
@@ -657,13 +658,15 @@ test('light theme of Sketch: only the colors change, and every text is readable'
     withoutColors = s => s.replace(/#[0-9a-f]{6}/g, '#');
   for (const level of Arc23.levelsOf(M)) {
     const c = Arc23.renderSvg(M, level, 'auto', 'sketch', 'light');
-    assert.equal(withoutColors(c), withoutColors(Arc23.renderSvg(M, level, 'auto', 'sketch')));
+    const dark = Arc23.renderSvg(M, level, 'auto', 'sketch', 'dark');
+    assert.notEqual(dark, c);
+    assert.equal(withoutColors(c), withoutColors(dark));
+    assert.equal(Arc23.renderSvg(M, level, 'auto', 'sketch'), c);
     assert.doesNotMatch(c, /#121212|#17171a/);
     for (const m of c.matchAll(/<text[^>]*fill="(#[0-9a-f]{6})"/g))
       assert.ok(1.05 / (luminance(m[1]) + 0.05) >= 4.5, m[1]);
   }
-  assert.deepEqual(Arc23.themesOf('sketch'), ['dark', 'light']);
-  for (const e of ['c4', 'c4-classic']) assert.deepEqual(Arc23.themesOf(e), ['light', 'dark']);
+  for (const e of Arc23.STYLES) assert.deepEqual(Arc23.themesOf(e), ['light', 'dark']);
   assert.deepEqual(Arc23.STYLES, ['sketch', 'c4', 'c4-classic']);
 });
 
@@ -1750,7 +1753,7 @@ test('the legend change leaves the drawings and C4 image unchanged', () => {
   const hash = s => require('node:crypto').createHash('sha256').update(s).digest('hex'),
     model = Arc23.parse('a = auth "A"\nb = ai "B"\na --> b'),
     expected = {
-      sketch: ['330edab60fb02827a986071c80260c2b93b51a95d8fa042f63d63c5f420bf43a'],
+      sketch: ['e48df9323618a94cc7bcbe43d03ed07a778e1de1f97afe63905c37224441d15d'],
       c4: ['27abe1aab19baac70410863cefbe1dbb931298cae2ca3eb472c5347a6c748eed', 'acad4f6bf8da49c91d9edc95a75d521590662b4fa6c7c5a4ecfe2338102624ab'],
       'c4-classic': ['fc6dbe8e7212a45f7b0bcbc60b203248f23f9a11518853244ba9c8cbdc405e29', '3f8d7b6a361051ade9866099ef9ddd5e77e2cc45addfb706be7ebb993b3137b7'],
     };
@@ -1759,6 +1762,8 @@ test('the legend change leaves the drawings and C4 image unchanged', () => {
     assert.equal(hash(Arc23.paint(scene, model, '', false)), drawing, style);
     if (image) assert.equal(hash(Arc23.renderSvg(model, '', 'auto', style)), image, style);
   }
+  const dark = Arc23.compose(model, '', 1200, 750, 'auto', 'sketch', 'dark');
+  assert.equal(hash(Arc23.paint(dark, model, '', false)), '330edab60fb02827a986071c80260c2b93b51a95d8fa042f63d63c5f420bf43a');
 });
 
 test('the Sketch legend has a dashed sample only when an arrow is asynchronous', () => {

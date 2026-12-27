@@ -33,6 +33,8 @@ test(
     let d = await download(editor);
     expect(d.suggestedFilename()).toBe('architecture-overview.png');
     await expect(editor.toast).toHaveText('Image downloaded as architecture-overview.png.');
+    expect((await read(editor.page, await d.path())).corner, 'light until the person chooses').toBe('#ffffff');
+    await editor.page.locator('#theme').click();
     await editor.enter('E-commerce Platform');
     d = await download(editor);
     expect(d.suggestedFilename()).toBe('architecture-ecommerce.png');
@@ -47,6 +49,7 @@ test(
       before = await onScreen();
     expect(shape(sketch)).toBe(before);
     await editor.setStyle('c4');
+    await editor.page.locator('#theme').click();
     await direction.click();
     expect(await onScreen()).not.toBe(before);
     const c4 = await read(editor.page, await (await download(editor)).path());

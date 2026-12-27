@@ -48,8 +48,8 @@
     'bar.untitled': 'Untitled diagram',
     'bar.logo': 'Arc23: go to the Overview',
     'bar.overview': 'Overview',
-    'theme.toLight': 'Diagram in dark theme. Switch to light',
-    'theme.toDark': 'Diagram in light theme. Switch to dark',
+    'theme.toLight': 'Dark theme. Switch to light',
+    'theme.toDark': 'Light theme. Switch to dark',
     'dir.toHorizontal': 'Direction: vertical. Switch to horizontal',
     'dir.toVertical': 'Direction: horizontal. Switch to vertical',
 

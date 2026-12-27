@@ -1,4 +1,4 @@
-// The Sketch legend follows the panel on screen and the drawing in exported images and copies.
+// The Sketch legend has the tones of the theme on screen and in the images, and always the light ones in the copies.
 import { test, expect } from '../helpers.js';
 
 const MODEL = `p = person "Person"
@@ -12,7 +12,7 @@ a = auth "Authentication"
 i = ai "AI"
 e --> c`;
 
-test('Sketch legend icons follow the panel live and remain visible in high contrast', async ({ editor }) => {
+test('Sketch legend icons follow the theme live, whatever the theme of the system, and remain visible in high contrast', async ({ editor }) => {
   await editor.open(MODEL);
   const page = editor.page, legend = page.locator('#legend'), icons = page.locator('#legend-items svg');
   await expect(icons).toHaveCount(8);
@@ -41,12 +41,11 @@ test('Sketch legend icons follow the panel live and remain visible in high contr
     return true;
   });
   expect(contrast).toBe(true);
-  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
     for (let i = 0; i < 2; i++) {
       const values = await page.evaluate(() => window.legendContrast());
-      expect(Math.min(...values), `${scheme}, drawing ${i}`).toBeGreaterThanOrEqual(3);
+      expect(Math.min(...values), `system ${scheme}, theme ${i}`).toBeGreaterThanOrEqual(3);
       await page.locator('#theme').click();
     }
   }
@@ -54,7 +53,7 @@ test('Sketch legend icons follow the panel live and remain visible in high contr
   expect(Math.min(...await page.evaluate(() => window.legendContrast()))).toBeGreaterThanOrEqual(3);
 });
 
-test('Sketch copies, including their legends, are identical in both drawing themes', async ({ editor }) => {
+test('Sketch copies, including their legends, are identical in both themes', async ({ editor }) => {
   await editor.open(MODEL);
   const copy = () => editor.page.evaluate(() => {
     const excalidraw = JSON.parse(Arc23.editor.excalidrawJson()),

@@ -153,17 +153,8 @@
   if (c4Externals !== undefined && !(Array.isArray(c4Externals) && c4Externals.length))
     warn('warning.externalsList', "colors.js: c4.externals must be a list, like ['red', 'purple']");
 
-  // ---------- themes: what changes from one background to the other. tone is the position in PALETTE; the first theme is the default of the style
+  // ---------- themes: what changes from one background to the other. tone is the position in PALETTE; the first theme, light, is the default
   const SKETCH_THEMES = {
-    dark: {
-      tone: 0,
-      background: '#121212',
-      box: '#17171a',
-      text: '#f2f2f2',
-      muted: '#a3a3a8',
-      line: '#dcdcdc',
-      label: '#cfcfd4',
-    },
     light: {
       tone: 2,
       background: '#ffffff',
@@ -172,6 +163,15 @@
       muted: '#5d5d68',
       line: '#4a4a52',
       label: '#3d3d45',
+    },
+    dark: {
+      tone: 0,
+      background: '#121212',
+      box: '#17171a',
+      text: '#f2f2f2',
+      muted: '#a3a3a8',
+      line: '#dcdcdc',
+      label: '#cfcfd4',
     },
   };
 

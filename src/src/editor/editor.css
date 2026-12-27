@@ -1,6 +1,7 @@
 /* The look of the editor. */
+/* one theme for the whole tool: light, or dark with data-theme="dark" in the page, whatever the theme of the system */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: light-dark(#ffffff, #1c1c1f);
   --soft: light-dark(#f3f3f5, #29292e);
   --ink: light-dark(#1b1b1f, #ededf0);
@@ -10,6 +11,8 @@
   --on: light-dark(#ffffff, #0d1a26);
   --sel: light-dark(#e2eefa, #203448);
   --bad: light-dark(#b3141f, #ff8f8f);
+  /* behind the drawing: the background of its images */
+  --paper: #ffffff;
   /* the sizes, on a grid of 8, with 4 for the details */
   --button: 40px;
   --icon: 20px;
@@ -22,11 +25,9 @@
   /* an item of a list with two lines */
   --row2: calc(var(--button) + var(--gap));
 }
-:root[data-theme="light"] {
-  color-scheme: light;
-}
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --paper: #121212;
 }
 * {
   box-sizing: border-box;
@@ -131,6 +132,10 @@ select {
   background: var(--bg);
   border: 1px solid light-dark(#9a9aa6, #62626d);
   border-radius: 8px;
+}
+::placeholder {
+  color: var(--dim);
+  opacity: 1;
 }
 /* the pulse of the arrows has its own choice, in the Preferences */
 @media (prefers-reduced-motion: reduce) {
@@ -609,7 +614,7 @@ main.screen-code-only #code-panel {
   background: var(--sel);
 }
 .code pre .error {
-  background: light-dark(#ffe1e1, #55262a);
+  background: light-dark(#ffeaea, #55262a);
 }
 /* marks that do not depend on color, in the room left of the text. Borders, which forced colors keep */
 .code pre .current::after {
@@ -706,10 +711,7 @@ main.screen-code-only #code-panel {
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: #121212;
-}
-#canvas.light {
-  background: #fff;
+  background: var(--paper);
 }
 #drawing {
   display: block;
@@ -723,6 +725,13 @@ main.screen-code-only #code-panel {
 }
 #canvas.c4 #drawing {
   font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+/* forced colors change the background and not the colors of the drawing: it keeps the background they are made for */
+@media (forced-colors: active) {
+  #drawing {
+    forced-color-adjust: none;
+    background: var(--paper);
+  }
 }
 /* the cursors over the drawing, each with its hotspot and, if it does not load, the one of the system */
 #drawing {
@@ -1002,8 +1011,8 @@ dialog button {
   width: max-content;
   padding: var(--pad) var(--gap);
   border-radius: 8px;
-  /* apart from a drawing of the same color */
-  outline: 1px solid var(--dim);
+  /* it shows in high contrast, where the tip has the color of what is around it */
+  outline: 1px solid transparent;
   background: var(--ink);
   color: var(--bg);
   font-size: 14px;
@@ -1589,7 +1598,7 @@ main:has(#panel:not([hidden])) #change-cloud {
   position: absolute; right: 2px; top: 2px; bottom: 2px;
   border: 0; background: transparent; color: inherit; cursor: pointer;
 }
-#panel .metadata-more { border: 0; background: transparent; text-align: left; color: var(--link, #1768b8); cursor: pointer; padding: 6px 0; }
+#panel .metadata-more { border: 0; background: transparent; text-align: left; color: var(--ac); cursor: pointer; padding: 6px 0; }
 #panel .metadata-add, #panel .metadata-delete { width: 100%; }
 #panel .metadata-add { margin-top: 8px; }
 #panel .checkbox {
