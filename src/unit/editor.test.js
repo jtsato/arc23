@@ -104,6 +104,35 @@ test('each key of the table, as the help writes it, runs its own line and no oth
   for (const key of ['Shift+G', 'Ctrl+G', 'Shift+ArrowUp', 'Alt+ArrowUp']) assert.deepEqual(press(key, 'box').ran, [], key);
 });
 
+// How many times each file of the editor listens to the keyboard. The table of shortcuts names most of these files; for the
+// others, why it does not. A new listener makes the test below fail: its key goes in the table, and the number changes here
+const KEY_LISTENERS = {
+  keyboard: [4, 'the table itself'],
+  'canvas/levels': [1, 'any key ends the way to another level, and then does what the table says'],
+  'canvas/pointer': [1],
+  'code/code': [3],
+  'code/complete': [1],
+  'panels/change-cloud': [1, 'Esc closes the panel with the focus in it'],
+  'panels/linked': [1, 'Esc closes the list, and any other key goes to the box'],
+  'panels/list': [1, 'the arrows and Enter in a list, as in panels/menu'],
+  'panels/menu': [4],
+  'panels/panel': [1],
+  'panels/recent': [1, 'Delete on a recent drawing, as the table says beside its own Delete'],
+  'panels/toolbar': [2, 'the arrows in a list, as in panels/menu; and the tip hides with the keys of the tools'],
+};
+
+test('no file listens to the keyboard without the table of shortcuts knowing it', () => {
+  const listeners = text => (text.match(/(['"`])key(?:down|up|press)\1|\bonkey(?:down|up|press)\b/g) || []).length,
+    code = f => read(f).replace(/(^|\s)\/\/.*$/gm, ''),
+    found = Object.fromEntries(filesIn().map(f => [f, listeners(code('src/' + f))]).filter(([, n]) => n)),
+    named = new Set(keyboardInNode().lines.map(l => l.by));
+  assert.deepEqual(found, Object.fromEntries(Object.entries(KEY_LISTENERS).map(([f, [n]]) => [`editor/${f}.js`, n])));
+  // the page has none of its own
+  assert.equal(listeners(read('editor.html')), 0);
+  // a file is in the table, or it says here why not
+  for (const [f, [, why]] of Object.entries(KEY_LISTENERS)) assert.equal(!why, named.has(f), f);
+});
+
 // editor/storage over storages made for a test
 const storageOver = page => {
   const editor = {};

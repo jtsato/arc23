@@ -876,7 +876,10 @@ const PROOFS = {
   },
 };
 
-test('list of shortcuts: opens and closes, and every shortcut in it works', async ({ editor }) => {
+// the proofs in parts, which run at the same time. A new proof goes by itself in one of them
+const PARTS = Array.from({ length: Math.ceil(Object.keys(PROOFS).length / 7) }, (_, i) => Object.keys(PROOFS).slice(i * 7, i * 7 + 7));
+
+test('list of shortcuts: opens and closes, and every shortcut in it has a proof in one of the parts', async ({ editor }) => {
   await editor.open(S);
   await editor.enter('Shop');
   await editor.button('Keyboard shortcuts').click();
@@ -897,18 +900,24 @@ test('list of shortcuts: opens and closes, and every shortcut in it works', asyn
   await editor.page.keyboard.press('Escape');
   await expect(d).toBeHidden();
   expect(await editor.level()).toBe('Overview > Shop');
-  expect(list.length).toBe(Object.keys(PROOFS).length);
-  for (const [group, keys] of list) {
-    const proof = PROOFS[`${group} ${keys}`] || PROOFS[keys];
-    expect(proof, `there is no proof for ${keys}`).toBeTruthy();
-    await editor.page.evaluate(() => {
-      location.hash = '';
-    });
-    await editor.open(S);
-    await editor.page.evaluate(() => document.activeElement.blur());
-    await proof(editor);
-  }
+  const proofs = list.map(([group, keys]) => (PROOFS[`${group} ${keys}`] ? `${group} ${keys}` : keys));
+  for (const proof of proofs) expect(PROOFS[proof], `there is no proof for ${proof}`).toBeTruthy();
+  // each shortcut of the list in one part, once, and nothing else in them
+  expect(PARTS.flat().sort()).toEqual(proofs.sort());
 });
+
+for (const part of PARTS)
+  test(`the shortcuts of the list work: ${part.join(', ')}`, async ({ editor }) => {
+    for (const keys of part)
+      await test.step(keys, async () => {
+        await editor.page.evaluate(() => {
+          location.hash = '';
+        });
+        await editor.open(S);
+        await editor.page.evaluate(() => document.activeElement.blur());
+        await PROOFS[keys](editor);
+      });
+  });
 
 // The keys that work and that the list does not show, from the same table as the list. Each one has a proof here too
 const UNSHOWN = {
