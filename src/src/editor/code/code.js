@@ -271,7 +271,8 @@
 
   // written again in another language
   const showError = () => {
-    const message = t('status.error', { line: shown.error.line, message: coreText(shown.error) });
+    // a message that is a question, as Did you mean x.api?, does not take the period of the sentence
+    const message = t('status.error', { line: shown.error.line, message: coreText(shown.error) }).replace(/\?\.$/, '?');
     if ($('status').textContent !== message) $('status').textContent = message;
   };
 

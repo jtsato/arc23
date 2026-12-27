@@ -165,6 +165,16 @@ test.describe('a browser in Portuguese', () => {
   });
 });
 
+test('an error that is a question ends in its question mark, with no period after it', async ({ editor: { page } }) => {
+  // the others keep their period
+  await open(page, 'a -> b');
+  await expect(page.locator('#status')).toHaveText(/[^.?]\.$/);
+  await open(page, 'x = system "X" {\n  api = service "A"\n}\ny = system "Y"\ny -> api');
+  await expect(page.locator('#status')).toHaveText('Line 5: "api" is not in "Overview". Did you mean x.api?');
+  await choose(page, 'Português', 'Preferences');
+  await expect(page.locator('#status')).toHaveText('Linha 5: "api" não está em "Overview". Você quis dizer x.api?');
+});
+
 test('changing the language applies at once and keeps the work', async ({ editor }) => {
   const { page } = editor;
   await open(page);
