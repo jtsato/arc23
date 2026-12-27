@@ -21,6 +21,7 @@
     setLanguage,
     currentLanguage,
     isMac,
+    save,
   } = editor;
 
   // the icon of each option, ours, with the stroke of the others
@@ -135,7 +136,7 @@
     if (!v) return;
     if (v !== state.style) {
       state.style = v;
-      try { localStorage.setItem('estilo-v1', v); } catch {}
+      save('style', v);
       build();
       animateTo(state.scene.bounds, 0);
     }
@@ -146,9 +147,7 @@
 
   $('theme').onclick = () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
-    try {
-      localStorage.setItem('tema-v1', state.theme);
-    } catch {}
+    save('theme', state.theme);
     build();
     animateTo(state.view, 0);
   };

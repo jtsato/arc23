@@ -47,12 +47,9 @@
     }
   }
 
-  let language = '';
-  try {
-    language = localStorage.getItem('language-v1');
-  } catch {}
+  const saved = editor.readSaved('language');
   // until the person chooses, the language of the browser
-  language = find(l => l.id === language) || languageOf(navigator.language) || 'en';
+  let language = find(l => l.id === saved) || languageOf(navigator.language) || 'en';
 
   const t = (key, values) => translate(language, key, values);
 
@@ -77,9 +74,7 @@
 
   function setLanguage(chosen) {
     language = chosen;
-    try {
-      localStorage.setItem('language-v1', chosen);
-    } catch {}
+    editor.save('language', chosen);
     translatePage();
     listeners.forEach(f => f());
   }

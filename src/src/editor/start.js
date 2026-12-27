@@ -14,33 +14,21 @@
     setCurrent,
     update,
     setMode,
+    readSaved,
   } = editor;
 
   // the drawing of the first visit
   const FIRST = EXAMPLES[0].text;
 
-  // some names of the items saved in the browser are in Portuguese
   const start = saved => {
     let text = saved?.t;
-    state.style = saved?.style;
-    if (!state.style)
-      try {
-        state.style = localStorage.getItem('estilo-v1');
-      } catch {}
-    state.theme = saved?.theme;
-    if (!state.theme)
-      try {
-        state.theme = localStorage.getItem('tema-v1');
-      } catch {}
+    state.style = saved?.style || readSaved('style');
+    state.theme = saved?.theme || readSaved('theme');
     if (state.theme !== 'dark') state.theme = 'light';
     if (!STYLES.includes(state.style)) state.style = DEFAULT_STYLE;
     // the drawing of this tab; in a new tab, the last one used
     const list = readRecent();
-    let id = saved?.i;
-    if (!id)
-      try {
-        id = sessionStorage.getItem('desenho-v1');
-      } catch {}
+    const id = saved?.i || readSaved('openDrawing');
     const drawing = list.find(q => q.i === id) || list[0] || { i: 'start', t: FIRST, n: 'architecture.arc' };
     if (text == null) text = drawing.t;
     setCurrent(drawing.i);

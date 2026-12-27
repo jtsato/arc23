@@ -3,26 +3,18 @@
 (Arc23 => {
   const { editor, CLOUD_LIST, escapeXml, interfaceIcon, parse } = Arc23;
 
-  const { state, $, source, t, onLanguage, putTypes, fitToolbar, GENERIC, popupMenu, readRecent } = editor;
+  const { state, $, source, t, onLanguage, putTypes, fitToolbar, GENERIC, popupMenu, readRecent, readSavedData, save } = editor;
 
   // the choices, by drawing; in memory where the browser keeps nothing
   let memory = {};
 
-  const readChoices = () => {
-    try {
-      return JSON.parse(localStorage.getItem('clouds-v1')) || memory;
-    } catch {
-      return memory;
-    }
-  };
+  const readChoices = () => readSavedData('clouds') || memory;
 
   const keepChoice = id => {
     // only of the drawings that are still there
     const kept = [state.currentId, ...readRecent().map(d => d.i)];
     memory = Object.fromEntries(Object.entries({ ...readChoices(), [state.currentId]: id }).filter(([d]) => kept.includes(d)));
-    try {
-      localStorage.setItem('clouds-v1', JSON.stringify(memory));
-    } catch {}
+    save('clouds', JSON.stringify(memory));
   };
 
   // the cloud with the most boxes in the text of the drawing; with none, a tie, or an error in it, Generic. The model on

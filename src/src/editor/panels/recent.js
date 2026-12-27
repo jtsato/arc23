@@ -2,36 +2,26 @@
 (Arc23 => {
   const { editor, escapeXml, interfaceIcon, EXAMPLES, BLANK } = Arc23;
   const { state, $, source, undoStack, updateUndoButtons, toast, clearSelection, ask } = editor;
-  const { t } = editor;
+  const { t, readSavedData, save } = editor;
 
   const MAX_RECENT = 10;
 
   let memoryList = [];
 
   const readRecent = () => {
-    try {
-      const l = JSON.parse(localStorage.getItem('desenhos-v1'));
-      if (Array.isArray(l)) return l.filter(d => d && typeof d.t === 'string' && d.i);
-    } catch {}
-    return memoryList;
+    const l = readSavedData('drawings');
+    return Array.isArray(l) ? l.filter(d => d && typeof d.t === 'string' && d.i) : memoryList;
   };
 
   const writeRecent = l => {
     memoryList = l;
-    try {
-      localStorage.setItem('desenhos-v1', JSON.stringify(l));
-      return true;
-    } catch {
-      return false;
-    }
+    return save('drawings', JSON.stringify(l));
   };
 
   // the tab remembers its drawing, so that two tabs do not overwrite each other
   const setCurrent = id => {
     state.currentId = id;
-    try {
-      sessionStorage.setItem('desenho-v1', id);
-    } catch {}
+    save('openDrawing', id);
   };
 
   const isReadyMade = t => !t.trim() || t === BLANK || EXAMPLES.some(e => e.text === t);

@@ -20,6 +20,8 @@
     coreText,
     onLanguage,
     toast,
+    readSaved,
+    save,
   } = editor;
 
   // where two texts stop being the same, at the start and at the end
@@ -517,15 +519,11 @@
     p = Math.round(Math.min(75, Math.max(20, p)));
     main.style.setProperty('--code-width', p + '%');
     $('divider').setAttribute('aria-valuenow', p);
-    try {
-      localStorage.setItem('largura-v1', p);
-    } catch {}
+    save('codeWidth', p);
   };
 
-  try {
-    const p = +localStorage.getItem('largura-v1');
-    if (p) setCodeWidth(p);
-  } catch {}
+  const savedWidth = +readSaved('codeWidth');
+  if (savedWidth) setCodeWidth(savedWidth);
 
   $('divider').addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -574,10 +572,7 @@
     main.classList.toggle('code-hidden', mode === 'diagram');
     state.screenMode = mode;
     for (const [name, button] of Object.entries(screenButtons)) button.setAttribute('aria-pressed', name === mode);
-    if (userChoice)
-      try {
-        localStorage.setItem('screen-mode-v1', mode);
-      } catch {}
+    if (userChoice) save('screenMode', mode);
     if (hadFocus && mode === 'diagram') screenButtons.diagram.focus();
     syncDefaultCodeWidth();
     if (revealing) editor.prepareVisibleDrawing?.();
@@ -597,17 +592,11 @@
   };
   for (const [mode, button] of Object.entries(screenButtons)) button.onclick = () => setScreen(mode, true);
   const narrow = matchMedia('(max-width: 860px)');
-  let savedMode;
-  try {
-    savedMode = localStorage.getItem('screen-mode-v1');
-  } catch {}
+  const savedMode = readSaved('screenMode');
   setScreen(['code', 'both', 'diagram'].includes(savedMode) ? savedMode : narrow.matches ? 'diagram' : 'both');
   narrow.addEventListener('change', () => {
-    let preference;
-    try {
-      preference = localStorage.getItem('screen-mode-v1');
-    } catch {}
-    if (!['code', 'both', 'diagram'].includes(preference)) setScreen(narrow.matches ? 'diagram' : 'both');
+    // read again: another tab may have changed it
+    if (!['code', 'both', 'diagram'].includes(readSaved('screenMode'))) setScreen(narrow.matches ? 'diagram' : 'both');
     else syncDefaultCodeWidth();
   });
   addEventListener('resize', syncDefaultCodeWidth);

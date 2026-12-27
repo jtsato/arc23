@@ -1,7 +1,7 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
   const { editor, warningDetails, STYLE_LIST, styleOf, legendItems, legendIconSvg, escapeXml, interfaceIcon, lineIcon, composer, paint } = Arc23;
-  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage } =
+  const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage, readSaved, save } =
     editor;
 
   const setView = v => {
@@ -164,13 +164,7 @@
   // colors.js, and so it does with another value in the storage
   const curveChoices = new Map();
   for (const { choice } of STYLE_LIST.map(s => s.arrows))
-    if (choice && !curveChoices.has(choice.id)) {
-      let chosen = '';
-      try {
-        chosen = localStorage.getItem(choice.saved);
-      } catch {}
-      curveChoices.set(choice.id, chosen);
-    }
+    if (choice && !curveChoices.has(choice.id)) curveChoices.set(choice.id, readSaved(choice.saved));
 
   // of the open style or, if it gives no choice, of the first one that does
   const curvesArrows = (choice = [styleOf(state.style), ...STYLE_LIST].find(s => s.arrows.choice)?.arrows.choice) => {
@@ -179,10 +173,9 @@
   };
 
   const setCurvedArrows = (choice, on) => {
-    curveChoices.set(choice.id, on ? 'curved' : 'straight');
-    try {
-      localStorage.setItem(choice.saved, on ? 'curved' : 'straight');
-    } catch {}
+    const chosen = on ? 'curved' : 'straight';
+    curveChoices.set(choice.id, chosen);
+    save(choice.saved, chosen);
     build();
     // the view stays where the person left it
     animateTo(state.view, 0);

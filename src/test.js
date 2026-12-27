@@ -222,6 +222,77 @@ test('a use of Arc23 or of the editor that the test of the folders cannot follow
   assert.throws(() => namesUsed('x.js', 'const A = 1;'), assert.AssertionError);
 });
 
+// editor/storage over storages made for a test
+const storageOver = page => {
+  const editor = {};
+  vm.runInNewContext(read('src/editor/storage.js'), { Arc23: { editor }, ...page });
+  return editor;
+};
+const fakeStorage = (values = {}) => ({
+  values,
+  getItem: key => (Object.hasOwn(values, key) ? values[key] : null),
+  setItem: (key, value) => void (values[key] = String(value)),
+});
+
+test('only one file talks to the storage of the browser, and the scripts of the head read it with its keys', () => {
+  const uses = text => (text.match(/\b(?:local|session)Storage\b/g) || []).length,
+    html = read('editor.html');
+  assert.deepEqual(filesIn().filter(f => uses(read('src/' + f))), ['editor/storage.js']);
+  for (const f of ['colors.js', 'clouds.js']) assert.equal(uses(read(f)), 0, f);
+  // what each of the two asks for is what the file gives for that name
+  const guards = [...html.matchAll(/<script data-guard="(\w+)">([\s\S]*?)<\/script>/g)];
+  assert.deepEqual(guards.map(m => m[1]), ['theme', 'language']);
+  assert.equal(uses(html), guards.length);
+  for (const [, name, code] of guards) {
+    const [, key] = code.match(/\blocalStorage\.getItem\('([^']+)'\)/),
+      storage = storageOver({ localStorage: fakeStorage({ [key]: 'kept' }), sessionStorage: fakeStorage() });
+    assert.equal(storage.readSaved(name), 'kept', name);
+  }
+});
+
+test('what is kept in the browser keeps its keys, and a storage blocked, full or with something else gives nothing', () => {
+  const local = fakeStorage(),
+    session = fakeStorage(),
+    { save, readSaved, readSavedData } = storageOver({ localStorage: local, sessionStorage: session }),
+    // the names that the editor uses, taken from its code
+    names = [...new Set(filesIn().flatMap(f => [...read('src/' + f).matchAll(/\b(?:save|readSaved|readSavedData)\('(\w+)'/g)].map(m => m[1])))];
+  for (const name of names) {
+    assert.equal(readSaved(name), null);
+    assert.equal(save(name, name), true);
+    assert.equal(readSaved(name), name);
+  }
+  // the keys of version 50. The drawings of people are there: a key never changes
+  assert.deepEqual(local.values, {
+    'desenhos-v1': 'drawings',
+    'clouds-v1': 'clouds',
+    'estilo-v1': 'style',
+    'tema-v1': 'theme',
+    'language-v1': 'language',
+    'animate-arrows-v1': 'animateArrows',
+    'largura-v1': 'codeWidth',
+    'screen-mode-v1': 'screenMode',
+  });
+  assert.deepEqual(session.values, { 'desenho-v1': 'openDrawing' });
+  // the choice of a style has the key that the style gives
+  save('c4-arrows-v1', 'curved');
+  assert.equal(local.values['c4-arrows-v1'], 'curved');
+  // another tab wrote since
+  local.values['tema-v1'] = 'dark';
+  assert.equal(readSaved('theme'), 'dark');
+  assert.equal(readSavedData('drawings'), null);
+  local.values['desenhos-v1'] = '[{"i":"a"}]';
+  assert.equal(JSON.stringify(readSavedData('drawings')), '[{"i":"a"}]');
+
+  const full = storageOver({
+    localStorage: { ...fakeStorage({ 'tema-v1': 'dark' }), setItem() { throw new Error('full'); } },
+    sessionStorage: fakeStorage(),
+  });
+  assert.deepEqual([full.save('theme', 'light'), full.readSaved('theme')], [false, 'dark']);
+  // blocked: the browser fails as soon as the page names the storage, which here does not exist
+  const blocked = storageOver({});
+  for (const name of names) assert.deepEqual([blocked.readSaved(name), blocked.readSavedData(name), blocked.save(name, 'x')], [null, null, false], name);
+});
+
 test('the examples of the editor are the ones in the example folder', () => {
   // node manual.js writes them
   const file = read(manual.EXAMPLES_FILE).replace(/\r\n/g, '\n');
@@ -1716,7 +1787,7 @@ test('changing the owner of a box composes no arrows for the attempts', () => {
 
 // the rule of the arrow keys, with the little of the page that selection.js uses when it loads
 function arrowsInNode() {
-  const editor = { $: () => ({}), drawing: { addEventListener: () => {} } },
+  const editor = { $: () => ({}), drawing: { addEventListener: () => {} }, readSaved: () => null },
     page = vm.createContext({
       Arc23: { editor, BOX_WIDTH: Arc23.BOX_WIDTH, BOX_HEIGHT: Arc23.BOX_HEIGHT },
       matchMedia: () => ({ matches: false, addEventListener: () => {} }),

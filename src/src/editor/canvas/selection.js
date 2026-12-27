@@ -1,7 +1,7 @@
 // What is selected, and the outlines drawn over the diagram.
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
-  const { state, $, drawing, animateTo, isNarrow, fitView, isFitted, t } = editor;
+  const { state, $, drawing, animateTo, isNarrow, fitView, isFitted, t, readSaved, save } = editor;
 
   // The frame of an empty level repeats the box of that level, and on screen it is that box (boxTheFrame): everything
   // that asks for the boxes of the screen finds it here. The layout and the copies go on with scene.nodes, without it
@@ -44,18 +44,13 @@
 
   // Animate arrows, in the Preferences: until the person chooses, it follows the system
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let animateChoice = '';
-  try {
-    animateChoice = localStorage.getItem('animate-arrows-v1') || '';
-  } catch {}
+  let animateChoice = readSaved('animateArrows');
 
   const animatesArrows = () => (animateChoice ? animateChoice === 'on' : !reducedMotion.matches);
 
   const setAnimateArrows = on => {
     animateChoice = on ? 'on' : 'off';
-    try {
-      localStorage.setItem('animate-arrows-v1', animateChoice);
-    } catch {}
+    save('animateArrows', animateChoice);
     runPulses();
   };
 

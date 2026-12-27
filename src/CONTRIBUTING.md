@@ -87,6 +87,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | File | What it does |
 | --- | --- |
 | `editor/state` | What changes while the editor is in use |
+| `editor/storage` | What the browser keeps between visits, each thing with its key. The only file that uses the storage of the browser. The two small scripts in the head of `editor.html` read the theme and the language before any file loads, with the same keys |
 | `editor/page`, `editor/files`, `editor/keyboard` | The screen and its messages, files and the keys |
 | `editor/icons` | The icons of the buttons, menus and lists. In `editor.html`, `<ui-icon name="…">` is replaced by its drawing as the page is read. It is the first one to load |
 | `editor/start` | Starts the editor. It is the last one to load |
@@ -200,4 +201,5 @@ The editor opens with a double-click, without a server, and browsers do not load
 - The order matters. `editor.html` loads the files, and `src/index.js` does the same for Node. A test checks that both agree and that no file is left out.
 - A file takes, on its first lines, what comes from the files before it. What comes from a file after it is called as `editor.name()`, when it is time to use it.
 - What changes and is read by more than one file goes in `state`.
+- What stays for the next visit goes through `storage`: `save` and `readSaved`, with a name of its list of keys. A key and the format of its value never change: the drawings of people are there. A test checks the keys, and that no other file uses the storage.
 
