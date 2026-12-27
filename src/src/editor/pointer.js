@@ -224,11 +224,15 @@
   // What was typed just before a press or a key may not be drawn yet. What is under it is found in the drawing that the
   // person sees; then the drawing is brought up to date, and the same box or arrow is found again there. Gives null when
   // it is gone
+  // a field of the panel holds what was typed in it until it loses the focus
+  const typedInPanel = () => $('panel').contains(document.activeElement);
   const settleHit = hit => {
-    if (!isPending()) return hit;
+    if (!isPending() && !typedInPanel()) return hit;
     const { level, linkFrom, view } = state,
       arrow = hit.arrow === undefined ? null : state.scene.edges[hit.arrow],
       old = hit.box && sceneBox(hit.box);
+    // the press would take the focus from the field a moment later, and the drawing made then would end the gesture
+    if (typedInPanel()) document.activeElement.blur();
     // with an error in the text, the drawing is the same as before
     if (!settleDrawing()) return hit;
     if (state.level !== level || (linkFrom && !state.linkFrom)) return null;
@@ -276,7 +280,7 @@
       // still on the way to another level: arrives first, and looks at what is under the pointer there
       const again = secondClick(e),
         arrived = !again && stopAnimation(),
-        redrawn = isPending();
+        redrawn = isPending() || typedInPanel();
       state.press = settleHit(hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : e.target)) || { done: true };
       // the element that was pressed has left the page, and the events of the pointer would go with it
       if (redrawn)
