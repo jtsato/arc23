@@ -1,17 +1,25 @@
 import { test, expect } from '../helpers.js';
 
-test('a rejected automatic rename restores the text before typing the title', async ({ editor }) => {
-  const text = 'a = system "A"\ns = system "S" {\n  x = service "X"\n  a -> x "uses"\n}\n';
+test('a title whose name would hide a reference stays, and the box takes the next free name', async ({ editor }) => {
+  const text = 'api = service "API"\ns = system "S" {\n  x = service "X"\n  x -> api "uses"\n}\n';
   await editor.open(text);
   await editor.enter('S');
   await editor.generic();
   await editor.button('Service').click();
-  const before = await editor.text();
   const title = editor.panel.getByLabel('Title');
-  await title.fill('A');
+  await title.fill('Api');
   await title.press('Enter');
-  await expect(editor.toast).toContainText('Rename');
-  expect(await editor.text()).toBe(before);
-  await expect(editor.panel.getByLabel('Title')).toHaveValue('Service');
+  await expect.poll(() => editor.text()).toBe(text.replace('"X"\n', '"X"\n  api2 = service "Api"\n'));
+  await expect(editor.panel.getByLabel('Title')).toHaveValue('Api');
+  await expect(editor.status).not.toHaveClass(/error/);
+});
+
+test('a new box does not take the connection of another one with its name', async ({ editor }) => {
+  const text = 'service = system "Payments"\ns = system "S" {\n  w = web "W"\n  w -> service "uses"\n}\n';
+  await editor.open(text);
+  await editor.enter('S');
+  await editor.generic();
+  await editor.button('Service').click();
+  await expect.poll(() => editor.text()).toBe(text.replace('"W"\n', '"W"\n  service2 = service "Service"\n'));
   await expect(editor.status).not.toHaveClass(/error/);
 });

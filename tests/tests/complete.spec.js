@@ -30,12 +30,12 @@ const press = async (e, ...keys) => {
 const type = (e, text) => e.page.keyboard.type(text);
 const selected = e => e.code.evaluate(s => s.value.slice(s.selectionStart, s.selectionEnd));
 
-function valid(text) {
+function valid(text, about) {
   const file = path.join(newFolder(), 'm.arc');
   fs.writeFileSync(file, text);
   const r = cli(file, '--json');
-  expect(r.stderr).toBe('');
-  expect(r.status).toBe(0);
+  expect(r.stderr, about).toBe('');
+  expect(r.status, about).toBe(0);
 }
 
 test('Ctrl+Space and Alt+Esc open what fits at each place', async ({ editor }) => {
@@ -52,9 +52,9 @@ test('Ctrl+Space and Alt+Esc open what fits at each place', async ({ editor }) =
   await open(S + 'u -> |', 'Alt+Escape');
   expect(await inserts(editor)).toEqual(['shop', 'shop.api', 'shop.db', 'bank']);
   await open(S + 'bank above |');
-  expect(await inserts(editor)).toEqual(['u', 'shop', 'shop.api', 'shop.db']);
+  expect(await inserts(editor)).toEqual(['u', 'shop']);
   await open(S + 'bank above u, |');
-  expect(await inserts(editor)).toEqual(['shop', 'shop.api', 'shop.db']);
+  expect(await inserts(editor)).toEqual(['shop']);
   // inside the system, its boxes by their names
   await open(S.replace('"Shop DB"', '"Shop DB"\n  api -> |'));
   expect(await inserts(editor)).toEqual(['u', 'shop', 'db', 'bank']);
@@ -79,6 +79,75 @@ test('Ctrl+Space and Alt+Esc open what fits at each place', async ({ editor }) =
     await open(S + text);
     await expect(list(editor), text).toBeHidden();
   }
+});
+
+test('every option of every list, once chosen, gives a valid model', async ({ editor }) => {
+  // each option starts the command line once
+  test.slow();
+  const inside = line => S.replace('"Shop DB"', '"Shop DB"\n  ' + line),
+    // what is still missing in the line after a word of the list
+    rest = { '=': ' service "N"', '->': ' bank', '-->': ' bank', title: ' "T"', direction: ' vertical', '//': ' note', metadata: ' {\n}', '{': '\n}' },
+    // [the text with the cursor, the options, or null to only go through them]
+    places = [
+      [S + 'u -> |', ['shop', 'shop.api', 'shop.db', 'bank']],
+      [inside('api -> |'), ['u', 'shop', 'db', 'bank']],
+      [S + 'bank above |', ['u', 'shop']],
+      [S + 'bank above u, |', ['shop']],
+      // a box of the block goes only by the others of the block; one from outside, by any
+      [inside('api above |'), ['db']],
+      [inside('bank above |'), ['u', 'api', 'db']],
+      [inside('bank above u, |'), ['api', 'db']],
+      // what already follows the box would close a circle
+      [S + 'u below shop\nshop right-of bank\nbank above |', []],
+      [S + 'u below shop\nshop right-of |', ['bank']],
+      // one position for each box, and none for a box of another level
+      [S + 'u below shop\nu left-of |', []],
+      [S + 'shop.api above |', []],
+      [inside('shop above |'), []],
+      [S + 'shop.api |', ['->', '-->']],
+      [S + 'n |', null],
+      [S + 'bank |', null],
+      [S + 'direction |', null],
+      [S + 'shop below u |', null],
+      [S + 'x = service "X" |', null],
+      [S + '|', null],
+      [inside('|'), null],
+    ];
+  await editor.open(S);
+  for (const [text, expected] of places) {
+    const list = async () => {
+      // without the wait for the drawing: the list reads only the text
+      const i = text.indexOf('|');
+      await editor.code.fill(text.slice(0, i) + text.slice(i + 1));
+      await editor.code.evaluate((s, i) => s.setSelectionRange(i, i), i);
+      await press(editor, 'Control+Space');
+      return inserts(editor);
+    };
+    const names = await list();
+    if (expected) expect(names, text).toEqual(expected);
+    else expect(names.length, text).toBeGreaterThan(0);
+    for (const [i, name] of names.entries()) {
+      if (i) await list();
+      await options(editor).nth(i).click();
+      const line = text.split('|')[0].split('\n').pop().trim();
+      let end = rest[name] || '';
+      if (/^(above|below|left-of|right-of)$/.test(name)) end = ' u';
+      // a box alone at the start of a line is one end of a connection
+      else if (!line && !end && name !== '}') end = ' -> bank';
+      // a name that no box has is only being declared
+      let written = await editor.text();
+      const cursor = await editor.code.evaluate(s => s.selectionStart);
+      written = written.slice(0, cursor) + end + written.slice(cursor);
+      if (line === 'n' && name !== '=') written = 'n = service "N"\n' + written;
+      // the } that is chosen closes the block, in the place of the one that was there
+      if (name === '}') written = written.replace(/\}\n\}/, '}');
+      valid(written, `${text} : ${name}`);
+    }
+  }
+  // the kinds are many: each one in a line of the same model
+  await at(editor, 'x = |');
+  await press(editor, 'Control+Space');
+  valid((await inserts(editor)).map((kind, i) => `x${i} = ${kind} "X"`).join('\n'));
 });
 
 test('the list filters while typing, never opens by itself, and is walked and chosen with the keys', async ({ editor }) => {

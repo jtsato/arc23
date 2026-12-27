@@ -2784,3 +2784,533 @@ test('every decision that is cited exists in ADRs.md, and they are numbered in s
       }
   assert.ok(cited > 0, 'no decision is cited anywhere: the search is wrong');
 });
+
+// ---------- names and their blocks
+
+test('lookup stops at the nearest first path segment, even if the rest is missing', () => {
+  const source = `outer = system "Outer" {
+  api = service "API" {
+    leaf = component "Leaf"
+  }
+  local = system "Local" {
+    api = service "Local API"
+    worker = service "Worker"
+    worker -> api.leaf
+  }
+}`;
+  const error = errorOf(source);
+  assert.strictEqual(error.key, 'error.nameElsewhere');
+  assert.deepStrictEqual(error.values.paths, ['outer.api.leaf']);
+});
+
+test('names in other blocks need paths and suggestions are the three shortest reachable paths', () => {
+  const source = ['longblock', 'x', 'mid', 'anotherlonger'].map(name => `${name} = system "S" {\n  api = service "API"\n}`).join('\n') + '\nstart = service "Start"\nstart -> api';
+  const error = errorOf(source);
+  assert.deepStrictEqual(error.values, { name: 'api', block: 'Overview', paths: ['x.api', 'mid.api', 'longblock.api'] });
+  assert.strictEqual(error.key, 'error.nameElsewhere');
+});
+
+test('the suggestions of a name are joined with "or", in both languages', () => {
+  const e = errorOf('x = system "X" {\n  api = service "A"\n}\nmid = system "M" {\n  api = service "B"\n}\nx -> api');
+  assert.strictEqual(e.m, '"api" is not in "Overview". Did you mean x.api or mid.api?');
+  assert.strictEqual(translate('en', e.key, e.values), e.m);
+  assert.strictEqual(translate('pt', e.key, e.values), '"api" não está em "Overview". Você quis dizer x.api ou mid.api?');
+});
+
+test('shortest names resolve with the same shadowing rules and return null if hidden', () => {
+  const model = Arc23.parse(`root = system "Root" {
+  api = service "Outer" {
+    leaf = component "Leaf"
+  }
+  inner = system "Inner" {
+    api = service "Inner API"
+  }
+}
+api = service "Top"`);
+  assert.strictEqual(model.shortName('root.api.leaf', 'root'), 'api.leaf');
+  assert.strictEqual(model.shortName('root.api.leaf', 'root.inner'), 'root.api.leaf');
+  assert.strictEqual(model.shortName('api', 'root.inner'), null);
+  assert.strictEqual(Arc23.findName(model.nodes, 'api.leaf', 'root.inner'), null);
+  assert.strictEqual(Arc23.shortestName(model.nodes, 'root.api.leaf', 'root.inner'), 'root.api.leaf');
+});
+
+test('unreachable boxes are not suggested and unknown names identify the scope', () => {
+  const source = `api = service "Top"
+root = system "Root" {
+  api = service "Local"
+  worker = service "Worker"
+  worker -> missing
+}`;
+  const error = errorOf(source);
+  assert.deepStrictEqual(error.values, { name: 'missing', block: 'root' });
+  assert.strictEqual(error.key, 'error.undefined');
+  const hidden = errorOf(`api = service "Top" {
+  leaf = component "Leaf"
+}
+root = system "Root" {
+  api = service "Local"
+  worker = service "Worker"
+  worker -> leaf
+}`);
+  assert.strictEqual(hidden.key, 'error.undefined');
+  assert.deepStrictEqual(hidden.values, { name: 'leaf', block: 'root' });
+});
+
+test('moving reports the block of an undefined source or destination', () => {
+  const source = 'title "Diagram"\nroot = system "Root"\nworker = service "Worker"';
+  for (const [id, to, name, block] of [
+    ['missing', '', 'missing', 'Diagram'],
+    ['root.missing', '', 'root.missing', 'root'],
+    ['worker', 'root.missing', 'root.missing', 'root'],
+    ['worker', 'missing', 'missing', 'Diagram'],
+  ]) {
+    assert.throws(() => Arc23.moveBox(source, id, to), error => {
+      assert.strictEqual(error.key, 'error.undefined');
+      assert.deepStrictEqual(error.values, { name, block });
+      assert.strictEqual(error.m, `"${name}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`);
+      return true;
+    });
+  }
+});
+
+test('moving rewrites a path when a nearer first segment hides it', () => {
+  const source = `root = system "Root" {
+  api = system "Outer API" {
+    leaf = service "Leaf"
+  }
+  group = system "Group" {
+    api = service "Local API"
+  }
+  worker = service "Worker" {
+    child = service "Child"
+    child -> api.leaf
+  }
+}`;
+  const moved = Arc23.moveBox(source, 'root.worker', 'root.group');
+  const result = Arc23.parse(moved.src);
+  assert.deepStrictEqual([result.rels[0].a, result.rels[0].b], ['root.group.worker.child', 'root.api.leaf']);
+  assert.match(moved.src, /child -> root\.api\.leaf/);
+});
+
+test('moving finds a free name beyond 49 occupied candidates', () => {
+  const children = Array.from({ length: 49 }, (_, i) => `  item${i ? i + 1 : ''} = service "Existing ${i}"`).join('\n');
+  const source = `item = service "Moved"\ntarget = system "Target" {\n${children}\n}`;
+  const moved = Arc23.moveBox(source, 'item', 'target');
+  assert.strictEqual(moved.id, 'target.item50');
+  assert.strictEqual(Arc23.parse(moved.src).nodes.get(moved.id).title, 'Moved');
+});
+
+test('moving preserves an old-block connection by putting it at a scope that reaches both endpoints', () => {
+  const source = `a = system "A" {
+  b = service "Local B"
+  item = service "Item"
+  b -> item "Uses"
+}
+b = system "Other B" {
+  dest = system "Destination"
+}`;
+  const moved = Arc23.moveBox(source, 'a.item', 'b.dest');
+  const relation = Arc23.parse(moved.src).rels[0];
+  assert.deepStrictEqual([relation.a, relation.b, relation.scope, relation.label], ['a.b', 'b.dest.item', '', 'Uses']);
+});
+
+test('moving refuses an unreachable homonym and leaves the input unchanged', () => {
+  const source = `api = service "Top API"
+worker = service "Worker" {
+  child = service "Child"
+  child -> api
+}
+root = system "Root" {
+  api = service "Local API"
+}`;
+  let error;
+  try { Arc23.moveBox(source, 'worker', 'root'); } catch (e) { error = e; }
+  assert.ok(error);
+  assert.strictEqual(error.key, 'error.moveNameConflict');
+  assert.deepStrictEqual(error.values, { target: 'api', shadow: 'root.api' });
+  assert.strictEqual(error.m, 'could not move this box: "api" is hidden by "root.api". Rename one of these boxes and try again');
+  assert.strictEqual(Arc23.parse(source).rels[0].b, 'api');
+  assert.match(source, /child -> api/);
+});
+
+test('moving reports the shadowed first segment rather than its nested target', () => {
+  const source = `s = system "Root" {
+  b = service "Target"
+}
+worker = service "Worker" {
+  child = service "Child"
+  child -> s.b
+}
+root = system "Destination" {
+  s = service "Shadow"
+}`;
+  assert.throws(() => Arc23.moveBox(source, 'worker', 'root'), error => {
+    assert.strictEqual(error.key, 'error.moveNameConflict');
+    assert.deepStrictEqual(error.values, { target: 's', shadow: 'root.s' });
+    assert.strictEqual(error.m, 'could not move this box: "s" is hidden by "root.s". Rename one of these boxes and try again');
+    return true;
+  });
+});
+
+test('copying chooses a free name when a renamed box would be hidden inside another copy', () => {
+  const source = `s = system "S" {
+  a = system "First" {
+    a2 = service "Shadow"
+    child = service "Child"
+    child -> t.a
+  }
+}
+t = system "T" {
+  a = service "Second"
+}`;
+  const copied = Arc23.copyBoxes(source, ['s.a', 't.a']);
+  const result = Arc23.parse(copied);
+  assert.strictEqual(result.rels[0].a, 'a.child');
+  assert.strictEqual(result.nodes.get(result.rels[0].b).title, 'Second');
+  assert.strictEqual(result.rels[0].b, 'a3');
+});
+
+test('copying resolves multiple shadowed names and drops references outside the selection', () => {
+  const source = `s = system "S" {
+  a = system "First" {
+    a2 = service "Shadow 2"
+    a3 = service "Shadow 3"
+    child = service "Child"
+    child -> t.a
+    child -> u.a
+    child -> outside
+  }
+}
+t = system "T" {
+  a = service "Second"
+}
+u = system "U" {
+  a = service "Third"
+}
+outside = service "Outside"`;
+  const result = Arc23.parse(Arc23.copyBoxes(source, ['s.a', 't.a', 'u.a']));
+  assert.deepStrictEqual(result.rels.map(r => [r.a, r.b]), [['a.child', 'a4'], ['a.child', 'a5']]);
+  assert.deepStrictEqual(result.rels.map(r => result.nodes.get(r.b).title), ['Second', 'Third']);
+});
+
+test('pasting picks a free name when a new box would hide an existing top-level reference', () => {
+  const source = `api = service "Top API"
+root = system "Root" {
+  worker = service "Worker"
+  worker -> api
+}`;
+  const pasted = Arc23.pasteBoxes(source, 'api = service "New API"\n', 'root');
+  assert.deepStrictEqual(pasted.ids, ['root.api2']);
+  assert.strictEqual(Arc23.parse(pasted.src).rels[0].b, 'api');
+});
+
+test('pasting an external box avoids a name hidden at the destination', () => {
+  const source = `s = system "S" {
+  m = web "Local"
+  k = web "Target"
+}`;
+  const clip = 'j = web "J"\nm = external "Outside"\nj -> m\n';
+  const pasted = Arc23.pasteBoxes(source, clip, 's.k');
+  assert.deepStrictEqual(pasted.ids, ['s.k.j', 'm2']);
+  const result = Arc23.parse(pasted.src);
+  assert.deepStrictEqual([result.rels[0].a, result.rels[0].b], ['s.k.j', 'm2']);
+});
+
+test('pasting retries a free top-level name hidden inside another pasted box', () => {
+  const source = 'api = external "Existing"\ns = system "S"';
+  const clip = `api = external "Pasted"
+worker = service "Worker" {
+  api2 = service "Local"
+  child = service "Child"
+  child -> api
+}`;
+  const pasted = Arc23.pasteBoxes(source, clip, 's');
+  assert.deepStrictEqual(pasted.ids, ['api3', 's.worker']);
+  const relation = Arc23.parse(pasted.src).rels[0];
+  assert.deepStrictEqual([relation.a, relation.b], ['s.worker.child', 'api3']);
+});
+
+test('pasting renames a shadow inside an external box to reach the destination', () => {
+  const source = 's = system "Destination"';
+  const clip = `ex = external "External" {
+  s = service "Shadow"
+  child = service "Child"
+  child -> b
+}
+b = service "Target"`;
+  const pasted = Arc23.pasteBoxes(source, clip, 's');
+  const result = Arc23.parse(pasted.src);
+  assert.strictEqual(result.nodes.get('ex.s2').title, 'Shadow');
+  assert.deepStrictEqual([result.rels[0].a, result.rels[0].b], ['ex.child', 's.b']);
+});
+
+test('pasting preserves nested references, hints, comments and existing links when renaming shadows', () => {
+  const source = `global = service "Global"
+s = system "Destination" {
+  old = service "Old"
+  other = service "Other"
+  old -> other "Existing" // existing link
+  old -> global "External existing" // external existing link
+  old right-of other // existing hint
+}`;
+  const clip = `ex = external "External" { // external comment
+  s = system "Shadow" { // shadow comment
+    leaf = service "Leaf"
+  }
+  s2 = service "Reserved"
+  group = system "Group" {
+    s = service "Inner shadow"
+    child = service "Child"
+    child -> b "Nested link" // link comment
+    s right-of child // hint comment
+  }
+  s -> group.child "Shadow link"
+  group.child -> s.leaf "Leaf link" // leaf comment
+  s right-of group, s2 own-row // outer hint
+}
+b = service "Target"`;
+  const pasted = Arc23.pasteBoxes(source, clip, 's');
+  const result = Arc23.parse(pasted.src);
+  assert.deepStrictEqual(pasted.ids, ['ex', 's.b']);
+  assert.strictEqual(result.nodes.get('ex.s4.leaf').title, 'Leaf');
+  assert.strictEqual(result.nodes.get('ex.group.s3').title, 'Inner shadow');
+  assert.deepStrictEqual(result.rels.map(r => [r.a, r.b, r.label]), [
+    ['s.old', 's.other', 'Existing'],
+    ['s.old', 'global', 'External existing'],
+    ['ex.group.child', 's.b', 'Nested link'],
+    ['ex.s4', 'ex.group.child', 'Shadow link'],
+    ['ex.group.child', 'ex.s4.leaf', 'Leaf link'],
+  ]);
+  assert.deepStrictEqual(result.hints.map(h => [h.x, h.y, h.ys, h.side, h.own, h.scope]), [
+    ['s.old', 's.other', [], 'right', false, 's'],
+    ['ex.group.s3', 'ex.group.child', [], 'right', false, 'ex.group'],
+    ['ex.s4', 'ex.group', ['ex.s2'], 'right', true, 'ex'],
+  ]);
+  for (const comment of ['external comment', 'shadow comment', 'link comment', 'hint comment', 'outer hint', 'existing link', 'existing hint'])
+    assert.ok(pasted.src.includes('// ' + comment));
+});
+
+test('pasting rewrites references rather than relying on a globally unique suffix', () => {
+  const source = `root = system "Root" {
+  worker = service "Worker"
+}`;
+  const clip = `service = system "Service" {
+  api = service "API"
+}
+web = service "Web"
+web -> service.api`;
+  const pasted = Arc23.pasteBoxes(source, clip, 'root');
+  const result = Arc23.parse(pasted.src);
+  assert.deepStrictEqual([result.rels[0].a, result.rels[0].b], ['root.web', 'root.service.api']);
+  assert.match(pasted.src, /web -> service\.api/);
+});
+
+function scopeEditor(text, model, level = 's') {
+  const source = { value: text }, notices = [], state = { model, level, scene: { nodes: [], horizontal: true }, selection: null };
+  const editor = {
+    state, source, toast: f => notices.push(f()), smoothly: f => f(),
+    selectedArrow: () => state.model.rels.find(r => r.line === state.selection?.line),
+    sceneBox: id => ({ id, title: id, ext: false }), drawOverlay() {}, update() {}, canEdit: () => true,
+    sourceLines: () => source.value.split('\n'), writeLines: lines => { source.value = lines.join('\n'); },
+    trailingComment: l => l.includes('//') ? l.slice(l.indexOf('//')) : '',
+    quoted: (label, tech) => (label ? ` "${label}"` : '') + (tech ? ` "${tech}"` : ''),
+    clearSelection: () => { state.selection = null; }, select: selection => { state.selection = selection; },
+    t: (key, values) => ({ key, values }), setMode() {}, renderPanel() {},
+    $: () => ({}), DIRECTIONS: [], ask() {},
+  };
+  const Arc23 = { editor, SIDE_KEYWORDS: { right: 'right-of' }, slotBeside() {} };
+  for (const file of ['connections.js', 'positions.js'])
+    vm.runInNewContext(read('src/editor/' + file), { Arc23 });
+  return { editor, state, source, notices };
+}
+
+function scopeModel() {
+  const nodes = new Map([
+    ['s', { title: 'S', lineIndex: 0, endIndex: 3 }],
+    ['s.a', { title: 'A' }], ['s.b', { title: 'B' }],
+    ['outside', { title: 'Outside' }], ['s.outside', { title: 'Outside' }],
+  ]);
+  return { nodes, hints: [], directions: new Map(), rels: [], shortName: (id, scope) => scope === 's' && id === 'outside' ? null : scope === 's' && id.startsWith('s.') ? id.slice(2) : id };
+}
+
+test('moving an endpoint relocates an unreachable relation and keeps its data', () => {
+  const model = scopeModel();
+  model.rels.push({ line: 3, scope: 's', a: 's.a', b: 's.b', ra: 'a', rb: 'b', dash: true, label: 'sends', tech: 'HTTPS' });
+  const { editor, state, source } = scopeEditor('s = system "S" {\n  a = system "A"\n  a --> b "sends" "HTTPS"  // keep\n}', model);
+  state.selection = { type: 'arrow', line: 3 };
+  editor.moveEnd('b', 'outside');
+  assert.match(source.value, /^s = system "S" \{\n  a = system "A"\n\}\n\ns\.a --> outside "sends" "HTTPS"  \/\/ keep\n$/);
+  assert.strictEqual(state.selection.line, 5);
+});
+
+test('refining a group keeps the selected line correct when only one relation moves to the Overview', () => {
+  const model = scopeModel();
+  const first = { line: 3, scope: 's', a: 's', b: 's.a', ra: 's', rb: 'a', dash: false, label: 'one', tech: '' };
+  const second = { line: 5, scope: '', a: 's', b: 's.b', ra: 's', rb: 's.b', dash: true, label: 'two', tech: '' };
+  model.rels.push(first, second);
+  const text = '// heading\ns = system "S" {\n  s -> a "one" // first\n}\ns --> s.b "two" // second\n';
+  const { editor, state, source } = scopeEditor(text, model);
+  editor.refineLink('s', 'outside', [second, first]);
+  assert.strictEqual(source.value, '// heading\ns = system "S" {\n}\noutside --> s.b "two"  // second\noutside -> s.a "one"  // first\n');
+  assert.strictEqual(state.selection.line, 4);
+});
+
+test('unreachable position leaves source unchanged and identifies the colliding paths', () => {
+  const text = 's = system "S" {\n}', model = scopeModel();
+  const { editor, source, notices } = scopeEditor(text, model);
+  editor.placeBeside('s.a', 'right', 'outside', [], false);
+  assert.strictEqual(source.value, text);
+  assert.strictEqual(notices[0].key, 'msg.positionNameConflict');
+  assert.match(notices[0].values.boxes, /outside/);
+  assert.match(notices[0].values.boxes, /s\.outside/);
+});
+
+test('an unreachable descendant identifies both same-named boxes', () => {
+  const text = 's = system "S" {\n}', model = scopeModel();
+  model.nodes.set('a', { title: 'A' });
+  model.nodes.set('a.x', { title: 'X' });
+  model.nodes.set('s.a', { title: 'A' });
+  model.shortName = (id, scope) => id === 'a.x' && scope === 's' ? null : id;
+  const { editor, source, notices } = scopeEditor(text, model);
+  editor.placeBeside('s.a', 'right', 'a.x', [], false);
+  assert.strictEqual(source.value, text);
+  assert.deepStrictEqual(notices[0].values.boxes.split(', ').sort(), ['a', 's.a']);
+});
+
+test('a reachable position is written', () => {
+  const { editor, source } = scopeEditor('s = system "S" {\n}', scopeModel());
+  editor.placeBeside('s.a', 'right', 's.b', [], false);
+  assert.match(source.value, /a right-of b/);
+});
+
+test('a root relation before the title and definitions remains valid', () => {
+  const model = Arc23.parse('s.a -> s.b\n\n// heading\ntitle "Example"\ns = system "S" {\n  a = system "A"\n  b = system "B"\n}\n');
+  assert.strictEqual(model.title, 'Example');
+  assert.strictEqual(model.rels[0].a, 's.a');
+  assert.strictEqual(model.rels[0].b, 's.b');
+});
+
+test('detailing moves the old relation while retaining its text and kind', () => {
+  const model = scopeModel();
+  model.nodes.set('s.b.inner', { title: 'Inner' });
+  model.shortName = (id, scope) => scope === 's' && id === 's.b.inner' ? null : id;
+  model.rels.push({ line: 2, scope: 's', a: 's.a', b: 's.b', ra: 'a', rb: 'b', label: 'works', tech: 'HTTP', dash: true });
+  const { editor, source, state } = scopeEditor('s = system "S" {\n  a --> b "works" "HTTP"\n}\n', model);
+  editor.connect('s.a', 's.b.inner');
+  assert.strictEqual(source.value, 's = system "S" {\n}\n\ns.a --> s.b.inner "works" "HTTP"\n');
+  assert.strictEqual(state.selection.line, 4);
+});
+
+// the parts of the editor that write names, over the real core and a page that does nothing
+function textEditor(text, id = null, level = '') {
+  const events = {}, notices = [], source = { value: text }, meta = { dataset: {} };
+  const panel = { addEventListener: (name, fn) => { events[name] = fn; }, querySelector: () => meta };
+  const state = { model: Arc23.parse(text), level, scene: { nodes: [] }, newBox: id, selection: id && { type: 'box', id } };
+  const editor = {
+    state, source, $: () => panel, onLanguage() {}, parentId: id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
+    t: (key, values) => ({ key, values }), toast: fn => notices.push(fn()), kindName: () => 'Service', select() {},
+    smoothly: f => f(), drawOverlay() {}, sceneBox: id => ({ id }), selectedArrow: () => state.model.rels.find(r => r.line === state.selection?.line),
+    update: () => { state.model = Arc23.parse(source.value); },
+  };
+  const context = { Arc23: { ...Arc23, editor }, clearTimeout, setTimeout };
+  for (const file of ['edit.js', 'connections.js', 'panel.js']) vm.runInNewContext(read('src/editor/' + file), context);
+  return { editor, state, source, notices, change: () => events.change({ target: { id: 'box-title', matches: () => false } }) };
+}
+
+test('renaming qualifies a shadowed reference instead of changing its target', () => {
+  const text = 's = system "S" {\n  a = system "A"\n  inner = system "Inner" {\n    temp = system "A"\n    x = system "X"\n    a --> x "sends" "HTTPS" // keep\n  }\n}\n';
+  const { source, state, change } = textEditor(text, 's.inner.temp');
+  change();
+  assert.match(source.value, /s\.a --> x "sends" "HTTPS" \/\/ keep/);
+  assert.strictEqual(state.model.rels[0].a, 's.a');
+  assert.strictEqual(state.newBox, 's.inner.a');
+});
+
+test('renaming takes the next free name when the first would hide a reference, and keeps the title', () => {
+  const text = 'a = system "A"\ns = system "S" {\n  temp = system "A"\n  x = system "X"\n  a -> x "sends"\n}\n';
+  const { source, state, notices, change } = textEditor(text, 's.temp');
+  change();
+  assert.strictEqual(source.value, text.replace('temp =', 'a2 ='));
+  assert.strictEqual(state.newBox, 's.a2');
+  assert.deepStrictEqual(state.model.rels.map(r => [r.a, r.b]), [['a', 's.x']]);
+  assert.deepStrictEqual(notices, []);
+});
+
+test('renaming also keeps a reference to what is inside the box that would be hidden', () => {
+  const text = 'outside = system "Outside" {\n  child = system "Child"\n}\ns = system "S" {\n  temp = system "Outside"\n  x = system "X"\n  outside.child -> x\n}\n';
+  const { source, change } = textEditor(text, 's.temp');
+  change();
+  assert.strictEqual(source.value, text.replace('temp =', 'outside2 ='));
+});
+
+test('renaming a box with descendants and references updates their paths', () => {
+  const text = 'temp = system "New" {\n  child = system "Child"\n}\nx = system "X"\ntemp.child -> x "uses"\n';
+  const { source, state, change } = textEditor(text, 'temp');
+  change();
+  assert.match(source.value, /new\.child -> x "uses"/);
+  assert.strictEqual(state.model.rels[0].a, 'new.child');
+  assert.strictEqual(state.newBox, 'new');
+});
+
+test('position references, including duplicates, retain their targets and formatting', () => {
+  const text = 's = system "S" {\n  a = system "A"\n  inner = system "Inner" {\n    temp = system "A"\n    x = system "X"\n    y = system "Y"\n    a right-of x, x, y own-row // keep\n  }\n}\n';
+  const { source, state, editor } = textEditor(text, 's.inner.temp'),
+    renamed = editor.renamedBoxLines(state.model.nodes.get('s.inner.temp'), 'a').join('\n');
+  assert.strictEqual(source.value, text);
+  assert.match(renamed, /s\.a right-of x, x, y own-row \/\/ keep/);
+  const hint = Arc23.parse(renamed).hints[0];
+  assert.strictEqual(hint.x, 's.a');
+  assert.strictEqual(hint.y, 's.inner.x');
+  assert.strictEqual(hint.ys[0], 's.inner.y');
+});
+
+test('a new box takes a name that no connection or position already uses for another box', () => {
+  for (const line of ['w -> service', 'service -> w', 'w -> service.api', 'service right-of web', 'service right-of web, bank']) {
+    const text = `service = system "Service" {\n  api = service "API"\n}\nweb = web "Web"\nbank = system "Bank"\ns = system "S" {\n  w = web "W"\n  ${line}\n}\n`,
+      { editor, state, source } = textEditor(text, null, 's'),
+      reached = m => [...m.rels.flatMap(r => [r.a, r.b]), ...m.hints.flatMap(h => [h.x, h.y, ...h.ys])],
+      before = reached(state.model);
+    editor.addBox('service');
+    assert.ok(state.model.nodes.has('s.service2'), line);
+    assert.ok(!state.model.nodes.has('s.service'), line);
+    assert.deepStrictEqual(reached(state.model), before, line);
+    assert.ok(source.value.includes('  ' + line + '\n'), line);
+  }
+  // a path that only passes by the name does not take it
+  const { editor, state } = textEditor('s = system "S" {\n  w = web "W"\n}\nt = system "T" {\n  service = service "X"\n}\ns.w -> t.service\n', null, 's');
+  editor.addBox('service');
+  assert.ok(state.model.nodes.has('s.service'));
+});
+
+test('the title given to a new box stays when its name would hide a reference', () => {
+  const { editor, state, source, notices, change } = textEditor('api = service "API"\ns = system "S" {\n  x = service "X"\n  x -> api\n}\n', null, 's');
+  editor.addBox('service');
+  state.selection = { type: 'box', id: state.newBox };
+  source.value = source.value.replace('"Service"', '"Api"');
+  notices.length = 0;
+  change();
+  assert.strictEqual(state.newBox, 's.api2');
+  assert.strictEqual(state.model.nodes.get('s.api2').title, 'Api');
+  assert.strictEqual(state.model.rels[0].b, 'api');
+  assert.deepStrictEqual(notices, []);
+  // the title written again leaves the name as it is
+  const text = source.value;
+  change();
+  assert.strictEqual(source.value, text);
+});
+
+test('a connection that leaves its block goes after the last one of the Overview, and what opens the text stays there', () => {
+  const text = '// heading\ntitle "T"\nout = system "Out"\ns = system "S" {\n  out = service "Local"\n  a = service "A"\n  b = service "B"\n  a -> b "Uses"\n}\n';
+  for (const [end, line] of [['', 10], ['\ns -> out "First"\n\nz = system "Z"\n', 11]]) {
+    const { editor, state, source } = textEditor(text + end, null, 's');
+    editor.renderPanel = () => {};
+    const link = state.model.rels.find(r => r.label === 'Uses');
+    state.selection = { type: 'arrow', line: link.line };
+    editor.moveEnd('b', 'out');
+    assert.ok(source.value.startsWith('// heading\ntitle "T"\n'));
+    assert.strictEqual(source.value.split('\n')[line - 1], 's.a -> out "Uses"');
+    assert.strictEqual(state.selection.line, line);
+    const moved = state.model.rels.find(r => r.label === 'Uses');
+    assert.deepStrictEqual([moved.a, moved.b], ['s.a', 'out']);
+  }
+});

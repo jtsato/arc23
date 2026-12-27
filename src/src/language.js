@@ -57,6 +57,10 @@
     return null;
   }
 
+  // whether a level shows a box: its own boxes, and those of other blocks that are neither around it nor inside it
+  const shownAt = (id, scope) =>
+    parentOfName(id) === scope || (!!scope && id !== scope && !id.startsWith(scope + '.') && !scope.startsWith(id + '.'));
+
   function parse(src) {
     const nodes = new Map(),
       raw = [],
@@ -216,7 +220,7 @@
       if (paths.length)
         throw {
           line,
-          m: `"${refTo}" is not in "${block}". Did you mean ${paths.join(' and ')}?`,
+          m: `"${refTo}" is not in "${block}". Did you mean ${paths.join(' or ')}?`,
           key: 'error.nameElsewhere',
           values: { name: refTo, block, paths },
         };
@@ -242,7 +246,7 @@
       if (x === y || ys.includes(x))
         fail('error.relativeSelf', `"${d.x}" cannot be placed relative to itself. Name another box after the side`, { name: d.x });
       for (const i of [x, y, ...ys])
-        if (outer(i) && (!d.scope || i === d.scope || i.startsWith(d.scope + '.') || d.scope.startsWith(i + '.')))
+        if (!shownAt(i, d.scope))
           fail('error.hintLevel', `"${i}" is not shown at this level. Write the hint at its own level`, { name: i });
       const out = !outer(x) && [y, ...ys].find(outer);
       if (out)
@@ -294,5 +298,5 @@
     };
   }
 
-  Object.assign(Arc23, { parse, SIDE_KEYWORDS, findName, shortestName });
+  Object.assign(Arc23, { parse, SIDE_KEYWORDS, findName, shortestName, shownAt });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

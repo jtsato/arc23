@@ -420,6 +420,7 @@
     'drop.left': 'à esquerda de “{title}”',
 
     'list.and': ' e ',
+    'list.or': ' ou ',
 
     'error.extraBrace': 'este } não fecha nada. Remova-o, ou escreva { no fim da linha da caixa',
     'error.unknownType': 'tipo "{type}" desconhecido. Escreva um tipo como system, service ou database: todos estão em Mais tipos, no editor',
@@ -442,7 +443,6 @@
     'error.moveNameConflict': 'não foi possível mover esta caixa: "{target}" está escondida por "{shadow}". Renomeie uma dessas caixas e tente novamente',
     'error.nothingToPaste': 'não há caixas para colar',
     'error.pasteHere': 'não foi possível colar estas caixas aqui',
-    'error.pasteNameConflict': 'não foi possível colar estas caixas: "{target}" está escondida por "{shadow}". Renomeie uma dessas caixas e tente novamente',
     'error.metadataOutside': 'metadata fica dentro de uma caixa: escreva entre o { } de uma caixa',
     'error.metadataOpen': 'escreva metadata { em minúsculas e sozinho na linha, depois uma chave: "valor" por linha, e o } em uma linha própria',
     'error.metadataTwice': 'esta caixa já tem um bloco metadata, na linha {line}. Deixe todas as chaves nele',

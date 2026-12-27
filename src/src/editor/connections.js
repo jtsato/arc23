@@ -21,29 +21,43 @@
     t,
   } = editor;
 
+  // where a new connection of the Overview goes: after the last one there, or at the end of the text.
+  // "last" is the line of that last one, or 0. Returns the index of the first line added
+  function addToOverview(lines, last, added) {
+    if (last) {
+      lines.splice(last, 0, ...added);
+      return last;
+    }
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    lines.push('', ...added, '');
+    return lines.length - added.length - 1;
+  }
+
+  const lastLink = scope => Math.max(0, ...state.model.rels.filter(r => r.scope === scope).map(r => r.line));
+
   // Rewrite in the original scope when both ends can be reached there. Otherwise
   // move the relation to the overview, where full paths cannot be shadowed.
+  // Returns the new line of each relation, by its old one
   function rewriteLinks(lines, changes) {
-    const moved = [], result = new Map();
+    const moved = new Map(),
+      result = new Map();
     for (const { link, a, b } of changes) {
       const x = state.model.shortName(a, link.scope), y = state.model.shortName(b, link.scope),
         old = lines[link.line - 1], comment = trailingComment(old),
         relocate = x == null || y == null,
         text = `${relocate ? '' : old.match(/^\s*/)[0]}${relocate ? a : a === link.a ? link.ra : x} ${link.dash ? '-->' : '->'} ${relocate ? b : b === link.b ? link.rb : y}${quoted(link.label, link.tech)}${comment ? '  ' + comment : ''}`;
-      if (relocate) {
-        lines[link.line - 1] = null;
-        moved.push({ link, text });
-      } else lines[link.line - 1] = text;
+      if (relocate) moved.set(link.line, text);
+      else lines[link.line - 1] = text;
     }
-    const removed = moved.map(m => m.link.line);
-    for (const { link } of changes)
-      if (!removed.includes(link.line))
-        result.set(link.line, link.line - removed.filter(n => n < link.line).length + (moved.length ? moved.length + 1 : 0));
-    for (let i = lines.length - 1; i >= 0; i--) if (lines[i] === null) lines.splice(i, 1);
-    if (moved.length) {
-      lines.unshift(...moved.map(({ text }) => text), '');
-      moved.forEach(({ link }, i) => result.set(link.line, i + 1));
+    const before = line => [...moved.keys()].filter(n => n < line).length,
+      last = moved.size && lastLink('');
+    for (const n of [...moved.keys()].sort((a, b) => b - a)) lines.splice(n - 1, 1);
+    const at = moved.size ? addToOverview(lines, last && last - before(last), [...moved.values()]) : lines.length;
+    for (const { link } of changes) if (!moved.has(link.line)) {
+      const line = link.line - before(link.line);
+      result.set(link.line, line > at ? line + moved.size : line);
     }
+    [...moved.keys()].forEach((line, i) => result.set(line, at + i + 1));
     return result;
   }
 
@@ -134,33 +148,21 @@
       pb = to.split('.');
     let i = 0;
     while (i < pa.length - 1 && i < pb.length - 1 && pa[i] === pb[i]) i++;
-    let c = pa.slice(0, i).join('.'),
-      a = state.model.shortName(from, c), b = state.model.shortName(to, c);
-    const fallback = a == null || b == null;
-    if (fallback) {
-      c = '';
-      a = from;
-      b = to;
-    }
-    const owner = state.model.nodes.get(c),
+    // the nearest block that holds both ends, where both names always reach them
+    const c = pa.slice(0, i).join('.'),
+      owner = state.model.nodes.get(c),
       lines = sourceLines(),
-      links = state.model.rels.filter(r => r.scope === c),
-      newLine = (owner ? lines[owner.lineIndex].match(/^\s*/)[0] + '  ' : '') + `${a} -> ${b}`;
+      last = lastLink(c),
+      newLine = `${owner ? lines[owner.lineIndex].match(/^\s*/)[0] + '  ' : ''}${state.model.shortName(from, c)} -> ${state.model.shortName(to, c)}`;
     let at;
-    if (fallback) {
-      at = 0;
-      lines.unshift(newLine, '');
-    } else if (links.length) {
-      at = Math.max(...links.map(r => r.line));
+    if (!owner) at = addToOverview(lines, last, [newLine]);
+    else if (last) {
+      at = last;
       lines.splice(at, 0, newLine);
-    } else if (owner) {
+    } else {
       at = owner.endIndex;
       lines.splice(at, 0, '', newLine);
       at++;
-    } else {
-      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-      at = lines.length + 1;
-      lines.push('', newLine, '');
     }
     state.selection = null;
     editor.replaceSource(lines.join('\n'));

@@ -3,13 +3,13 @@
 (Arc23 => {
   const { texts } = Arc23;
 
-  // a list, as the numbers of some lines, reads as "2 and 5"
+  // a list, as the numbers of some lines, reads as "2 and 5"; the names to choose from, as "x.api or y.api"
   function translate(language, key, values = {}) {
     let text = texts[language][key] ?? texts.en[key] ?? key;
     if (Array.isArray(text)) text = text[values.n === 1 ? 0 : 1];
     return text.replace(/\{(\w+)\}/g, (all, name) => {
       const v = values[name];
-      return v === undefined ? all : Array.isArray(v) ? v.join(translate(language, 'list.and')) : v;
+      return v === undefined ? all : Array.isArray(v) ? v.join(translate(language, key === 'error.nameElsewhere' ? 'list.or' : 'list.and')) : v;
     });
   }
 

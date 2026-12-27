@@ -1,7 +1,7 @@
 // Autocomplete of the code panel: the list of what fits at the cursor, asked for with a key, and the templates of Tab.
 // The words, kinds and templates, with their descriptions, are those of the manual (reference.js).
 (Arc23 => {
-  const { editor, escapeXml, REFERENCE, ICONS, PRODUCTS, KIND_ALIASES, translate, findName, shortestName } = Arc23;
+  const { editor, escapeXml, REFERENCE, ICONS, PRODUCTS, KIND_ALIASES, translate, findName, shortestName, shownAt } = Arc23;
 
   const { state, $, source, record, update, markedList, kindIcon, kindLabel, clearSelection, withoutAccents, t } = editor;
 
@@ -15,10 +15,14 @@
 
   const parentOf = id => id.slice(0, Math.max(0, id.lastIndexOf('.')));
 
-  // the boxes declared in the text, and where the line of the cursor is
+  const POSITION = '(above|below|right-of|left-of)',
+    HINT = new RegExp(`^([\\w.]+)\\s+${POSITION}\\s+([\\w.]+(?:\\s*,\\s*[\\w.]+)*)`, 'i');
+
+  // the boxes declared in the text, the positions of the other lines, and where the line of the cursor is
   function scan(lines, cursorLine) {
     const boxes = new Map(),
       withMetadata = new Set(),
+      hints = [],
       stack = [];
     let inMetadata = false,
       at = { scope: '', inMetadata: false };
@@ -37,9 +41,9 @@
           kind = m[2].toLowerCase();
         boxes.set(id, { id, title: m[3], kind: KIND_ALIASES[kind] || kind });
         if (m[4]) stack.push(id);
-      }
+      } else if (i !== cursorLine && (m = s.match(HINT))) hints.push({ scope, x: m[1], refs: m[3].split(/\s*,\s*/) });
     });
-    return { boxes, withMetadata, ...at };
+    return { boxes, withMetadata, hints, ...at };
   }
 
   // Use exactly the language's search, including first-segment shadowing.
@@ -67,15 +71,31 @@
     });
   }
 
-  const boxItems = ({ boxes, scope }, except = []) => {
+  const boxItems = ({ boxes, scope }, except = [], only = boxes) => {
     const skip = new Set(except.map(ref => resolve(boxes, ref, scope)));
     return [...boxes.values()]
-      .filter(b => !skip.has(b.id))
+      .filter(b => only.has(b.id) && !skip.has(b.id))
       .map(b => ({ text: refTo(boxes, b.id, scope), about: b.title, icon: b.kind, also: [b.title] }))
       .filter(x => x.text);
   };
 
-  const POSITION = '(above|below|right-of|left-of)';
+  // the boxes that a position of x accepts: the ones the level shows, only of the block when x is there, and none that
+  // already follows x. A box takes one position, so with another line about x there is nothing to offer
+  function besideItems(place, x, others = []) {
+    const { boxes, scope } = place,
+      id = resolve(boxes, x, scope),
+      hints = place.hints
+        .filter(h => h.scope === scope)
+        .map(h => ({ x: resolve(boxes, h.x, scope), refs: h.refs.map(ref => resolve(boxes, ref, scope)) }));
+    if (id && (!shownAt(id, scope) || hints.some(h => h.x === id))) return [];
+    const followers = new Set(id ? [id] : []);
+    // a set also goes through what is added to it on the way
+    for (const f of followers) for (const h of hints) if (h.refs.includes(f)) followers.add(h.x);
+    const accepted = [...boxes].filter(
+      ([b]) => shownAt(b, scope) && !followers.has(b) && (!id || parentOf(id) !== scope || parentOf(b) === scope),
+    );
+    return boxItems(place, [x, ...others], new Set(accepted.map(([b]) => b)));
+  }
 
   // what the line up to the cursor asks for: the word being written and the options for that place
   function context(before, place) {
@@ -88,7 +108,7 @@
     if ((m = before.match(/^\s*[A-Za-z]\w*\s*=\s*([\w\-/]*)$/))) return found(m[1], 'kind', kindItems());
     if ((m = before.match(/^\s*([\w.]+)\s*(?:-->|->)\s*([\w.]*)$/))) return found(m[2], 'target', boxItems(place, [m[1]]));
     if ((m = before.match(new RegExp(`^\\s*([\\w.]+)\\s+${POSITION}\\s+((?:[\\w.]+\\s*,\\s*)*)([\\w.]*)$`, 'i'))))
-      return found(m[4], 'beside', boxItems(place, [m[1], ...m[3].split(/\s*,\s*/).filter(Boolean)]));
+      return found(m[4], 'beside', besideItems(place, m[1], m[3].split(/\s*,\s*/).filter(Boolean)));
     if ((m = before.match(/^\s*direction\s+(\w*)$/i)))
       return found(m[1], 'direction', wordItems(['horizontal', 'vertical']));
     if ((m = before.match(new RegExp(`^\\s*[\\w.]+\\s+${POSITION}\\s+[\\w.]+(?:\\s*,\\s*[\\w.]+)*\\s+([\\w-]*)$`, 'i'))))
@@ -99,7 +119,8 @@
     if ((m = before.match(/^\s*([\w.]+)\s+([\w\-=>]*)$/))) {
       if (/^(title|direction)$/i.test(m[1])) return null;
       const declares = !m[1].includes('.') && !place.boxes.has((place.scope ? place.scope + '.' : '') + m[1]);
-      return found(m[2], 'after-name', wordItems([...(declares ? ['='] : []), '->', '-->', 'above', 'below', 'left-of', 'right-of']));
+      const sides = besideItems(place, m[1]).length ? ['above', 'below', 'left-of', 'right-of'] : [];
+      return found(m[2], 'after-name', wordItems([...(declares ? ['='] : []), '->', '-->', ...sides]));
     }
     if ((m = before.match(/^\s*([\w.\-/}]*)$/))) {
       const inside = place.scope;

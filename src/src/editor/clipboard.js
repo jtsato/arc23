@@ -53,7 +53,7 @@
       r = pasteBoxes(source.value, text, state.level);
     } catch (x) {
       if (!x.m) throw x;
-      return toast(() => x.key === 'error.pasteNameConflict' ? t(x.key, x.values) : t('msg.cannotPaste'));
+      return toast(() => t('msg.cannotPaste'));
     }
     clearSelection();
     setMode('select');

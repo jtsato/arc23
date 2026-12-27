@@ -417,6 +417,7 @@
     'drop.left': 'left of “{title}”',
 
     'list.and': ' and ',
+    'list.or': ' or ',
 
     'error.extraBrace': 'this } closes nothing. Remove it, or write { at the end of the line of the box',
     'error.unknownType': 'unknown type "{type}". Write a type such as system, service or database: all are under More types, in the editor',
@@ -439,7 +440,6 @@
     'error.moveNameConflict': 'could not move this box: "{target}" is hidden by "{shadow}". Rename one of these boxes and try again',
     'error.nothingToPaste': 'there are no boxes to paste',
     'error.pasteHere': 'could not paste these boxes here',
-    'error.pasteNameConflict': 'could not paste these boxes: "{target}" is hidden by "{shadow}". Rename one of these boxes and try again',
     'error.metadataOutside': 'metadata goes inside a box: write it between the { } of a box',
     'error.metadataOpen': 'write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line',
     'error.metadataTwice': 'this box already has a metadata block, on line {line}. Keep all the keys in that one',

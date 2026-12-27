@@ -52,19 +52,45 @@
 
   const childrenOf = p => [...state.model.nodes.values()].filter(n => parentId(n.id) === p);
 
-  const freeId = (title, parent, kind) => {
+  // the name a title gives to a box, with a number when it is taken or refused. "own" is the box that is being named
+  const freeId = (title, parent, kind, { own = null, refused = () => false } = {}) => {
     let base =
-        title
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+(.)?/g, (_, c) => (c || '').toUpperCase())
-          .replace(/^[^a-zA-Z]+/, '') || kind,
-      id = base;
-    base = id = base[0].toLowerCase() + base.slice(1);
-    for (let i = 2; state.model.nodes.has((parent ? parent + '.' : '') + id); i++) id = base + i;
-    return id;
+      title
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+(.)?/g, (_, c) => (c || '').toUpperCase())
+        .replace(/^[^a-zA-Z]+/, '') || kind;
+    base = base[0].toLowerCase() + base.slice(1);
+    for (let i = 1; ; i++) {
+      const id = base + (i > 1 ? i : ''),
+        path = (parent ? parent + '.' : '') + id;
+      if (path === own || (!state.model.nodes.has(path) && !refused(id, path))) return id;
+    }
   };
+
+  // passes each name written in a connection or a position by "f", with the box it reaches and its block, and writes what it returns
+  function mapReferences(lines, f) {
+    const { rels, hints, nodes } = state.model;
+    for (const r of rels)
+      lines[r.line - 1] = lines[r.line - 1].replace(/^(\s*)([\w.]+)(\s*(?:-->|->)\s*)([\w.]+)/,
+        (_, indent, a, op, b) => indent + f(a, r.a, r.scope) + op + f(b, r.b, r.scope));
+    for (const h of hints)
+      lines[h.line - 1] = lines[h.line - 1].replace(/^(\s*)([\w.]+)(\s+(?:above|below|right-of|left-of)\s+)([\w.]+(?:\s*,\s*[\w.]+)*)/i,
+        (_, indent, x, side, refs) =>
+          indent + f(x, h.x, h.scope) + side + refs.replace(/[\w.]+/g, raw => f(raw, findName(nodes, raw, h.scope), h.scope)));
+  }
+
+  // whether a new box with this path would take a name that today reaches another box
+  function capturesReference(path) {
+    const ids = new Set([...state.model.nodes.keys(), path]);
+    let captures = false;
+    mapReferences(sourceLines(), (raw, id, scope) => {
+      if (findName(ids, raw, scope) !== id) captures = true;
+      return raw;
+    });
+    return captures;
+  }
 
   function addBox(kind, parent = state.level) {
     if (!canEdit()) return;
@@ -73,7 +99,7 @@
     const lines = sourceLines(),
       owner = state.model.nodes.get(parent),
       title = kindName(kind),
-      id = freeId(title, parent, kind),
+      id = freeId(title, parent, kind, { refused: (_, path) => capturesReference(path) }),
       siblings = childrenOf(parent),
       indent = owner ? lines[owner.lineIndex].match(/^\s*/)[0] + '  ' : '',
       newLine = `${indent}${id} = ${kind} "${title}"`;
@@ -156,43 +182,23 @@
   };
 
   // Renaming can shadow references anywhere in the model, even references that
-  // do not point at the renamed box. Prepare the entire edit before writing it.
+  // do not point at the renamed box. Prepares the entire edit before writing it:
+  // the new lines, or null when some reference would reach its box by no name.
   function renamedBoxLines(n, name) {
     const old = n.id, parent = parentId(old), next = (parent ? parent + '.' : '') + name,
       moved = id => id === old ? next : id.startsWith(old + '.') ? next + id.slice(old.length) : id,
-      nodes = new Map([...state.model.nodes].map(([id, node]) => [moved(id), node])),
-      lines = sourceLines(), conflicts = new Set();
+      ids = new Set([...state.model.nodes.keys()].map(moved)),
+      lines = sourceLines();
+    let hidden = false;
     lines[n.lineIndex] = lines[n.lineIndex].replace(/^(\s*)\w+/, '$1' + name);
-    const reference = (raw, id, scope) => {
+    mapReferences(lines, (raw, id, scope) => {
       const target = moved(id), level = moved(scope);
-      if (findName(nodes, raw, level) === target) return raw;
-      const replacement = shortestName(nodes, target, level);
-      if (replacement != null) return replacement;
-      const head = target.split('.')[0];
-      conflicts.add(nodes.has(head) ? head : target);
-      for (let scope = level; ; scope = parentId(scope)) {
-        const shadow = (scope ? scope + '.' : '') + head;
-        if (nodes.has(shadow)) {
-          conflicts.add(shadow);
-          if (nodes.has(head)) conflicts.add(head);
-          break;
-        }
-        if (!scope) break;
-      }
-      return raw;
-    };
-    for (const r of state.model.rels) {
-      lines[r.line - 1] = lines[r.line - 1].replace(/^(\s*)([\w.]+)(\s*(?:-->|->)\s*)([\w.]+)/,
-        (_, indent, a, op, b) => indent + reference(a, r.a, r.scope) + op + reference(b, r.b, r.scope));
-    }
-    for (const h of state.model.hints) {
-      lines[h.line - 1] = lines[h.line - 1].replace(/^(\s*)([\w.]+)(\s+(?:above|below|right-of|left-of)\s+)([\w.]+(?:\s*,\s*[\w.]+)*)/i,
-        (_, indent, x, side, refs) => {
-          return indent + reference(x, h.x, h.scope) + side + refs.replace(/[\w.]+/g,
-            raw => reference(raw, findName(state.model.nodes, raw, h.scope), h.scope));
-        });
-    }
-    return { lines, conflicts: [...conflicts] };
+      if (findName(ids, raw, level) === target) return raw;
+      const ref = shortestName(ids, target, level);
+      if (ref === null) hidden = true;
+      return ref ?? raw;
+    });
+    return hidden ? null : lines;
   }
 
   const writeBox = (n, k, t, d, x) =>
