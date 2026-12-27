@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 53
+
+- Nothing changes on the screen. The CSS of the editor is now one file for each part of the screen, beside its code. Opened from the folder, the editor takes about 15 thousandths of a second more
+
 ## 52
 
 - Nothing changes for whoever uses it. The tests of the tool are now in files by subject, in `src/unit/`, and still run with `node --test`. Whoever copied the tool to another repository: delete the old `test.js` and copy the pipeline of `tests/ci` again

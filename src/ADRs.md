@@ -214,7 +214,7 @@ Medians over version 48, in ms, in Chromium on one Windows machine, with the ver
 | 2 files | 15 | 12 to 15 | 12 to 14 |
 | 3 files | 14 to 18 | 14 to 17 | 16 to 20 |
 | 4 files | 19 to 21 | 20 | 18 to 24 |
-| 8 files, as they are now | 23 to 28 | 21 to 24 | 40 to 52 |
+| 8 files, as they are now | 23 to 29 | 21 to 28 | 36 to 52 |
 
 The likely cause: the browser asks for the CSS and the scripts together, and each CSS file ends about 4 ms after the one before. Until the last one, nothing is painted and the scripts of the page wait. Version 52 and the eight files were measured together at the end; the others before, when version 52 gave 12 to 16.
 
