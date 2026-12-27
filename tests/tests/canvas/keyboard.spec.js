@@ -45,11 +45,48 @@ const showsRing = async (e, title) => {
     .toBe(true);
 };
 
-test('zoom shortcuts reveal the diagram when code only is active', async ({ editor }) => {
+test('the zoom keys are of the browser when code only is active, and of the drawing in the other modes @browsers', async ({ editor }) => {
+  await editor.open(S);
+  // what the page tells the browser about each key, after the editor. The size of the page must not change in the test
+  await editor.page.evaluate(() => {
+    window.taken = [];
+    addEventListener('keydown', e => {
+      if (!/Control|Meta/.test(e.key)) taken.push(e.defaultPrevented);
+      e.preventDefault();
+    });
+  });
+  const KEYS = ['=', '-', '0', 'NumpadAdd', 'NumpadSubtract'].flatMap(k => ['Control+' + k, 'Meta+' + k]),
+    zoom = () => editor.page.evaluate(() => [...Arc23.editor.state.view]),
+    pressAll = () =>
+      test.step('zoom keys', async () => {
+        await editor.page.evaluate(() => (taken.length = 0));
+        for (const key of KEYS) await editor.page.keyboard.press(key);
+        return editor.page.evaluate(() => [...taken]);
+      });
+  for (const mode of ['Side by side', 'Diagram only']) {
+    await editor.button(mode).click();
+    expect(await pressAll(), mode).toEqual(KEYS.map(() => true));
+    await expect(editor.button(mode)).toHaveAttribute('aria-pressed', 'true');
+  }
+  await editor.button('Code only').click();
+  await expect(editor.drawing).toBeHidden();
+  const before = await zoom();
+  // with the focus on the button, and then in the code
+  for (const inCode of [false, true]) {
+    if (inCode) await editor.code.focus();
+    expect(await pressAll(), inCode ? 'in the code' : 'on the button').toEqual(KEYS.map(() => false));
+    await expect(editor.button('Code only')).toHaveAttribute('aria-pressed', 'true');
+    await expect(editor.drawing).toBeHidden();
+  }
+  expect(await zoom()).toEqual(before);
+  expect(await editor.text()).toBe(S);
+});
+
+test('fit to screen reveals the diagram when code only is active', async ({ editor }) => {
   await editor.open(S);
   await editor.button('Code only').click();
   await expect(editor.drawing).toBeHidden();
-  await editor.page.keyboard.press('Control+0');
+  await editor.page.keyboard.press('Shift+Digit1');
   await expect(editor.button('Side by side')).toHaveAttribute('aria-pressed', 'true');
   await expect(editor.drawing).toBeVisible();
 });

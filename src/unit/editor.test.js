@@ -58,7 +58,7 @@ function keyboardInNode() {
         if (type === 'keydown' && !told.stopped && (capture ? 'capture' : target) === on && (on !== 'drawing' || place === 'box')) run(event);
     return { ran: [...ran], ...told };
   };
-  return { groups: known.SHORTCUTS, lines, help: $('shortcuts-list').innerHTML, press };
+  return { state: known.state, groups: known.SHORTCUTS, lines, help: $('shortcuts-list').innerHTML, press };
 }
 
 test('the help shows every shortcut of the table, in its order, but the ones that say why not', () => {
@@ -102,6 +102,19 @@ test('each key of the table, as the help writes it, runs its own line and no oth
   for (const key of ['Ctrl+V', 'Ctrl+L', 'Alt+V', 'Ctrl+C', 'Ctrl+Shift+1', 'Alt+Shift+1', 'Ctrl+Alt+0', 'F', 'Enter', 'G']) assert.deepEqual(press(key).ran, [], key);
   for (const key of ['V', 'L', 'Esc', 'Delete', 'Ctrl+Z', 'Ctrl+S', 'Shift+1', 'Space', 'Shift+Alt+F']) assert.deepEqual(press(key, 'dialog').ran, [], key);
   for (const key of ['Shift+G', 'Ctrl+G', 'Shift+ArrowUp', 'Alt+ArrowUp']) assert.deepEqual(press(key, 'box').ran, [], key);
+});
+
+test('with only the code on the screen, the zoom keys are of the browser, and the others still work', () => {
+  const { state, press } = keyboardInNode(),
+    zoomKeys = ['Ctrl++', 'Ctrl+=', 'Ctrl+-', 'Ctrl+_', 'Ctrl+0'].flatMap(key => [key, key.replace('Ctrl', 'Meta')]);
+  for (const mode of ['code', 'both', 'diagram']) {
+    state.screenMode = mode;
+    for (const key of zoomKeys) {
+      const { ran, prevented } = press(key);
+      assert.deepEqual([ran.length, prevented], mode === 'code' ? [0, false] : [1, true], `${key} in ${mode}`);
+    }
+    for (const key of ['Shift+1', 'Shift+2', 'Ctrl+K', 'Ctrl+B', 'Ctrl+Z', 'Ctrl+S']) assert.equal(press(key).ran.length, 1, `${key} in ${mode}`);
+  }
 });
 
 // How many times each file of the editor listens to the keyboard. The table of shortcuts names most of these files; for the

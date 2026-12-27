@@ -133,7 +133,8 @@
     // Shift makes no difference
     letter = e => !inField(e) && !command(e) && !e.altKey,
     alone = e => !command(e) && !e.altKey && !e.shiftKey,
-    zooms = e => command(e) && !e.altKey,
+    // with only the code on the screen, these keys are of the browser, which changes the size of the page
+    zooms = e => command(e) && !e.altKey && state.screenMode !== 'code',
     fits = e => e.shiftKey && letter(e),
     // in the code or in the drawing, not in a field
     formats = e => e.shiftKey && e.altKey && !command(e) && (e.target === source || !inField(e)),

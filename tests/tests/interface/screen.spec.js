@@ -252,7 +252,7 @@ test('path: ancestors navigate and the current level is marked @browsers', async
   await expect.poll(() => editor.level()).toBe('Overview');
 });
 
-test('zoom shortcuts reveal the drawing from code only @browsers', async ({ editor }) => {
+test('the zoom keys keep the middle of the drawing, and fit and selection reveal it from code only @browsers', async ({ editor }) => {
   await editor.page.setViewportSize({ width: 1440, height: 900 });
   await editor.open(model('three-levels'));
   await editor.select('Digital bank');
@@ -315,15 +315,17 @@ test('zoom shortcuts reveal the drawing from code only @browsers', async ({ edit
   const centre = v => [v[0] + v[2] / 2, v[1] + v[3] / 2];
   const expectCentre = (before, after) => centre(before).forEach((v, i) => expect(centre(after)[i]).toBeCloseTo(v, 2));
   let before = await view();
-  await shortcut('Control+0');
+  // from code only, these three are of the browser: canvas/keyboard.spec.js
+  const { keyboard } = editor.page;
+  await keyboard.press('Control+0');
   await expect.poll(async () => Math.abs(await width() - await editor.drawing.evaluate(e => e.clientWidth))).toBeLessThan(1);
   expectCentre(before, await view());
   before = await view();
-  await shortcut('Control+=');
+  await keyboard.press('Control+=');
   await expect.poll(async () => Math.abs(await width() - before[2] * 0.8)).toBeLessThan(1);
   expectCentre(before, await view());
   before = await view();
-  await shortcut('Control+-');
+  await keyboard.press('Control+-');
   await expect.poll(async () => Math.abs(await width() - before[2] * 1.25)).toBeLessThan(1);
   expectCentre(before, await view());
   await shortcut('Shift+Digit2');
