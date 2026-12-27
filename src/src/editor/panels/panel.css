@@ -1,0 +1,128 @@
+/* The panel of properties */
+#panel {
+  right: 12px;
+  top: 12px;
+  width: 272px;
+  padding: 12px;
+  max-height: calc(100% - 82px);
+  overflow: auto;
+  z-index: 3;
+}
+#panel .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -4px 4px 0;
+}
+#panel h2 {
+  font-size: 15px;
+  margin: 0;
+}
+#panel .what {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+#panel label {
+  display: block;
+  font-size: 13px;
+  color: var(--dim);
+  margin-top: 9px;
+}
+#panel label > input,
+#panel label > select {
+  margin-top: 3px;
+}
+#panel p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--dim);
+}
+#panel .metadata {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+  min-width: 0;
+}
+#panel .metadata legend, #panel .metadata-label {
+  font-size: 13px;
+  color: var(--dim);
+  padding: 0 6px 0 0;
+}
+#panel .metadata-row { border-bottom: 1px solid var(--rule); }
+#panel .metadata-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#panel .metadata-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#panel .metadata-summary span:first-child { color: var(--dim); }
+#panel .metadata-edit {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  margin: 4px 0;
+  border-radius: 8px;
+  background: var(--field-bg, rgba(127,127,127,.1));
+}
+#panel .metadata-key { font-weight: 600; }
+#panel .metadata-value-line { display: flex; position: relative; }
+#panel .metadata-value-line input { min-width: 0; width: 100%; padding-right: 34px; }
+#panel .metadata-value-line button {
+  position: absolute; right: 2px; top: 2px; bottom: 2px;
+  border: 0; background: transparent; color: inherit; cursor: pointer;
+}
+#panel .metadata-more { border: 0; background: transparent; text-align: left; color: var(--ac); cursor: pointer; padding: 6px 0; }
+#panel .metadata-add, #panel .metadata-delete { width: 100%; }
+#panel .metadata-add { margin-top: 8px; }
+#panel .checkbox {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--ink);
+  font-size: 14px;
+  min-height: 40px;
+}
+.checkbox input {
+  width: 18px;
+  min-height: 18px;
+  margin: 0 !important;
+}
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+.buttons button {
+  padding: 0 6px;
+  white-space: normal;
+  line-height: 1.15;
+}
+.buttons .wide {
+  grid-column: 1/-1;
+}
+.danger {
+  color: var(--bad);
+}
+@media (max-width: 860px) {
+  #panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: 62%;
+    border-radius: 14px 14px 0 0;
+  }
+}

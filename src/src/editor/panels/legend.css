@@ -1,0 +1,160 @@
+/* The legend, and undo and redo where they share its row: a rule of both is here, whole */
+/* too low for undo and redo below the toolbar (.low): on a narrow screen they are in the row of the legend already, which
+   comes down to the row of the group at the right, where that row has room for the three */
+@media (min-width: 540px) and (max-width: 860px) {
+  #canvas:has(#tools.low) #legend,
+  #canvas:has(#tools.low) #history {
+    bottom: var(--edge);
+  }
+  #canvas:has(#tools.low) #legend {
+    max-width: calc(100% - var(--controls-width) - 2 * var(--edge) - var(--gap) - var(--undo-room));
+  }
+}
+#legend {
+  left: calc(var(--edge) + var(--undo-room, 0px));
+  bottom: var(--edge);
+  max-width: calc(100% - 406px - var(--undo-room, 0px));
+  padding: var(--pad);
+  font-size: 14px;
+  display: flex;
+  gap: 16px;
+  line-height: 20px;
+}
+#legend[data-look="icons"] #legend-items svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+@media (forced-colors: active) {
+  #legend[data-look="icons"] #legend-items svg { color: CanvasText !important; }
+}
+/* one line of the legend is as tall as a button, as the group at the right */
+#legend b,
+#legend-items {
+  min-height: var(--button);
+  align-content: center;
+}
+#legend b {
+  padding-left: var(--gap);
+  font-weight: 600;
+  flex: none;
+}
+#legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding-right: var(--gap);
+}
+#legend-items > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#legend-items i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex: none;
+}
+/* the sample of the dashed line of an asynchronous arrow */
+#legend-items i.dashed {
+  width: 22px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed;
+}
+#legend-items .kinds {
+  display: flex;
+  gap: 3px;
+}
+#legend-items svg {
+  width: 15px;
+  height: 15px;
+}
+/* the bands: stacked colors with the name inside, as in C4-PlantUML. The letters are bold and 19px, large text,
+   so the white on the container blue and on the gray keeps the minimum contrast of 3 */
+#legend[data-look="bands"] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px;
+}
+#legend[data-look="bands"] b {
+  min-height: 0;
+  padding-left: 0;
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 700;
+}
+#legend[data-look="bands"] #legend-items {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 2px;
+  min-height: 0;
+  padding-right: 0;
+}
+#legend[data-look="bands"] #legend-items > span.band {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 2px;
+  font-size: 19px;
+  line-height: 28px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* with no height for the stacked bands, they go side by side and break into rows, next to the title */
+#legend[data-look="bands"][data-flow="true"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
+}
+#legend[data-look="bands"][data-flow="true"] b {
+  line-height: 21px;
+}
+#legend[data-look="bands"][data-flow="true"] #legend-items {
+  flex: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 4px;
+  width: auto;
+  min-width: 0;
+  overflow: visible;
+}
+#legend[data-look="bands"][data-flow="true"] #legend-items > span.band {
+  height: 21px;
+  line-height: 21px;
+  padding: 0 6px;
+}
+@container (max-width:760px) {
+  #legend,
+  #history {
+    bottom: calc(var(--edge) + var(--group) + var(--gap));
+  }
+  #legend {
+    max-width: calc(100% - 2 * var(--edge) - var(--undo-room, 0px));
+  }
+}
+@media (max-width: 860px) {
+  /* on a narrow screen the five bands use the full width above the row of undo, redo and controls */
+  #canvas:has(#legend[data-look="bands"]) #legend {
+    left: var(--edge);
+    max-width: calc(100% - 2 * var(--edge));
+    bottom: calc(var(--edge) + var(--group) + 4px);
+  }
+  #canvas:has(#legend[data-look="bands"]) #history {
+    bottom: var(--edge);
+  }
+  #legend-items {
+    flex-wrap: nowrap;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  #legend-items > span {
+    flex: none;
+  }
+}

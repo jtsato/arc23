@@ -1,0 +1,223 @@
+/* The toolbar, with undo and redo, its small menus and the names of its tools */
+/* the column of the toolbar and of undo and redo, which ends above the legend */
+#tools {
+  position: absolute;
+  left: var(--edge);
+  top: var(--edge);
+  bottom: var(--legend-space, var(--edge));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap);
+  z-index: 2;
+  pointer-events: none;
+}
+#toolbar,
+#history {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad);
+  pointer-events: auto;
+}
+/* its bottom counts where it lies in the row of the legend, on a narrow screen */
+#history {
+  flex: none;
+  bottom: var(--edge);
+}
+/* the selector of the cloud */
+#cloud {
+  border-color: var(--rule);
+  font-size: 13px;
+  font-weight: 600;
+}
+/* a button that opens a small menu, the cloud and Client, has the mark of a list in the corner */
+#cloud::after,
+#client::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  /* a corner: not made of borders, as forced colors paint the transparent ones too */
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  opacity: 0.6;
+}
+@media (forced-colors: active) {
+  #cloud::after,
+  #client::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+}
+.popup {
+  display: grid;
+  padding: var(--pad);
+  width: max-content;
+  z-index: 5;
+}
+.popup button {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  text-align: left;
+}
+.popup [role="menuitemradio"]::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-left: auto;
+  border: solid var(--ac);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  visibility: hidden;
+}
+.popup [aria-checked="true"] {
+  background: var(--sel);
+}
+.popup [aria-checked="true"]::after {
+  visibility: visible;
+}
+#toolbar {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+/* too low for the toolbar with undo and redo below it (fitToolbar says so): they go to the row of the legend */
+#canvas:has(#tools.low) {
+  --undo-room: calc(2 * var(--button) + 2 * var(--pad) + var(--gap));
+}
+@media (min-width: 861px) {
+  #tools.low {
+    display: contents;
+  }
+  #tools.low #toolbar {
+    position: absolute;
+    left: var(--edge);
+    top: var(--edge);
+    max-height: calc(100% - var(--edge) - max(var(--legend-space, 0px), var(--edge) + var(--group) + var(--gap)));
+    z-index: 2;
+  }
+  #tools.low #history {
+    position: absolute;
+    left: var(--edge);
+    flex-direction: row;
+    z-index: 2;
+  }
+}
+/* the name of a tool, beside its button, above all that is over the drawing */
+#tip {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  width: max-content;
+  padding: var(--pad) var(--gap);
+  border-radius: 8px;
+  /* it shows in high contrast, where the tip has the color of what is around it */
+  outline: 1px solid transparent;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  line-height: 20px;
+}
+#tip kbd {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+/* the way from the button to the tip, so that the pointer can go over it */
+#tip::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+}
+#tip.under::before {
+  right: 0;
+  left: 0;
+  top: auto;
+  bottom: 100%;
+  width: auto;
+  height: 8px;
+}
+#toolbar button {
+  /* holding a finger shows the name, and selects nothing */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#toolbar button,
+#history button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--button);
+  padding: 0;
+}
+#toolbar [aria-pressed="true"],
+#toolbar [aria-expanded="true"] {
+  background: var(--sel);
+  color: var(--ac);
+}
+/* a bar at the left of the active tool; where the toolbar lies down, under it */
+#toolbar [aria-pressed="true"]::before,
+#toolbar [aria-expanded="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  border-left: 3px solid var(--ac);
+}
+#toolbar hr {
+  align-self: stretch;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: var(--pad);
+}
+@container (max-width:760px) {
+  /* above the group at the right, also with no legend */
+  #tools {
+    bottom: max(var(--legend-space, var(--edge)), calc(var(--edge) + var(--group) + var(--gap)));
+  }
+}
+@media (max-width: 860px) {
+  /* the toolbar lies at the top; undo and redo share the row of the legend, which takes nothing more of the drawing */
+  #tools {
+    display: contents;
+  }
+  #toolbar {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    top: var(--edge);
+    flex-direction: row;
+  }
+  #toolbar hr {
+    border: 0;
+    border-left: 1px solid var(--rule);
+    margin: var(--pad) 2px;
+  }
+  #toolbar [aria-pressed="true"]::before,
+  #toolbar [aria-expanded="true"]::before {
+    top: auto;
+    bottom: 0;
+    left: 8px;
+    right: 8px;
+    border-left: 0;
+    border-bottom: 3px solid var(--ac);
+  }
+  #history {
+    position: absolute;
+    left: var(--edge);
+    flex-direction: row;
+    z-index: 2;
+  }
+}

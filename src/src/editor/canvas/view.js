@@ -216,7 +216,7 @@
       editor.boxTheFrame();
     });
     updateCanvasClass();
-    // the page follows the theme of the drawing (editor.css), and the icon shows it
+    // the page follows the theme of the drawing (base.css), and the icon shows it
     document.documentElement.dataset.theme = state.theme;
     $('theme').innerHTML = THEME_ICONS[state.theme];
     $('theme').title = t(state.theme === 'dark' ? 'theme.toLight' : 'theme.toDark');

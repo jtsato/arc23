@@ -1,0 +1,198 @@
+/* The drawing, its cursors and the zoom */
+#canvas {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+#drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "Comic Relief", "Comic Sans MS", sans-serif;
+}
+/* forced colors change the background and not the colors of the drawing: it keeps the background they are made for */
+@media (forced-colors: active) {
+  #drawing {
+    forced-color-adjust: none;
+    background: var(--paper);
+  }
+}
+/* the cursors over the drawing, each with its hotspot and, if it does not load, the one of the system */
+#drawing {
+  --cursor-hand:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M10.6 9.2L12.6 17M15.2 6.9L15.7 17M19.9 7.7L19 17M24 11.4L21.7 18M6.4 16.4L12 21%22 fill=%22none%22 stroke=%22%23111114%22 stroke-width=%225.8%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M12 16.5h10.7c.2 3.7-1 6.7-3.5 8.3-2 1.2-4.6 1-6.2-.3L10.5 20.5z%22 fill=%22%23111114%22 stroke=%22%23111114%22 stroke-width=%223.8%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M10.6 9.2L12.6 17M15.2 6.9L15.7 17M19.9 7.7L19 17M24 11.4L21.7 18M6.4 16.4L12 21%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M12 16.5h10.7c.2 3.7-1 6.7-3.5 8.3-2 1.2-4.6 1-6.2-.3L10.5 20.5z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-width=%221%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E")
+    16 17, grab;
+  --cursor-grabbing:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M10.8 13.4L11.6 17M14.6 12.2L14.8 17M18.4 12.4L18.2 17M22 14.1L21.4 18M8.3 18.4L12 20.5%22 fill=%22none%22 stroke=%22%23111114%22 stroke-width=%225.8%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M11.5 16.5h10.9c.2 3.7-1.2 6.7-3.5 8.3-2 1.2-4.6 1-6.2-.3L9.8 20z%22 fill=%22%23111114%22 stroke=%22%23111114%22 stroke-width=%223.8%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M10.8 13.4L11.6 17M14.6 12.2L14.8 17M18.4 12.4L18.2 17M22 14.1L21.4 18M8.3 18.4L12 20.5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M11.5 16.5h10.9c.2 3.7-1.2 6.7-3.5 8.3-2 1.2-4.6 1-6.2-.3L9.8 20z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-width=%221%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E")
+    16 17, grabbing;
+  --cursor-arrow:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M7 6l17.5 7-7 3.2L14.2 23.5z%22 fill=%22%23111114%22 stroke=%22%23fff%22 stroke-width=%224%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M7 6l17.5 7-7 3.2L14.2 23.5z%22 fill=%22%23111114%22 stroke=%22%23111114%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E")
+    6 5, default;
+  --cursor-zoom:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%23fff%22 stroke-width=%225.2%22 stroke-linecap=%22round%22 fill=%22%23fff%22%3E%3Ccircle cx=%2214%22 cy=%2214%22 r=%227.5%22/%3E%3Cpath d=%22M19.8 19.8L25.5 25.5%22/%3E%3C/g%3E%3Cg stroke=%22%23111114%22 stroke-width=%222.4%22 stroke-linecap=%22round%22 fill=%22none%22%3E%3Ccircle cx=%2214%22 cy=%2214%22 r=%227.5%22/%3E%3Cpath d=%22M19.8 19.8L25.5 25.5%22/%3E%3C/g%3E%3Cpath d=%22M14 10.8v6.4M10.8 14h6.4%22 stroke=%22%23111114%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3C/svg%3E")
+    14 14, zoom-in;
+}
+.select #drawing {
+  cursor: var(--cursor-arrow);
+}
+.handle {
+  cursor: var(--cursor-hand);
+  pointer-events: all;
+}
+.dragging {
+  opacity: 0.85;
+}
+.n,
+.g {
+  transition: opacity 0.15s;
+}
+.select .n,
+.select .g {
+  cursor: pointer;
+}
+.hand #drawing {
+  cursor: var(--cursor-hand);
+}
+.hand #drawing:active {
+  cursor: var(--cursor-grabbing);
+}
+/* while the right or the middle button moves the screen, whatever the tool and what is under the pointer, and while Select
+   drags a box */
+#canvas #drawing.grabbed,
+#canvas #drawing.grabbed *,
+#canvas #drawing:has(.dragging),
+#canvas #drawing:has(.dragging) * {
+  cursor: var(--cursor-grabbing) !important;
+}
+#canvas .opener {
+  cursor: var(--cursor-zoom);
+}
+/* with the hand, a box with something inside opens with one click anywhere on it. While the screen is dragged, and while
+   the space bar holds the hand for another tool, which stays pressed in the toolbar, nothing promises to open */
+:root:not(:has([data-tool][aria-pressed='true'])) #canvas.hand #drawing:not(.panning) .n.in {
+  cursor: var(--cursor-zoom);
+}
+#canvas.hand #drawing.panning .opener,
+:root:has([data-tool][aria-pressed='true']) #canvas.hand .opener {
+  cursor: inherit;
+}
+.n:focus {
+  outline: none;
+}
+/* the frame of an empty level is a box all over, also where nothing is painted */
+.level-box > rect:first-child {
+  pointer-events: all;
+}
+/* the browser outlines a focused picture even after a click, around the whole drawing. Only the keyboard shows an outline
+   there, the one of the tool, inside, where the edge of the canvas would not cut it. After a click (.clicked, pointer.js),
+   not even a key pressed later shows it */
+#drawing:focus:not(:focus-visible),
+#drawing.clicked:focus {
+  outline: none;
+}
+#drawing:focus-visible {
+  outline-offset: -2px;
+}
+/* the same width at any zoom, and a color that shows on the background of each theme, away from the one of the selection */
+.focus-ring {
+  fill: none;
+  stroke: #0b4f94;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+#canvas.dark .focus-ring {
+  stroke: #ffffff;
+}
+.faded {
+  opacity: 0.2;
+}
+/* the pulse of light on the arrows of the box under the mouse; the arrow itself stays as it is. It has the color of the
+   arrow, lighter on the dark drawing and darker on the light one */
+.comet {
+  pointer-events: none;
+  --toward: #fff;
+}
+#canvas.light .comet {
+  --toward: #000;
+}
+.pulse {
+  stroke: color-mix(in srgb, var(--toward) var(--tone), var(--color));
+  /* 1.2 s on the way and 0.3 s of pause, the same on every arrow, short or long */
+  animation: pulse 1.5s linear infinite;
+}
+@keyframes pulse {
+  from {
+    stroke-dashoffset: var(--from);
+  }
+  80%,
+  to {
+    stroke-dashoffset: var(--to);
+  }
+}
+@media (forced-colors: active) {
+  .comet {
+    display: none;
+  }
+}
+.connect .n {
+  cursor: crosshair;
+}
+#canvas {
+  container-type: inline-size;
+}
+#controls {
+  right: var(--edge);
+  bottom: var(--edge);
+  display: flex;
+  padding: var(--pad);
+  align-items: center;
+}
+#controls button {
+  min-width: var(--button);
+  padding: 0 9px;
+  display: grid;
+  place-items: center;
+}
+#controls span {
+  width: 1px;
+  height: 22px;
+  background: var(--rule);
+  margin: 0 4px;
+}
+#zoom-level {
+  min-width: 58px !important;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:460px) {
+  #zoom-out,
+  #zoom-in {
+    display: none !important;
+  }
+  #controls button {
+    padding: 0 7px;
+  }
+}
+#zoom-menu {
+  right: var(--edge);
+  bottom: calc(var(--edge) + var(--group) + var(--gap));
+  display: grid;
+  padding: 6px;
+  width: 270px;
+  z-index: 5;
+}
+#zoom-menu button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 860px) {
+  #canvas {
+    --undo-room: calc(2 * var(--button) + 2 * var(--pad) + var(--gap));
+  }
+}

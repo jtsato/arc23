@@ -2,7 +2,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('node:fs'),
   path = require('node:path'),
-  { TOOL, read, PAGE_FILES, filesIn } = require('./helpers.js');
+  { TOOL, read, PAGE_FILES, filesIn, cssFiles } = require('./helpers.js');
 
 test('the page and Node load the same core files, in the same order, and no file is left out', () => {
   const core = read('src/index.js')
@@ -15,6 +15,15 @@ test('the page and Node load the same core files, in the same order, and no file
   assert.deepEqual(PAGE_FILES.slice(1, core.length + 3), ['colors.js', 'clouds.js', ...core]);
   assert.deepEqual([PAGE_FILES[0], ...PAGE_FILES.slice(core.length + 3)].sort(), editor.map(f => `src/${f}`).sort());
   assert.deepEqual(filesIn(), [...core.map(f => f.slice(4)), ...editor, 'index.js', 'namespace.js'].sort());
+});
+
+test('the page links every .css file, in the order written in CONTRIBUTING.md', () => {
+  const linked = [...read('editor.html').matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)].map(m => m[0].match(/href="([^"]+)"/)[1]),
+    [, section] = read('CONTRIBUTING.md').match(/^### The look of the screen$([\s\S]*?)^### /m),
+    written = [...section.matchAll(/^\| (\d+) \| `([^`]+\.css)` \|/gm)];
+  assert.deepEqual(written.map(m => +m[1]), written.map((m, i) => i + 1));
+  assert.deepEqual(linked, written.map(m => `src/editor/${m[2]}`));
+  assert.deepEqual([...linked].sort(), cssFiles().map(f => `src/${f}`));
 });
 
 test('an export loads before the Menu, and a language before the choice of the language', () => {

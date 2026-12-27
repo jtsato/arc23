@@ -1,0 +1,289 @@
+/* The lists and the windows: search, shortcuts, connected boxes, More types, Change cloud and the messages */
+dialog {
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 18px 20px;
+  max-width: min(420px, calc(100% - 32px));
+  color: var(--ink);
+  background: var(--bg);
+}
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+dialog h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+dialog p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+dialog form {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+dialog button {
+  min-height: 40px;
+  padding: 0 16px;
+}
+#shortcuts {
+  width: 680px;
+  max-width: calc(100% - 32px);
+}
+#shortcuts .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: -6px -8px 4px 0;
+}
+#shortcuts .head h2 {
+  margin: 0;
+}
+#search {
+  width: 560px;
+  max-width: calc(100% - 32px);
+  padding: 12px;
+  margin-top: 12vh;
+}
+#search-list {
+  max-height: min(420px, 50vh);
+  overflow: auto;
+  margin-top: 8px;
+}
+#search-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 0 8px;
+  min-height: var(--row2);
+}
+#search-list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#search-list small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#search-list p {
+  margin: 10px 8px;
+  color: var(--dim);
+}
+/* the marked option of a list: the searches */
+[role="option"] {
+  position: relative;
+}
+[role="option"][aria-selected="true"] {
+  background: var(--sel);
+}
+[role="option"][aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  border-left: 3px solid var(--ac);
+}
+/* the boxes connected to the one with the focus, beside it */
+#linked {
+  width: 280px;
+  overflow: auto;
+  padding: 6px;
+  z-index: 4;
+}
+#linked button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  padding: 3px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#linked button:has(small) {
+  min-height: var(--row2);
+}
+#linked .icon {
+  flex: none;
+}
+#linked small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+}
+#shortcuts-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 4px 32px;
+}
+#shortcuts-list h3 {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 10px 0 4px;
+}
+#shortcuts-list p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+/* the keys keep their width: it is the description that takes two lines */
+#shortcuts-list span {
+  flex: none;
+  white-space: nowrap;
+}
+#toast {
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  padding: 9px 14px;
+  font-size: 14px;
+  width: max-content;
+  max-width: min(430px, calc(100% - 200px));
+  z-index: 2;
+  pointer-events: none;
+}
+main:has(#panel:not([hidden])) #toast {
+  left: calc(50% - 96px);
+  max-width: min(430px, calc(100% - 400px));
+}
+/* what Change cloud has to check: at the right, beside the properties when both are open. It never covers the toolbar:
+   with no room beside, it goes under the properties */
+#change-cloud {
+  --clear: calc(var(--edge) + var(--group) + var(--gap));
+  --beside: 12px;
+  right: var(--beside);
+  top: 12px;
+  width: 300px;
+  max-width: calc(100% - var(--beside) - var(--clear));
+  max-height: calc(100% - 82px);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+#change-cloud[hidden] {
+  display: none;
+}
+main:has(#panel:not([hidden])) #change-cloud {
+  --beside: max(12px, min(296px, 100% - var(--clear) - 200px));
+}
+#change-cloud .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+#change-cloud h2 {
+  font-size: 15px;
+  margin: 0;
+}
+#change-cloud p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+#change-cloud-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: auto;
+}
+#change-cloud-list li {
+  border-top: 1px solid var(--rule);
+  padding: 4px 0;
+}
+#change-cloud-list .go {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 4px 6px;
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#change-cloud-list .go > span {
+  display: block;
+}
+#change-cloud-list small,
+#change-cloud-list .why {
+  color: var(--dim);
+  font-size: 13px;
+}
+#change-cloud-list div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  padding: 2px 6px 4px;
+  font-size: 14px;
+}
+/* inside the list, so that the ring of the focus is not cut */
+#change-cloud-list :focus-visible {
+  outline-offset: -2px;
+}
+#types {
+  left: calc(var(--edge) + var(--group) + var(--gap));
+  top: var(--edge);
+  bottom: var(--edge);
+  width: min(330px, calc(100% - var(--group) - 3 * var(--gap)));
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  z-index: 3;
+}
+#types-list {
+  overflow: auto;
+  flex: 1;
+  margin-top: 6px;
+}
+#types h3 {
+  font-size: 13px;
+  color: var(--dim);
+  font-weight: 600;
+  margin: 12px 4px 4px;
+}
+#types-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 0 8px;
+}
+#types small {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 13px;
+}
+@media (max-width: 860px) {
+  #types {
+    left: var(--edge);
+    top: calc(var(--edge) + var(--group) + var(--gap));
+    width: calc(100% - 2 * var(--edge));
+  }
+  /* at the bottom, under the properties when both are open */
+  #change-cloud,
+  main:has(#panel:not([hidden])) #change-cloud {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    max-height: min(62%, 100% - var(--clear));
+    border-radius: 14px 14px 0 0;
+  }
+  #toast {
+    top: calc(var(--edge) + var(--group) + var(--gap) + 2px);
+    max-width: calc(100% - 24px);
+  }
+}

@@ -1,0 +1,229 @@
+/* The code: its panel, the divider and the autocomplete */
+#code-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap);
+  height: var(--group);
+  /* the border takes 1 px of the padding, so the button does not move when the panel opens */
+  padding: var(--pad) 14px calc(var(--pad) - 1px);
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+#code-head button {
+  margin-left: auto;
+  width: var(--button);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#divider {
+  cursor: col-resize;
+  background: var(--soft);
+  border-inline: 1px solid var(--rule);
+  touch-action: none;
+  position: relative;
+}
+#divider::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 3px;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 2px;
+  background: var(--dim);
+}
+#code-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.code {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.code pre,
+.code textarea {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 12px 12px 60px 50px;
+  border: 0;
+  border-radius: 0;
+  font:
+    14px/22px ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 2;
+  letter-spacing: 0;
+  overflow-x: hidden;
+  overflow-y: scroll;
+}
+.code pre {
+  pointer-events: none;
+  counter-reset: l;
+}
+.code pre div {
+  position: relative;
+  min-height: 22px;
+  counter-increment: l;
+}
+.code pre div::before {
+  content: counter(l);
+  position: absolute;
+  left: -46px;
+  width: 34px;
+  text-align: right;
+  color: var(--dim);
+  font-size: 12px;
+}
+.code pre .current {
+  background: var(--sel);
+}
+.code pre .error {
+  background: light-dark(#ffeaea, #55262a);
+}
+/* marks that do not depend on color, in the room left of the text. Borders, which forced colors keep */
+.code pre .current::after {
+  content: "";
+  position: absolute;
+  left: -50px;
+  top: 0;
+  bottom: 0;
+  border-left: 3px solid var(--ac);
+}
+.code pre .error::after {
+  content: "!";
+  position: absolute;
+  box-sizing: border-box;
+  left: -11px;
+  top: 5px;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--bad);
+  border-radius: 50%;
+  color: var(--bad);
+  font: bold 9px/9px system-ui, sans-serif;
+  text-align: center;
+}
+.code textarea {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  background: none;
+  color: transparent;
+  caret-color: var(--ink);
+  outline-offset: -2px;
+}
+.text {
+  color: light-dark(#1f7a33, #8fd19e);
+}
+.kind {
+  color: light-dark(#8a2aa8, #e2a1f5);
+}
+.arrow {
+  color: light-dark(#b34700, #ffa94d);
+}
+.comment {
+  color: var(--dim);
+}
+#status,
+#code-tip {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  color: var(--dim);
+}
+#code-tip {
+  display: none;
+}
+/* with the focus in the code, how to leave it takes the place of the usual message; an error or a warning stays. Not on
+   touch, where there is usually no Esc key to press */
+@media not (pointer: coarse) {
+  #code-panel:has(#source:focus) #status:is(.together, :empty) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #code-panel:has(#source:focus) #status:is(.together, :empty) + #code-tip {
+    display: block;
+  }
+}
+#status.error {
+  color: var(--bad);
+}
+/* an alert triangle: a mask, which has no text for a screen reader to say */
+#status.error::before {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill-rule='evenodd' d='M12 0L24 22H0zM10.5 7v8h3V7zM10.5 17v3h3v-3z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  #status.error::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+@media (max-width: 860px) {
+  #code-panel {
+    order: 2;
+    border-top: 1px solid var(--rule);
+  }
+  #divider {
+    display: none;
+  }
+}
+/* the autocomplete of the code: a marked list by the cursor */
+#complete {
+  position: fixed;
+  z-index: 7;
+  width: min(360px, 100vw - 16px);
+  overflow: auto;
+  padding: 4px;
+}
+#complete button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--row2);
+  padding: 2px 8px;
+  text-align: left;
+  white-space: normal;
+}
+#complete svg,
+#complete i {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+#complete b {
+  display: block;
+  font:
+    14px/20px ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+}
+#complete small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 17px;
+}

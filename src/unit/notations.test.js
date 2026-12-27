@@ -3,7 +3,7 @@ const test = require('node:test'),
   fs = require('node:fs'),
   path = require('node:path'),
   { spawnSync } = require('node:child_process'),
-  { Arc23, TOOL, newFolder, read, filesIn, copyOfTool, coreWith } = require('./helpers.js');
+  { Arc23, TOOL, newFolder, read, filesIn, cssFiles, copyOfTool, coreWith } = require('./helpers.js');
 
 // in the dark theme, where a light color of colors.js stays as it is written
 const withColors = c => {
@@ -100,7 +100,7 @@ const styleWords = (file, text) => {
 
 test('outside its folder, its translations and colors.js, no file names a style', () => {
   const own = /^(?:notations\/|exports\/\w+\/)/,
-    files = ['editor.html', 'cli.js', 'manual.js', 'clouds.js', 'src/editor/editor.css', ...filesIn().filter(f => !own.test(f)).map(f => 'src/' + f)];
+    files = ['editor.html', 'cli.js', 'manual.js', 'clouds.js', ...cssFiles().map(f => 'src/' + f), ...filesIn().filter(f => !own.test(f)).map(f => 'src/' + f)];
   assert.ok(files.length > 60, 'every file was read');
   assert.deepEqual(files.flatMap(f => styleWords(f, read(f))), []);
   // each translation has the name of its style, and a copy without the one of a style uses its generic one
@@ -111,7 +111,7 @@ test('outside its folder, its translations and colors.js, no file names a style'
     ['src/editor/x.js', "if (state.style === 'sketch') draw();"],
     ['src/layout/x.js', 'const curvedC4 = 1; // no'],
     ['src/exports/x.js', "f(scene.style.id !== 'c4-classic');"],
-    ['src/editor/editor.css', '#canvas.c4 #drawing { color: red }'],
+    ['src/editor/canvas/canvas.css', '#canvas.c4 #drawing { color: red }'],
     ['editor.html', '<button data-style="sketch">'],
     ['src/locales/x.js', "'style.a': 'Esboço',"],
     ['cli.js', '`[--style sketch|other]`'],

@@ -32,13 +32,16 @@ const read = f => fs.readFileSync(path.join(TOOL, f), 'utf8');
 // files that the page loads, in order
 const PAGE_FILES = [...read('editor.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
 
-// the .js files of a folder of src/ and of the folders inside it, such as editor/canvas/view.js
-const filesIn = (folder = '') =>
+const filesOf = (type, folder = '') =>
   fs
     .readdirSync(path.join(TOOL, 'src', folder), { recursive: true })
     .map(f => path.posix.join(folder, f.replaceAll('\\', '/')))
-    .filter(f => f.endsWith('.js'))
+    .filter(f => f.endsWith(type))
     .sort();
+// the .js files of a folder of src/ and of the folders inside it, such as editor/canvas/view.js
+const filesIn = folder => filesOf('.js', folder);
+// every .css file of src/, so that a new one is not forgotten
+const cssFiles = () => filesOf('.css');
 
 const cli = (...a) => spawnSync('node', [path.join(TOOL, 'cli.js'), ...a], { encoding: 'utf8' });
 
@@ -129,6 +132,7 @@ module.exports = {
   read,
   PAGE_FILES,
   filesIn,
+  cssFiles,
   cli,
   loadExports,
   HINTED,

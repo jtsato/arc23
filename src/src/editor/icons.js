@@ -50,7 +50,7 @@
   // drawn on a grid of 24, except this one
   const SMALL = ['chevron'];
 
-  // by default, with the lines of the class icon, in editor.css
+  // by default, with the lines of the class icon, in base.css
   const interfaceIcon = (name, look = 'class="icon"') =>
     `<svg viewBox="0 0 ${SMALL.includes(name) ? '16 16' : '24 24'}" ${look} aria-hidden="true">${SHAPES[name]}</svg>`;
 

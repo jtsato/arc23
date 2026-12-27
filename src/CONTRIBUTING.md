@@ -73,7 +73,7 @@ A new thing is a new file in its folder. The name of a file does not repeat the 
 | `exports/` | The copies to other tools and the image |
 | `locales/` | The languages of the screen |
 | `examples/` | The examples that come with the editor |
-| `editor/` | The screen, in `code/`, `canvas/` and `panels/`. Beside them, what is of the whole screen |
+| `editor/` | The screen, in `code/`, `canvas/` and `panels/`. Beside them, what is of the whole screen. The look of each part, a `.css`, is beside its code |
 | `assets/` | The logo, and the font of Sketch with its license |
 
 Beside the folders are only the files that serve several of them: `text` (escaping, line breaks and font size), `compose` (the way from the model to a complete image, and the version number), `index` (loads the core in Node) and `namespace` (the object where each file puts what it offers).
@@ -115,11 +115,35 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
 | `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `positions`, `connections`, `clipboard` and `pulse` (the light on the arrows) |
 | `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked` and `shortcuts`. `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
+| `editor/base.css` and the other `.css` | The look of the screen. See [The look of the screen](#the-look-of-the-screen) |
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
 | `locales/i18n` | The choice of the language, and the text of a key in it |
 | `examples/examples` | The examples of the Menu: their list, written by hand, and their texts, written by `node manual.js` from `example/`. Also the model of New |
 | `exports/png`, `exports/excalidraw`, `exports/drawio` | The options of Export in the Menu: the image of the level, the copy to Excalidraw and the copy to draw.io. The fields are in [An export](#an-export) |
 | `exports/excalidraw/`, `exports/drawio/` | The translation of each style to the other tool, in a file with the name of the style: its colors, shapes and arrows there (decision 26). What a translation says is at the top of the generic one, `GENERIC`, in the file of the copy |
+
+### The look of the screen
+
+Each part has its own file. `editor.html` links them in this order, and a test, in `unit/tool.test.js`, checks it:
+
+| Order | File in `editor/` | What is in it |
+| --- | --- | --- |
+| 1 | `base.css` | Colors, sizes, buttons, fields, focus, floating groups, icons, and the places of the code and of the drawing |
+| 2 | `panels/menu.css` | The top bar, with the levels, the screen modes and the styles, and the Menu |
+| 3 | `code/code.css` | The code, its messages, the divider and the autocomplete |
+| 4 | `canvas/canvas.css` | The drawing, its cursors, the pulse of the arrows and the zoom |
+| 5 | `panels/toolbar.css` | The toolbar, undo and redo, the menus of the cloud and of Client, and the names of the tools |
+| 6 | `panels/legend.css` | The legend |
+| 7 | `panels/panel.css` | The properties |
+| 8 | `panels/lists.css` | Windows, search, shortcuts, connected boxes, More types, Change cloud and the messages over the drawing |
+
+The order matters: between two rules of the same weight for the same element, the last one wins. `base.css` is the first, so that a part can change what is common to all. The parts follow the screen, and the legend comes after the toolbar because it moves undo and redo.
+
+- A new rule goes in the file of the part it changes, after the rules that it changes there. In `base.css` goes only what more than one part uses.
+- What is only for a narrow or low screen, for high contrast (`forced-colors`) or for touch goes in the file of its part too, inside its own `@media` or `@container`. The rule for reduced motion is for the whole screen and is in `base.css`; one for a single part goes in the file of the part.
+- A rule for the legend and for undo and redo, which share a row on a narrow screen, stays whole in `panels/legend.css`.
+- A rule should not depend on another of the same weight in the file of another part. If it must, the order above decides.
+- A new file needs its line in `editor.html` and in this table, in the same place. Each one makes the page open a little later: see decision 34.
 
 ### What each folder may use
 

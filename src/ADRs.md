@@ -200,6 +200,24 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Decision:** one folder for each subject, and what is new enters as a new file in its folder. The language, the layout, the styles, the clouds and the icons do not know the editor, the copies or the languages of the screen.
 **Consequence:** each file adds itself to the list of its subject, and the Menu, the toolbar, the command line and the help read those lists. A test checks who uses whom, and others add an invented cloud, style, language, example and export to a copy of the tool. The tests follow the same folders. The page loads more files, so it opens some thousandths of a second later. What people copy and call, such as `cli.js`, `editor.html` and `colors.js`, stays where it was.
 
+## 34. Each part of the screen has its own CSS file
+
+**Context:** the look of the whole screen was one file of 1,800 lines, and the rules of a part for a narrow screen or high contrast were far from the others of the same part.
+**Decision:** a `base.css` with what is common, and one file for each part of the screen, beside its code. The page links the eight, with no step that joins them. The limit of the time to open rises from 15 to 30 ms over version 48, only because of this.
+**Consequence:** each part is found and changed in its own file. The order of the files matters: it is in CONTRIBUTING, and a test checks it. The page opens later, as below, and 40 boxes are drawn in the same time.
+
+Medians over version 48, in ms, in Chromium on one Windows machine, with the versions opened in turns. Version 48 loads in about 190 and shows the first box at about 168.
+
+| | Load | First box | First paint |
+| --- | --- | --- | --- |
+| Version 52, one file | 10 to 12 | 10 to 11 | 4 to 8 |
+| 2 files | 15 | 12 to 15 | 12 to 14 |
+| 3 files | 14 to 18 | 14 to 17 | 16 to 20 |
+| 4 files | 19 to 21 | 20 | 18 to 24 |
+| 8 files, as they are now | 23 to 28 | 21 to 24 | 40 to 52 |
+
+The likely cause: the browser asks for the CSS and the scripts together, and each CSS file ends about 4 ms after the one before. Until the last one, nothing is painted and the scripts of the page wait. Version 52 and the eight files were measured together at the end; the others before, when version 52 gave 12 to 16.
+
 ## Discarded ideas
 
 - **Moving several boxes together.** The automatic layout already keeps them in order, and the position is a relation between boxes.

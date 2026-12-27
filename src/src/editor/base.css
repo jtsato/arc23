@@ -1,0 +1,221 @@
+/* The look of the editor: what every part of the screen uses. Each part has its own file, beside its code, and their order
+   is in CONTRIBUTING.md */
+/* one theme for the whole tool: light, or dark with data-theme="dark" in the page, whatever the theme of the system */
+:root {
+  color-scheme: light;
+  --bg: light-dark(#ffffff, #1c1c1f);
+  --soft: light-dark(#f3f3f5, #29292e);
+  --ink: light-dark(#1b1b1f, #ededf0);
+  --dim: light-dark(#5d5d68, #a5a5af);
+  --rule: light-dark(#dcdce2, #3a3a42);
+  --ac: light-dark(#1467b8, #6db3f2);
+  --on: light-dark(#ffffff, #0d1a26);
+  --sel: light-dark(#e2eefa, #203448);
+  --bad: light-dark(#b3141f, #ff8f8f);
+  /* behind the drawing: the background of its images */
+  --paper: #ffffff;
+  /* the sizes, on a grid of 8, with 4 for the details */
+  --button: 40px;
+  --icon: 20px;
+  --pad: 4px;
+  --round: 12px;
+  --gap: 8px;
+  --edge: 12px;
+  /* a floating group of one row or column of buttons, and the strip of the code panel */
+  --group: calc(var(--button) + 2 * var(--pad));
+  /* an item of a list with two lines */
+  --row2: calc(var(--button) + var(--gap));
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #121212;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.4 system-ui,
+    "Segoe UI",
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  min-height: var(--button);
+  padding: 0 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover {
+  background: var(--soft);
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
+}
+/* inside the element, where what is around it would cut the outline */
+#divider:focus-visible,
+#source:focus-visible,
+#types-list :focus-visible {
+  outline-offset: -2px;
+}
+.outline {
+  border-color: var(--rule);
+}
+.primary {
+  background: var(--ac);
+  color: var(--on);
+}
+.primary:hover {
+  background: var(--ac);
+  filter: brightness(1.1);
+}
+.float {
+  position: absolute;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+  box-shadow: 0 4px 18px #0000002e;
+  z-index: 2;
+}
+/* the line around the floating groups takes no room. The transparent outline is what shows in high contrast, where there
+   is no shadow */
+#toolbar,
+#history,
+#legend,
+#controls {
+  border: 0;
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 4px 18px #0000002e;
+  outline: 1px solid transparent;
+}
+button svg {
+  width: var(--icon);
+  height: var(--icon);
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+input,
+select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid light-dark(#9a9aa6, #62626d);
+  border-radius: 8px;
+}
+::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+/* the pulse of the arrows has its own choice, in the Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.pulse),
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, var(--code-width, min(40%, 800px))) 9px minmax(0, 1fr);
+}
+main.screen-code-only,
+main.screen-diagram-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+main.screen-code-only #canvas,
+main.screen-code-only #divider,
+main.screen-diagram-only #code-panel,
+main.screen-diagram-only #divider {
+  display: none;
+}
+main.screen-code-only #code-panel {
+  border-right: 0;
+}
+/* the names of the styles, where the bar has no room for them, are only for screen readers and the tooltip */
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+kbd {
+  font:
+    12px/1 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  background: var(--soft);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: 3px 6px;
+  margin-left: 3px;
+}
+@media (max-width: 860px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(min(128px, 100%), 1fr) minmax(0, 1fr);
+  }
+  /* the bands are taller: in the split, keep enough room for the legend and the buttons above the code */
+  main:has(#legend[data-look="bands"]):not(.screen-code-only):not(.screen-diagram-only) {
+    grid-template-rows: minmax(min(245px, calc(100% - 48px)), 1fr) minmax(0, 1fr);
+  }
+  main.screen-code-only,
+  main.screen-diagram-only {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (min-width: 450px) and (max-width: 860px) {
+  /* from here the five bands fit in two rows: the split needs less height for the legend, and the code keeps its room */
+  main:has(#legend[data-look="bands"]):not(.screen-code-only):not(.screen-diagram-only) {
+    grid-template-rows: minmax(min(173px, calc(100% - 48px)), 1fr) minmax(0, 1fr);
+  }
+}
+
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* in any language but English, the page stays hidden until its texts are translated */
+html.translating body {
+  visibility: hidden;
+}
