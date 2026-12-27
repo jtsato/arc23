@@ -68,6 +68,38 @@ const CORE_FOLDERS = ['dsl', 'layout', 'notations', 'clouds', 'icons'],
     ],
   };
 
+const fullName = (holder, name) => (holder === 'editor' ? 'editor.' : '') + name;
+
+// The names of Arc23 and of Arc23.editor that a file uses, from its text without comments. The two objects may only be taken
+// apart by a flat list, such as const { a, b: c } = Arc23, or followed by the name of what is used. Anything else could hide
+// a use, so it fails: a list inside a list, a value by default, another name for the object, or the object given to a function
+const namesUsed = (file, text) => {
+  const body = text.match(
+    /^\s*\(Arc23 => \{([\s\S]*)\}\)\((?:typeof module === 'object' \? require\('[./]+namespace\.js'\) : \(globalThis\.Arc23 \?\?= \{\}\)|globalThis\.Arc23)\);\s*$/,
+  )?.[1];
+  assert.ok(body, `${file} is not a function that takes Arc23, as the others`);
+  const used = new Set(),
+    use = (holder, name) => {
+      used.add(fullName(holder, name));
+      return '';
+    };
+  const rest = body
+    .replace(/\{([^{}]*)\}\s*=\s*(Arc23|editor)(?=\s*[;,])/g, (all, list, holder) => {
+      for (const item of list.split(',').map(x => x.trim()).filter(Boolean)) {
+        const [, name, alias] = item.match(/^([\w$]+)(?:\s*:\s*([\w$]+))?$/) || [];
+        assert.ok(name && !(name === 'editor' && alias), `${file} takes "${item}" from ${holder}, which this test cannot follow`);
+        use(holder, name);
+      }
+      return '';
+    })
+    .replace(/\bObject\.assign\((Arc23|editor), (?=\{)/g, '(')
+    .replace(/\bArc23\??\.editor(?=\??\.[\w$])/g, () => use('Arc23', 'editor') + 'editor')
+    .replace(/\b(Arc23|editor)\??\.(?!editor\b)([\w$]+)/g, (all, holder, name) => use(holder, name));
+  const whole = used.has('editor') ? /\b(?:Arc23|editor|globalThis)\b.*/ : /\b(?:Arc23|globalThis)\b.*/;
+  assert.doesNotMatch(rest, whole, `${file} uses "${rest.match(whole)?.[0]}" as a whole value, which this test cannot follow`);
+  return used;
+};
+
 test('the folders of the core use nothing of the screen, and the exports nothing of the editor', () => {
   // the names between the { and its }, without what is inside each one
   const namesFrom = (text, start) => {
@@ -80,7 +112,6 @@ test('the folders of the core use nothing of the screen, and the exports nothing
       }
       return names.filter(Boolean);
     },
-    full = (holder, name) => (holder === 'editor' ? 'editor.' : '') + name,
     folderOf = file => (file.includes('/') ? file.split('/')[0] : ''),
     code = Object.fromEntries(filesIn().map(f => [f, read('src/' + f).replace(/(^|\s)\/\/.*$/gm, '')])),
     // each name that a file puts in Arc23 or in Arc23.editor, and the folder of that file
@@ -88,9 +119,9 @@ test('the folders of the core use nothing of the screen, and the exports nothing
   for (const [file, text] of Object.entries(code)) {
     const offered = [
       ...[...text.matchAll(/Object\.assign\((Arc23|editor), (?=\{)/g)].flatMap(m =>
-        namesFrom(text, m.index + m[0].length).map(n => full(m[1], n)),
+        namesFrom(text, m.index + m[0].length).map(n => fullName(m[1], n)),
       ),
-      ...[...text.matchAll(/\b(Arc23|editor)\.([\w$]+) (?:\?\?)?=(?![=>])/g)].map(m => full(m[1], m[2])),
+      ...[...text.matchAll(/\b(Arc23|editor)\.([\w$]+) (?:\?\?)?=(?![=>])/g)].map(m => fullName(m[1], m[2])),
     ];
     for (const m of text.matchAll(/\bArc23\.editor = (?=\{)/g))
       offered.push(...namesFrom(text, m.index + m[0].length).map(n => 'editor.' + n));
@@ -107,15 +138,47 @@ test('the folders of the core use nothing of the screen, and the exports nothing
     assert.doesNotMatch(text, /\b(?:Arc23|editor)(?:\?\.)?\[/, file);
     for (const [, target] of text.matchAll(/\brequire\(([^)]*)\)/g))
       assert.ok(/^'[./]+(namespace|colors|clouds)\.js'$/.test(target), `${file} loads ${target}`);
-    const used = new Set([
-      ...[...text.matchAll(/(\{[^{}]*\})\s*=\s*(Arc23|editor)\b(?!\.)/g)].flatMap(m => namesFrom(m[1], 0).map(n => full(m[2], n))),
-      ...[...text.matchAll(/\b(Arc23|editor)\??\.(?=([\w$]+))/g)].map(m => full(m[1], m[2])),
-    ]);
+    const used = namesUsed(file, text);
     for (const name of used) assert.ok(owner.has(name), `${file} uses ${name}, which no file offers`);
     const broken = [...used].filter(name => forbidden.includes(owner.get(name))).sort();
     if (broken.length) found[file] = broken;
   }
   assert.deepEqual(found, KNOWN_EXCEPTIONS);
+});
+
+test('a use of Arc23 or of the editor that the test of the folders cannot follow fails', () => {
+  const names = code => [...namesUsed('x.js', `(Arc23 => {\n${code}\n})(globalThis.Arc23);\n`)].sort();
+  assert.deepEqual(names('const { a, b: c } = Arc23,\n  d = Arc23.e;\nObject.assign(Arc23, { f });'), ['a', 'b', 'e']);
+  assert.deepEqual(names('const { editor } = Arc23;\nconst { a, b: c } = editor;\neditor.d(editor?.e);'), [
+    'editor',
+    'editor.a',
+    'editor.b',
+    'editor.d',
+    'editor.e',
+  ]);
+  assert.deepEqual(names('Arc23.editor.a();'), ['editor', 'editor.a']);
+  for (const code of [
+    'const { editor: { state } } = Arc23;',
+    'const { x = {} } = Arc23;',
+    'const { x = 1 } = Arc23;',
+    'const { editor: e } = Arc23;',
+    'const { ...all } = Arc23;',
+    'const A = Arc23;\nA.translate();',
+    'const A = Arc23, b = 1;',
+    'const f = (A = Arc23) => A.translate();',
+    'draw(Arc23);',
+    'draw({ Arc23 });',
+    'const e = Arc23.editor;\ne.t();',
+    'const { t } = Arc23.editor;',
+    'const { editor } = Arc23;\nconst { state: { level } } = editor;',
+    'const { editor } = Arc23;\nconst e = editor;',
+    'const { editor } = Arc23;\ndraw(editor);',
+    "Arc23['translate']();",
+    'globalThis.Arc23.translate();',
+    'const A = globalThis;',
+  ])
+    assert.throws(() => names(code), assert.AssertionError, code);
+  assert.throws(() => namesUsed('x.js', 'const A = 1;'), assert.AssertionError);
 });
 
 test('the examples of the editor are the ones in the example folder', () => {
