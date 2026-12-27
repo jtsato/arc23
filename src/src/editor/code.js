@@ -425,8 +425,15 @@
       end = moved(to);
     }
     record(true);
+    const { scrollTop } = source;
     source.setRangeText(text, top, bottom);
     source.setSelectionRange(start, end, direction);
+    // Firefox scrolls to the end of a new selection, a moment later: with all the text selected, to the end of the text
+    source.scrollTop = scrollTop;
+    requestAnimationFrame(() => {
+      source.scrollTop = scrollTop;
+      syncScroll();
+    });
     // as typed text, but drawn at once and apart from what is typed before and after
     source.dispatchEvent(new Event('input'));
     state.undoTime = -1e9;

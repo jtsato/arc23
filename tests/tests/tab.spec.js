@@ -215,3 +215,22 @@ test.describe('how to leave the code, on touch', () => {
     await expect(page.locator('#code-tip')).toBeHidden();
   });
 });
+
+test('indenting a long selection does not scroll the code', { tag }, async ({ editor }) => {
+  await editor.open('');
+  await editor.write(Array.from({ length: 150 }, (_, i) => `n${i} = service "N${i}"`).join('\n'));
+  const scroll = () => editor.code.evaluate(s => s.scrollTop),
+    // Firefox scrolls to a new selection some frames later, not at once
+    settle = () => editor.page.waitForTimeout(100);
+  await editor.code.focus();
+  await press(editor, 'Control+a');
+  await settle();
+  await editor.code.evaluate(s => (s.scrollTop = 2000));
+  await settle();
+  const before = await scroll();
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await press(editor, key);
+    await settle();
+    expect(await scroll()).toBe(before);
+  }
+});
