@@ -286,5 +286,5 @@ test('the title of the drawing never becomes code of the page', async ({ editor 
   await editor.open('title "<img src=x onerror=document.title=1>"\n');
   await editor.button('Menu').click();
   await expect(editor.page.locator('#recent img')).toHaveCount(0);
-  expect(await editor.page.title()).toBe('Arc23');
+  expect(await editor.page.title()).toBe('Arc23: C4 model and architecture diagram editor');
 });

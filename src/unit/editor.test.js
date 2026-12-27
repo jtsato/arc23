@@ -206,7 +206,8 @@ test('what is kept in the browser keeps its keys, and a storage blocked, full or
 });
 
 // a search shows it below the name of the page, and cuts it after about 160 characters
-test('the page has a description for the search engines', () => {
+test('the page has a title and a description for the search engines', () => {
+  assert.match(read('editor.html'), /<title>Arc23: [^<]{10,50}<\/title>/);
   const found = [...read('editor.html').matchAll(/<meta\s+name="description"\s+content="([^"]*)"/g)].map(m => m[1]);
   assert.equal(found.length, 1);
   assert.ok(found[0].length >= 50 && found[0].length <= 160, String(found[0].length));

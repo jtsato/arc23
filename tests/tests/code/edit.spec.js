@@ -142,6 +142,6 @@ test('text of the model never becomes code of the page', async ({ editor }) => {
   );
   await editor.drawing.getByRole('button').first().click();
   await editor.setStyle('c4');
-  expect(await editor.page.title()).toBe('Arc23');
+  expect(await editor.page.title()).toBe('Arc23: C4 model and architecture diagram editor');
   await expect(editor.drawing.locator('img, script, b, i')).toHaveCount(0);
 });

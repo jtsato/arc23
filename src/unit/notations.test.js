@@ -91,6 +91,8 @@ const styleWords = (file, text) => {
     comments = new RegExp(`${strings}|/\\*[\\s\\S]*?\\*/|(?<=^|\\s)//.*$`, 'gm'),
     words = new RegExp(`.{0,30}(?:${[...new Set(Arc23.STYLES.flatMap(s => s.split('-')))].join('|')}|esbo[cç]o|clássico).{0,20}`, 'gi'),
     code = text
+      // the title and the description of the page name the C4 model, which is not the style: only these words, and only there
+      .replace(file.endsWith('.html') ? /<title>[^<]*<\/title>|<meta\s+name="description"[^>]*>/g : /$^/, m => m.replace(/\bC4 model\b/g, ''))
       .replace(file.endsWith('.html') ? /<!--[\s\S]*?-->|<meta\s+name="claude:search"[^>]*>/g : comments, m => (/^['"]/.test(m) ? m : ''))
       .replace(/<script src="src\/(?:notations|exports\/\w+)\/[\w/-]+\.js"><\/script>/g, '')
       .replace(file === 'src/index.js' ? /^ *'notations\/[\w/-]+',$/gm : /$^/, '')
@@ -113,6 +115,9 @@ test('outside its folder, its translations and colors.js, no file names a style'
     ['src/exports/x.js', "f(scene.style.id !== 'c4-classic');"],
     ['src/editor/canvas/canvas.css', '#canvas.c4 #drawing { color: red }'],
     ['editor.html', '<button data-style="sketch">'],
+    ['editor.html', '<title>C4 model in Sketch</title>'],
+    ['editor.html', '<meta name="description" content="In C4" />'],
+    ['editor.html', '<button title="C4 model">'],
     ['src/locales/x.js', "'style.a': 'Esboço',"],
     ['cli.js', '`[--style sketch|other]`'],
     ['src/editor/x.js', "const u = 'a // b', s = 'sketch';"],
