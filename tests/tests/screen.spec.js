@@ -910,6 +910,108 @@ test('list of shortcuts: opens and closes, and every shortcut in it works', asyn
   }
 });
 
+// The keys that work and that the list does not show, from the same table as the list. Each one has a proof here too
+const UNSHOWN = {
+  '?': PROOFS['?'],
+  'Ctrl+K': async e => {
+    await PROOFS['Ctrl+K'](e);
+    await e.page.keyboard.press('Control+k');
+    await expect(e.page.getByRole('dialog', { name: 'Find a box' })).toBeHidden();
+  },
+  Backspace: async e => {
+    await e.select('Customer');
+    await e.page.keyboard.press('Backspace');
+    expect(await e.lines(/person/)).toEqual([]);
+  },
+  'Ctrl+Y': async e => {
+    await PROOFS['Ctrl+Z'](e);
+    await e.page.keyboard.press('Control+y');
+    expect(await e.lines(/person/)).toEqual([]);
+  },
+  'Ctrl+=': PROOFS['Ctrl++'],
+  'Ctrl+_': async e => {
+    const v = width(await viewOf(e));
+    await e.page.keyboard.press('Control+Shift+_');
+    expect(width(await viewOf(e))).toBeGreaterThan(v);
+  },
+  Space: async e => {
+    await PROOFS.Tab(e);
+    const title = await e.drawing.locator('.n:focus').getAttribute('aria-label');
+    for (let i = 0; title !== 'Shop' && i < 5 && !(await e.box('Shop').evaluate(b => b === document.activeElement)); i++)
+      await e.page.keyboard.press('Tab');
+    await e.page.keyboard.press('Space');
+    await expect.poll(() => e.level()).toBe('Overview > Shop');
+  },
+  // the new line keeps the indentation
+  'code/code Enter': async e => {
+    await e.write('s = system "S" {');
+    await e.code.press('Control+End');
+    await e.code.press('Enter');
+    expect(await e.text()).toBe('s = system "S" {\n  ');
+  },
+  'code/code keys.arrows': async e => {
+    const divider = e.page.getByRole('separator', { name: 'Code panel width' }),
+      v = +(await divider.getAttribute('aria-valuenow'));
+    await divider.focus();
+    await e.page.keyboard.press('ArrowRight');
+    expect(+(await divider.getAttribute('aria-valuenow'))).toBeGreaterThan(v);
+  },
+  'panels/panel Esc': async e => {
+    await e.select('Shop');
+    await e.panel.locator('.metadata-add').click();
+    await expect(e.panel.locator('.metadata-edit')).toBeVisible();
+    await e.page.keyboard.press('Escape');
+    await expect(e.panel.locator('.metadata-edit')).toHaveCount(0);
+    await expect(e.panel).toBeVisible();
+  },
+  'panels/menu keys.arrows': async e => {
+    await e.button('Menu').focus();
+    await e.page.keyboard.press('ArrowDown');
+    await e.page.keyboard.press('End');
+    await e.page.keyboard.press('Home');
+    await expect(e.menuItem('New')).toBeFocused();
+  },
+};
+
+test('every key of the table of shortcuts that is not in the list works too', async ({ editor }) => {
+  await editor.open(S);
+  const keys = await editor.page.evaluate(() =>
+    Arc23.editor.SHORTCUTS.flatMap(([, lines]) =>
+      lines.flatMap(l => [...(l.hidden ? [(l.by ? l.by + ' ' : '') + l.keys] : []), ...(l.also || [])]),
+    ),
+  );
+  expect([...keys].sort()).toEqual(Object.keys(UNSHOWN).sort());
+  for (const key of keys)
+    await test.step(key, async () => {
+      await editor.page.evaluate(() => {
+        location.hash = '';
+      });
+      await editor.open(S);
+      await editor.page.evaluate(() => document.activeElement.blur());
+      await UNSHOWN[key](editor);
+    });
+});
+
+test('the keys written on the buttons and in the menus are the ones of the list of shortcuts', async ({ editor }) => {
+  const { page } = editor;
+  await editor.open(S);
+  await page.locator('#zoom-level').click();
+  const { list, written } = await page.evaluate(() => {
+    const keys = e => [...e.querySelectorAll('kbd')].map(k => k.textContent).join('+');
+    return {
+      list: [...document.querySelectorAll('#shortcuts-list p')].map(keys),
+      written: [
+        ...[...document.querySelectorAll('[aria-keyshortcuts]')].map(e => e.getAttribute('aria-keyshortcuts').replace('Control', 'Ctrl')),
+        ...[...document.querySelectorAll('#zoom-menu [data-zoom]')].map(keys),
+        ...[...document.querySelectorAll('#menu .keys')].map(e => e.textContent),
+        ...[...document.querySelectorAll('[title]')].flatMap(e => e.title.match(/\((\S+)\)$/)?.[1] ?? []),
+      ],
+    };
+  });
+  expect(written.length).toBeGreaterThan(18);
+  expect(written.filter(k => !list.includes(k))).toEqual([]);
+});
+
 // in the dark theme, a dialog does not have a white background with light letters
 test('dialogs are readable in the dark theme', async ({ editor }) => {
   await editor.open(S);

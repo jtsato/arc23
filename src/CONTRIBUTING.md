@@ -11,7 +11,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - The tool has no dependencies. Whatever needs one stays outside this folder.
 - No change goes in without the tests passing.
 - Every fixed defect gets a test that failed before.
-- Every new shortcut goes in the list of shortcuts of the editor.
+- Every shortcut is a line of the table of `editor/keyboard`, which the help shows. One that the help does not show says why there. A test uses every one of them.
 - Every text of the screen is in the file of each language, in `src/locales/`, with the same key. The ones that name a style or an example are in the file of the style or of the examples, by language. A new error of the core has a key too, besides the message in English. A test checks both.
 - Code, comments, tests and documentation are in English.
 - Each version adds a short entry at the top of the CHANGELOG and updates the ROADMAP, and the zip has the number in its name.
@@ -88,7 +88,8 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | --- | --- |
 | `editor/state` | What changes while the editor is in use |
 | `editor/storage` | What the browser keeps between visits, each thing with its key. The only file that uses the storage of the browser. The two small scripts in the head of `editor.html` read the theme and the language before any file loads, with the same keys |
-| `editor/page`, `editor/files`, `editor/keyboard` | The screen and its messages, files and the keys |
+| `editor/page`, `editor/files` | The screen and its messages, and the files |
+| `editor/keyboard` | The table of every shortcut, with its keys, its text and what it does. The keyboard and the help, `panels/shortcuts`, use this one. The keys that belong to one part of the screen, such as the code, are done in the file of that part, and the table says which |
 | `editor/icons` | The icons of the buttons, menus and lists. In `editor.html`, `<ui-icon name="…">` is replaced by its drawing as the page is read. It is the first one to load |
 | `editor/start` | Starts the editor. It is the last one to load |
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
@@ -117,6 +118,7 @@ Every new file also needs its line in `editor.html` and, when the command line u
 - **An icon:** for a type, a drawing in the file of its role, in `icons/`, and its name in the type. For the screen, a line in `editor/icons`.
 - **An example:** the `.arc` in `example/`, its line in the list of `examples/examples` and, after both, `node manual.js`, which copies its text there. The line has the `id`, which is the name of the `.arc`; the `icon`, of `editor/icons`; and, by language, its `name` in the Menu and the message when it is `opened`. The Menu follows the order of the list, and the first one is the drawing of the first visit.
 - **A copy or an image for another tool:** a file in `exports/`, with the fields of [An export](#an-export), its line in `editor.html` beside the ones of the others, and its texts in each file of `locales/`. The command line does not use it.
+- **A shortcut:** a line in the table of `editor/keyboard`, in its place in the help, and its text in each file of `locales/`. The table says at the top what a line has. Then its proof in `screen.spec.js`, in the browser tests.
 
 #### A cloud
 
