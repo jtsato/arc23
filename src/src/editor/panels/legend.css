@@ -71,64 +71,45 @@
   width: 15px;
   height: 15px;
 }
-/* the bands: stacked colors with the name inside, as in C4-PlantUML. The letters are bold and 19px, large text,
-   so the white on the container blue and on the gray keeps the minimum contrast of 3 */
+/* the bands: colors with the name inside, side by side next to the title, breaking into rows only for the width. The
+   letters are bold and 19px, large text, so the white on the container blue and on the gray keeps the minimum contrast
+   of 3 */
 #legend[data-look="bands"] {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  padding: 6px;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
 }
 #legend[data-look="bands"] b {
   min-height: 0;
   padding-left: 0;
   font-size: 19px;
-  line-height: 26px;
+  line-height: 21px;
   font-weight: 700;
 }
 #legend[data-look="bands"] #legend-items {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 2px;
-  min-height: 0;
-  padding-right: 0;
-}
-#legend[data-look="bands"] #legend-items > span.band {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 2px;
-  font-size: 19px;
-  line-height: 28px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-/* with no height for the stacked bands, they go side by side and break into rows, next to the title */
-#legend[data-look="bands"][data-flow="true"] {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  padding: 1px 4px;
-}
-#legend[data-look="bands"][data-flow="true"] b {
-  line-height: 21px;
-}
-#legend[data-look="bands"][data-flow="true"] #legend-items {
   flex: 1;
-  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: 1px 4px;
-  width: auto;
+  min-height: 0;
   min-width: 0;
+  padding-right: 0;
   overflow: visible;
 }
-#legend[data-look="bands"][data-flow="true"] #legend-items > span.band {
+#legend[data-look="bands"] .band {
   height: 21px;
-  line-height: 21px;
   padding: 0 6px;
+  border-radius: 2px;
+  font-size: 19px;
+  line-height: 21px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (min-width: 861px) {
+  /* up to two rows are as tall as the group at the right, so the toolbar has the same room in every style */
+  #legend[data-look="bands"] {
+    min-height: var(--group);
+  }
 }
 @container (max-width:760px) {
   #legend,

@@ -61,6 +61,7 @@ const bandsOnScreen = page =>
         y: r.y,
         width: r.width,
         height: r.height,
+        spill: e.scrollWidth - e.clientWidth, // of the name, out of its band
       };
     }),
   );
@@ -82,7 +83,6 @@ const legendLayout = page =>
       rows = new Map();
     for (const b of bands) rows.set(Math.round(b.y), (rows.get(Math.round(b.y)) || 0) + 1);
     return {
-      flow: document.querySelector('#legend').dataset.flow,
       rows: [...rows.values()],
       boxes: boxes.map(e => e.getAttribute('aria-label')),
       controls,
@@ -104,9 +104,11 @@ test('C4 Classic on the screen has the five bands in order, with the colors of t
     expect(Number(b.weight)).toBeGreaterThanOrEqual(700);
     expect(contrast(b.background, b.color), b.text).toBeGreaterThanOrEqual(3);
   }
-  // stacked, with the name inside each band
-  expect(new Set(bands.map(b => Math.round(b.x))).size).toBe(1);
-  for (let i = 1; i < bands.length; i++) expect(bands[i].y).toBeGreaterThan(bands[i - 1].y);
+  // side by side, with the name inside each band: each one at the right of the one before, or in the next row
+  expect(bands[1].y).toBe(bands[0].y);
+  for (let i = 1; i < bands.length; i++)
+    if (bands[i].y === bands[i - 1].y) expect(bands[i].x).toBeGreaterThan(bands[i - 1].x);
+    else expect(bands[i].y).toBeGreaterThan(bands[i - 1].y);
   // the old line of the shape, the arrow and the color swatches are gone
   await expect(editor.page.locator('#legend-items svg, #legend-items i')).toHaveCount(0);
   await expect(editor.page.locator('#legend')).not.toContainText('Relationship');
@@ -128,15 +130,15 @@ test('C4 Classic on the screen has the five bands in order, with the colors of t
   await expect(editor.page.locator('#legend-items svg').first()).toBeVisible();
 });
 
-for (const [width, height, flow] of [
-  [1440, 900, false],
-  [1280, 600, false],
+for (const [width, height, wraps] of [
+  [1440, 900],
+  [1280, 600],
   [1000, 500, true],
   [1440, 360, true],
   [900, 360, true],
   [390, 420, true],
   [390, 500, true],
-  [390, 780, false],
+  [390, 780],
 ])
   test(`C4 Classic on the screen does not cover boxes or buttons and lays out its bands at ${width} x ${height}`, async ({
     editor,
@@ -146,25 +148,66 @@ for (const [width, height, flow] of [
     // on a narrow screen the diagram alone has the height of the screen
     if (width <= 860) await editor.hideCode();
     await editor.painted();
-    await expect.poll(() => editor.page.locator('#legend').getAttribute('data-flow')).toBe(String(flow));
     const layout = await legendLayout(editor.page);
     expect(layout.boxes, 'boxes under the legend').toEqual([]);
     expect(layout.controls, 'buttons under the legend').toEqual([]);
     expect(layout.legend.left).toBeGreaterThanOrEqual(layout.canvas.left - 1);
-    expect(layout.legend.right).toBeLessThanOrEqual(width + 1);
+    expect(layout.legend.right).toBeLessThanOrEqual(width);
     expect(layout.legend.top).toBeGreaterThanOrEqual(layout.canvas.top - 1);
     expect(layout.legend.bottom).toBeLessThanOrEqual(height + 1);
-    if (flow) {
-      // with no height for the stack, the bands sit side by side and wrap into rows
-      expect(Math.max(...layout.rows)).toBeGreaterThan(1);
-      expect(layout.rows.length).toBeGreaterThan(1);
-    } else {
-      expect(layout.rows).toEqual([1, 1, 1, 1, 1]);
-    }
+    // side by side at any height, wrapping into rows only for the width
+    expect(Math.max(...layout.rows)).toBeGreaterThan(1);
+    if (wraps) expect.soft(layout.rows.length, 'rows').toBeGreaterThan(1);
     const bands = await bandsOnScreen(editor.page);
     expect(bands).toHaveLength(5);
+    for (const b of bands) {
+      expect.soft(b.x + b.width, b.text + ' ends inside the legend').toBeLessThanOrEqual(layout.legend.right);
+      expect.soft(b.spill, b.text + ' fits in its band').toBeLessThanOrEqual(0);
+    }
     for (const b of bands) expect(contrast(b.background, b.color), b.text).toBeGreaterThanOrEqual(3);
   });
+
+// at each size, with the code open and closed, in the three styles
+for (const locale of ['en-US', 'pt-BR'])
+  for (const theme of ['light', 'dark'])
+    test.describe(`${locale}, ${theme}`, () => {
+      test.use({ locale });
+      test('the bands are side by side, cover no button and take no type off the toolbar', async ({ editor }) => {
+        const { page } = editor;
+        // by their ids: the names of the buttons change with the language
+        await page.goto(URL);
+        await page.locator('#screen-both').click();
+        await page.locator('#source').fill(model('store'));
+        await editor.waitDrawing();
+        if (theme === 'dark') await page.locator('#theme').click();
+        for (const [width, height] of [[1440, 900], [1280, 800], [860, 800], [390, 844]])
+          for (const code of [true, false]) {
+            await page.setViewportSize({ width, height });
+            await page.locator(code ? '#screen-both' : '#screen-diagram').click();
+            const types = {};
+            for (const style of ['sketch', 'c4', 'c4-classic']) {
+              await editor.setStyle(style);
+              await editor.painted();
+              types[style] = await page
+                .locator('#toolbar :is([data-kind], #client)')
+                .evaluateAll(list => list.filter(b => b.checkVisibility()).map(b => b.dataset.kind || b.id));
+            }
+            const where = `${width} x ${height}, code: ${code}`,
+              layout = await legendLayout(page);
+            expect(types['c4-classic'], where).toEqual(types.sketch);
+            expect(types['c4-classic'], where).toEqual(types.c4);
+            expect(layout.controls, where).toEqual([]);
+            expect(layout.boxes, where).toEqual([]);
+            expect(layout.rows.reduce((a, n) => a + n), where).toBe(5);
+            expect(layout.rows[0], where).toBeGreaterThan(1);
+            // on a wide screen with the diagram alone, one row, as tall as the group at the right
+            if (width > 860 && !code) {
+              expect(layout.rows, where).toEqual([5]);
+              expect(layout.legend.height, where).toBe((await page.locator('#controls').boundingBox()).height);
+            }
+          }
+      });
+    });
 
 for (const [width, height] of [[390, 500], [844, 390], [667, 375], [568, 320]]) {
   for (const diagramOnly of [false, true]) {

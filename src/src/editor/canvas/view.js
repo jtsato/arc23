@@ -85,13 +85,12 @@
       .forEach(g => g.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 480 }));
   };
 
-  // the stacked bands take more height than the other legends
+  // on a narrow screen the bands may take more rows than the other legends
   const hasBands = () => state.scene?.style.legend.look === 'bands';
 
   // how much room the legend takes at the bottom; the toolbar and the drawing stop before it
   const legendSpace = () => {
-    layoutBands();
-    const gap = hasBands() ? 1 : 8;
+    const gap = hasBands() && isNarrow() ? 1 : 8;
     const h = $('legend').hidden ? 12 : $('canvas').clientHeight - $('legend').offsetTop + gap;
     $('canvas').style.setProperty('--legend-space', h + 'px');
     return Math.max(62, h);
@@ -273,32 +272,6 @@
     editor.drawOverlay();
   }
 
-  // With no height for the stacked bands, they go side by side and break into rows, leaving room for the buttons.
-  const layoutBands = () => {
-    const legend = $('legend');
-    if (legend.dataset.look !== 'bands') {
-      delete legend.dataset.flow;
-      return;
-    }
-    const canvas = $('canvas'),
-      style = getComputedStyle(canvas),
-      size = name => parseFloat(style.getPropertyValue(name)) || 0,
-      edge = size('--edge'),
-      gap = size('--gap'),
-      pad = size('--pad'),
-      button = size('--button'),
-      // --group is a calc() in the style sheet; its real height is the height of the controls group
-      group = $('controls').getBoundingClientRect().height || button + 2 * pad,
-      // the toolbar keeps at least Select, Connect, External and More, with its rule, and on a wide screen undo and redo;
-      // some room is also kept for the drawing between the buttons and the legend
-      buttons = isNarrow() ? edge + group + gap : edge + 4 * button + 2 * pad + 9 + gap + group,
-      drawing = isNarrow() ? edge + group + 6 + 80 + 8 : 10 + 80 + 8,
-      reserve = Math.max(buttons, drawing);
-    legend.dataset.flow = 'false';
-    const top = legend.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
-    legend.dataset.flow = String(top < reserve);
-  };
-
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
       { look } = state.scene.style.legend,
@@ -321,7 +294,6 @@
     $('legend').dataset.look = look;
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
-    layoutBands();
   };
 
   const toScene = (x, y) => {
