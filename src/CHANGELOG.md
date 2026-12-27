@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 52
+
+- Nothing changes for whoever uses it. The tests of the tool are now in files by subject, in `src/unit/`, and still run with `node --test`. Whoever copied the tool to another repository: delete the old `test.js` and copy the pipeline of `tests/ci` again
+
 ## 51
 
 - Nothing changes for whoever uses it. In the code, each cloud, style, language, example and export is in a file of its own, and a new one enters without changing the others. The recipes are in `CONTRIBUTING.md`

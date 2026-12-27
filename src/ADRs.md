@@ -198,7 +198,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** the files were side by side, and a new cloud, style, language, example or copy meant changing many of them, with the risk of breaking what already worked.
 **Decision:** one folder for each subject, and what is new enters as a new file in its folder. The language, the layout, the styles, the clouds and the icons do not know the editor, the copies or the languages of the screen.
-**Consequence:** each file adds itself to the list of its subject, and the Menu, the toolbar, the command line and the help read those lists. A test checks who uses whom, and others add an invented cloud, style, language, example and export to a copy of the tool. The page loads more files, so it opens some thousandths of a second later. What people copy and call, such as `cli.js`, `editor.html` and `colors.js`, stays where it was.
+**Consequence:** each file adds itself to the list of its subject, and the Menu, the toolbar, the command line and the help read those lists. A test checks who uses whom, and others add an invented cloud, style, language, example and export to a copy of the tool. The tests follow the same folders. The page loads more files, so it opens some thousandths of a second later. What people copy and call, such as `cli.js`, `editor.html` and `colors.js`, stays where it was.
 
 ## Discarded ideas
 
