@@ -119,7 +119,7 @@
       const hinted = placeHints(view, horizontal, placedLayers, { inner, hasFrame, frameAround, boxRect });
       frame = hinted.frame;
       if (view.onlyBoxes) return { nodes, horizontal };
-      edges = routeSides(view, horizontal, placedLayers, hinted.byId, tools);
+      edges = routeSides(view, horizontal, placedLayers, hinted, tools);
     }
     const { titleBase, titleAt } = titleOf(view, frame, empty, edges, nodes);
     routeFrameArrows(view, { nodes, edges, frame }, tools);

@@ -1,6 +1,6 @@
 // The title of the frame.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, titleBaseOf, crossesRect } = Arc23;
+  const { BOX_WIDTH, BOX_HEIGHT, BORDER_ROOM, titleBaseOf, crossesRect } = Arc23;
 
   // where the title of the frame goes: the x of its middle or of its left end, as the style says. It slides along the border
   // until no arrow goes over it. In a frame too narrow for that, the frame grows to one side, if that side is free.
@@ -26,11 +26,19 @@
       }
     }
     if (least) {
-      const options = [];
+      const options = [],
+        // a side of the larger frame cannot stop beside an arrow that goes around the boxes
+        besideArrow = x =>
+          edges.some(({ pts }) =>
+            pts.some(([u, v], i) => {
+              const [w, z] = pts[i + 1] ?? [u, v];
+              return Math.abs(u - w) < 1 && Math.abs(v - z) > 20 && Math.abs(u - x) < BORDER_ROOM;
+            }),
+          );
       for (const side of [2, 0])
         for (let d = 8; d < width + 2 * margin; d += 8) {
           const x = side ? frame[2] + d - margin - half : frame[0] - d + margin + half;
-          if (covered(x)) continue;
+          if (covered(x) || besideArrow(side ? frame[2] + d : frame[0] - d)) continue;
           options.push([side, x, d]);
           break;
         }

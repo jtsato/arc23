@@ -82,9 +82,9 @@
     const corner = arrows.straight && !bends ? 6 : 30;
     // the same path around the boxes is asked for many times, when two ports swap and swap back
     const paths = new Map(),
-      pathAround = (A, la, B, lb) => {
+      pathAround = (A, la, B, lb, frame) => {
         const key = `${A} ${la} ${B} ${lb}`;
-        if (!paths.has(key)) paths.set(key, routeAround(A, la, B, lb, nodes));
+        if (!paths.has(key)) paths.set(key, routeAround(A, la, B, lb, nodes, frame));
         return paths.get(key);
       };
     const inset = (n, v) => box.inset(n.kind)[v],
@@ -325,7 +325,7 @@
   }
 
   // the arrows of boxes placed by hints: each one leaves from the side that faces the other box
-  function routeSides(view, horizontal, { nodes, lift }, byId, tools) {
+  function routeSides(view, horizontal, { nodes, lift }, { byId, frame }, tools) {
     const isStraight = view.style.arrows.straight,
       { isHeaded, curve, bend, corner, pathAround, routes, makeEdge, straight, untangle, port } = tools;
     // each arrow leaves from the side that faces the other box
@@ -360,10 +360,11 @@
       const good = options.find(([p, q]) => !hits(connect(port(a, p, 0), p, port(b, q, 0)), e, 14)) || options[0];
       routes.push({ ...e, sideA: good[0], sideB: good[1], portA: 0, portB: 0, na: a, nb: b });
     }
+    // a person of the same row is drawn a little higher, and that alone does not put its arrow above the others
     const sides = new Map(),
       join = (n, l, o, e, k) => {
         const c = n.id + l;
-        (sides.get(c) || sides.set(c, []).get(c)).push({ e, k, l, v: l === 'r' || l === 'l' ? o.y : o.x });
+        (sides.get(c) || sides.set(c, []).get(c)).push({ e, k, l, v: l === 'r' || l === 'l' ? o.y + lift(o) : o.x });
       };
     routes.forEach(e => {
       join(e.na, e.sideA, e.nb, e, 'portA');
@@ -396,7 +397,7 @@
         long = false,
         bent = false;
       if (hits(pts, e, 10)) {
-        const k = pathAround(A, e.sideA, B, e.sideB);
+        const k = pathAround(A, e.sideA, B, e.sideB, frame);
         if (k) {
           elbow = k;
           long = true;

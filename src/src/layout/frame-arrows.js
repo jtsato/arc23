@@ -94,7 +94,7 @@
               const h = f === 'r' || f === 'l',
                 A = port(n, l, 0),
                 B = onFrame(f, h ? frame[1] + (frame[3] - frame[1]) * k : frame[0] + (frame[2] - frame[0]) * k),
-                q = routeAround(A, l, B, { r: 'l', l: 'r', b: 't', t: 'b' }[f], nodes);
+                q = routeAround(A, l, B, { r: 'l', l: 'r', b: 't', t: 'b' }[f], nodes, frame);
               if (!q) continue;
               const p = densify(roundCorners(q, corner)),
                 z = q.reduce((s, a, i) => (i ? s + Math.hypot(a[0] - q[i - 1][0], a[1] - q[i - 1][1]) + 60 : 0), 0),

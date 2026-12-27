@@ -228,3 +228,119 @@ test('c4Arrows curved: smooth curves where the arrow is free, straight when alig
   }
   assert.ok(curves > 100 && aligned > 100, `${curves} curves, ${aligned} aligned`);
 });
+
+// a system with three boxes in a row or in a column, and someone outside connected to the farthest one
+const shopOf = (kind, hint, arrow = 'customer -> shop.site "Buys through" "HTTPS"') =>
+  Arc23.parse(`customer = ${kind} "Customer"
+shop = system "Shop" {
+  orders = service "Orders"
+  db = database "Database"
+  site = web "Site"
+  site -> orders "Sends orders to"
+  orders -> db "Writes in"
+  db ${hint} orders
+  site ${hint} db
+}
+${arrow}`);
+
+// the drawings of a level in every style, with straight and curved arrows, in both directions
+const drawings = (model, level) =>
+  Arc23.STYLES.flatMap(style =>
+    ['horizontal', 'vertical'].flatMap(direction =>
+      [false, true].map(curved => [
+        `${style}, ${direction}${curved ? ', curved' : ''}`,
+        Arc23.compose(model, level, 1200, 750, direction, style, undefined, false, curved),
+      ]),
+    ),
+  );
+
+const behindBoxes = S =>
+  S.edges.flatMap(e =>
+    S.nodes
+      .filter(
+        n =>
+          n.id !== e.a &&
+          n.id !== e.b &&
+          e.pts.some(([x, y]) => x > n.x && x < n.x + Arc23.BOX_WIDTH && y > n.y && y < n.y + Arc23.BOX_HEIGHT),
+      )
+      .map(n => `${e.a} -> ${e.b} behind ${n.id}`),
+  );
+
+// the straight stretches of an arrow of more than 40 px, as [axis they keep, where, from, to]
+const longStretches = e => {
+  const found = [];
+  for (const k of [0, 1])
+    for (let i = 1, from = 0; i <= e.pts.length; i++) {
+      if (i < e.pts.length && Math.abs(e.pts[i][k] - e.pts[from][k]) < 0.5) continue;
+      const [a, b] = [e.pts[from], e.pts[i - 1]];
+      if (Math.abs(a[1 - k] - b[1 - k]) > 40)
+        found.push([k, a[k], Math.min(a[1 - k], b[1 - k]), Math.max(a[1 - k], b[1 - k])]);
+      from = i - 1;
+      if (Math.abs(e.pts[i]?.[k] - e.pts[from][k]) >= 0.5) from = i;
+    }
+  return found;
+};
+const besideBorder = S =>
+  S.edges.flatMap(e =>
+    longStretches(e)
+      .filter(
+        ([k, at, from, to]) =>
+          Math.min(Math.abs(at - S.frame[k]), Math.abs(at - S.frame[k + 2])) < 12 &&
+          Math.min(to, S.frame[3 - k]) - Math.max(from, S.frame[1 - k]) > 40,
+      )
+      .map(([k, at]) => `${e.a} -> ${e.b} at ${k ? 'y' : 'x'} ${at}, frame ${S.frame}`),
+  );
+
+test('an arrow of a person goes around the boxes in its way, whether it leaves or arrives', () => {
+  for (const arrow of ['customer -> shop.site "Buys through" "HTTPS"', 'shop.site -> customer "Sends a receipt to"'])
+    for (const kind of ['person', 'external'])
+      for (const hint of ['right-of', 'left-of', 'below', 'above'])
+        for (const [name, S] of drawings(shopOf(kind, hint, arrow), 'shop'))
+          assert.deepEqual(behindBoxes(S), [], `${name}, ${kind}, ${hint}, ${arrow}`);
+});
+
+test('an arrow of a queue goes around the boxes above and below it', () => {
+  const model = Arc23.parse(
+    's = system "S" {\n  a = queue "A"\n  b = service "B"\n  c = queue "C"\n  b below a\n  c below b\n  a -> c "Sends to"\n}\nu = person "U"\nu -> s.a "Uses"',
+  );
+  for (const [name, S] of drawings(model, 's')) assert.deepEqual(behindBoxes(S), [], name);
+});
+
+test('no arrow runs beside the border of the frame', () => {
+  for (const kind of ['person', 'external'])
+    for (const hint of ['right-of', 'left-of', 'below', 'above'])
+      for (const [name, S] of drawings(shopOf(kind, hint), 'shop'))
+        assert.deepEqual(besideBorder(S), [], `${name}, ${kind}, ${hint}`);
+});
+
+test('a frame that grows for its title does not stop beside an arrow', () => {
+  const model = Arc23.parse(`s = system "S" {
+  n0 = storage "Box 0"
+  n1 = person "Box 1"
+  n2 = database "Box 2"
+  n3 = service "Box 3"
+  n1 below n0
+  n2 below n1
+  n3 below n0
+  n2 -> n0 "Reads data in the" "HTTPS"
+  n1 -> n2 "Reads data in the" "HTTPS"
+}
+o0 = external "Out 0"
+o1 = external "Out 1"
+s.n2 -> o0 "Sends to"
+s.n1 -> o0 "Sends to"
+s.n1 -> o1 "Sends to"`);
+  for (const [name, S] of drawings(model, 's')) assert.deepEqual(besideBorder(S), [], name);
+});
+
+test('in a row, the arrow of a person and the one between boxes go around by different sides, in every style', () => {
+  for (const [name, S] of drawings(shopOf('person', 'right-of'), 'shop')) {
+    const [a, b] = ['shop.site shop.orders', 'customer shop.site'].map(ends =>
+      longStretches(S.edges.find(e => `${e.a} ${e.b}` === ends)),
+    );
+    const shared = a.filter(p =>
+      b.some(q => p[0] === q[0] && Math.abs(p[1] - q[1]) < 8 && Math.min(p[3], q[3]) - Math.max(p[2], q[2]) > 40),
+    );
+    assert.deepEqual(shared, [], name);
+  }
+});

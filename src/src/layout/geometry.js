@@ -95,10 +95,10 @@
         for (let up; i && cost < costs[(up = (i - 1) >> 1)]; i = up) move(i, up);
         put(i, cost, count++, item);
       },
-      // gives [cost, item], or undefined when there is nothing left
+      // gives the item, or undefined when there is nothing left
       pop() {
         if (!costs.length) return;
-        const first = [costs[0], items[0]],
+        const first = items[0],
           cost = costs.pop(),
           order = orders.pop(),
           item = items.pop(),
@@ -122,12 +122,19 @@
   // how many times two lines cross
   function countCrossings(p, q) {
     let c = 0;
-    // the rectangles of the second line skip at once the segments that are far from it
+    // the rectangles of each line skip at once the segments that are far from the other
     const { parts, all } = rectanglesOf(q),
-      own = rectanglesOf(p).all;
+      { parts: ownParts, all: own } = rectanglesOf(p);
     if (own[2] < all[0] || own[0] > all[2] || own[3] < all[1] || own[1] > all[3]) return 0;
     const L = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     for (let i = 1; i < p.length; i++) {
+      if (i % PART === 1) {
+        const r = ownParts[(i - 1) / PART];
+        if (all[2] < r[0] || all[0] > r[2] || all[3] < r[1] || all[1] > r[3]) {
+          i += PART - 1;
+          continue;
+        }
+      }
       const a = p[i - 1],
         b = p[i],
         x0 = Math.min(a[0], b[0]),
@@ -188,15 +195,46 @@
       });
     });
 
-  // right-angled path around the boxes, with as few turns as possible
-  function routeAround(A, la, B, lb, nodes) {
+  // A path beside the border of the frame looks like part of it. Closer than BORDER_ROOM, each px costs as much as
+  // BORDER_COST px: it is taken only when there is no other way. BORDER_LANE is where a path beside the border goes, on
+  // both sides of it, but inside only when LANE_ROOM is left to the boxes there
+  const BORDER_ROOM = 12,
+    BORDER_COST = 20,
+    BORDER_LANE = 14,
+    LANE_ROOM = 20;
+
+  // right-angled path around the boxes, with as few turns as possible, and away from the border of the frame, if there is one
+  function routeAround(A, la, B, lb, nodes, frame) {
     const N = { r: [1, 0], l: [-1, 0], b: [0, 1], t: [0, -1] },
-      model = 26,
-      a = [A[0] + N[la][0] * model, A[1] + N[la][1] * model],
-      b = [B[0] + N[lb][0] * model, B[1] + N[lb][1] * model],
+      start = 26,
+      // The first turn of an arrow, out of the room that no path enters around a box. A shape narrower than its box, such
+      // as a person, has the end of the arrow inside the box: there, it is counted from the side of the box
+      turnOf = ([x, y], l) => {
+        const [u, v] = N[l],
+          own = nodes.find(n => x > n.x && x < n.x + BOX_WIDTH && y > n.y && y < n.y + BOX_HEIGHT),
+          deep = own ? { r: own.x + BOX_WIDTH - x, l: x - own.x, b: own.y + BOX_HEIGHT - y, t: y - own.y }[l] : 0,
+          far = start - deep < 16 ? start + deep : start;
+        return [x + u * far, y + v * far];
+      },
+      a = turnOf(A, la),
+      b = turnOf(B, lb),
       un = l => [...new Set(l.map(v => Math.round(v * 10) / 10))].sort((x, y) => x - y);
-    const X = un([a[0], b[0], (a[0] + b[0]) / 2, ...nodes.flatMap(n => [n.x - 34, n.x + BOX_WIDTH + 34])]),
-      Y = un([a[1], b[1], (a[1] + b[1]) / 2, ...nodes.flatMap(n => [n.y - 34, n.y + BOX_HEIGHT + 34])]),
+    // the lines of the grid along an axis: beside the boxes and, where one of these is too close to a border of the
+    // frame, beside that border
+    const linesOf = (k, size) => {
+      const at = n => (k ? n.y : n.x),
+        lines = [a[k], b[k], (a[k] + b[k]) / 2, ...nodes.flatMap(n => [at(n) - 34, at(n) + size + 34])],
+        lanes = (frame ? [frame[k], frame[k + 2]] : []).flatMap((border, last) => {
+          if (!lines.some(v => Math.abs(v - border) < BORDER_ROOM)) return [];
+          const out = last ? BORDER_LANE : -BORDER_LANE,
+            inside = border - out,
+            room = n => (last ? inside - at(n) - size : at(n) - inside);
+          return nodes.some(n => !n.ext && room(n) < LANE_ROOM) ? [border + out] : [border + out, inside];
+        });
+      return un([...lines, ...lanes]);
+    };
+    const X = linesOf(0, BOX_WIDTH),
+      Y = linesOf(1, BOX_HEIGHT),
       nx = X.length,
       nearest = (l, v) => l.reduce((k, x, i) => (Math.abs(x - v) < Math.abs(l[k] - v) ? i : k), 0);
     // the steps of the grid that a box is in the way of: to the right of a point, and below it
@@ -227,47 +265,66 @@
       for (let i = i0; i < nx && X[i] < x1; i++)
         for (let j = Math.max(0, j0 - 1); j + 1 < ny && Y[j] < y1; j++) below[j * nx + i] = 1;
     }
+    // the lines of the grid too close to a border, and how much of a step on one of them goes beside it
+    const closeTo = (l, k) =>
+        l.map(v => !!frame && Math.min(Math.abs(v - frame[k]), Math.abs(v - frame[k + 2])) < BORDER_ROOM),
+      closeX = closeTo(X, 0),
+      closeY = closeTo(Y, 1),
+      beside = (v, w, k) => Math.max(0, Math.min(Math.max(v, w), frame[k + 2]) - Math.max(Math.min(v, w), frame[k]));
     const D = [
         [1, 0],
         [0, 1],
         [-1, 0],
         [0, -1],
       ],
-      start = nearest(Y, a[1]) * nx + nearest(X, a[0]),
+      from = nearest(Y, a[1]) * nx + nearest(X, a[0]),
       goal = nearest(Y, b[1]) * nx + nearest(X, b[0]),
       d0 = D.findIndex(d => d[0] === N[la][0] && d[1] === N[la][1]),
       d1 = D.findIndex(d => d[0] === -N[lb][0] && d[1] === -N[lb][1]);
     const dist = new Float64Array(nx * ny * 4).fill(1e12),
-      de = new Int32Array(nx * ny * 4).fill(-1),
+      de = new Int32Array(nx * ny * 4),
       queue = queueOf();
-    dist[start * 4 + d0] = 0;
-    queue.push(0, start * 4 + d0);
+    dist[from * 4 + d0] = 0;
+    de[from * 4 + d0] = -1;
+    queue.push(0, from * 4 + d0);
+    const end = goal * 4 + d1,
+      done = new Uint8Array(nx * ny * 4);
     let g = null;
-    for (let next = queue.pop(); next; next = queue.pop()) {
-      const [c, e] = next;
-      if (c > dist[e]) continue;
-      const v = e >> 2,
-        d = e & 3;
-      if (v === goal && d === d1) {
+    for (let e = queue.pop(); e !== undefined; e = queue.pop()) {
+      // the first time that one comes is the one of its lowest cost
+      if (done[e]) continue;
+      done[e] = 1;
+      if (e === end) {
         g = e;
         break;
       }
-      const i = v % nx,
+      const c = dist[e],
+        v = e >> 2,
+        d = e & 3,
+        i = v % nx,
         j = (v - i) / nx;
       for (let t = 0; t < 4; t++) {
-        if ((t + 2) % 4 === d) continue;
+        if ((t ^ 2) === d) continue;
         let w = v,
-          cc = c + (t !== d ? 90 : 0);
+          cc = c + 90;
         if (t === d) {
           const p = i + D[t][0],
             q = j + D[t][1];
           if (p < 0 || q < 0 || p >= nx || q >= ny) continue;
-          if (D[t][0] ? right[j * nx + Math.min(i, p)] : below[Math.min(j, q) * nx + i]) continue;
+          if (p !== i) {
+            if (right[j * nx + Math.min(i, p)]) continue;
+            cc = c + Math.abs(X[p] - X[i]);
+            if (closeY[j]) cc += BORDER_COST * beside(X[i], X[p], 0);
+          } else {
+            if (below[Math.min(j, q) * nx + i]) continue;
+            cc = c + Math.abs(Y[q] - Y[j]);
+            if (closeX[i]) cc += BORDER_COST * beside(Y[j], Y[q], 1);
+          }
           w = q * nx + p;
-          cc += Math.abs(X[p] - X[i]) + Math.abs(Y[q] - Y[j]);
         }
         const s = w * 4 + t;
-        if (cc < dist[s]) {
+        // one that costs more than a path already found to the end would never be used
+        if (cc < dist[s] && cc <= dist[end]) {
           dist[s] = cc;
           de[s] = e;
           queue.push(cc, s);
@@ -373,6 +430,7 @@
   Object.assign(Arc23, {
     BOX_WIDTH,
     BOX_HEIGHT,
+    BORDER_ROOM,
     frameMargins,
     titleBaseOf,
     slotBeside,
