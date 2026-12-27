@@ -1,6 +1,6 @@
 // The header: menu, style, theme and path of levels.
 (Arc23 => {
-  const { editor, interfaceIcon, escapeXml, STYLE_LIST } = Arc23;
+  const { editor, interfaceIcon, escapeXml, LANGUAGE_LIST, STYLE_LIST } = Arc23;
 
   const {
     state,
@@ -72,6 +72,13 @@
       return `<button id="menu-${id}" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span data-i18n="${key}">${escapeXml(t(key))}</span></button>`;
     }).join(''),
   );
+
+  // an option for each language, by its own name
+  $('languages').innerHTML = LANGUAGE_LIST.map(
+    ({ id, tag, name }) =>
+      `<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-language="${id}" lang="${tag}">${escapeXml(name)}</button>`,
+  ).join('');
+
   const styleButton = $('style-button'), styleMenu = $('style-menu');
   const syncStyle = () => {
     const item = styleMenu.querySelector(`[data-style="${state.style}"]`);

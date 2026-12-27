@@ -1770,7 +1770,9 @@ test('in every level of the examples and of the test models, the arrow keys reac
   console.log(`arrow keys checked in ${levels} levels`);
 });
 
-for (const f of ['en', 'pt', 'i18n']) require(`./src/locales/${f}.js`);
+// every language of the folder, and then the choice between them
+const LANGUAGE_FILES = filesIn('locales').filter(f => f !== 'locales/i18n.js');
+for (const f of [...LANGUAGE_FILES, 'locales/i18n.js']) require('./src/' + f);
 const { texts: TEXTS, translate } = Arc23;
 const placeholders = text => (text.match(/\{\w+\}/g) || []).sort().join();
 
@@ -1788,13 +1790,36 @@ test('both languages have the same texts, none empty, with the same placeholders
   }
 });
 
+test('every language says what it is, and has in its file the same texts as English, none empty', () => {
+  const list = Arc23.LANGUAGE_LIST,
+    english = list.find(l => l.id === 'en').texts;
+  assert.deepEqual(list.map(l => `locales/${l.id}.js`).sort(), LANGUAGE_FILES);
+  for (const key of ['id', 'name', 'tag', 'place']) assert.equal(new Set(list.map(l => l[key])).size, list.length, key);
+  const codes = list.flatMap(l => l.browser);
+  assert.equal(new Set(codes).size, codes.length, 'a code of the browser for two languages');
+  for (const { id, name, tag, browser, place, texts } of list) {
+    assert.ok(id && name && Number.isFinite(place), id);
+    assert.equal(Intl.getCanonicalLocales(tag)[0], tag);
+    assert.ok(browser.length && browser.every(c => /^[a-z]+(-[a-z0-9]+)*$/.test(c)), `${id}: in lower case`);
+    assert.deepEqual(Object.keys(texts).sort(), Object.keys(english).sort(), id);
+    for (const key in english) {
+      const [a, b] = [english, texts].map(t => [t[key]].flat());
+      assert.equal(b.length, a.length, `${id} ${key}: one text or two forms`);
+      a.forEach((text, i) => {
+        assert.ok(b[i].trim(), `${id} ${key} is empty`);
+        assert.equal(placeholders(b[i]), placeholders(text), `${id} ${key}`);
+      });
+    }
+  }
+});
+
 test('every text the screen uses exists, and every text is used', () => {
   const { en } = TEXTS,
     prefixes = [...new Set(Object.keys(en).map(k => k.split('.')[0]))].join('|'),
     html = read('editor.html'),
     sources = ['editor', 'examples', 'exports', 'locales']
       .flatMap(filesIn)
-      .filter(f => !['locales/en.js', 'locales/pt.js'].includes(f))
+      .filter(f => !LANGUAGE_FILES.includes(f))
       .map(f => read('src/' + f)),
     used = new Set(
       [...sources, read('src/dsl/parse.js'), read('src/dsl/edit-model.js'), read('src/notations/palette.js'), read('src/clouds/equivalences.js')].flatMap(s =>
@@ -1823,6 +1848,10 @@ test('every text the screen uses exists, and every text is used', () => {
   for (const k of ['select', 'connect', 'more']) used.add(`tool.${k}Title`);
   for (const k of ['below', 'above', 'right', 'left']) ['side.', 'drop.'].forEach(p => used.add(p + k));
   for (const k of Object.keys(Arc23.ROLE_NAMES)) used.add('role.' + k);
+  // what each word, type and template of the models is for
+  for (const { word } of Arc23.REFERENCE.words) used.add('word.' + word);
+  for (const k in Arc23.REFERENCE.kinds) used.add('about.' + k);
+  for (const { name } of Arc23.REFERENCE.templates) used.add('template.' + name);
   for (const level of ['', 'Overview'])
     for (const k of ['Positions', 'Direction', 'Both']) used.add('dialog.rearrange' + level + k);
   assert.deepEqual(
@@ -3079,11 +3108,17 @@ test('the short manual for an AI fits in one message and names every type', () =
 });
 
 test('the source of the manuals describes every word, type and template, in both languages', () => {
-  const { words, kinds, templates, kindInfo } = Arc23.REFERENCE;
+  const { words, kinds, templates, describedAs, kindInfo } = Arc23.REFERENCE;
   for (const kind of Object.keys(Arc23.ICONS)) assert.ok(kindInfo(kind), kind);
   for (const kind in kinds) assert.ok(kind in Arc23.ICONS && !Arc23.PRODUCTS[kind]?.like, kind);
   for (const side of Object.values(Arc23.SIDE_KEYWORDS)) assert.ok(words.some(w => w.word === side), side);
-  for (const { about } of [...words, ...Object.values(kinds), ...templates]) assert.ok(about.en && about.pt);
+  for (const language of ['en', 'pt'])
+    for (const key of [
+      ...words.map(w => 'word.' + w.word),
+      ...Object.keys(Arc23.ICONS).map(k => 'about.' + describedAs(k)),
+      ...templates.map(t => 'template.' + t.name),
+    ])
+      assert.ok(TEXTS[language][key], `${language} ${key}`);
   assert.deepEqual(templates.map(t => t.name), ['sys', 'svc', 'link', 'metadata']);
   const inside = { link: t => `from = service "A"\nto = service "B"\n${t}`, metadata: t => `a = service "A" {\n${t}\n}` };
   for (const t of templates) assert.doesNotThrow(() => valid((inside[t.name] || (x => x))(t.text)), t.name);

@@ -12,7 +12,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - No change goes in without the tests passing.
 - Every fixed defect gets a test that failed before.
 - Every new shortcut goes in the list of shortcuts of the editor.
-- Every text of the screen is in `src/locales/en.js` and in `src/locales/pt.js`, with the same key. The ones that name a style are in the file of the style, in both languages. A new error of the core has a key too, besides the message in English. A test checks both.
+- Every text of the screen is in the file of each language, in `src/locales/`, with the same key. The ones that name a style are in the file of the style, by language. A new error of the core has a key too, besides the message in English. A test checks both.
 - Code, comments, tests and documentation are in English.
 - Each version adds a short entry at the top of the CHANGELOG and updates the ROADMAP, and the zip has the number in its name.
 
@@ -35,6 +35,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `manual.js` | Writes the lists of `LANGUAGE.md` and `LANGUAGE-AI.md`, and `LANGUAGE.html` from the first. After changing kinds, words or errors, run `node manual.js`. A new error also needs its reason there. Never edit the `.html` |
 | `LANGUAGE.md`, `LANGUAGE.html`, `LANGUAGE-AI.md` | The manual of the language, its page and the short version for an AI |
 | `src/` | The code, one folder for each subject. See below |
+| `style.fixture.js` | A style that does not exist, which the tests of `test.js` and of the browser add to a copy of the tool |
 | `ci/` | Ready-made pipelines, for GitHub and GitLab, for whoever uses the tool |
 | `example/` | Example models and the generated images. The pipeline of the repository, in `.github/`, draws them again |
 
@@ -66,7 +67,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `dsl/parse` | Reads the text of a model |
 | `dsl/edit-model` | Moves, copies and pastes boxes in the text, and writes their metadata and other properties |
 | `dsl/format` | Tidies the spaces and blank lines of the text of a model |
-| `dsl/reference` | The words, kinds and templates, with their descriptions, for the manual and the autocomplete |
+| `dsl/reference` | The words, kinds and templates, for the manual and the autocomplete. Their descriptions are in the languages |
 | `dsl/kinds` | The generic types, and the list of all of them with the ones of each cloud |
 | `layout/view` | Decides what a level shows |
 | `layout/geometry`, `layout/lines` | Sizes, spots, paths and questions about lines |
@@ -92,7 +93,8 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
 | `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `positions`, `connections`, `clipboard` and `pulse` (the light on the arrows) |
 | `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked` and `shortcuts`. `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
-| `locales/en`, `locales/pt`, `locales/i18n` | The texts of the screen in each language, and the choice of the language |
+| `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
+| `locales/i18n` | The choice of the language, and the text of a key in it |
 | `examples/examples` | The examples |
 | `exports/excalidraw`, `exports/png`, `exports/drawio` | The copy to Excalidraw, the image of the level and the copy to draw.io |
 | `exports/excalidraw/`, `exports/drawio/` | The translation of each style to the other tool, in a file with the name of the style: its colors, shapes and arrows there (decision 26). What a translation says is at the top of the generic one, `GENERIC`, in the file of the copy |
@@ -110,7 +112,7 @@ Every new file also needs its line in `editor.html` and, when the command line u
 
 - **A cloud:** a file in `clouds/`, with the fields of [A cloud](#a-cloud). Then run `node manual.js`. Its line in `editor.html` and in `src/index.js` goes beside the ones of the other clouds.
 - **A style:** a folder in `notations/` with its `style.js`, with the fields of [A style](#a-style). Its line in `editor.html` and in `src/index.js` goes beside the ones of the other styles. No other file names a style, and a test checks it.
-- **A language:** a file in `locales/` with every text, the texts of each style in its file, its choice in `locales/i18n`, its option in the menu, and its descriptions in `dsl/reference`.
+- **A language:** a file in `locales/`, with the fields of [A language](#a-language), and its line in `editor.html` before the one of `locales/i18n`. The command line does not use it.
 - **An icon:** for a type, a drawing in the file of its role, in `icons/`, and its name in the type. For the screen, a line in `editor/icons`.
 - **An example:** the `.arc` in `example/`, the same text in `examples/examples`, and its option in the menu.
 - **A copy or an image for another tool:** a file in `exports/`, its option in the menu, and its texts in each file of `locales/`.
@@ -125,14 +127,14 @@ Copy the file of another cloud. The language, the command line, the toolbar, Mor
 | `name`, `fullName`, `manualName` | The short name, the one in the list of the toolbar and the title in the manual |
 | `place` | Its position in every list of clouds, the lowest first |
 | `toolbar` | Its types in the toolbar, in the place of `service`, `database`, `queue`, `gateway`, `files`, `warehouse` and `nosql` |
-| `kinds` | Its types. Each has a `name`, a `role` of `colors.js`, an `icon` of `icons/`, a `shape` of `notations/shapes` and, when there is one, the `fullName` of the product. `like` is the type of `dsl/reference` that lends it the description and the example |
+| `kinds` | Its types. Each has a `name`, a `role` of `colors.js`, an `icon` of `icons/`, a `shape` of `notations/shapes` and, when there is one, the `fullName` of the product. `like` is the type of `dsl/reference` that lends it the description and the example, and nothing else |
 | `aliases` | Other names accepted in a model. Optional |
 
 Only these ask for a line in another file, when they are wanted:
 
 - To be in Change cloud: its column in every line of the two tables of `clouds/equivalences`. Without it, that menu does not offer the cloud.
 - A drawing that does not exist yet: in the file of its role, in `icons/`.
-- A type that is like no other: its description in `dsl/reference`.
+- A type that is like no other: its example in `dsl/reference`, and its description, `about.` and its name, in every file of `locales/`.
 - Another title for its types in More types, when "{name} services" does not read well in a language: `types.` and its `id`, in every file of `locales/`.
 
 #### A style
@@ -157,9 +159,24 @@ Copy the file of another style, or start from one of them with `{ ...C4_STYLE, i
 
 Only these ask for another file, when they are wanted:
 
-- To look in Excalidraw or in draw.io as that tool would draw it, and not only as rounded boxes in its colors: a file with its `id` in `exports/excalidraw/` or `exports/drawio/`, with its line in `editor.html` before the one of the copy.
+- To look in Excalidraw or in draw.io as that tool would draw it, and not only as rounded boxes in its colors: a file with its `id` in `exports/excalidraw/` or `exports/drawio/`, with its line in `editor.html` before the one of the copy. A style with outlines like the ones of C4 should have its own translation, since the generic one uses plain rectangles.
 - An icon that does not exist yet: a line in `editor/icons`.
 - Colors that a team may change: in `notations/palette`, which reads `colors.js`.
+
+#### A language
+
+Copy `locales/en` and translate its texts. The Menu, the choice by the browser, the autocomplete and the search of types read it from there, and the page stays hidden until it is translated.
+
+| Field | What it is |
+| --- | --- |
+| `id` | The name of its file and of what the browser keeps. It never changes |
+| `tag` | The code of the language for the page, the screen readers and the dates, such as `pt-BR` |
+| `name` | Its name in the Menu, in the language itself |
+| `browser` | The codes of the browser it answers to, in lower case. `pt` also answers to `pt-br` and `pt-pt`, unless another language has that code |
+| `place` | Its position in the Menu, the lowest first |
+| `texts` | Every text, with the keys of `locales/en`, and a test checks it. `word.`, `about.` and `template.` say what each word, type and template of the models is for |
+
+Only this asks for other files, when it is wanted: the names and texts of the styles, in the file of each one. Without them, they show in English.
 
 ### How the files talk to each other
 

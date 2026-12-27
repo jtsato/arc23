@@ -1,12 +1,12 @@
 // Autocomplete of the code panel: the list of what fits at the cursor, asked for with a key, and the templates of Tab.
-// The words, kinds and templates, with their descriptions, are those of the manual (dsl/reference.js).
+// The words, kinds and templates are those of the manual (dsl/reference.js), with their descriptions in the language of the screen.
 (Arc23 => {
-  const { editor, escapeXml, REFERENCE, KINDS, PRODUCTS, KIND_ALIASES, translate, findName, shortestName, shownAt } = Arc23;
+  const { editor, escapeXml, REFERENCE, KINDS, PRODUCTS, KIND_ALIASES, LANGUAGE_LIST, texts, translate, findName, shortestName, shownAt } = Arc23;
 
   const { state, $, source, record, update, markedList, kindIcon, kindLabel, clearSelection, withoutAccents, t } = editor;
 
   const list = $('complete'),
-    { words, templates, kindInfo } = REFERENCE;
+    { templates, describedAs } = REFERENCE;
 
   // reading the text, which most of the time has a line with an error: it is the one being written
 
@@ -51,21 +51,18 @@
 
   // what fits
 
-  const language = () => editor.currentLanguage();
-
-  const wordItems = names =>
-    names.map(name => ({ text: name, about: words.find(w => w.word === name).about[language()] }));
+  const wordItems = names => names.map(name => ({ text: name, about: t('word.' + name) }));
 
   function kindItems() {
     return Object.keys(KINDS).map(k => {
-      const about = kindInfo(k)?.about[language()],
+      const about = 'about.' + describedAs(k),
         label = kindLabel(k);
       return {
         text: k,
-        about: about ? `${label}: ${about}` : label,
+        about: texts.en[about] ? `${label}: ${t(about)}` : label,
         icon: k,
-        // as in More types: the name in either language, and the full name of the product
-        also: [label, PRODUCTS[k]?.fullName, ...['en', 'pt'].map(l => PRODUCTS[k]?.name || translate(l, 'kind.' + k))],
+        // as in More types: the name in any language, and the full name of the product
+        also: [label, PRODUCTS[k]?.fullName, ...LANGUAGE_LIST.map(l => PRODUCTS[k]?.name || translate(l.id, 'kind.' + k))],
       };
     });
   }

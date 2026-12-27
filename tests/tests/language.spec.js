@@ -60,6 +60,29 @@ for (const [locale, expected, undo] of [
     });
   });
 
+for (const saved of [null, 'en'])
+  test(`a page in English is not hidden while its scripts come, with ${saved} chosen`, async ({ editor: { page } }) => {
+    if (saved) await page.addInitScript(l => localStorage.setItem('language-v1', l), saved);
+    let release;
+    const wait = new Promise(r => (release = r));
+    await page.route('http://arc23.test/**', async route => {
+      const file = new globalThis.URL(route.request().url()).pathname.slice(1);
+      if (file.endsWith('/i18n.js')) await wait;
+      await route.fulfill({ path: path.join(TOOL, file) });
+    });
+    await page.goto('http://arc23.test/editor.html', { waitUntil: 'commit' });
+    await expect(page.locator('#menu-button')).toBeVisible();
+    release();
+    await expect(page.locator('#title')).toHaveText('E-commerce Platform');
+  });
+
+test('a saved language that does not exist gives the one of the browser', async ({ editor: { page } }) => {
+  await page.addInitScript(() => localStorage.setItem('language-v1', 'xx'));
+  await page.goto(URL);
+  expect(await language(page)).toBe('en');
+  await expect(button(page, 'Undo')).toBeVisible();
+});
+
 test.describe('a browser in Portuguese', () => {
   test.use({ locale: 'pt-BR' });
 

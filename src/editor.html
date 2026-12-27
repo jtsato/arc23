@@ -11,13 +11,14 @@
         if (localStorage.getItem('tema-v1') === 'dark') document.documentElement.dataset.theme = 'dark';
       } catch (e) {}
     </script>
-    <!-- in Portuguese, the page stays hidden until its texts are translated, so that English does not show first -->
+    <!-- in a language that is not the one of this page, it stays hidden until i18n.js translates it, so that English does not show first -->
     <script data-guard="language">
+      var wanted = navigator.language;
       try {
-        var chosen = localStorage.getItem('language-v1');
-        if (chosen !== 'en' && (chosen === 'pt' || /^pt\b/i.test(navigator.language)))
-          document.documentElement.className = 'translating';
+        wanted = localStorage.getItem('language-v1') || wanted;
       } catch (e) {}
+      if (String(wanted).split('-')[0].toLowerCase() !== document.documentElement.lang)
+        document.documentElement.className = 'translating';
       addEventListener('load', function () {
         document.documentElement.className = '';
       });
@@ -82,10 +83,8 @@
             <!-- after it, in panels/menu, the choices that the styles give -->
             <hr />
             <div id="language-label" data-i18n="menu.language">Language</div>
-            <div role="group" aria-labelledby="language-label">
-              <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-language="en" lang="en">English</button>
-              <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-language="pt" lang="pt-BR">Português</button>
-            </div>
+            <!-- the languages come from their files, in panels/menu -->
+            <div id="languages" role="group" aria-labelledby="language-label"></div>
           </div>
         </div>
       </div>

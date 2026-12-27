@@ -1770,7 +1770,7 @@ main:has(#panel:not([hidden])) #change-cloud {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* in Portuguese, the page stays hidden until its texts are translated */
+/* in any language but English, the page stays hidden until its texts are translated */
 html.translating body {
   visibility: hidden;
 }

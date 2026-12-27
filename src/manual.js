@@ -5,9 +5,9 @@ const fs = require('node:fs'),
   Arc23 = require('./src/index.js');
 require('./src/locales/en.js');
 
-const { KINDS, CLOUD_LIST, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, STYLE_LIST, texts } = Arc23,
-  { words, kindInfo } = REFERENCE,
-  en = texts.en,
+const { LANGUAGE_LIST, KINDS, CLOUD_LIST, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, STYLE_LIST } = Arc23,
+  { words, describedAs, kindInfo } = REFERENCE,
+  en = LANGUAGE_LIST.find(l => l.id === 'en').texts,
   FILES = ['LANGUAGE.md', 'LANGUAGE-AI.md'],
   INSIDE_SERVICE = ['component', 'api', 'rules', 'repository', 'publisher', 'integration'],
   generic = Object.keys(KINDS).filter(k => !PRODUCTS[k]),
@@ -87,14 +87,14 @@ const usesOf = group =>
   group
     .map(k => {
       const like = Object.keys(PRODUCTS).filter(x => PRODUCTS[x].like === k);
-      return `- ${[k, ...like].join(', ')}: ${kindInfo(k).about.en}`;
+      return `- ${[k, ...like].join(', ')}: ${en['about.' + describedAs(k)]}`;
     })
     .join('\n');
 
 const [firstCloud, ...otherClouds] = CLOUD_LIST.map(c => c.name);
 
 const LISTS = {
-  words: () => table(['Word', 'Written as', 'What it does'], words.map(w => [code(w.word), code(w.write), w.about.en])),
+  words: () => table(['Word', 'Written as', 'What it does'], words.map(w => [code(w.word), code(w.write), en['word.' + w.word]])),
   types: () =>
     GROUPS.map(
       ([group, kinds]) =>

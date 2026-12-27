@@ -1,7 +1,11 @@
 // The language of the screen: chooses it, gives the text of a key and translates the page. The drawing, the images,
 // the .arc text and the command line stay in English.
 (Arc23 => {
-  const { texts, STYLE_LIST } = Arc23;
+  const { LANGUAGE_LIST, STYLE_LIST } = Arc23;
+
+  LANGUAGE_LIST.sort((a, b) => a.place - b.place);
+  // the texts of each language, by its id. The ones that a language does not have are in English
+  const texts = Object.fromEntries(LANGUAGE_LIST.map(l => [l.id, { ...l.texts }]));
 
   // each style has its texts in its own file: its name, the name of the choice it gives in the Preferences, and others
   for (const { id, name, arrows, texts: others } of STYLE_LIST) {
@@ -22,18 +26,26 @@
     });
   }
 
-  Arc23.translate = translate;
+  Object.assign(Arc23, { texts, translate });
   if (typeof document === 'undefined') return;
 
   const { editor } = Arc23,
-    LOCALES = { en: 'en', pt: 'pt-BR' };
+    find = test => LANGUAGE_LIST.find(test)?.id;
+
+  // the language of a code of the browser, such as pt-BR: the one that answers to all of it or, if none does, to its start
+  function languageOf(code) {
+    for (let c = String(code).toLowerCase(); c; c = c.slice(0, Math.max(0, c.lastIndexOf('-')))) {
+      const found = find(l => l.browser.includes(c));
+      if (found) return found;
+    }
+  }
 
   let language = '';
   try {
     language = localStorage.getItem('language-v1');
   } catch {}
   // until the person chooses, the language of the browser
-  if (!Object.hasOwn(LOCALES, language)) language = /^pt\b/i.test(navigator.language) ? 'pt' : 'en';
+  language = find(l => l.id === language) || languageOf(navigator.language) || 'en';
 
   const t = (key, values) => translate(language, key, values);
 
@@ -43,8 +55,10 @@
   // what the page has written in it, marked with data-i18n and the like
   const ATTRIBUTES = { 'data-i18n-title': 'title', 'data-i18n-label': 'aria-label', 'data-i18n-placeholder': 'placeholder' };
 
+  const locale = () => LANGUAGE_LIST.find(l => l.id === language).tag;
+
   function translatePage() {
-    document.documentElement.lang = LOCALES[language];
+    document.documentElement.lang = locale();
     document.querySelectorAll('[data-i18n]').forEach(e => (e.textContent = t(e.dataset.i18n)));
     for (const [data, name] of Object.entries(ATTRIBUTES))
       document.querySelectorAll(`[${data}]`).forEach(e => e.setAttribute(name, t(e.getAttribute(data))));
@@ -73,6 +87,6 @@
     onLanguage,
     setLanguage,
     currentLanguage: () => language,
-    locale: () => LOCALES[language],
+    locale,
   });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

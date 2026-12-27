@@ -1,6 +1,6 @@
 // The toolbar and the list of types.
 (Arc23 => {
-  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, lineIcon, texts, translate } = Arc23;
+  const { editor, CLOUD_LIST, LANGUAGE_LIST, PRODUCTS, escapeXml, lineIcon, texts, translate } = Arc23;
 
   const {
     state,
@@ -228,8 +228,8 @@
 
   const listTypes = () => {
     const q = withoutAccents($('types-search').value.trim()),
-      // by the name in the code, by the name in either language, or by the full name of the product
-      names = k => [k, PRODUCTS[k]?.fullName, ...['en', 'pt'].map(l => PRODUCTS[k]?.name || translate(l, 'kind.' + k))].join(' '),
+      // by the name in the code, by the name in any language, or by the full name of the product
+      names = k => [k, PRODUCTS[k]?.fullName, ...LANGUAGE_LIST.map(l => PRODUCTS[k]?.name || translate(l.id, 'kind.' + k))].join(' '),
       generic = [t('types.generic'), Object.keys(KIND_NAMES)],
       all = [generic, ...CLOUD_LIST.map(c => [cloudTitle(c), Object.keys(c.kinds), c.id])],
       g = (editor.typeGroups?.(all) || all)
