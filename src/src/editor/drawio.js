@@ -597,6 +597,8 @@
 
   Object.assign(editor, { drawioXml });
 
-  document.getElementById('menu-drawio').onclick = () =>
+  document.getElementById('menu-drawio').onclick = () => {
+    editor.settleDrawing();
     editor.copyText(drawioXml(), () => editor.t('msg.levelCopiedDrawio'));
+  };
 })(globalThis.Arc23);

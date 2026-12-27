@@ -16,7 +16,7 @@
       theme: '',
       // visible area: x, y, width and height
       view: [0, 0, 100, 100],
-      // line with an error in the text, or 0
+      // line with an error in the text as it is now, or 0, also before the error shows. Only code.js writes it
       errorLine: 0,
       // null, { type: box, id }, { type: boxes, ids } or { type: arrow, line }
       selection: null,
@@ -47,8 +47,6 @@
       // when the last change was recorded
       undoTime: -1e9,
       savedText: null,
-      // waits for the person to stop typing
-      inputTimer: null,
       press: null,
       lastTap: [0, ''],
       drag: null,

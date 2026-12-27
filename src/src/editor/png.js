@@ -16,6 +16,7 @@
         state.scene.theme,
         editor.curvesArrows(),
       ),
+      background = themeColors(state.scene).background,
       image = new Image();
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     await image.decode();
@@ -25,7 +26,7 @@
     canvas.height = Math.round(image.naturalHeight * k);
     const context = canvas.getContext('2d');
     // the size is rounded, and without this the last line of the image could be half transparent
-    context.fillStyle = themeColors(state.scene).background;
+    context.fillStyle = background;
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     return new Promise((done, fail) => canvas.toBlob(b => (b ? done(b) : fail(new Error('no image'))), 'image/png'));
@@ -37,14 +38,16 @@
 
   async function downloadPng() {
     editor.toggleMenu(false);
+    editor.settleDrawing();
     if (!state.scene.nodes.length && !state.level) return toast(() => t('msg.nothingToSave'));
+    // the drawing may change while the image is made
+    const name = levelFileName('.png');
     let blob;
     try {
       blob = await pngBlob();
     } catch {
       return toast(() => t('msg.imageFailed'));
     }
-    const name = levelFileName('.png');
     if (await saveFile(name, blob)) toast(() => t('msg.imageDownloaded', { name }));
   }
 

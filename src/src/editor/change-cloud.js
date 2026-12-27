@@ -45,7 +45,6 @@
   // puts the text in the model and in Undo, with what was typed just before; false with an error in it
   // The zoom and the position stay: with nothing to change, nothing on the screen moves
   const settle = () => {
-    clearTimeout(state.inputTimer);
     const view = state.view;
     update();
     if (state.errorLine) return false;

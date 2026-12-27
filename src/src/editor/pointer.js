@@ -36,6 +36,8 @@
     findOwner,
     focusBox,
     isMac,
+    isPending,
+    settleDrawing,
   } = editor;
 
   const hitTest = el => ({
@@ -207,6 +209,43 @@
     drawOverlay();
   };
 
+  // Ends the drag or the connection of a button still held: the person typed, or the drawing is made again. The release
+  // then does nothing
+  const endGesture = () => {
+    if (!state.press || state.press.done) return;
+    if (state.drag || state.press.end || draggingLink) $('toast').hidden = true;
+    cancelDrag();
+    if (draggingLink) state.linkFrom = null;
+    draggingLink = false;
+    state.press.done = true;
+    drawOverlay();
+  };
+
+  // What was typed just before a press or a key may not be drawn yet. What is under it is found in the drawing that the
+  // person sees; then the drawing is brought up to date, and the same box or arrow is found again there. Gives null when
+  // it is gone
+  const settleHit = hit => {
+    if (!isPending()) return hit;
+    const { level, linkFrom, view } = state,
+      arrow = hit.arrow === undefined ? null : state.scene.edges[hit.arrow],
+      old = hit.box && sceneBox(hit.box);
+    // with an error in the text, the drawing is the same as before
+    if (!settleDrawing()) return hit;
+    if (state.level !== level || (linkFrom && !state.linkFrom)) return null;
+    if (arrow) {
+      // a level has one arrow of each kind from a box to another (view.js, of the core)
+      const i = state.scene.edges.findIndex(e => e.a === arrow.a && e.b === arrow.b && e.dash === arrow.dash);
+      return i < 0 ? null : { ...hit, arrow: i };
+    }
+    if (hit.box) {
+      const n = sceneBox(hit.box);
+      if (!n) return null;
+      // the box stays under the pointer, or it would be dropped on another one
+      setView([view[0] + n.x - old.x, view[1] + n.y - old.y, view[2], view[3]]);
+    }
+    return hit;
+  };
+
   const drawRubberBand = (x, y) => {
     const n = sceneBox(state.linkFrom);
     if (!n) return;
@@ -226,6 +265,7 @@
     const grab = !pointers.size && grabButton(e);
     if (grab) {
       moved = 0;
+      settleDrawing();
       state.press = { grab, id: e.pointerId, start: [e.clientX, e.clientY] };
       // from the press on: the release is heard even outside the window
       try {
@@ -235,8 +275,14 @@
       moved = 0;
       // still on the way to another level: arrives first, and looks at what is under the pointer there
       const again = secondClick(e),
-        arrived = !again && stopAnimation();
-      state.press = hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : e.target);
+        arrived = !again && stopAnimation(),
+        redrawn = isPending();
+      state.press = settleHit(hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : e.target)) || { done: true };
+      // the element that was pressed has left the page, and the events of the pointer would go with it
+      if (redrawn)
+        try {
+          drawing.setPointerCapture(e.pointerId);
+        } catch {}
       state.press.end = state.mode === 'select' ? e.target.dataset?.end : undefined;
       state.press.start = [e.clientX, e.clientY];
       state.press.shift = e.shiftKey;
@@ -258,7 +304,7 @@
         state.found = '';
         drawOverlay();
       }
-      draggingLink = state.mode === 'connect' && !!state.press.box;
+      draggingLink = state.mode === 'connect' && !!state.press.box && !state.press.done;
       if (draggingLink && !state.linkFrom) {
         state.linkFrom = state.press.box;
         state.press.first = true;
@@ -602,5 +648,5 @@
     { passive: false },
   );
 
-  Object.assign(editor, { pointers, cancelDrag, tap, middlePressed });
+  Object.assign(editor, { pointers, cancelDrag, endGesture, settleHit, tap, middlePressed });
 })(globalThis.Arc23);

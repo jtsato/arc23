@@ -243,7 +243,6 @@
 
   // one step of undo, apart from what was typed before and from what will be typed after
   function write(text, from, to) {
-    clearTimeout(state.inputTimer);
     record(true);
     source.focus();
     source.setRangeText(text, from, to, 'end');

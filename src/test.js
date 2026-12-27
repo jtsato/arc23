@@ -1180,7 +1180,7 @@ function editorInNode() {
     $: () => ({}),
     toast: () => {},
     smoothly: change => change(),
-    canEdit: () => true,
+    settleDrawing: () => true,
     parentId: id => id.split('.').slice(0, -1).join('.'),
     levelName: id => id,
     plural: (n, one, more) => `${n} ${n === 1 ? one : more}`,
@@ -3210,7 +3210,7 @@ function textEditor(text, id = null, level = '') {
     state, source, $: () => panel, onLanguage() {}, parentId: id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
     t: (key, values) => ({ key, values }), toast: fn => notices.push(fn()), kindName: () => 'Service', select() {},
     smoothly: f => f(), drawOverlay() {}, sceneBox: id => ({ id }), selectedArrow: () => state.model.rels.find(r => r.line === state.selection?.line),
-    update: () => { state.model = Arc23.parse(source.value); },
+    update: () => { state.model = Arc23.parse(source.value); }, settleDrawing: () => { editor.update(); return true; },
   };
   const context = { Arc23: { ...Arc23, editor }, clearTimeout, setTimeout };
   for (const file of ['edit.js', 'connections.js', 'panel.js']) vm.runInNewContext(read('src/editor/' + file), context);

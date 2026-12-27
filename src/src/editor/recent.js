@@ -64,7 +64,6 @@
   };
 
   const listRecent = (focusId = '') => {
-    clearTimeout(state.inputTimer);
     saveRecent();
     const list = readRecent(),
       ordered = list.filter(d => d.i === state.currentId).concat(list.filter(d => d.i !== state.currentId));
@@ -111,7 +110,6 @@
   // puts a drawing on the screen; Undo starts over, because the previous one is still in the list
   function showDrawing(drawing, message) {
     editor.toggleMenu(false);
-    clearTimeout(state.inputTimer);
     clearSelection();
     editor.setMode('hand');
     state.keptDirection = null;
@@ -134,7 +132,6 @@
   }
 
   function openRecent(id) {
-    clearTimeout(state.inputTimer);
     saveRecent();
     let list = readRecent();
     const drawing = list.find(d => d.i === id);
@@ -146,7 +143,6 @@
 
   async function newDrawing(text, name, message) {
     editor.toggleMenu(false);
-    clearTimeout(state.inputTimer);
     saveRecent();
     let list = readRecent();
     // the same text is already in the list: goes back to it. An example that nobody changed takes no place

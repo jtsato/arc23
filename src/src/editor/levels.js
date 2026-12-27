@@ -82,6 +82,7 @@
   function goTo(target, push = true, after) {
     if (state.arrive && target === state.goingTo) return;
     stopAnimation();
+    editor.settleDrawing();
     if (target === state.level || (target && !canOpen(state.model.nodes.get(target)))) {
       state.goingTo = state.level;
       return after?.();

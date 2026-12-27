@@ -28,6 +28,7 @@
     toggleTool,
     pointers,
     cancelDrag,
+    settleHit,
     tap,
     ZOOM_ACTIONS,
     toggleZoomMenu,
@@ -56,7 +57,7 @@
     }
     if (n && e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       e.preventDefault();
-      if (!e.repeat) openLinked(n.dataset.id);
+      if (!e.repeat && settleHit({ box: n.dataset.id })) openLinked(n.dataset.id);
       return;
     }
     if (n && (e.key === 'Enter' || e.key === ' ')) {
@@ -65,6 +66,7 @@
       if (e.repeat) return;
       const id = n.dataset.id,
         properties = e.key === 'Enter' && (e.ctrlKey || e.metaKey);
+      if (!settleHit({ box: id })) return;
       if (properties || state.mode === 'connect') {
         if (properties && state.mode !== 'select') setMode('select');
         // not the second click of a double click, which would open the box

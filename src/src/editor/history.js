@@ -30,8 +30,8 @@
   };
 
   const undo = step => {
-    clearTimeout(state.inputTimer);
-    if (step < 0) record(true);
+    // what was just typed is a step too, and ends what there was to redo
+    record(true);
     if (!undoStack[state.undoIndex + step] && undoStack[state.undoIndex + step] !== '') return;
     state.undoIndex += step;
     editor.replaceSource(undoStack[state.undoIndex]);

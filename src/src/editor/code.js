@@ -204,9 +204,26 @@
     return changed;
   };
 
-  let visibleErrorLine = 0;
+  // The error of the text has two sides. read is what the parser says of the text as it is now; shown is what the person
+  // was told, with the line that has the mark and how that line was when it was last known to be wrong. Only readText and
+  // what it calls write them, so the mark and the message never come from different errors
+  let read = {},
+    shown = null,
+    // when the pause after the last key ends, and the timer of it
+    due = 0,
+    errorTimer,
+    // the line of the cursor in the last drawing of the colored copy, or 0 with the focus somewhere else
+    paintedCursor = 0;
+
+  const lineText = (text, n) => text.split('\n')[n - 1];
+  const cursorLine = () => (document.activeElement === source ? lineAt(lineStarts(source.value), source.selectionStart) + 1 : 0);
+  // a line that changed since then may be right already: it has no mark until the parser says so
+  const markedLine = () => (shown && lineText(source.value, shown.line) === shown.text ? shown.line : 0);
+
   function highlight() {
-    const cursorLine = document.activeElement === source ? source.value.slice(0, source.selectionStart).split('\n').length : 0;
+    paintedCursor = cursorLine();
+    const marked = markedLine(),
+      errorAt = marked === paintedCursor ? 0 : marked;
     const current = new Set(
       state.selection?.type === 'arrow'
         ? [state.selection.line]
@@ -216,7 +233,7 @@
       .split('\n')
       .map(
         (l, i) =>
-          `<div${i + 1 === visibleErrorLine && i + 1 !== cursorLine ? ' class="error"' : current.has(i + 1) ? ' class="current"' : ''}>` +
+          `<div${i + 1 === errorAt ? ' class="error"' : current.has(i + 1) ? ' class="current"' : ''}>` +
           l.replace(/("[^"]*"?)|(\/\/.*)|(--?>)|(=\s*)([^\s"]+)|([^"/=-]+|.)/g, (m, s, c, a, q, k) =>
             s
               ? `<span class="text">${escapeXml(s)}</span>`
@@ -244,44 +261,91 @@
     }
   };
 
-  // the error in the text, to write it again in another language
-  let lastError, errorTimer, errorDrawingId = state.currentId, lastInputText, errorDue = 0;
+  // written again in another language
   const showError = () => {
-    const message = t('status.error', { line: lastError.line, message: coreText(lastError) });
+    const message = t('status.error', { line: shown.error.line, message: coreText(shown.error) });
     if ($('status').textContent !== message) $('status').textContent = message;
   };
-  const scheduleError = () => {
-    clearTimeout(errorTimer);
-    errorTimer = setTimeout(() => {
-      if (!lastError || !state.errorLine) return;
-      visibleErrorLine = state.errorLine;
-      $('status').className = 'error';
-      showError();
-      if (screenMode() === 'diagram') setScreen('both');
-      highlight();
-    }, source.value === lastInputText ? Math.max(0, errorDue - Date.now()) : 500);
+
+  const hideError = () => {
+    if (!shown) return;
+    shown = null;
+    $('status').className = '';
+    $('status').textContent = '';
   };
 
-  function update(join, fromInput = false) {
-    if (!fromInput) clearTimeout(errorTimer);
-    if (errorDrawingId !== state.currentId) {
-      errorDrawingId = state.currentId;
-      lastInputText = undefined;
-      visibleErrorLine = 0;
-      lastError = null;
-      $('status').className = '';
-      $('status').textContent = '';
+  // the only place where the mark and the message change to another error
+  const announce = () => {
+    const { error, text } = read;
+    shown = { error, line: error.line, text: lineText(text, error.line) };
+    $('status').className = 'error';
+    showError();
+    if (screenMode() === 'diagram') setScreen('both');
+    highlight();
+  };
+
+  // Reads the text as it is now, and gives its model, or null with an error in it. Only a new text starts the pause again
+  const readText = () => {
+    const text = source.value;
+    if (read.drawing !== state.currentId) {
+      hideError();
+      read = {};
     }
+    if (read.text !== text) {
+      let model = null,
+        error = null;
+      try {
+        model = parse(text);
+      } catch (e) {
+        if (!e.line) throw e;
+        error = e;
+      }
+      if (!error) hideError();
+      else if (shown) {
+        // a missing } is always said of the last line; any other mark goes along with its line
+        const missing = 'error.missingBrace';
+        shown.line =
+          error.key === missing && shown.error.key === missing
+            ? error.line
+            : lineAt(lineStarts(text), mapOffset(read.text, text, lineStarts(read.text)[shown.line - 1])) + 1;
+        // still wrong
+        if (error.line === shown.line) shown.text = lineText(text, shown.line);
+      }
+      read = { text, model, error, drawing: state.currentId };
+      due = Date.now() + 500;
+    }
+    state.errorLine = read.error ? read.error.line : 0;
+    clearTimeout(errorTimer);
+    if (read.error) errorTimer = setTimeout(announce, Math.max(0, due - Date.now()));
+    return read.model;
+  };
+
+  // The drawing waits for the person to stop typing. Whoever uses it before that brings it up to date first, with
+  // settleDrawing, and only drawing ends the wait: nothing else may cancel it, or what was typed would not be drawn.
+  // So a selection or a gesture never coexists with a pending drawing: typing ends them, and a press settles it first
+  let pending = 0;
+  const isPending = () => !!pending;
+  // false with an error in the text: the drawing is then still the last valid one
+  const settleDrawing = () => {
+    if (pending) update(true);
+    return !state.errorLine;
+  };
+
+  function update(join) {
+    clearTimeout(pending);
+    pending = 0;
+    editor.endGesture?.();
     stopAnimation();
-    state.errorLine = 0;
+    const m = readText();
     saveRecent();
     if (join !== false) record(join);
-    try {
-      const m = parse(source.value);
-      clearTimeout(errorTimer);
-      lastError = null;
-      visibleErrorLine = 0;
+    if (m) {
       state.model = m;
+      // the box where a connection was starting is gone
+      if (state.linkFrom && !m.nodes.has(state.linkFrom)) {
+        state.linkFrom = null;
+        $('toast').hidden = true;
+      }
       const levelBefore = state.level;
       while (state.level && !canOpen(state.model.nodes.get(state.level)))
         state.level = state.level.includes('.') ? state.level.slice(0, state.level.lastIndexOf('.')) : '';
@@ -314,43 +378,19 @@
           return p && Math.abs(p.x - n.x) < 1 && Math.abs(p.y - n.y) < 1;
         });
       animateTo(same ? v : fitView(), 0);
-    } catch (e) {
-      if (!e.line) throw e;
-      state.errorLine = e.line;
-      lastError = e;
-      if (visibleErrorLine) visibleErrorLine = e.line;
-      if (!fromInput) scheduleError();
-      clearSelection();
-    }
+    } else clearSelection();
     highlight();
     editor.checkChangeCloud?.();
   }
 
   source.addEventListener('input', () => {
-    lastInputText = source.value;
-    errorDue = Date.now() + 500;
-    try {
-      parse(source.value);
-      state.errorLine = 0;
-      lastError = null;
-      visibleErrorLine = 0;
-      clearTimeout(errorTimer);
-      if ($('status').className === 'error') {
-        $('status').className = '';
-        $('status').textContent = '';
-      }
-    } catch (e) {
-      if (!e.line) throw e;
-      state.errorLine = e.line;
-      lastError = e;
-      if (visibleErrorLine) visibleErrorLine = e.line;
-      scheduleError();
-    }
+    editor.endGesture?.();
+    readText();
     if (state.selection) clearSelection();
     highlight();
     editor.checkChangeCloud?.();
-    clearTimeout(state.inputTimer);
-    state.inputTimer = setTimeout(() => update(true, true), 250);
+    clearTimeout(pending);
+    pending = setTimeout(() => update(true), 250);
   });
 
   // Tab in the code: two spaces, never the tab character, at the cursor or before every selected line; back takes
@@ -384,15 +424,13 @@
       start = moved(from);
       end = moved(to);
     }
-    clearTimeout(state.inputTimer);
     record(true);
     source.setRangeText(text, top, bottom);
     source.setSelectionRange(start, end, direction);
     // as typed text, but drawn at once and apart from what is typed before and after
     source.dispatchEvent(new Event('input'));
-    clearTimeout(state.inputTimer);
     state.undoTime = -1e9;
-    update(undefined, true);
+    update();
     state.undoTime = -1e9;
   }
 
@@ -402,7 +440,7 @@
   // the line with the cursor has no mark of error: it gets it as soon as the cursor leaves. Moving the cursor fires none
   // of the events above, and not every browser tells it with selectionchange
   const cursorMoved = () => {
-    if (visibleErrorLine && document.activeElement === source) highlight();
+    if (shown && cursorLine() !== paintedCursor) highlight();
   };
   for (const type of ['keyup', 'pointerup']) source.addEventListener(type, cursorMoved);
   document.addEventListener('selectionchange', cursorMoved);
@@ -519,7 +557,7 @@
   });
   addEventListener('resize', syncDefaultCodeWidth);
   onLanguage(() => {
-    if (visibleErrorLine && lastError) showError();
+    if (shown) showError();
   });
 
   Object.assign(editor, {
@@ -527,6 +565,8 @@
     scrollToSelection,
     replaceSource,
     update,
+    isPending,
+    settleDrawing,
     toggleCode,
     setScreen,
     ensureDiagram,

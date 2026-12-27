@@ -1,6 +1,6 @@
 // Changes made in the diagram, written in the text of the model.
 (Arc23 => {
-  const { editor, parse, findName, shortestName } = Arc23;
+  const { editor, findName, shortestName } = Arc23;
 
   const {
     state,
@@ -19,16 +19,12 @@
   } = editor;
 
   const canEdit = () => {
-    clearTimeout(state.inputTimer);
-    try {
-      parse(source.value);
-    } catch (e) {
-      update(true);
-      toast(() => t('msg.fixLine', { line: e.line }));
-      return false;
-    }
-    state.model = parse(source.value);
-    return true;
+    if (editor.settleDrawing()) return true;
+    // with only the diagram on the screen, the code opens where the error is
+    update(true);
+    const line = state.errorLine;
+    toast(() => t('msg.fixLine', { line }));
+    return false;
   };
 
   const putText = text => (editor.replaceSource ? editor.replaceSource(text) : (source.value = text));

@@ -327,7 +327,10 @@
     editor.changeCloud(cloud);
   });
 
-  $('menu-excalidraw').onclick = () => copyText(editor.excalidrawJson(), () => t('msg.levelCopiedExcalidraw'));
+  $('menu-excalidraw').onclick = () => {
+    editor.settleDrawing();
+    copyText(editor.excalidrawJson(), () => t('msg.levelCopiedExcalidraw'));
+  };
 
   // the Menu stays open, to show the choice
   $('menu-animate').onclick = () => {
