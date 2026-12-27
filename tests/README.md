@@ -69,6 +69,9 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 | `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |
 | `recent` | The list of drawings and the drawing of each tab |
 | `theme` | One theme for the whole tool in the three styles, with the system light or dark, the contrast of every text, and the command line |
+| `new-cloud`, `new-style`, `new-language`, `new-example`, `new-export` | An invented one, added to a copy of the tool with its own file and its line, appears in every place it should |
+| `interface-icons` | The icons of the screen are there from the first moment |
+| `storage` | What is saved in the browser: the same keys and values, with a full or blocked storage, and what version 50 saved |
 | `style-names` | The names of the styles in both languages, and only their icons when the bar has no room |
 | `clouds` | The types of each cloud in the toolbar, its selector, and the room on the screen |
 | `sizes` | The sizes of the buttons, icons, lists and groups of the screen |

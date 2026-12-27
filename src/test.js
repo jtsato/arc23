@@ -49,6 +49,12 @@ test('the page and Node load the same core files, in the same order, and no file
   assert.deepEqual(filesIn(), [...core.map(f => f.slice(4)), ...editor, 'index.js', 'namespace.js'].sort());
 });
 
+test('an export loads before the Menu, and a language before the choice of the language', () => {
+  const at = f => PAGE_FILES.indexOf(`src/${f}`);
+  for (const f of filesIn('exports')) assert.ok(at(f) < at('editor/panels/menu.js'), f);
+  for (const f of filesIn('locales').filter(f => f !== 'locales/i18n.js')) assert.ok(at(f) < at('locales/i18n.js'), f);
+});
+
 // What each folder may not use, as in CONTRIBUTING.md
 const CORE_FOLDERS = ['dsl', 'layout', 'notations', 'clouds', 'icons'],
   FORBIDDEN = {

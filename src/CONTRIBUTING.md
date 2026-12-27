@@ -194,6 +194,8 @@ Copy `exports/png` for a file to save, or one of the others for a text to paste.
 | `file(drawing)`, `extension` | In the place of `copy`: gives what to save, which may take a while, and how the name of the file ends |
 | `done`, `failed` | The key of the message at the end and, with `file`, of the one when it fails. `{name}` is the name of the file |
 
+Its line in `editor.html` goes before the one of `editor/panels/menu`, and the one of a language before `locales/i18n`: a file that loads later is not seen. A test checks it.
+
 `drawing` has the `scene`, the `model` and the `level` on the screen, up to date with the text, and `curved`, if the person chose curved arrows.
 
 ### How the files talk to each other

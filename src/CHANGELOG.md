@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 51
+
+- Nothing changes for whoever uses it. In the code, each cloud, style, language, example and export is in a file of its own, and a new one enters without changing the others. The recipes are in `CONTRIBUTING.md`
+
 ## 50
 
 - Nothing changes for whoever uses it. The code was reorganized: each file is now in the folder of its subject. The logo and the license of the Sketch font are in `src/assets/`

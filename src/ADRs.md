@@ -155,8 +155,8 @@ One decision per item: the context, what was decided and what it brings. When a 
 ## 26. Each copy speaks the language of the target tool
 
 **Context:** the copies go to tools with their own colors, shapes and arrows. Bringing those into the styles of Arc23, to make a copy look right, would change every drawing because of another tool.
-**Decision:** the translation of colors, shapes and arrows stays in the file of that export, as in an *anti-corruption layer*. The model and the styles of Arc23 do not change because of another tool. This applies to draw.io, Excalidraw and the next ones.
-**Consequence:** a copy can look different from the editor, such as C4 Classic in draw.io, which has the colors of their C4 library. When the other tool changes, only the file of its export changes.
+**Decision:** the translation of colors, shapes and arrows stays in the folder of that export, one file for each style, as in an *anti-corruption layer*. A style without its own translation uses a generic one. The model and the styles of Arc23 do not change because of another tool. This applies to draw.io, Excalidraw and the next ones.
+**Consequence:** a copy can look different from the editor, such as C4 Classic in draw.io, which has the colors of their C4 library. When the other tool changes, only the files of its export change.
 
 ## 27. Straight or curved arrows in C4 is a choice of the team
 
@@ -198,7 +198,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** the files were side by side, and a new cloud, style, language, example or copy meant changing many of them, with the risk of breaking what already worked.
 **Decision:** one folder for each subject, and what is new enters as a new file in its folder. The language, the layout, the styles, the clouds and the icons do not know the editor, the copies or the languages of the screen.
-**Consequence:** it is done in steps. The files are in their folders, and a test checks who uses whom, with a list of the exceptions still to be removed. What people copy and call, such as `cli.js`, `editor.html` and `colors.js`, stays where it was.
+**Consequence:** each file adds itself to the list of its subject, and the Menu, the toolbar, the command line and the help read those lists. A test checks who uses whom, and others add an invented cloud, style, language, example and export to a copy of the tool. The page loads more files, so it opens some thousandths of a second later. What people copy and call, such as `cli.js`, `editor.html` and `colors.js`, stays where it was.
 
 ## Discarded ideas
 
