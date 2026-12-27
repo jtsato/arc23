@@ -57,12 +57,14 @@ for (const [name, form] of Object.entries(FORMS)) {
     expect(await places(editor)).toEqual(before);
   });
 
-  test(`dragging inside a box ${name}, one undo and Auto-arrange`, async ({ editor }) => {
+  test(`dragging inside a box ${name}, one undo and Auto-arrange`, { tag: '@browsers' }, async ({ editor }) => {
     await enter(editor, text);
     const before = await places(editor),
       b = await editor.box('Accounts API').boundingBox(),
       drag = () =>
-        editor.drag(editor.box('Entry Repository'), b.x + b.width / 2, b.y - b.height * 0.9, () => editor.toast.innerText());
+        editor.drag(editor.box('Entry Repository'), b.x + b.width / 2, b.y - 12, () => editor.toast.innerText());
+    // above the box, and still over the drawing: past the top of the window, Firefox may never see the drop
+    expect(b.y - 12).toBeGreaterThan((await editor.page.locator('#canvas').boundingBox()).y);
     expect(await drag()).toMatch(/^Drop: above “Accounts API”/);
     const [inside, rest] = parts(await editor.text());
     expect(inside).toMatch(/\n {6}entries above api/);

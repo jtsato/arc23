@@ -344,3 +344,37 @@ test('in a row, the arrow of a person and the one between boxes go around by dif
     assert.deepEqual(shared, [], name);
   }
 });
+
+test('an arrow to the frame that goes around a box does not run beside the border either', () => {
+  const model = Arc23.parse(`s = system "S" {
+  n0 = service "B0"
+  o2 left-of n0
+  o3 above o2
+  o1 left-of o0
+}
+o0 = person "O0"
+o1 = person "O1"
+o2 = external "O2"
+o3 = person "O3"
+o0 -> s "Calls"
+o1 -> s "Calls"
+o2 -> s "Calls"
+o3 -> s "Calls"`);
+  for (const [name, S] of drawings(model, 's')) assert.deepEqual(besideBorder(S), [], name);
+});
+
+test('an arrow that passes between a box and the border of the frame stays 20 px from the box', () => {
+  for (const kind of ['person', 'external'])
+    for (const hint of ['above', 'left-of']) {
+      const model = Arc23.parse(
+        `s = system "S" {\n  a = service "A"\n  b = service "B"\n  a ${hint} b\n}\no = ${kind} "O"\no -> s.b "Calls"`,
+      );
+      for (const [name, S] of drawings(model, 's')) {
+        const a = S.nodes.find(n => n.id === 's.a'),
+          // how far a point is from the box, along one axis
+          out = (v, start, size) => Math.max(start - v, v - start - size, 0),
+          gaps = S.edges[0].pts.map(([x, y]) => Math.hypot(out(x, a.x, Arc23.BOX_WIDTH), out(y, a.y, Arc23.BOX_HEIGHT)));
+        assert.ok(Math.min(...gaps) >= 20, `${name}, ${kind}, ${hint}: ${Math.min(...gaps)} px`);
+      }
+    }
+});
