@@ -75,7 +75,8 @@ const fullName = (holder, name) => (holder === 'editor' ? 'editor.' : '') + name
 
 // The names of Arc23 and of Arc23.editor that a file uses, from its text without comments. The two objects may only be taken
 // apart by a flat list, such as const { a, b: c } = Arc23, or followed by the name of what is used. Anything else could hide
-// a use, so it fails: a list inside a list, a value by default, another name for the object, or the object given to a function
+// a use, so it fails: a list inside a list, a value by default, another name for the object, or the object given to a
+// function. The lists, and Object.assign, which gives the object back, only count as whole statements
 const namesUsed = (file, text) => {
   const body = text.match(
     /^\s*\(Arc23 => \{([\s\S]*)\}\)\((?:typeof module === 'object' \? require\('[./]+namespace\.js'\) : \(globalThis\.Arc23 \?\?= \{\}\)|globalThis\.Arc23)\);\s*$/,
@@ -86,8 +87,16 @@ const namesUsed = (file, text) => {
       used.add(fullName(holder, name));
       return '';
     };
+  // whether the parenthesis that is open at i closes at the end of a statement
+  const endsStatement = (text, i) => {
+    for (let depth = 1; i < text.length; i++) {
+      if (text[i] === '(') depth++;
+      if (text[i] === ')' && !--depth) return /^\s*;/.test(text.slice(i + 1));
+    }
+    return false;
+  };
   const rest = body
-    .replace(/\{([^{}]*)\}\s*=\s*(Arc23|editor)(?=\s*[;,])/g, (all, list, holder) => {
+    .replace(/(?<=(?:^|[;{}])\s*const )\{([^{}]*)\}\s*=\s*(Arc23|editor)(?=\s*[;,])/g, (all, list, holder) => {
       for (const item of list.split(',').map(x => x.trim()).filter(Boolean)) {
         const [, name, alias] = item.match(/^([\w$]+)(?:\s*:\s*([\w$]+))?$/) || [];
         assert.ok(name && !(name === 'editor' && alias), `${file} takes "${item}" from ${holder}, which this test cannot follow`);
@@ -95,7 +104,9 @@ const namesUsed = (file, text) => {
       }
       return '';
     })
-    .replace(/\bObject\.assign\((Arc23|editor), (?=\{)/g, '(')
+    .replace(/(?<=(?:^|[;{}])\s*)Object\.assign\((Arc23|editor), (?=\{)/g, (all, holder, at, text) =>
+      endsStatement(text, at + all.length) ? '(' : all,
+    )
     .replace(/\bArc23\??\.editor(?=\??\.[\w$])/g, () => use('Arc23', 'editor') + 'editor')
     .replace(/\b(Arc23|editor)\??\.(?!editor\b)([\w$]+)/g, (all, holder, name) => use(holder, name));
   const whole = used.has('editor') ? /\b(?:Arc23|editor|globalThis)\b.*/ : /\b(?:Arc23|globalThis)\b.*/;
@@ -179,6 +190,12 @@ test('a use of Arc23 or of the editor that the test of the folders cannot follow
     "Arc23['translate']();",
     'globalThis.Arc23.translate();',
     'const A = globalThis;',
+    'const A = Object.assign(Arc23, { x });',
+    'draw(Object.assign(Arc23, { x }));',
+    'Object.assign(Arc23, { x }).translate();',
+    'const { editor } = Arc23;\nconst e = Object.assign(editor, { x });',
+    'const A = { a } = Arc23;',
+    'draw({ a } = Arc23, 1);',
   ])
     assert.throws(() => names(code), assert.AssertionError, code);
   assert.throws(() => namesUsed('x.js', 'const A = 1;'), assert.AssertionError);
