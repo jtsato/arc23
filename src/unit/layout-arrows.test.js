@@ -1,0 +1,230 @@
+const test = require('node:test'),
+  assert = require('node:assert'),
+  { Arc23, read, coreWith, MODELS, BOX, PLACED } = require('./helpers.js');
+
+test('a connection to the whole system shows in the image, with the arrow outside the frame', () => {
+  const b =
+      's = system "S" {\n  a = web "A"\n}\nx = ai "Model X"\nu = person "U"\ns -> x "Asks"\nu -> s.a "Uses"\nu -> s "Knows"',
+    M = Arc23.parse(b);
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical']) {
+      const S = Arc23.compose(M, 's', 1200, 750, direction, style),
+        [x0, y0, x1, y1] = S.frame;
+      assert.deepEqual(S.nodes.map(n => n.id).sort(), ['s.a', 'u', 'x']);
+      assert.deepEqual(S.edges.map(e => `${e.a}>${e.b}`).sort(), ['s>x', 'u>s', 'u>s.a']);
+      for (const e of S.edges.filter(e => e.a === 's' || e.b === 's'))
+        assert.ok(
+          e.pts.every(([x, y]) => x < x0 || x > x1 || y < y0 || y > y1),
+          `${e.a} > ${e.b} outside the frame`,
+        );
+      const v = Arc23.renderSvg(M, 's', direction, style);
+      assert.ok(v.includes('Model X') && v.includes('Asks') && v.includes('Knows'));
+    }
+  assert.deepEqual(
+    Arc23.compose(M, 's').wholeOnly.map(p => [p.id, p.rels.length]),
+    [['x', 1]],
+  );
+  assert.equal(Arc23.compose(M, '').wholeOnly.length, 0);
+  assert.equal(Arc23.compose(Arc23.parse('s = system "S" {\n  a = web "A"\n  a -> s\n}'), 's').lost, 1);
+});
+
+test('in C4, the arrow between a person and another box in the same row is straight', () => {
+  for (const style of ['c4', 'c4-classic'])
+    for (const k of ['system', 'web', 'database', 'queue', 'storage', 'mobile', 'files', 'service'])
+      for (const [a, b] of [
+        ['u', 'x'],
+        ['x', 'u'],
+      ])
+        for (const hint of ['', 'x right-of u\n']) {
+          const S = Arc23.compose(
+              Arc23.parse(`u = person "U"\nx = ${k} "X"\n${a} -> ${b} "Uses"\n${hint}`),
+              '',
+              1200,
+              750,
+              'horizontal',
+              style,
+            ),
+            p = S.edges[0].pts;
+          assert.ok(
+            Math.abs(p[0][1] - p[p.length - 1][1]) < 0.6,
+            `${style} ${k} ${hint}: ${p[0][1]} ${p[p.length - 1][1]}`,
+          );
+        }
+});
+
+test('a very long arrow text does not touch boxes or leave the image', () => {
+  const M = Arc23.parse(
+    'a = web "A"\nb = web "B"\na -> b "Forwards each payment, already validated and with the exchange rate worked out, to the" "gRPC with mTLS, port 8443, 2 seconds at most"',
+  );
+  for (const e of Arc23.STYLES) {
+    const S = Arc23.compose(M, '', 1200, 750, 'vertical', e),
+      q = S.edges[0],
+      h = q.text.length * 8,
+      [a, b] = S.nodes;
+    assert.ok(q.labelAt[1] - h > a.y + Arc23.BOX_HEIGHT && q.labelAt[1] + h < b.y);
+  }
+});
+
+// the arrows between two boxes in the same row or column, with nothing in the way. The point where an arrow enters a
+// person is a little lower, and the person is drawn higher by as much
+const alignedArrows = S => {
+  const middle = n => [n.x + Arc23.BOX_WIDTH / 2, n.y + Arc23.BOX_HEIGHT / 2 + (n.kind === 'person' ? 5 : 0)],
+    byId = new Map(S.nodes.map(n => [n.id, n]));
+  return S.edges.flatMap(e => {
+    if (e.whole) return [];
+    const [a, b] = [middle(byId.get(e.a)), middle(byId.get(e.b))],
+      k = [0, 1].find(k => Math.abs(a[k] - b[k]) < 1),
+      between = n =>
+        n.id !== e.a &&
+        n.id !== e.b &&
+        Math.abs(middle(n)[k] - a[k]) < (k ? Arc23.BOX_HEIGHT : Arc23.BOX_WIDTH) &&
+        (middle(n)[1 - k] - a[1 - k]) * (middle(n)[1 - k] - b[1 - k]) < 0;
+    if (k === undefined || S.nodes.some(between)) return [];
+    const at = e.pts.map(p => p[k] - a[k]);
+    return [{ e, straight: Math.max(...at) - Math.min(...at) < 1, offset: at[0] }];
+  });
+};
+
+test('in C4, the arrow between two aligned boxes is straight and in the middle, whatever else shares the side', () => {
+  const found = new Set();
+  for (const name of ['ecommerce', 'digital-bank']) {
+    const text = read(`example/${name}.arc`),
+      plain = text.replace(/^ *([\w.]+ (left-of|right-of|above|below) .*|direction .*)\n/gm, '');
+    for (const src of [text, plain])
+      for (const style of ['c4', 'c4-classic'])
+        for (const direction of ['horizontal', 'vertical']) {
+          const M = Arc23.parse(src);
+          for (const level of Arc23.levelsOf(M))
+            for (const { e, straight, offset } of alignedArrows(Arc23.compose(M, level, 1200, 750, direction, style))) {
+              assert.ok(straight && Math.abs(offset) < 1, `${name} ${style} ${direction} ${level}: ${e.a} -> ${e.b}`);
+              if (src === text) found.add(`${e.a} -> ${e.b}`);
+            }
+        }
+  }
+  for (const arrow of [
+    'bank.backoffice -> bank.gateway',
+    'bank.gateway -> bank.accounts',
+    'ecommerce.storefront -> ecommerce.gateway',
+    'ecommerce.orders -> payment',
+  ])
+    assert.ok(found.has(arrow), arrow);
+});
+
+test('in C4, the arrows between the same two aligned boxes are straight and parallel', () => {
+  const boxes = 'a = KIND "A"\nb = service "B"\nc = service "C"\nd = service "D"\n',
+    arrows = 'a -> b "Asks"\na --> b "Tells"\nb -> a "Answers"\n';
+  for (const kind of ['web', 'person'])
+    for (const others of ['', 'a -> c "Uses"\n', 'a -> c "Uses"\na -> d "Uses"\nd -> b "Uses"\n'])
+      for (const hints of ['b right-of a\nc below b\nd above b\n', 'b below a\nc right-of b\nd left-of b\n']) {
+        const M = Arc23.parse(boxes.replace('KIND', kind) + arrows + others + hints),
+          found = alignedArrows(Arc23.compose(M, '', 1200, 750, 'horizontal', 'c4')).filter(
+            q => q.e.a + q.e.b === 'ab' || q.e.a + q.e.b === 'ba',
+          );
+        assert.equal(found.length, 3);
+        assert.ok(found.every(q => q.straight), kind + others + hints);
+        const at = found.map(q => q.offset).sort((p, q) => p - q);
+        assert.ok(at[1] - at[0] > 10 && Math.abs(at[2] - at[1] - (at[1] - at[0])) < 1, 'the same distance apart');
+      }
+});
+
+test('of the paths around a box that cost the same, the one found first stays', () => {
+  // the other one, with the same cost, goes straight along the bottom of the box
+  assert.deepEqual(Arc23.routeAround([-50, 150], 'b', [850, 150], 't', [{ x: 0, y: 0 }]), [
+    [-50, 150],
+    [-50, 176],
+    [238, 176],
+    [238, 124],
+    [850, 124],
+    [850, 150],
+  ]);
+});
+
+test('in a level with nothing inside, the arrows between outer boxes go around what the frame shows', () => {
+  const model = Arc23.parse(`customer = person "Customer"
+shop = system "Shop"
+pay = external "Payments"
+db = database "Database"
+box = service "Loose"
+box2 = service "Loose two"
+customer -> shop
+shop -> pay
+shop -> db
+box2 -> db
+box -> pay
+box2 -> customer`);
+  for (const style of ['sketch', 'c4'])
+    for (const direction of ['horizontal', 'vertical']) {
+      const scene = Arc23.compose(model, 'shop', 1200, 750, direction, style),
+        [x, y] = scene.own,
+        inside = ([u, v]) => u > x + 7 && u < x + 197 && v > y + 14 && v < y + 144;
+      assert.ok(!scene.nodes.some(n => !n.ext), 'no box was added');
+      for (const e of scene.edges)
+        e.pts.slice(1).forEach((q, i) => {
+          const p = e.pts[i];
+          for (let k = 0; k <= 20; k++)
+            assert.ok(
+              !inside([p[0] + ((q[0] - p[0]) * k) / 20, p[1] + ((q[1] - p[1]) * k) / 20]),
+              `${style} ${direction}: ${e.a} -> ${e.b}`,
+            );
+        });
+    }
+});
+
+// whether the three points are in a line
+const inLine = (a, b, c) => Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) < 1e-3;
+
+const isStraight = pts => pts.every(p => inLine(pts[0], p, pts.at(-1)));
+
+// whether a line goes into a box that it does not link, or into the title of the frame
+const boxHit = (scene, e) =>
+  scene.nodes.filter(
+    n =>
+      n.id !== e.a &&
+      n.id !== e.b &&
+      e.pts.some(([x, y]) => x > n.x && x < n.x + BOX[0] && y > n.y && y < n.y + BOX[1]),
+  ).length;
+
+test('c4Arrows curved: smooth curves where the arrow is free, straight when aligned, the same way around boxes', () => {
+  const Curved = coreWith("c4Arrows: 'curved'"),
+    Straight = Arc23;
+  let curves = 0,
+    aligned = 0;
+  for (const [name, text] of [...MODELS.map(f => [f, read(f)]), ['placed', PLACED]]) {
+    const [A, B] = [Straight, Curved].map(core => core.parse(text));
+    for (const level of Straight.levelsOf(A))
+      for (const style of Arc23.STYLES)
+        for (const direction of ['horizontal', 'vertical']) {
+          const [s, c] = [
+              [Straight, A],
+              [Curved, B],
+            ].map(([core, m]) => core.compose(m, level, 1200, 750, direction, style)),
+            where = `${name}, ${level}, ${style}, ${direction}`;
+          if (style === 'sketch') {
+            assert.deepEqual(c.edges, s.edges, where);
+            continue;
+          }
+          const at = scene => scene.nodes.map(n => [n.id, n.x, n.y]);
+          assert.deepEqual(at(c), at(s), where);
+          c.edges.forEach((e, i) => {
+            const q = s.edges[i],
+              arrow = `${e.a} to ${e.b} of ${where}`;
+            assert.ok(boxHit(c, e) <= boxHit(s, q), `a box in the way of ${arrow}`);
+            if (e.bent) curves++;
+            // with the ends in the same row or column, it stays as it was
+            const [p, z] = [q.pts[0], q.pts.at(-1)];
+            if (isStraight(q.pts) && (Math.abs(p[0] - z[0]) < 0.9 || Math.abs(p[1] - z[1]) < 0.9)) {
+              if (!q.whole) assert.ok(isStraight(e.pts), arrow);
+              aligned++;
+            }
+            // no corner: the direction never turns at once
+            if (e.bent)
+              for (let k = 2; k < e.pts.length; k++) {
+                const [u, v, w] = e.pts.slice(k - 2, k + 1),
+                  turn = Math.atan2(w[1] - v[1], w[0] - v[0]) - Math.atan2(v[1] - u[1], v[0] - u[0]);
+                assert.ok(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 0.5, `a corner in ${arrow}`);
+              }
+          });
+        }
+  }
+  assert.ok(curves > 100 && aligned > 100, `${curves} curves, ${aligned} aligned`);
+});

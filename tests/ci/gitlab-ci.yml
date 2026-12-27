@@ -7,7 +7,7 @@ arc23:tests:
   image: node:22
   timeout: 30 minutes
   script:
-    - node --test arc23/test.js
+    - (cd arc23 && node --test)
     - cd arc23-tests
     - npm ci
     - npx playwright install --with-deps chromium

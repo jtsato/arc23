@@ -22,7 +22,26 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 node --test
 ```
 
-This test installs nothing. The browser tests are in another folder, `tests`, with the instructions there. Run both.
+Inside this folder. It installs nothing, and finds by itself every `.test.js` of `unit/`. The browser tests are in another folder, `tests`, with the instructions there. Run both.
+
+To run one file: `node --test unit/dsl.test.js`. To run one test, by a part of its name: `node --test --test-name-pattern="metadata"`.
+
+The test of a thing is in the file with the name of its folder in `src/`. When a folder has more than one file of tests, the rest of the name is the part of it:
+
+| File in `unit/` | What it checks |
+| --- | --- |
+| `dsl` | Reading a model: its words, its errors, and the names of the boxes in their blocks |
+| `dsl-edit-model`, `dsl-metadata`, `dsl-format` | Moving, copying and pasting in the text; metadata; and tidying the text |
+| `layout`, `layout-arrows`, `layout-frame` | The place of the boxes, the paths of the arrows, and the frame with its title |
+| `notations`, `notations-c4`, `notations-sketch` | What holds for every style, with `colors.js` and a new style; and each style, with its legend |
+| `clouds`, `clouds-equivalences` | The types of each cloud and a new cloud; and Change cloud, with `clouds.js` |
+| `icons`, `exports`, `locales`, `examples` | Each one, its folder |
+| `editor`, `editor-code`, `editor-canvas` | The shortcuts, the storage and the icons of the screen; what the editor writes in the text; and what is done in the drawing |
+| `command-line` | `cli.js` |
+| `manuals` | `manual.js` and the manuals it writes |
+| `tool` | What is of the whole tool: the order of the files, what each folder may use, and the decisions cited |
+
+Each file runs in a process of its own, at the same time as the others. What more than one uses is in `unit/helpers.js`: a test writes only in a folder of `newFolder`, which is deleted after it. The folder is not called `test`, because Node would run the helpers as a test.
 
 ## Files
 
@@ -35,7 +54,8 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `manual.js` | Writes the lists of `LANGUAGE.md` and `LANGUAGE-AI.md`, `LANGUAGE.html` from the first, and the texts of the examples in the editor. After changing kinds, words, errors or an example of the Menu, run `node manual.js`. A new error also needs its reason there. Never edit the `.html` |
 | `LANGUAGE.md`, `LANGUAGE.html`, `LANGUAGE-AI.md` | The manual of the language, its page and the short version for an AI |
 | `src/` | The code, one folder for each subject. See below |
-| `style.fixture.js` | A style that does not exist, which the tests of `test.js` and of the browser add to a copy of the tool |
+| `unit/` | The tests of `node --test`. See [Tests](#tests) |
+| `style.fixture.js` | A style that does not exist, which the tests of `unit/` and of the browser add to a copy of the tool |
 | `ci/` | Ready-made pipelines, for GitHub and GitLab, for whoever uses the tool |
 | `example/` | Example models and the generated images. The pipeline of the repository, in `.github/`, draws them again |
 
@@ -106,14 +126,14 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 - `dsl`, `layout`, `notations`, `clouds` and `icons` use nothing from `editor`, `exports` or `locales`.
 - `exports` uses nothing from `editor`: it receives the drawing from it.
 
-A test reads this from the code, and there are no exceptions.
+A test, in `unit/tool.test.js`, reads this from the code, and there are no exceptions.
 
 ### To include something new
 
-Every new file also needs its line in `editor.html` and, when the command line uses it, in `src/index.js`, in the same place of the order.
+Every new file also needs its line in `editor.html` and, when the command line uses it, in `src/index.js`, in the same place of the order. Its tests go in the file of its folder, in `unit/`: see [Tests](#tests).
 
 - **A cloud:** a file in `clouds/`, with the fields of [A cloud](#a-cloud). Then run `node manual.js`. Its line in `editor.html` and in `src/index.js` goes beside the ones of the other clouds.
-- **A style:** a folder in `notations/` with its `style.js`, with the fields of [A style](#a-style). Its line in `editor.html` and in `src/index.js` goes beside the ones of the other styles. No other file names a style, and a test checks it.
+- **A style:** a folder in `notations/` with its `style.js`, with the fields of [A style](#a-style). Its line in `editor.html` and in `src/index.js` goes beside the ones of the other styles. No other file names a style, and a test in `unit/notations.test.js` checks it.
 - **A language:** a file in `locales/`, with the fields of [A language](#a-language), and its line in `editor.html` before the one of `locales/i18n`. The command line does not use it.
 - **An icon:** for a type, a drawing in the file of its role, in `icons/`, and its name in the type. For the screen, a line in `editor/icons`.
 - **An example:** the `.arc` in `example/`, its line in the list of `examples/examples` and, after both, `node manual.js`, which copies its text there. The line has the `id`, which is the name of the `.arc`; the `icon`, of `editor/icons`; and, by language, its `name` in the Menu and the message when it is `opened`. The Menu follows the order of the list, and the first one is the drawing of the first visit.
@@ -177,7 +197,7 @@ Copy `locales/en` and translate its texts. The Menu, the choice by the browser, 
 | `name` | Its name in the Menu, in the language itself |
 | `browser` | The codes of the browser it answers to, in lower case. `pt` also answers to `pt-br` and `pt-pt`, unless another language has that code |
 | `place` | Its position in the Menu, the lowest first |
-| `texts` | Every text, with the keys of `locales/en`, and a test checks it. `word.`, `about.` and `template.` say what each word, type and template of the models is for |
+| `texts` | Every text, with the keys of `locales/en`, and `unit/locales.test.js` checks it. `word.`, `about.` and `template.` say what each word, type and template of the models is for |
 
 Only these ask for other files, when they are wanted: the names and texts of the styles, in the file of each one, and the names of the examples, in `examples/examples`. Without them, they show in English.
 
@@ -202,8 +222,8 @@ Its line in `editor.html` goes before the one of `editor/panels/menu`, and the o
 
 The editor opens with a double-click, without a server, and browsers do not load modules that way. So each file is a plain script: it takes what it needs from `Arc23`, or from `Arc23.editor`, and puts there what it offers.
 
-- The order matters. `editor.html` loads the files, and `src/index.js` does the same for Node. A test checks that both agree and that no file is left out.
+- The order matters. `editor.html` loads the files, and `src/index.js` does the same for Node. A test, in `unit/tool.test.js`, checks that both agree and that no file is left out.
 - A file takes, on its first lines, what comes from the files before it. What comes from a file after it is called as `editor.name()`, when it is time to use it.
 - What changes and is read by more than one file goes in `state`.
-- What stays for the next visit goes through `storage`: `save` and `readSaved`, with a name of its list of keys. A key and the format of its value never change: the drawings of people are there. A test checks the keys, and that no other file uses the storage.
+- What stays for the next visit goes through `storage`: `save` and `readSaved`, with a name of its list of keys. A key and the format of its value never change: the drawings of people are there. A test, in `unit/editor.test.js`, checks the keys, and that no other file uses the storage.
 
