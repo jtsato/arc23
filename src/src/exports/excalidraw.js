@@ -200,13 +200,73 @@
         if (Math.abs(tx - ((tx - fx) / d) * k - x) > w || Math.abs(ty - ((ty - fy) / d) * k - y) > h) shown++;
       return shown;
     };
+    // Excalidraw makes the path of an elbow arrow again when it is pasted and when a box moves, looking only at its two
+    // boxes, and the way around the others would be lost. It keeps the segments that a person fixed: all of them here,
+    // but the first and the last, which follow the boxes and which it does not let be fixed. index is the end of each one
+    const fixedSegments = points =>
+      points.slice(2, -1).map((end, i) => ({ index: i + 2, start: points[i + 1], end }));
+    // half the width and half the height of a text of an arrow in Excalidraw
+    const halfSize = words => {
+      const l = words.split('\n');
+      return [(Math.max(...l.map(t => t.length)) * 15 * 0.55) / 2, l.length * 9.4];
+    };
+    const rectOf = ([x, y], [w, h]) => [x - w, y - h, x + w, y + h],
+      meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const roomOf = (n, by) => [n.x - by, n.y - by, n.x + BOX_WIDTH + by, n.y + BOX_HEIGHT + by];
+    // whether a path keeps away from the boxes that are not its own
+    const isClear = (path, e) => !scene.nodes.some(n => n.id !== e.a && n.id !== e.b && crossesRect(path, roomOf(n, 10)));
+    // a text with an empty line to keep its blocks apart, since one of Excalidraw has one size of line
+    const spaced = e => e.text.map((t, j) => (j && e.shift[j] !== e.shift[j - 1] ? '\n' + t : t)).join('\n');
+    // whether the text that the screen has beside an arrow is also beside such a path, of horizontal and vertical segments
+    const isBeside = (path, e) => {
+      const [x0, y0, x1, y1] = rectOf(e.labelAt, halfSize(spaced(e)));
+      return crossesRect(path, [x0 - 15, y0 - 15, x1 + 15, y1 + 15]);
+    };
+    // the path of an elbow arrow in the copy, and whether its segments are fixed. If the one that Excalidraw would make,
+    // with a turn halfway, hits no box and has room for the text, the arrow takes it and nothing is fixed: it goes on
+    // making the path as the boxes move. If not, the arrow goes around the boxes as in elbow, with its segments fixed
+    const elbowPath = e => {
+      const { elbow } = e,
+        [a, z] = [elbow[0], elbow.at(-1)];
+      // to the frame, it may leave by one side and arrive by another, and the path of Excalidraw is not sure. A text that
+      // left the border of the frame has a spot on elbow, and does not follow the arrow
+      if (elbow.length < 4 || elbow.length % 2 || e.whole || e.moved) return [elbow, elbow.length > 3];
+      // the axis along which it leaves a box and arrives at the other
+      const k = a[1] === elbow[1][1] ? 0 : 1,
+        turnAt = v => (k ? [a, [a[0], v], [z[0], v], z] : [a, [v, a[1]], [v, z[1]], z]),
+        half = (a[k] + z[k]) / 2,
+        free = a[1 - k] === z[1 - k] ? [a, z] : turnAt(half),
+        boxes = scene.nodes.map(n => roomOf(n, 0)),
+        texts = scene.edges.filter(q => q !== e && q.text.length).map(q => rectOf(q.labelAt, halfSize(spaced(q)))),
+        // whether its text has a place: beside it, where the screen has it, or in the middle of the segment in the middle,
+        // which is where Excalidraw shows an attached one
+        fits = (path, taken) => {
+          if (!e.text.length) return true;
+          if (e.beside) return isBeside(path, e);
+          const i = path.length / 2,
+            text = rectOf([0, 1].map(j => (path[i - 1][j] + path[i][j]) / 2), halfSize(spaced(e)));
+          return !taken.some(r => meet(text, r));
+        },
+        // the other places for the turns, from the nearest to the one of elbow
+        places = Array.from({ length: Math.floor(Math.abs(z[k] - a[k]) / 4) }, (_, i) => Math.min(a[k], z[k]) + i * 4)
+          .sort((p, q) => Math.abs(p - elbow[1][k]) - Math.abs(q - elbow[1][k]))
+          .map(turnAt),
+        paths = [free, elbow, ...places].filter(path => isClear(path, e)),
+        // with no room for its text, away from the boxes at least
+        path = paths.find(path => fits(path, [...boxes, ...texts])) ?? paths.find(path => fits(path, boxes)) ?? paths[0] ?? elbow;
+      return [path, path !== free];
+    };
+    // the line of an arrow in the copy
+    const lineOf = e => (e.bent ? e.pts : e.long ? elbowPath(e)[0] : e.elbow);
     // the texts not attached to their arrows, each with the line of its arrow
     const loose = [];
     // no loose points in the middle: the arrow follows when the box moves. Only a straight arrow that the person curved needs them
     scene.edges.forEach(e => {
       const { bent } = e,
         elbowed = e.long && !bent,
-        p = bent ? some(e.pts) : e.elbow,
+        apart = spaced(e),
+        [elbow, around] = elbowed ? elbowPath(e) : [e.elbow, false],
+        p = bent ? some(e.pts) : elbow,
         { color: c, head, line: fields } = copy.arrow(e, theme),
         z = p.length - 1;
       const bd = (q, [x, y]) => {
@@ -229,6 +289,7 @@
         startBinding: bd(e.a, p[0]),
         endBinding: bd(e.b, p[z]),
       });
+      if (around) a.fixedSegments = fixedSegments(a.points);
       for (const q of new Set([e.a, e.b])) box[q].boundElements.push({ id: a.id, type: 'arrow' });
       const line = bent ? e.pts : p;
       // where Excalidraw shows an attached text: the middle point, or the middle of the middle segment, which in a
@@ -240,31 +301,29 @@
           : [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2];
       // where a text goes, by the middle of it, and whether loose or attached to its arrow
       const placed = words => {
-        const l = words.split('\n'),
-          // half the size of the text of Excalidraw
-          w = (Math.max(...l.map(t => t.length)) * 15 * 0.55) / 2,
-          half = l.length * 9.4;
+        const [w, half] = halfSize(words);
         // a text that left the border of the frame stays where it went if the line of the copy passes there, which in
         // an arrow that goes around a box it may not: then it stays with its arrow if it is clear there, or goes to
         // another spot of the line of the copy
         let at = e.beside && e.labelAt;
+        // beside the line of the screen, but not of the one of the copy: it goes with its arrow
+        if (at && elbowed && !e.moved && !isBeside(line, e)) at = null;
         if (e.moved) {
-          const others = scene.edges.filter(q => q !== e).map(q => (q.bent ? q.pts : q.elbow));
+          const others = scene.edges.filter(q => q !== e).map(lineOf);
           at = textSpot(e, line, others, [w, half], [mx, my]);
           if (at && at[0] === mx && at[1] === my) at = null;
         }
         if (at) return { words, half, at, loose: true };
         // there it would cover the title: it stays loose, where the screen has it
-        const box = { x: mx - w, y: my - half, width: w * 2, height: l.length * 15 * 1.25 };
+        const box = { x: mx - w, y: my - half, width: w * 2, height: words.split('\n').length * 15 * 1.25 };
         return titles.some(q => touch(box, q))
           ? { words, half, at: e.labelAt, loose: true }
           : { words, half, at: [mx, my], loose: false };
       };
       if (e.text.length) {
-        // a text of Excalidraw has one size of line: an empty one keeps the blocks apart, unless it makes the text
-        // hide more of the head of the arrow, where each of the two would be
-        const apart = e.text.map((t, j) => (j && e.shift[j] !== e.shift[j - 1] ? '\n' + t : t)).join('\n'),
-          close = e.text.join('\n');
+        // the blocks are kept apart, unless it makes the text hide more of the head of the arrow, where each of the two
+        // would be
+        const close = e.text.join('\n');
         let found = placed(apart);
         if (apart !== close) {
           const tight = placed(close);

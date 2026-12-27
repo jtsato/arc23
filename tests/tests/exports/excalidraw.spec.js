@@ -214,3 +214,29 @@ for (const [style, arrows] of [
     expect(backed).toBeGreaterThan(0);
     test.info().annotations.push({ type: 'count', description: `freed ${freed}, backed ${backed}` });
   });
+
+for (const style of STYLES)
+  test(`in the copy of a row of boxes, the arrows that go around the ones in the middle keep their way, in ${style}`, async ({
+    editor,
+  }) => {
+    await editor.open(model('shop-in-a-row'), { style });
+    await editor.enter('Shop');
+    await editor.menu('Export', 'Copy to Excalidraw');
+    await expect(editor.toast).toHaveText('Level copied. Paste it into Excalidraw.');
+    const { elements } = JSON.parse(await editor.copied()),
+      // the title of a box, and not its body, which in C4 is a rectangle with no color
+      at = name => {
+        const t = elements.find(e => e.type === 'text' && e.text === name && e.groupIds.length);
+        return rect(t);
+      },
+      arrows = elements.filter(e => e.type === 'arrow'),
+      around = arrows.filter(a => a.fixedSegments);
+    expect(arrows).toHaveLength(3);
+    // without fixed segments, Excalidraw would draw them straight through the boxes
+    expect(around).toHaveLength(2);
+    for (const a of around) {
+      expect(a.elbowed).toBe(true);
+      expect(a.fixedSegments.map(s => s.index)).toEqual([2, 3, 4]);
+      for (const name of ['Orders', 'Database', 'Site']) expect(through(a, at(name)), name).toBe(false);
+    }
+  });
