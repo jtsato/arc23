@@ -134,7 +134,8 @@
           </button>
         </div>
         <div class="code">
-          <pre id="highlight" aria-hidden="true"></pre>
+          <!-- it scrolls with the field, and a browser stops the Tab at what scrolls -->
+          <pre id="highlight" aria-hidden="true" tabindex="-1"></pre>
           <textarea
             id="source"
             spellcheck="false"

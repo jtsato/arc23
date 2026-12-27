@@ -153,6 +153,17 @@ test('with the list open, Esc only closes it, Tab chooses and Shift+Tab takes th
   expect(await editor.text()).toBe(S + '\ndir');
 });
 
+test('with a code that scrolls, Tab goes straight to the field and Shift+Tab straight out of it', { tag }, async ({ editor, page }) => {
+  await editor.open(Array.from({ length: 80 }, (_, i) => `s${i} = system "S${i}"`).join('\n'));
+  // the layer of the colors scrolls with the field, and a browser stops at what scrolls
+  expect(await page.locator('#highlight').evaluate(e => e.scrollHeight > e.clientHeight)).toBe(true);
+  await page.locator('#format').focus();
+  await press(editor, 'Tab');
+  await expect(editor.code).toBeFocused();
+  await press(editor, 'Escape', 'Shift+Tab');
+  await expect(page.locator('#format')).toBeFocused();
+});
+
 // the helpers look for the names of the buttons in English: the language is changed after opening
 async function openIn(editor, page, locale) {
   await editor.open(S);
