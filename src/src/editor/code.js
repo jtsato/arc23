@@ -453,8 +453,9 @@
   // Lays out the whole text, as one step of undo. The drawing is the same, so it stays where it is
   function format() {
     // a field of the panel commits what was typed when it loses the focus, as before a press on the drawing: a new box
-    // takes its name then, and the formatting would end the selection first
-    if ($('panel').contains(document.activeElement)) document.activeElement.blur();
+    // takes its name then, and the formatting would end the selection first. A button of the panel keeps the focus
+    if ($('panel').contains(document.activeElement) && document.activeElement.matches('input, select, textarea'))
+      document.activeElement.blur();
     if (!settleDrawing()) return toast(() => t('msg.notFormatted', { line: state.errorLine }));
     const { value, selectionStart, selectionEnd, selectionDirection, scrollTop } = source,
       text = formatCode(value);

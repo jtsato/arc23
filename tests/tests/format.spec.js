@@ -178,3 +178,12 @@ test('a selection that ends at the start of a line still ends there, and Tab lea
   await press(editor, 'Tab');
   await expect(editor.code).toHaveValue('  a = system "A" {\n    b = service "B"\n  c = service "C"\n}');
 });
+
+test('the shortcut on a button of the panel leaves the focus on it', { tag }, async ({ editor }) => {
+  await editor.open(TIDY);
+  await editor.select('A');
+  const close = editor.panel.getByRole('button', { name: 'Close' });
+  await close.focus();
+  await press(editor, 'Shift+Alt+KeyF');
+  await expect(close).toBeFocused();
+});
