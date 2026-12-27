@@ -70,8 +70,8 @@
     const spills = () => bar.scrollHeight > bar.clientHeight || bar.scrollWidth > bar.clientWidth;
     const fit = low => {
       $('tools').classList.toggle('low', low);
-      // the legend ends where the group at the right starts
-      $('canvas').style.setProperty('--controls-width', $('controls').offsetWidth + 'px');
+      // the legend ends where the group at the right starts. Rounded up: offsetWidth may round down, over the gap
+      $('canvas').style.setProperty('--controls-width', Math.ceil($('controls').getBoundingClientRect().width) + 'px');
       legendSpace();
       types.forEach(b => (b.hidden = false));
       leaves.every(k => spills() && (types.find(b => (b.dataset.kind || b.id) === k).hidden = true));

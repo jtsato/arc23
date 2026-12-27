@@ -82,8 +82,20 @@ const legendLayout = page =>
       bands = [...document.querySelectorAll('#legend-items > span.band')].map(e => e.getBoundingClientRect()),
       rows = new Map();
     for (const b of bands) rows.set(Math.round(b.y), (rows.get(Math.round(b.y)) || 0) + 1);
+    const box = document.querySelector('#legend'),
+      items = document.querySelector('#legend-items'),
+      gap = 4, // between two bands
+      padding = legend.right - items.getBoundingClientRect().right;
+    // where a row may end: with the legend as wide as its maximum lets it be, and not as the bands left it
+    box.style.width = '9999px';
+    const end = box.getBoundingClientRect().right - padding;
+    box.style.width = '';
     return {
       rows: [...rows.values()],
+      // the bands that began a row with room for them in the one before. In a wide font, a band alone may fill a row
+      early: bands.flatMap((b, i) =>
+        i && b.top >= bands[i - 1].bottom && bands[i - 1].right + gap + b.width <= end - 0.1 ? [items.children[i].textContent] : [],
+      ),
       boxes: boxes.map(e => e.getAttribute('aria-label')),
       controls,
       canvas: rect('#canvas').toJSON(),
@@ -105,7 +117,7 @@ test('C4 Classic on the screen has the five bands in order, with the colors of t
     expect(contrast(b.background, b.color), b.text).toBeGreaterThanOrEqual(3);
   }
   // side by side, with the name inside each band: each one at the right of the one before, or in the next row
-  expect(bands[1].y).toBe(bands[0].y);
+  expect((await legendLayout(editor.page)).early).toEqual([]);
   for (let i = 1; i < bands.length; i++)
     if (bands[i].y === bands[i - 1].y) expect(bands[i].x).toBeGreaterThan(bands[i - 1].x);
     else expect(bands[i].y).toBeGreaterThan(bands[i - 1].y);
@@ -156,7 +168,7 @@ for (const [width, height, wraps] of [
     expect(layout.legend.top).toBeGreaterThanOrEqual(layout.canvas.top - 1);
     expect(layout.legend.bottom).toBeLessThanOrEqual(height + 1);
     // side by side at any height, wrapping into rows only for the width
-    expect(Math.max(...layout.rows)).toBeGreaterThan(1);
+    expect(layout.early, 'bands that fit in the row before').toEqual([]);
     if (wraps) expect.soft(layout.rows.length, 'rows').toBeGreaterThan(1);
     const bands = await bandsOnScreen(editor.page);
     expect(bands).toHaveLength(5);
@@ -168,14 +180,16 @@ for (const [width, height, wraps] of [
   });
 
 // at each size, with the code open and closed, in the three styles
+// the wider letters are as in the fonts of other systems, where fewer bands fit in a row
 for (const locale of ['en-US', 'pt-BR'])
-  for (const theme of ['light', 'dark'])
-    test.describe(`${locale}, ${theme}`, () => {
+  for (const [theme, letters] of [['light', 0], ['dark', 0], ['light', 1.5]])
+    test.describe(`${locale}, ${theme}${letters ? ', wider letters' : ''}`, () => {
       test.use({ locale });
       test('the bands are side by side, cover no button and take no type off the toolbar', async ({ editor }) => {
         const { page } = editor;
         // by their ids: the names of the buttons change with the language
         await page.goto(URL);
+        await page.addStyleTag({ content: `body { letter-spacing: ${letters}px }` });
         await page.locator('#screen-both').click();
         await page.locator('#source').fill(model('store'));
         await editor.waitDrawing();
@@ -199,12 +213,10 @@ for (const locale of ['en-US', 'pt-BR'])
             expect(layout.controls, where).toEqual([]);
             expect(layout.boxes, where).toEqual([]);
             expect(layout.rows.reduce((a, n) => a + n), where).toBe(5);
-            expect(layout.rows[0], where).toBeGreaterThan(1);
-            // on a wide screen with the diagram alone, one row, as tall as the group at the right
-            if (width > 860 && !code) {
-              expect(layout.rows, where).toEqual([5]);
+            expect(layout.early, where).toEqual([]);
+            // on a wide screen with the diagram alone, as tall as the group at the right, in one row or, in a wide font, two
+            if (width > 860 && !code)
               expect(layout.legend.height, where).toBe((await page.locator('#controls').boundingBox()).height);
-            }
           }
       });
     });

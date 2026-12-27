@@ -610,12 +610,12 @@ for (const locale of ['en-US', 'pt-BR'])
                   gap: parseFloat(getComputedStyle(e).columnGap),
                   end: parseFloat(getComputedStyle(e).paddingRight) + parseFloat(getComputedStyle(e.parentElement).paddingRight),
                 }));
-              // the first item of a line had no room at the end of the line before
+              // the first item of a line had no room at the end of the line before, in a legend as wide as it can be
               items.forEach((item, i) => {
                 if (!i || item.top < items[i - 1].bottom) return;
                 broken++;
                 expect(Math.abs(legend.x + legend.width - (controls.x - 8)), where).toBeLessThanOrEqual(1);
-                expect(items[i - 1].right + gap + item.width + end, where).toBeGreaterThan(controls.x - 8);
+                expect(items[i - 1].right + gap + item.width + end, where).toBeGreaterThan(legend.x + legend.width);
               });
             }
           }
@@ -627,8 +627,13 @@ test('the legend follows the size of the group at the right, also when only the 
   await editor.open(model('digital-bank'), { style: 'c4' });
   const box = i => editor.page.locator(i).boundingBox(),
     space = async () => (await box('#controls')).x - (await box('#legend')).x - (await box('#legend')).width;
-  await editor.page.locator('#zoom-level').evaluate(b => (b.style.width = '180px'));
-  await expect.poll(space).toBeGreaterThanOrEqual(8);
+  // in other fonts the width of the group is not a whole number: here, by quarters of a pixel
+  for (const width of [180, 180.25, 180.5, 180.75]) {
+    await editor.page.locator('#zoom-level').evaluate((b, width) => (b.style.width = width + 'px'), width);
+    await editor.painted();
+    await expect.poll(space, `${width}`).toBeGreaterThanOrEqual(8);
+    expect(await space(), `${width}`).toBeLessThan(9);
+  }
 });
 
 for (const [w, h] of [
