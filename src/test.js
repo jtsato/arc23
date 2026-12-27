@@ -3208,14 +3208,24 @@ function textEditor(text, id = null, level = '') {
   const state = { model: Arc23.parse(text), level, scene: { nodes: [] }, newBox: id, selection: id && { type: 'box', id } };
   const editor = {
     state, source, $: () => panel, onLanguage() {}, parentId: id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
-    t: (key, values) => ({ key, values }), toast: fn => notices.push(fn()), kindName: () => 'Service', select() {},
+    t: (key, values) => ({ key, values }), toast: fn => notices.push(fn()), kindName: () => 'Service', select: s => { state.selection = s; },
     smoothly: f => f(), drawOverlay() {}, sceneBox: id => ({ id }), selectedArrow: () => state.model.rels.find(r => r.line === state.selection?.line),
+    canEdit: () => true, setMode() {}, replaceSource: text => { source.value = text; },
     update: () => { state.model = Arc23.parse(source.value); }, settleDrawing: () => { editor.update(); return true; },
   };
   const context = { Arc23: { ...Arc23, editor }, clearTimeout, setTimeout };
   for (const file of ['edit.js', 'connections.js', 'panel.js']) vm.runInNewContext(read('src/editor/' + file), context);
   return { editor, state, source, notices, change: () => events.change({ target: { id: 'box-title', matches: () => false } }) };
 }
+
+test('new connection falls back to full paths at overview', () => {
+  const text = '// heading\ns = system "S" {\n  a = system "A"\n}\no = system "O" {\n  a = system "A"\n}\n';
+  const { editor, source, state } = textEditor(text, null, 's');
+  editor.connect('s.a', 'o.a');
+  assert.strictEqual(source.value, text + '\ns.a -> o.a\n');
+  assert.deepStrictEqual(state.model.rels.map(r => [r.a, r.b]), [['s.a', 'o.a']]);
+  assert.strictEqual(state.selection.line, state.model.rels[0].line);
+});
 
 test('renaming qualifies a shadowed reference instead of changing its target', () => {
   const text = 's = system "S" {\n  a = system "A"\n  inner = system "Inner" {\n    temp = system "A"\n    x = system "X"\n    a --> x "sends" "HTTPS" // keep\n  }\n}\n';
