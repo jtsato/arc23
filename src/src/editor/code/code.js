@@ -13,6 +13,7 @@
     canOpen,
     selectedIds,
     fitView,
+    refit,
     build,
     saveRecent,
     clearSelection,
@@ -579,13 +580,13 @@
     if (revealing) editor.prepareVisibleDrawing?.();
     if (fit && mode !== 'code' && state.scene)
       requestAnimationFrame(() => {
-        if (revision === screenRevision) animateTo(fitView(), 0);
+        if (revision === screenRevision) refit();
       });
   };
   const ensureDiagram = (fit = true) => {
     if (screenMode() !== 'code') return;
     setScreen('both', false, false);
-    if (fit && state.scene) animateTo(fitView(), 0);
+    if (fit && state.scene) refit();
   };
   const toggleCode = on => {
     if (on) setScreen('both', true);

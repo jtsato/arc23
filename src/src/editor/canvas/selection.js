@@ -1,7 +1,7 @@
 // What is selected, and the outlines drawn over the diagram.
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
-  const { state, $, drawing, animateTo, isNarrow, fitView, isFitted, t, readSaved, save } = editor;
+  const { state, $, drawing, animateTo, slideTo, headedTo, freePart, isNarrow, fitView, isFitted, t, readSaved, save } = editor;
 
   // The frame of an empty level repeats the box of that level, and on screen it is that box (boxTheFrame): everything
   // that asks for the boxes of the screen finds it here. The layout and the copies go on with scene.nodes, without it
@@ -167,7 +167,9 @@
     $('panel').hidden = true;
     drawOverlay();
     if (state.model) editor.highlight();
-    if (back) focusQuietly(back);
+    // the screen that comes back shows the box by itself, from there
+    if (back) focusQuietly(back, { still: comesBack() });
+    followPanel();
   }
 
   // from: the box whose list of connected boxes asked for the arrow
@@ -194,6 +196,7 @@
       if (focusField && isFitted()) animateTo(fitView(), 160);
       else if (d > 0) animateTo(isFitted() ? fitView() : [state.view[0] + d, ...state.view.slice(1)], 160);
     }
+    followPanel({ chosen: true });
     if (focusField) {
       const i = $('panel').querySelector('input');
       i?.focus();
@@ -288,19 +291,110 @@
     if (e.relatedTarget?.id !== 'linked') leaveBox();
   });
 
+  // the area of something of the drawing: its left, top, right and bottom
+  const boxArea = n => [n.x, n.y, n.x + sizeOf(n)[0], n.y + sizeOf(n)[1]];
+
+  // the view closest to this one in which the whole area shows in the free part of the canvas, with a gap around it
+  const viewShowing = (area, [x, y, w, h]) => {
+    const k = w / drawing.clientWidth,
+      { left, top, right, bottom } = freePart(),
+      // an area larger than the free part shows its beginning
+      move = (at, from, to, start, end) => Math.min(from - 20 - start * k, Math.max(to + 20 - end * k, at));
+    return [
+      move(x, area[0], area[2], left, drawing.clientWidth - right),
+      move(y, area[1], area[3], top, drawing.clientHeight - bottom),
+      w,
+      h,
+    ];
+  };
+
   // moves the screen just enough for the whole box to show, away from the toolbar, the legend and the panel
   const showBox = (id, ms = 160) => {
-    const n = sceneBox(id),
-      k = state.view[2] / drawing.clientWidth,
-      [w, h] = sizeOf(n),
-      [left, top, bottom] = state.scene.margins,
-      right = !$('panel').hidden && !isNarrow() ? 296 : 10,
-      // a box larger than the free area shows its beginning
-      move = (at, from, size, start, end, total) =>
-        Math.min(from - 20 - start * k, Math.max(from + size + 20 - (total - end) * k, at)),
-      x = move(state.view[0], n.x, w, left, right, drawing.clientWidth),
-      y = move(state.view[1], n.y, h, top, bottom, drawing.clientHeight);
-    if (x !== state.view[0] || y !== state.view[1]) animateTo([x, y, state.view[2], state.view[3]], ms);
+    const view = viewShowing(boxArea(sceneBox(id)), state.view);
+    if (!sameView(view, state.view, 0)) animateTo(view, ms);
+  };
+
+  const sameView = (a, b, tolerance = 0.01) => a.every((v, i) => Math.abs(v - b[i]) <= tolerance);
+
+  // what is in the panel, from the whole of it to the part that has to show when the whole does not fit: of an arrow,
+  // the middle of its text; of several boxes, the last one chosen
+  const areasInPanel = () => {
+    const arrow = selectedArrow(),
+      around = l => [0, 1, 2, 3].map(i => Math[i < 2 ? 'min' : 'max'](...l.map(a => a[i]))),
+      point = ([x, y]) => [x, y, x, y];
+    if (arrow) return [around([...arrow.pts, arrow.labelAt].map(point)), point(arrow.labelAt)];
+    const areas = selectedIds().map(sceneBox).filter(Boolean).map(boxArea);
+    return areas.length ? [around(areas), areas.at(-1)] : [];
+  };
+
+  // this same view when what is in the panel already shows, or else the closest one that shows it
+  const viewOf = (areas, view) => {
+    if (!areas.length) return view;
+    const k = view[2] / drawing.clientWidth,
+      { left, top, right, bottom } = freePart(),
+      free = [left, top, drawing.clientWidth - right, drawing.clientHeight - bottom].map((v, i) => view[i % 2] + v * k),
+      fits = a => [0, 1].every(i => a[i + 2] - a[i] + 40 <= free[i + 2] - free[i]),
+      shows = a => [0, 1].every(i => a[i] >= free[i] && a[i + 2] <= free[i + 2]),
+      area = areas.find(fits) || areas.at(-1);
+    return shows(area) ? view : viewShowing(area, view);
+  };
+
+  // On a narrow screen the panel covers the bottom of the drawing, so the drawing moves with it: just enough to show what
+  // is in the panel, and back when the panel closes. at: where the screen was left; home: where it comes back to, or null
+  // after the person moved it. Not being at "at" any more is how a move of the person is known, whatever did it
+  let raised = null,
+    // what is waiting for the end of the task (settlePanel)
+    following = null,
+    // the panel grows with its fields, as when a row of metadata opens. Watched from the first time it covers the drawing
+    growth = null;
+
+  const comesBack = () => !!raised?.home && sameView(headedTo(), raised.at);
+
+  // The panel, what is in it or the drawing changed. The screen moves only at the end of the task: a command may close the
+  // panel and go somewhere else, or draw again and choose another box, and only where it all ends counts.
+  // chosen: the person chose something. redrawn: whoever draws again may fit the drawing to the screen after it.
+  // refitted: the tool has just fitted it
+  function followPanel({ chosen = false, redrawn = false, refitted = false } = {}) {
+    if (!following) {
+      following = {};
+      queueMicrotask(settlePanel);
+    }
+    if (chosen) following.chosen = true;
+    if (redrawn) following.before ||= headedTo();
+    if (refitted) following.fit = headedTo();
+  }
+
+  const settlePanel = () => {
+    const { chosen, before, fit } = following,
+      heading = headedTo();
+    following = null;
+    if (!drawing.clientWidth || !state.scene) return;
+    // the drawing was fitted again by the tool, and not by the person: that is the place to come back to
+    const fitted = (before && !sameView(before, heading)) || (fit && sameView(fit, heading)),
+      open = !$('panel').hidden && isNarrow();
+    if (!open) {
+      const home = !fitted && isNarrow() && comesBack() && raised.home;
+      raised = null;
+      if (!home) return;
+      // the box that got the focus of the keyboard has to show there
+      const box = ringedBox && sceneBox(ringedBox),
+        to = box ? viewOf([boxArea(box)], home) : home;
+      if (!sameView(to, heading)) slideTo(to, 160);
+      return;
+    }
+    if (!growth) {
+      growth = new ResizeObserver(() => followPanel());
+      growth.observe($('panel'));
+    }
+    const opened = !raised;
+    if (opened || fitted) raised = { home: heading, at: heading };
+    else if (!sameView(heading, raised.at)) {
+      if (!chosen) return;
+      raised.home = null;
+    }
+    raised.at = viewOf(areasInPanel(), heading);
+    // with the panel already open, a drawing that is fitted again does not show for a moment behind it
+    if (!sameView(raised.at, heading)) slideTo(raised.at, fitted && !opened ? 0 : 160);
   };
 
   // the closest box on one side of another, linked or not. One in line with it comes before a diagonal one; of two as
@@ -400,6 +494,7 @@
     selectIds,
     selectedArrow,
     drawOverlay,
+    followPanel,
     clearSelection,
     select,
     focusBox,

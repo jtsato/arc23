@@ -4,7 +4,12 @@
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage, readSaved, save } =
     editor;
 
-  const setView = v => {
+  // where the screen is going: during an animation, state.view is a point of the way
+  let heading,
+    // the view that slideTo goes to, until it arrives
+    sliding = null;
+
+  const showView = v => {
     state.view = v;
     const box = v.join(' ');
     // the boxes move away from under a still mouse
@@ -13,10 +18,25 @@
     $('zoom-level').textContent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
   };
 
+  const setView = v => {
+    heading = v;
+    showView(v);
+  };
+
+  const headedTo = () => heading;
+
+  const endSlide = () => {
+    if (!sliding) return false;
+    cancelAnimationFrame(state.frameRequest);
+    setView(sliding);
+    sliding = null;
+    return true;
+  };
+
   // Stops the animation. If it has an end callback, as on the way to another level, arrives at its end at once, and
-  // at the end of the one that the callback starts
+  // at the end of the one that the callback starts. A slide arrives too
   const stopAnimation = () => {
-    let arrived = false;
+    let arrived = endSlide();
     cancelAnimationFrame(state.frameRequest);
     while (state.arrive) {
       const arrive = state.arrive;
@@ -25,6 +45,7 @@
       cancelAnimationFrame(state.frameRequest);
       arrived = true;
     }
+    heading = state.view;
     return arrived;
   };
 
@@ -33,20 +54,23 @@
   const animateTo = (to, ms, done, ease = k => k * (2 - k)) => {
     cancelAnimationFrame(state.frameRequest);
     state.arrive = null;
+    sliding = null;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches || !ms) {
       setView(to);
       done && done();
       return;
     }
+    heading = to;
     const a = state.view,
       t0 = performance.now(),
       f = t => {
         const k = Math.min(1, Math.max(0, (t - t0) / ms)),
           e = ease(k, a, to);
-        setView(a.map((v, i) => v + (to[i] - v) * e));
+        showView(a.map((v, i) => v + (to[i] - v) * e));
         if (k < 1) state.frameRequest = requestAnimationFrame(f);
         else {
           state.arrive = null;
+          sliding = null;
           done && done();
         }
       };
@@ -57,6 +81,13 @@
         done();
       });
     state.frameRequest = requestAnimationFrame(f);
+  };
+
+  // An animation that arrives at once when something else comes in the middle, as a press or a new drawing. It is not
+  // state.arrive, which means the way to another level
+  const slideTo = (to, ms) => {
+    animateTo(to, ms);
+    if (state.view !== to) sliding = to;
   };
 
   // the boxes glide from the old place to the new one, so the change can be followed
@@ -96,6 +127,23 @@
     return Math.max(62, h);
   };
 
+  // at the right, the panel or only a gap
+  const rightRoom = withPanel => (withPanel ? 296 : 10);
+
+  // The free part of the canvas: how much is taken at each side, in pixels, by the toolbar, the legend and the panel, if it
+  // is open. On a narrow screen the panel is at the bottom, over the legend
+  const freePart = () => {
+    const [left, top, bottom] = state.scene.margins,
+      open = !$('panel').hidden,
+      narrow = isNarrow();
+    return {
+      left,
+      top,
+      right: rightRoom(open && !narrow),
+      bottom: open && narrow ? Math.max(bottom, $('canvas').clientHeight - $('panel').offsetTop) : bottom,
+    };
+  };
+
   const updateCanvasClass = () => {
     $('canvas').className = [state.scene?.theme, state.mode].join(' ');
     drawing.style.fontFamily = styleOf(state.style).image.font;
@@ -106,7 +154,7 @@
     const width = drawing.clientWidth || 600,
       height = drawing.clientHeight || 400,
       [left, top, bottom] = state.scene.margins,
-      freeWidth = Math.max(80, width - left - (withPanel ? 296 : 10)),
+      freeWidth = Math.max(80, width - left - rightRoom(withPanel)),
       // the bands may leave less room; the drawing shrinks to stay clear of them
       freeHeight = Math.max(hasBands() ? 0.05 : 80, height - top - bottom),
       // no floor above the size that fits: a tall drawing must still stay clear of the legend in a low window
@@ -120,6 +168,13 @@
   }
 
   const fitView = () => frameView(state.scene.content, !$('panel').hidden && !isNarrow());
+
+  // Fits the drawing at once, by the tool and not by the person: with the panel over the drawing, this is known by it, also
+  // when no new drawing comes with it
+  const refit = () => {
+    animateTo(fitView(), 0);
+    editor.followPanel({ refitted: true });
+  };
 
   // true while the person has not changed the zoom or the position of the screen
   const isFitted = () =>
@@ -181,6 +236,9 @@
   };
 
   function build() {
+    // a slide ends here: whoever draws again keeps state.view, which would be a point of the way
+    endSlide();
+    editor.followPanel({ redrawn: true });
     // Measure the drawing as it would be in the split, even while code-only hides the canvas.
     const hiddenCanvas = document.querySelector('main').classList.contains('screen-code-only');
     if (hiddenCanvas) document.querySelector('main').classList.remove('screen-code-only');
@@ -323,12 +381,16 @@
     setCurvedArrows,
     legendSpace,
     setView,
+    headedTo,
     animateTo,
+    slideTo,
     stopAnimation,
     smoothly,
     updateCanvasClass,
     frameView,
+    freePart,
     fitView,
+    refit,
     isFitted,
     build,
     toScene,
