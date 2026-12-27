@@ -128,11 +128,11 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Decision:** the browser keeps the last ten, and each tab remembers its own. A new tab opens the last one used.
 **Consequence:** opening a file replaces nothing. The list does not go to another browser or another person: the safe copy is the file.
 
-## 22. Many small files, with no build step
+## 22. Many small files, with no build step in the folder
 
 **Context:** large files are hard to work with, and the usual modules of JavaScript do not load when the page is opened from the folder, without a server.
 **Decision:** each part is a plain script that takes from the global `Arc23` what it uses and puts there what it offers. The page lists the files in order.
-**Consequence:** the editor opens with a double-click. In exchange, the loading order is maintained by hand, and a test checks it. The files are in folders by subject (decision 33).
+**Consequence:** the editor opens with a double-click. In exchange, the loading order is maintained by hand, and a test checks it. The files are in folders by subject (decision 33). This is about the folder that people download: the published site is built (decision 35).
 
 ## 23. PNG only in the editor
 
@@ -217,6 +217,25 @@ Medians over version 48, in ms, in Chromium on one Windows machine, with the ver
 | 8 files, as they are now | 23 to 29 | 21 to 28 | 36 to 52 |
 
 The likely cause: the browser asks for the CSS and the scripts together, and each CSS file ends about 4 ms after the one before. Until the last one, nothing is painted and the scripts of the page wait. Version 52 and the eight files were measured together at the end; the others before, when version 52 gave 12 to 16.
+
+## 35. The site is built, the folder is not
+
+**Context:** the browser made 93 requests to open the editor in the site, and each new file added one. In the folder, the separate files are what lets anyone open and change the tool without installing anything.
+**Decision:** the pipeline builds the site, in the folder `site/`, outside the tool: one `index.html`, with the CSS and the JavaScript inside, joined in the order of `editor.html` and minified by esbuild. Before it is published, a browser opens it and checks it. What is built never enters the repository.
+**Consequence:** dividing a file no longer delays the site. The folder still opens with a double-click, with no build and no dependency, and the tests run on it. The site gains one dependency, esbuild, with an exact version. Both show the same screen, compared pixel by pixel in the three styles, two themes and two languages.
+
+| | Version 48 | Version 53, separate files | Version 53, one file |
+| --- | --- | --- | --- |
+| Requests to open | 68 | 93 | 1 |
+| Size | 705 KB | 733 KB | 420 KB |
+| Size with gzip | 245 KB | 263 KB | 161 KB |
+| Load, from the disk | 105 to 134 ms | 131 to 155 ms | 93 to 125 ms |
+| First box, from the disk | 89 to 111 ms | 115 to 132 ms | 86 to 103 ms |
+| First paint, from the disk | 32 ms | 68 ms | 112 to 132 ms |
+| First box, network of 10 Mbps and 40 ms | 1018 ms | 1291 ms | 480 ms |
+| First paint, network of 10 Mbps and 40 ms | 276 ms | 244 ms | 96 ms |
+
+Medians in Chromium on one Windows machine, with the versions opened in turns: 40 times in each of four rounds from the disk, and 10 times over a simulated network. From the disk, the one file paints later because the whole page arrives at once and its script runs before the first paint. Over a network, which is how the site is used, it paints first.
 
 ## Discarded ideas
 

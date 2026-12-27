@@ -186,7 +186,7 @@ The reference images, the command line, the pipeline and the tests themselves.
 | --- | --- |
 | `images` | The models in every style and direction, the reference images and the command line |
 | `json` | The output of the command line in JSON |
-| `pipeline` | The pipeline of the repository points to files that exist, runs every part of the tests, and the images and the site wait for them |
+| `pipeline` | The pipeline of the repository points to files that exist, runs every part of the tests, and the images and the site wait for them. The site is built with every file of the editor, and checked before it is sent |
 | `temp-folders` | The temporary folders of the tests are deleted, even when a test fails, with a warning when one cannot be |
 
 The tests use the screen, the text of the model and the generated images, and not the internal functions of the tool.
@@ -210,4 +210,18 @@ The reference image test will fail. Run `npm run reference` and review the diffe
 
 ## Pipelines
 
-The pipeline of this repository is in `.github/workflows/`, in three files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the examples again, and `deploy-static-site.yml` publishes the editor in GitHub Pages, if Pages is on. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`. None of them has run in a real repository.
+The pipeline of this repository is in `.github/workflows/`, in three files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the examples again, and `deploy-static-site.yml` builds the site and publishes it in GitHub Pages, if Pages is on. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`. None of them has run in a real repository.
+
+### The site
+
+The published editor is one file, with the CSS and the JavaScript inside. The folder `site/`, next to this one, builds it from the tested commit: `build.js` follows the order of `editor.html`, so a new file there enters by itself, and `check.js` opens the result in Chromium, with the Playwright of this folder. It checks that there is no error, that the boxes of the example and the version show, that the browser asks for no other file, that the Menu opens the Language manual, and that the manuals and the license of the font are there. If anything fails, nothing is published, and the site stays as it was.
+
+To build and check it on your machine, before a push, with `npm ci` and `npm run setup` already run in this folder:
+
+```
+cd ../site
+npm ci --ignore-scripts
+npm run build     # builds and checks
+```
+
+The result is in `site/dist/`, which Git ignores. To use the editor from the folder, none of this is needed.

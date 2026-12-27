@@ -5,10 +5,10 @@ name: Continuous Integration
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['src/**', 'tests/**', '.github/workflows/**']
+    paths: ['src/**', 'tests/**', 'site/**', '.github/workflows/**']
   push:
     branches: [main]
-    paths: ['src/**', 'tests/**', '.github/workflows/**']
+    paths: ['src/**', 'tests/**', 'site/**', '.github/workflows/**']
 concurrency:
   group: continuous-integration-${{ github.ref }}
 jobs:
