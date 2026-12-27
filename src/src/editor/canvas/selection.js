@@ -40,8 +40,8 @@
     // after a box found by the search, or given back by the panel, the focus that the drawing gives by itself to a box
     // does not count
     quiet = false,
-    // the focus is being given in that way
-    giving = false,
+    // the focus is being given in that way: still or shown (focusQuietly)
+    giving = '',
     // the box with the focus of the keyboard, which gets a ring
     ringedBox;
 
@@ -149,11 +149,13 @@
     return (arrow ? [arrow.a, arrow.b] : selectedIds().toReversed()).find(sceneBox);
   };
 
-  // gives the focus to a box, which does not fade the rest by itself
-  const focusQuietly = id => {
-    quiet = giving = true;
-    boxElement(id)?.focus({ preventScroll: true });
-    giving = false;
+  // gives the focus to a box, which does not fade the rest by itself. "still": the screen does not move to show it, as
+  // who asks takes it there. "ring": as with the keyboard, whatever had the focus before
+  const focusQuietly = (id, { still = false, ring = false } = {}) => {
+    quiet = true;
+    giving = still ? 'still' : 'shown';
+    boxElement(id)?.focus({ preventScroll: true, ...(ring && { focusVisible: true }) });
+    giving = '';
   };
 
   function clearSelection() {
@@ -275,7 +277,7 @@
     if (!e.target.matches('.n:focus-visible')) return;
     if (!state.rebuilding && !giving) quiet = false;
     holdBox(e.target.dataset.id, quiet);
-    if (!state.rebuilding) showBox(ringedBox);
+    if (!state.rebuilding && giving !== 'still') showBox(ringedBox);
   });
 
   // the list of connected boxes takes the focus without leaving the box
@@ -401,6 +403,7 @@
     countAgain,
     dropMouseFocus,
     hushFocus,
+    focusQuietly,
     unhushFocus,
     showBox,
     holdBox,

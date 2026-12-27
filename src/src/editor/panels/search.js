@@ -20,6 +20,7 @@
     t,
     markedList,
     ensureDiagram,
+    focusQuietly,
   } = editor;
 
   let results = [];
@@ -36,7 +37,7 @@
   const markFirst = markedList({
     field: $('search-input'),
     list: $('search-list'),
-    pick: o => goToResult(results[o.dataset.i]),
+    pick: o => goToResult(results[o.dataset.i], true),
   });
 
   const listResults = () => {
@@ -80,7 +81,7 @@
     $('search-input').focus();
   };
 
-  const goToResult = box => {
+  const goToResult = (box, byKey) => {
     if (!box) return;
     $('search').close();
     clearSelection();
@@ -92,6 +93,8 @@
       if (!q) return;
       state.found = box.id;
       drawOverlay();
+      // the keyboard goes on from it, and not from the box that had the focus before the search
+      focusQuietly(box.id, { still: true, ring: byKey });
       // close enough to read, with the box in the middle
       const w = Math.min(state.scene.bounds[2], BOX_WIDTH * 6),
         h = (w * drawing.clientHeight) / drawing.clientWidth;

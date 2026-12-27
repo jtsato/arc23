@@ -444,7 +444,7 @@ test('after a search, the box found does not fade when the diagram is drawn agai
   await editor.page.keyboard.press('Control+b');
   await expect.poll(() => view(editor)).not.toBe(shown);
   await run(editor, 1000);
-  await expect(editor.box('C')).toBeFocused();
+  await expect(editor.box('D')).toBeFocused();
   expect(await fadedCount(editor)).toBe(0);
 });
 
