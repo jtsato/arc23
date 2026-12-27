@@ -1,19 +1,26 @@
 // The language of the screen: chooses it, gives the text of a key and translates the page. The drawing, the images,
 // the .arc text and the command line stay in English.
 (Arc23 => {
-  const { LANGUAGE_LIST, STYLE_LIST } = Arc23;
+  const { EXAMPLES, LANGUAGE_LIST, STYLE_LIST } = Arc23;
 
   LANGUAGE_LIST.sort((a, b) => a.place - b.place);
   // the texts of each language, by its id. The ones that a language does not have are in English
   const texts = Object.fromEntries(LANGUAGE_LIST.map(l => [l.id, { ...l.texts }]));
 
-  // each style has its texts in its own file: its name, the name of the choice it gives in the Preferences, and others
+  // what has its texts in its own file, by language
+  const add = (key, names) => {
+    for (const language in texts) if (names?.[language]) texts[language][key] = names[language];
+  };
+  // a style: its name, the name of the choice it gives in the Preferences, and others
   for (const { id, name, arrows, texts: others } of STYLE_LIST) {
-    const own = [['style.' + id, name], ['menu.' + arrows.choice?.id, arrows.choice?.name]];
-    for (const language in texts) {
-      for (const [key, names] of own) if (names?.[language]) texts[language][key] = names[language];
-      Object.assign(texts[language], others?.[language]);
-    }
+    add('style.' + id, name);
+    add('menu.' + arrows.choice?.id, arrows.choice?.name);
+    for (const language in texts) Object.assign(texts[language], others?.[language]);
+  }
+  // an example: its name in the Menu, and the message when it opens
+  for (const { id, name, opened } of EXAMPLES) {
+    add('example.' + id, name);
+    add('opened.' + id, opened);
   }
 
   // a list, as the numbers of some lines, reads as "2 and 5"; the names to choose from, as "x.api or y.api"

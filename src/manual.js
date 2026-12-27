@@ -1,11 +1,13 @@
-// Writes the lists of LANGUAGE.md and LANGUAGE-AI.md from the code, and then LANGUAGE.html from LANGUAGE.md: node manual.js
+// Writes the lists of LANGUAGE.md and LANGUAGE-AI.md from the code, then LANGUAGE.html from LANGUAGE.md, and the examples of
+// the editor from the folder example: node manual.js
 // Each list stays between <!-- list:name --> and <!-- /list -->; the text around it is written by hand.
 const fs = require('node:fs'),
   path = require('node:path'),
   Arc23 = require('./src/index.js');
 require('./src/locales/en.js');
+require('./src/examples/examples.js');
 
-const { LANGUAGE_LIST, KINDS, CLOUD_LIST, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, STYLE_LIST } = Arc23,
+const { EXAMPLES, LANGUAGE_LIST, KINDS, CLOUD_LIST, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, STYLE_LIST } = Arc23,
   { words, describedAs, kindInfo } = REFERENCE,
   en = LANGUAGE_LIST.find(l => l.id === 'en').texts,
   FILES = ['LANGUAGE.md', 'LANGUAGE-AI.md'],
@@ -266,6 +268,19 @@ function build(text) {
     .replace(/\n/g, eol);
 }
 
+// The file of the examples with their texts written again, keeping the end of line it has. Each text is between backticks, as
+// it is in its file
+const EXAMPLES_FILE = 'src/examples/examples.js',
+  TEXTS = /( *\/\/ <texts>\n)[\s\S]*?( *\/\/ <\/texts>\n)/;
+function examples(text, original = id => fs.readFileSync(path.join(__dirname, `example/${id}.arc`), 'utf8')) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n',
+    texts = EXAMPLES.map(({ id }) => `    '${id}': \`${original(id).replace(/\r\n/g, '\n').replace(/[\\`]|\$(?=\{)/g, '\\$&')}\`,\n`);
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(TEXTS, (_, open, close) => open + texts.join('') + close)
+    .replace(/\n/g, eol);
+}
+
 if (require.main === module)
   for (const file of FILES) {
     const full = path.join(__dirname, file);
@@ -278,6 +293,9 @@ if (require.main === module) {
     // with the end of line the page already has, or else that of its source
     eol = (fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : source).includes('\r\n') ? '\r\n' : '\n';
   fs.writeFileSync(target, page(source).replace(/\n/g, eol));
+
+  const full = path.join(__dirname, EXAMPLES_FILE);
+  fs.writeFileSync(full, examples(fs.readFileSync(full, 'utf8')));
 }
 
-module.exports = { build, page, listsOf, FILES, ERRORS, EXPECTED_LISTS };
+module.exports = { build, page, examples, EXAMPLES_FILE, listsOf, FILES, ERRORS, EXPECTED_LISTS };

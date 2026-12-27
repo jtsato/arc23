@@ -1,8 +1,26 @@
-// The models that come with the editor.
+// The models that come with the editor. The original of each one is its file in the folder example.
 (Arc23 => {
-  const { editor } = Arc23;
+  // The examples of the Menu, in its order. The first one is also the drawing of the first visit. What each field is, in
+  // src/CONTRIBUTING.md
+  const LIST = [
+    {
+      id: 'ecommerce',
+      icon: 'bag',
+      name: { en: 'E-commerce', pt: 'E-commerce' },
+      opened: { en: 'E-commerce example opened.', pt: 'Exemplo de e-commerce aberto.' },
+    },
+    {
+      id: 'digital-bank',
+      icon: 'columns',
+      name: { en: 'Digital bank', pt: 'Banco digital' },
+      opened: { en: 'Digital bank example opened.', pt: 'Exemplo de banco digital aberto.' },
+    },
+  ];
 
-  const EXAMPLE = `title "E-commerce Platform"   // made-up example
+  // The text of each one, which node manual.js writes from its file. Change that file, not these lines
+  const TEXTS = {
+    // <texts>
+    'ecommerce': `title "E-commerce Platform"   // made-up example
 
 // Box:        name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
@@ -71,9 +89,8 @@ ecommerce.orders.checkout -> payment "Charges customers through the" "JSON/HTTPS
 ecommerce.notifications -> email "Sends order updates through the" "SMTP, port 587"
 
 direction horizontal
-`;
-
-  const BANK_EXAMPLE = `title "Digital Bank"   // made-up example
+`,
+    'digital-bank': `title "Digital Bank"   // made-up example
 
 // Box:        name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
@@ -172,7 +189,9 @@ bank.notifier -> messages "Sends alerts through the" "HTTPS"
 direction horizontal
 payments right-of customer, bank
 messages below payments, agent
-`;
+`,
+    // </texts>
+  };
 
   const BLANK = `title "My system"
 
@@ -188,5 +207,5 @@ main = system "My system" "What it solves" {
 user -> main.site "Uses the system through" "HTTPS"
 `;
 
-  Object.assign(editor, { EXAMPLE, BANK_EXAMPLE, BLANK });
-})(globalThis.Arc23);
+  Object.assign(Arc23, { EXAMPLES: LIST.map(e => ({ ...e, text: TEXTS[e.id] })), BLANK });
+})(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

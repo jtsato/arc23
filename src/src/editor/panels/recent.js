@@ -1,8 +1,7 @@
 // Recent drawings, kept in this browser.
 (Arc23 => {
-  const { editor, escapeXml, interfaceIcon } = Arc23;
-  const { state, EXAMPLE, BANK_EXAMPLE, BLANK, $, source, undoStack, updateUndoButtons, toast, clearSelection, ask } =
-    editor;
+  const { editor, escapeXml, interfaceIcon, EXAMPLES, BLANK } = Arc23;
+  const { state, $, source, undoStack, updateUndoButtons, toast, clearSelection, ask } = editor;
   const { t } = editor;
 
   const MAX_RECENT = 10;
@@ -35,7 +34,7 @@
     } catch {}
   };
 
-  const isReadyMade = t => !t.trim() || [EXAMPLE, BANK_EXAMPLE, BLANK].includes(t);
+  const isReadyMade = t => !t.trim() || t === BLANK || EXAMPLES.some(e => e.text === t);
 
   function saveRecent() {
     // if nothing changed in this tab, does not save: another tab may have a newer version of the same drawing

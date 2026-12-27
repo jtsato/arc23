@@ -46,8 +46,9 @@ async function onlyEsperanto(page) {
         e.dataset.i18nTitle && [e.dataset.i18nTitle, e.title],
         e.dataset.i18nPlaceholder && [e.dataset.i18nPlaceholder, e.placeholder],
       ])
-      // the names of the styles are in their files, which do not know this language: in English, without an error
-      .filter(x => x && !/^(style|menu\.curved)/.test(x[0]) && !x[1].includes('‹')),
+      // the names of the styles and of the examples are in their files, which do not know this language: in English, without
+      // an error
+      .filter(x => x && !/^(style|menu\.curved|example)/.test(x[0]) && !x[1].includes('‹')),
   );
   expect(english).toEqual([]);
 }

@@ -285,8 +285,8 @@ for (const width of [1440, 390])
     const withIcon = all.filter(o => o.icon);
     expect(withIcon.map(o => o.id.replace('menu-', ''))).toEqual(
       ['new', 'open', 'recent', 'examples', 'download', 'export', 'cloud', 'preferences', 'manual', 'png', 'excalidraw', 'drawio', 'copy'].concat(
-        'example',
-        'bank',
+        'example-ecommerce',
+        'example-digital-bank',
       ),
     );
     for (const o of withIcon) expect(o.icon, o.id).toEqual([20, 20, 'true']);

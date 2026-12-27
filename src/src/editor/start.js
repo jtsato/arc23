@@ -1,10 +1,9 @@
 // Starts the editor: the drawing, the style and the theme of the last visit.
 (Arc23 => {
-  const { editor, parse, STYLES, DEFAULT_STYLE } = Arc23;
+  const { editor, parse, EXAMPLES, STYLES, DEFAULT_STYLE } = Arc23;
 
   const {
     state,
-    EXAMPLE,
     drawing,
     source,
     animateTo,
@@ -16,6 +15,9 @@
     update,
     setMode,
   } = editor;
+
+  // the drawing of the first visit
+  const FIRST = EXAMPLES[0].text;
 
   // some names of the items saved in the browser are in Portuguese
   const start = saved => {
@@ -39,7 +41,7 @@
       try {
         id = sessionStorage.getItem('desenho-v1');
       } catch {}
-    const drawing = list.find(q => q.i === id) || list[0] || { i: 'start', t: EXAMPLE, n: 'architecture.arc' };
+    const drawing = list.find(q => q.i === id) || list[0] || { i: 'start', t: FIRST, n: 'architecture.arc' };
     if (text == null) text = drawing.t;
     setCurrent(drawing.i);
     state.fileName = saved?.n || drawing.n;
@@ -48,7 +50,7 @@
     try {
       state.model = parse(text);
     } catch {
-      state.model = parse(EXAMPLE);
+      state.model = parse(FIRST);
     }
     state.level = saved?.level || levelFromHash();
     if (!canOpen(state.model.nodes.get(state.level))) state.level = '';

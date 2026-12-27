@@ -1,12 +1,9 @@
 // The header: menu, style, theme and path of levels.
 (Arc23 => {
-  const { editor, interfaceIcon, escapeXml, LANGUAGE_LIST, STYLE_LIST } = Arc23;
+  const { editor, interfaceIcon, escapeXml, BLANK, EXAMPLES, LANGUAGE_LIST, STYLE_LIST } = Arc23;
 
   const {
     state,
-    EXAMPLE,
-    BANK_EXAMPLE,
-    BLANK,
     $,
     source,
     animateTo,
@@ -39,12 +36,16 @@
     excalidraw: 'two-squares',
     drawio: 'two-squares',
     copy: 'angle-brackets',
-    example: 'bag',
-    bank: 'columns',
     cloud: 'cloud',
     manual: 'open-book',
   };
   for (const [id, icon] of Object.entries(MENU_ICONS)) $('menu-' + id).insertAdjacentHTML('afterbegin', interfaceIcon(icon));
+
+  // an option for each example
+  $('examples').innerHTML = EXAMPLES.map(({ id, icon }) => {
+    const key = 'example.' + id;
+    return `<button type="button" role="menuitem" tabindex="-1" id="menu-example-${id}" data-example="${id}">${interfaceIcon(icon)}<span data-i18n="${key}">${escapeXml(t(key))}</span></button>`;
+  }).join('');
 
   // the shortcut is at the right and out of the name: a screen reader has it from aria-keyshortcuts
   for (const [id, key] of [
@@ -359,9 +360,10 @@
 
   $('menu-new').onclick = () => newDrawing(BLANK, 'architecture.arc', () => t('msg.newModel'));
 
-  $('menu-example').onclick = () => newDrawing(EXAMPLE, 'architecture.arc', () => t('msg.exampleOpened'));
-
-  $('menu-bank').onclick = () => newDrawing(BANK_EXAMPLE, 'architecture.arc', () => t('msg.bankOpened'));
+  $('examples').addEventListener('click', e => {
+    const id = e.target.closest('[data-example]')?.dataset.example;
+    if (id) newDrawing(EXAMPLES.find(x => x.id === id).text, 'architecture.arc', () => t('opened.' + id));
+  });
 
   // as the other Preferences, the choice shows and the Menu stays open
   $('preferences').addEventListener('click', e => {

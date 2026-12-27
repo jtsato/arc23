@@ -12,7 +12,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - No change goes in without the tests passing.
 - Every fixed defect gets a test that failed before.
 - Every new shortcut goes in the list of shortcuts of the editor.
-- Every text of the screen is in the file of each language, in `src/locales/`, with the same key. The ones that name a style are in the file of the style, by language. A new error of the core has a key too, besides the message in English. A test checks both.
+- Every text of the screen is in the file of each language, in `src/locales/`, with the same key. The ones that name a style or an example are in the file of the style or of the examples, by language. A new error of the core has a key too, besides the message in English. A test checks both.
 - Code, comments, tests and documentation are in English.
 - Each version adds a short entry at the top of the CHANGELOG and updates the ROADMAP, and the zip has the number in its name.
 
@@ -32,7 +32,7 @@ This test installs nothing. The browser tests are in another folder, `tests`, wi
 | `cli.js` | The command line |
 | `colors.js` | The team colors |
 | `clouds.js` | The team lines of the table of Change cloud. Optional |
-| `manual.js` | Writes the lists of `LANGUAGE.md` and `LANGUAGE-AI.md`, and `LANGUAGE.html` from the first. After changing kinds, words or errors, run `node manual.js`. A new error also needs its reason there. Never edit the `.html` |
+| `manual.js` | Writes the lists of `LANGUAGE.md` and `LANGUAGE-AI.md`, `LANGUAGE.html` from the first, and the texts of the examples in the editor. After changing kinds, words, errors or an example of the Menu, run `node manual.js`. A new error also needs its reason there. Never edit the `.html` |
 | `LANGUAGE.md`, `LANGUAGE.html`, `LANGUAGE-AI.md` | The manual of the language, its page and the short version for an AI |
 | `src/` | The code, one folder for each subject. See below |
 | `style.fixture.js` | A style that does not exist, which the tests of `test.js` and of the browser add to a copy of the tool |
@@ -95,7 +95,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked` and `shortcuts`. `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
 | `locales/i18n` | The choice of the language, and the text of a key in it |
-| `examples/examples` | The examples |
+| `examples/examples` | The examples of the Menu: their list, written by hand, and their texts, written by `node manual.js` from `example/`. Also the model of New |
 | `exports/excalidraw`, `exports/png`, `exports/drawio` | The copy to Excalidraw, the image of the level and the copy to draw.io |
 | `exports/excalidraw/`, `exports/drawio/` | The translation of each style to the other tool, in a file with the name of the style: its colors, shapes and arrows there (decision 26). What a translation says is at the top of the generic one, `GENERIC`, in the file of the copy |
 
@@ -114,7 +114,7 @@ Every new file also needs its line in `editor.html` and, when the command line u
 - **A style:** a folder in `notations/` with its `style.js`, with the fields of [A style](#a-style). Its line in `editor.html` and in `src/index.js` goes beside the ones of the other styles. No other file names a style, and a test checks it.
 - **A language:** a file in `locales/`, with the fields of [A language](#a-language), and its line in `editor.html` before the one of `locales/i18n`. The command line does not use it.
 - **An icon:** for a type, a drawing in the file of its role, in `icons/`, and its name in the type. For the screen, a line in `editor/icons`.
-- **An example:** the `.arc` in `example/`, the same text in `examples/examples`, and its option in the menu.
+- **An example:** the `.arc` in `example/`, its line in the list of `examples/examples` and, after both, `node manual.js`, which copies its text there. The line has the `id`, which is the name of the `.arc`; the `icon`, of `editor/icons`; and, by language, its `name` in the Menu and the message when it is `opened`. The Menu follows the order of the list, and the first one is the drawing of the first visit.
 - **A copy or an image for another tool:** a file in `exports/`, its option in the menu, and its texts in each file of `locales/`.
 
 #### A cloud
@@ -176,7 +176,7 @@ Copy `locales/en` and translate its texts. The Menu, the choice by the browser, 
 | `place` | Its position in the Menu, the lowest first |
 | `texts` | Every text, with the keys of `locales/en`, and a test checks it. `word.`, `about.` and `template.` say what each word, type and template of the models is for |
 
-Only this asks for other files, when it is wanted: the names and texts of the styles, in the file of each one. Without them, they show in English.
+Only these ask for other files, when they are wanted: the names and texts of the styles, in the file of each one, and the names of the examples, in `examples/examples`. Without them, they show in English.
 
 ### How the files talk to each other
 

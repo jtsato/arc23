@@ -202,13 +202,23 @@ test('a use of Arc23 or of the editor that the test of the folders cannot follow
 });
 
 test('the examples of the editor are the ones in the example folder', () => {
-  for (const [name, file] of [
-    ['EXAMPLE', 'ecommerce'],
-    ['BANK_EXAMPLE', 'digital-bank'],
-  ]) {
-    const code = read('src/examples/examples.js').match(new RegExp(`const ${name} = (\`[\\s\\S]*?\`);`))[1];
-    assert.equal(new Function('return ' + code)(), read(`example/${file}.arc`));
+  // node manual.js writes them
+  const file = read(manual.EXAMPLES_FILE).replace(/\r\n/g, '\n');
+  assert.deepEqual(Arc23.EXAMPLES.map(e => e.id), ['ecommerce', 'digital-bank']);
+  for (const { id, icon, name, opened, text } of Arc23.EXAMPLES) {
+    assert.equal(text, read(`example/${id}.arc`).replace(/\r\n/g, '\n'), id);
+    assert.ok(icon && name.en && name.pt && opened.en && opened.pt, id);
   }
+  assert.equal(manual.examples(file), file);
+  // as git may check it out on Windows
+  assert.equal(manual.examples(file.replace(/\n/g, '\r\n')), file.replace(/\n/g, '\r\n'));
+  // an original that changed, with what has a meaning between backticks
+  const changed = 'title "A `b` ${c} $& \\n"\r\n',
+    written = manual.examples(file, () => changed);
+  assert.notEqual(written, file);
+  const core = {};
+  vm.runInNewContext(written, { Arc23: core });
+  assert.deepEqual(Array.from(core.EXAMPLES, e => e.text), Arc23.EXAMPLES.map(() => 'title "A `b` ${c} $& \\n"\n'));
 });
 
 test('one image per level, always the same', () => {
@@ -760,11 +770,13 @@ test('the icons of the screen are all in one file, each one is used, and none is
     code = filesIn('editor').filter(f => f !== 'editor/icons.js').map(f => read('src/' + f)).join('\n'),
     // the ones of the menu of styles, which each style chooses
     styles = Arc23.STYLE_LIST.map(s => s.icon),
+    // and the ones of the menu of examples
+    examples = Arc23.EXAMPLES.map(e => e.icon),
     called = [...code.matchAll(/\b(?:interfaceIcon|lineIcon)\('([^']+)'/g)].map(m => m[1]),
     // the lists that give each button its icon
     listed = [...code.matchAll(/const (?:TOOL|MENU|WAY)_ICONS = \{([^}]*)\}/g)].flatMap(m => [...m[1].matchAll(/: '([^']+)'/g)].map(x => x[1]));
   assert.equal(new Set(icons.map(m => m[2])).size, names.length, 'no drawing twice');
-  assert.deepEqual([...new Set([...page, ...called, ...listed, ...styles])].sort(), [...names].sort());
+  assert.deepEqual([...new Set([...page, ...called, ...listed, ...styles, ...examples])].sort(), [...names].sort());
   assert.doesNotMatch(html, /<svg (?!id="drawing")/);
   // the other frames are the ones of the icons of the types and of the legend, which come from the core
   for (const [svg] of code.matchAll(/<svg .*/g)) assert.match(svg, /\$\{(?:iconSvg|legendIconSvg)\(/, svg);
@@ -776,6 +788,9 @@ const copyOfTool = change => {
     edit = (file, f) => fs.writeFileSync(path.join(d, file), f(fs.readFileSync(path.join(d, file), 'utf8')));
   for (const f of ['cli.js', 'colors.js', 'clouds.js', 'manual.js', 'editor.html', 'src', ...manual.FILES])
     fs.cpSync(path.join(__dirname, f), path.join(d, f), { recursive: true });
+  // the originals of the examples, without their images
+  fs.mkdirSync(path.join(d, 'example'));
+  for (const { id } of Arc23.EXAMPLES) fs.cpSync(path.join(__dirname, `example/${id}.arc`), path.join(d, `example/${id}.arc`));
   change(edit, d);
   return d;
 };
@@ -1770,9 +1785,9 @@ test('in every level of the examples and of the test models, the arrow keys reac
   console.log(`arrow keys checked in ${levels} levels`);
 });
 
-// every language of the folder, and then the choice between them
+// every language of the folder, the examples, and then the choice between the languages
 const LANGUAGE_FILES = filesIn('locales').filter(f => f !== 'locales/i18n.js');
-for (const f of [...LANGUAGE_FILES, 'locales/i18n.js']) require('./src/' + f);
+for (const f of [...LANGUAGE_FILES, 'examples/examples.js', 'locales/i18n.js']) require('./src/' + f);
 const { texts: TEXTS, translate } = Arc23;
 const placeholders = text => (text.match(/\{\w+\}/g) || []).sort().join();
 
@@ -1848,6 +1863,8 @@ test('every text the screen uses exists, and every text is used', () => {
   for (const k of ['select', 'connect', 'more']) used.add(`tool.${k}Title`);
   for (const k of ['below', 'above', 'right', 'left']) ['side.', 'drop.'].forEach(p => used.add(p + k));
   for (const k of Object.keys(Arc23.ROLE_NAMES)) used.add('role.' + k);
+  // the examples of the Menu
+  for (const { id } of Arc23.EXAMPLES) ['example.', 'opened.'].forEach(p => used.add(p + id));
   // what each word, type and template of the models is for
   for (const { word } of Arc23.REFERENCE.words) used.add('word.' + word);
   for (const k in Arc23.REFERENCE.kinds) used.add('about.' + k);
