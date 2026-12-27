@@ -1,6 +1,6 @@
 // Dropping a box: the best slot, the new position and the change of owner.
 (Arc23 => {
-  const { editor, moveBox, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, compose, boxesMayBe } = Arc23;
+  const { editor, moveBox, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, compose, boxesMayBe, addBlock } = Arc23;
 
   const {
     state,
@@ -201,6 +201,10 @@
         ? []
         : [`${indent}direction ${state.scene.horizontal ? 'horizontal' : 'vertical'}`],
       out = [];
+    if (n && n.endIndex === undefined) {
+      addBlock(lines, n, [...direction, ...hints]);
+      return lines.join('\n');
+    }
     const insertAt = drop.size ? Math.min(...drop) : n ? n.endIndex : lines.length;
     lines.forEach((t, i) => {
       if (i === insertAt) out.push(...(drop.size ? [] : ['']), ...direction, ...hints);

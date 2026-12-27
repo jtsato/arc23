@@ -1,6 +1,6 @@
 // Positions: hints, direction and automatic layout.
 (Arc23 => {
-  const { editor, SIDE_KEYWORDS, slotBeside } = Arc23;
+  const { editor, SIDE_KEYWORDS, slotBeside, addBlock, removeEmptyBlock } = Arc23;
 
   const {
     state,
@@ -65,6 +65,18 @@
 
   const hasHints = l => state.model.hints.some(d => d.scope === l) || state.model.directions.has(l);
 
+  // the text without the lines of some hints. The blank line that separated them goes too, and so does a block left empty
+  const withoutHints = (lines, drop, level) => {
+    const out = [];
+    lines.forEach((t, i) => {
+      if (drop.has(i)) return;
+      const v = out.length ? out[out.length - 1].trim() : '';
+      if (drop.has(i - 1) && !v && (!t.trim() || t.trim()[0] === '}')) out.pop();
+      out.push(t);
+    });
+    return level ? removeEmptyBlock(out.join('\n'), level) : out.join('\n');
+  };
+
   // removes the hints of a level: the boxes arrange themselves again
   async function autoArrange(target = state.level) {
     if (!canEdit()) return;
@@ -85,17 +97,10 @@
       lines = sourceLines();
     const drop = new Set(hints.map(d => d.line - 1));
     if (state.model.directions.has(target)) drop.add(directionLine(target, lines));
-    // the blank line that separated the hints goes too
-    const out = [];
-    lines.forEach((t, i) => {
-      if (drop.has(i)) return;
-      const v = out.length ? out[out.length - 1].trim() : '';
-      if (drop.has(i - 1) && !v && (!t.trim() || t.trim()[0] === '}')) out.pop();
-      out.push(t);
-    });
+    const text = withoutHints(lines, drop, target);
     clearSelection();
     state.keptDirection = null;
-    smoothly(() => writeLines(out));
+    smoothly(() => writeLines([text]));
     toast(() => t(target ? 'msg.arranged' : 'msg.arrangedOverview', { title: level }), false, 7000);
   }
 
@@ -109,7 +114,8 @@
     if (i >= 0) {
       const c = trailingComment(lines[i]);
       lines[i] = `${lines[i].match(/^\s*/)[0]}direction ${direction}${c ? '  ' + c : ''}`;
-    } else
+    } else if (box && !box.opens) addBlock(lines, box, [`${lines[box.lineIndex].match(/^\s*/)[0]}  direction ${direction}`]);
+    else
       lines.splice(
         (box ? box.lineIndex : lines.findIndex(l => /^\s*title\s+"/i.test(l))) + 1,
         0,
@@ -206,13 +212,16 @@
     if (side && release) releaseFollowers(lines, box);
     const hint = hintOf(box),
       levelHints = state.model.hints.filter(q => q.scope === state.level),
-      indent = state.level ? lines[state.model.nodes.get(state.level).lineIndex].match(/^\s*/)[0] + '  ' : '',
+      level = state.model.nodes.get(state.level),
+      indent = level ? lines[level.lineIndex].match(/^\s*/)[0] + '  ' : '',
       newHint = () => hintText(lines, box, side, to, others, own);
     const hasDirection = state.model.directions.has(state.level);
     if (!side) {
       if (!hint) return null;
       const drop = new Set([hint.line - 1]);
       if (levelHints.length === 1 && hasDirection) drop.add(directionLine(state.level, lines));
+      // a box with nothing inside goes back to how it was before the position
+      if (level && !level.kids) return withoutHints(lines, drop, state.level);
       return lines.filter((_, i) => !drop.has(i)).join('\n');
     }
     if (hint) {
@@ -225,7 +234,8 @@
         ...(hasDirection ? [] : [`${indent}direction ${state.scene.horizontal ? 'horizontal' : 'vertical'}`]),
         newHint(),
       ];
-      if (state.level) lines.splice(state.model.nodes.get(state.level).endIndex, 0, ...added);
+      if (level && level.endIndex === undefined) addBlock(lines, level, added.slice(1));
+      else if (level) lines.splice(level.endIndex, 0, ...added);
       else {
         while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
         lines.push(...added, '');

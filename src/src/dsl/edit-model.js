@@ -15,6 +15,24 @@
     // where what comes first inside a box goes: after its own line, or after its metadata
     insideStart = n => n.metadataBlock?.end ?? n.lineIndex;
 
+  // gives a block to a box that has none, with these lines inside. What was after the box in its line stays after the {,
+  // with the same spaces, so that removeEmptyBlock can give the line back as it was
+  function addBlock(lines, n, inside) {
+    const [code, comment] = splitComment(lines[n.lineIndex]),
+      box = code.trimEnd();
+    lines.splice(n.lineIndex, 1, box + ' {' + code.slice(box.length) + comment, ...inside, indentOf(code) + '}');
+  }
+
+  // takes the { } of a box away when only blank lines are left between them
+  function removeEmptyBlock(src, id) {
+    const n = parse(src).nodes.get(id),
+      lines = src.split('\n');
+    if (!n?.opens || lines[n.endIndex].trim() !== '}' || lines.slice(n.lineIndex + 1, n.endIndex).some(l => l.trim())) return src;
+    const [code, comment] = splitComment(lines[n.lineIndex]);
+    lines.splice(n.lineIndex, n.endIndex - n.lineIndex + 1, code.replace(/\s*\{(\s*)$/, '$1') + comment);
+    return lines.join('\n');
+  }
+
   // ---------- metadata of a box. The values are a list; the text takes them as written
   const metadataText = (key, values) => `${key}: ${values.map(v => `"${v}"`).join(', ')}`;
 
@@ -479,5 +497,5 @@
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
 
-  Object.assign(Arc23, { moveBox, copyBoxes, pasteBoxes, addMetadata, setMetadata, renameMetadata });
+  Object.assign(Arc23, { moveBox, copyBoxes, pasteBoxes, addBlock, removeEmptyBlock, addMetadata, setMetadata, renameMetadata });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

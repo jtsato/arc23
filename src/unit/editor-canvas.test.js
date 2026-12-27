@@ -31,6 +31,7 @@ function editorInNode() {
   const { editor } = globalThis.Arc23,
     { state } = editor,
     source = { value: '' },
+    buttons = {},
     // what the screen does: reads the text and draws the level
     update = () => {
       state.model = Arc23.parse(source.value);
@@ -40,7 +41,10 @@ function editorInNode() {
     source,
     update,
     undoStack: [],
-    $: () => ({}),
+    $: id => (buttons[id] ??= {}),
+    t: key => key,
+    ask: async () => true,
+    DIRECTIONS: ['vertical', 'horizontal'],
     toast: () => {},
     smoothly: change => change(),
     settleDrawing: () => true,
@@ -71,6 +75,15 @@ function editorInNode() {
         editor.dropInto(box, slot);
       }),
     changeOwner: (text, level, id, to) => act(text, level, () => editor.changeOwner(id, to)),
+    place: (text, level, ...position) => act(text, level, () => editor.placeBeside(...position)).text,
+    flip: (text, level) => act(text, level, buttons.direction.onclick).text,
+    arrange: async (text, level) => {
+      source.value = text;
+      state.level = level;
+      update();
+      await editor.autoArrange();
+      return source.value;
+    },
   };
 }
 
@@ -229,6 +242,77 @@ test('in every level of the examples and of the test models, the arrow keys reac
           }
     }
   console.log(`arrow keys checked in ${levels} levels`);
+});
+
+// the box "core" has nothing inside: its level shows only the boxes of others, "web" and "store"
+const AROUND = 'title "Shop"\nweb = web "Web"\nstore = database "Store"\nweb -> core "Asks"\ncore -> store "Reads"\n',
+  EMPTY_BOXES = {
+    'with no block': 'core = service "Core"\n',
+    'with a comment at the end of the line': 'core = service "Core" "What // it does"   // a note, "quoted" {\n',
+    'with a comment right after it': 'core = service "Core"// note\n',
+    'with spaces at the end of the line': 'core = service "Core"  \n',
+    'on the last line, with no line break after it': 'core = service "Core"',
+    'with only metadata': 'core = service "Core" { // note\n  metadata {\n    squad: "Payments"\n  } // end\n}\n',
+    'with metadata and blank lines': 'core = service "Core" {\n\n  metadata {\n\n    squad: "Payments"\n  }\n\n}\n',
+    'with only a comment inside': 'core = service "Core" {\n  // nothing yet\n}\n',
+  };
+
+for (const [name, box] of Object.entries(EMPTY_BOXES))
+  test(`position and direction in a box ${name} go inside it, and the text goes back to the start`, async () => {
+    const { place, drop, flip, arrange } = editorInNode(),
+      text = AROUND + box,
+      written = t => {
+        const { hints, directions, nodes } = Arc23.parse(t);
+        assert.ok(hints.every(h => h.scope === 'core'), t);
+        assert.deepEqual([...directions.keys()], ['core'], t);
+        assert.equal(t.match(/^\s*direction /gm).length, 1, t);
+        assert.deepEqual([...nodes.keys()], [...Arc23.parse(text).nodes.keys()], t);
+        assert.ok(t.startsWith(AROUND), t);
+        return hints.length;
+      };
+    const placed = place(text, 'core', 'store', 'above', 'web');
+    assert.equal(written(placed), 1);
+    assert.equal(await arrange(placed, 'core'), text);
+    assert.equal(place(placed, 'core', 'store', ''), text);
+
+    const web = Arc23.compose(Arc23.parse(text), 'core', 1200, 750, 'vertical').nodes.find(n => n.id === 'web'),
+      dropped = drop(text, 'core', 'store', web.x, web.y - 260).text;
+    assert.ok(written(dropped) > 0);
+    assert.equal(await arrange(dropped, 'core'), text);
+
+    let turned = text;
+    for (let i = 1; i <= 5; i++) {
+      turned = flip(turned, 'core');
+      assert.equal(written(turned), 0);
+      assert.equal(Arc23.parse(turned).directions.get('core'), i % 2 ? 'horizontal' : 'vertical');
+    }
+    assert.equal(await arrange(turned, 'core'), text);
+    // a position after the direction
+    const both = place(turned, 'core', 'store', 'above', 'web');
+    assert.equal(written(both), 1);
+    assert.equal(await arrange(both, 'core'), text);
+    assert.equal(place(both, 'core', 'store', ''), text);
+  });
+
+test('a position in a box with no block keeps the indentation and is all that is written', () => {
+  const { place } = editorInNode(),
+    text = 'web = web "Web"\ns = system "S" {\n  core = service "Core"   // note\n  store = database "Store"\n}\n';
+  assert.equal(
+    place(text + 'web -> s.core "Asks"\ns.core -> s.store "Reads"\n', 's.core', 's.store', 'above', 'web').split('web ->')[0],
+    text.replace('"Core"   // note', '"Core" {   // note\n    direction vertical\n    store above web\n  }'),
+  );
+});
+
+test('an empty { } goes away when the last position does, and a block with something inside stays', async () => {
+  const { place, arrange } = editorInNode(),
+    empty = AROUND + 'core = service "Core" { // note\n}\n',
+    placed = place(empty, 'core', 'store', 'above', 'web');
+  // where there is a block, the text is the one of always
+  assert.equal(placed, AROUND + 'core = service "Core" { // note\n\n  direction vertical\n  store above web\n}\n');
+  for (const back of [await arrange(placed, 'core'), place(placed, 'core', 'store', '')])
+    assert.equal(back, AROUND + 'core = service "Core" // note\n');
+  const noted = AROUND + 'core = service "Core" {\n} // end\n';
+  assert.equal(await arrange(place(noted, 'core', 'store', 'above', 'web'), 'core'), noted);
 });
 
 function scopeEditor(text, model, level = 's') {
