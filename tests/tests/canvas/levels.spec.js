@@ -56,7 +56,7 @@ test('every way of entering takes the same two stages', { tag: '@browsers' }, as
     expect(times(await move(frames, action)), way).toEqual(TIMES);
     await expect(current(editor), way).toHaveText(STORE);
     await path(editor, ROOT).click();
-    await frames.run();
+    await frames.finish();
   }
   expect(times(await move(frames, () => page.goBack())), 'back to the box').toEqual(TIMES);
 });
@@ -161,13 +161,17 @@ test('every way of leaving takes the same two stages', { tag: '@browsers' }, asy
     'the address': () => page.evaluate(() => (location.hash = '#')),
   };
   for (const [way, action] of Object.entries(ways)) {
-    await move(frames, () => doubleClick(editor, STORE));
+    await doubleClick(editor, STORE);
+    await expect.poll(() => frames.pending()).toBeGreaterThan(0);
+    await frames.finish();
+    await expect(current(editor), way).toHaveText(STORE);
     expect(times(await move(frames, action)), way).toEqual(TIMES);
     await expect(current(editor), way).toHaveAttribute('data-level', '');
   }
   // and the forward button enters again
   await page.goBack();
-  await frames.run();
+  await expect.poll(() => frames.pending()).toBeGreaterThan(0);
+  await frames.finish();
   expect(times(await move(frames, () => page.goForward())), 'forward').toEqual(TIMES);
 });
 

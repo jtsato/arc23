@@ -264,7 +264,8 @@ export class Editor {
 }
 
 // The animations of the page move only when the test says, so it sees what they ask for, whatever the clock.
-// run() goes to the end, one ms at a time, and tells how the drawing was at each of them
+// run() goes to the end, one ms at a time, and tells how the drawing was at each of them.
+// finish() goes to the end in large steps, for the way back that the test does not look at: each ms costs a drawing
 export async function handFrames(page) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => {
@@ -286,11 +287,11 @@ export async function handFrames(page) {
     window.frames_ = {
       pending: () => queue.size,
       look: () => look(0),
-      run(until = 5000) {
+      run(until = 5000, step = 1) {
         const t0 = now,
           seen = [look(0)];
         while (queue.size && now - t0 < until) {
-          now++;
+          now += step;
           for (const [i, f] of [...queue]) {
             queue.delete(i);
             f(now);
@@ -307,6 +308,7 @@ export async function handFrames(page) {
     pending: () => page.evaluate(() => window.frames_.pending()),
     look: () => page.evaluate(() => window.frames_.look()),
     run: until => page.evaluate(u => window.frames_.run(u), until),
+    finish: () => page.evaluate(() => void window.frames_.run(5000, 25)),
   };
 }
 
