@@ -19,13 +19,12 @@ const STEP = 50; // time of one frame of a movement, in ms
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: SIZE, locale: 'en-US', colorScheme: 'light', reducedMotion: 'reduce' });
 const editor = new Editor(page);
-// the tool draws 200 ms after the last change of the text. Only for the steps after the clock is stopped
-const drawn = () => page.clock.runFor(200);
+// the tool draws 250 ms after the last change of the text. Only for the steps after the clock is stopped
+const drawn = () => page.clock.runFor(250);
 await page.clock.install();
 
 // an empty drawing, in the light theme, with the generic types. The reload leaves nothing to undo
 await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
-await page.locator('#theme').click(); // Sketch starts dark
 await editor.generic();
 await editor.write('');
 await editor.button('Diagram only').click();
