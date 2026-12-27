@@ -38,3 +38,27 @@ test('sibling menu has a name and opens with ArrowDown in both languages', async
     }
   }
 });
+
+test('the arrow of the style and the one of the levels have the color of their button @browsers', async ({ editor }) => {
+  await editor.open(model('three-levels'));
+  await editor.enter('Digital bank');
+  await editor.enter('Accounts');
+  const look = selector =>
+    editor.page.locator(`${selector} > svg`).evaluate(e => {
+      const { fill, stroke } = getComputedStyle(e);
+      return { fill, stroke, text: getComputedStyle(e.parentElement).color };
+    });
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') {
+      await editor.page.locator('#theme').click();
+      await expect(editor.page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    }
+    for (const forcedColors of ['none', 'active']) {
+      await editor.page.emulateMedia({ forcedColors });
+      for (const selector of ['#style-button', '.level-more']) {
+        const { fill, stroke, text } = await look(selector);
+        expect.soft({ fill, stroke }, `${selector} ${theme} ${forcedColors}`).toEqual({ fill: 'none', stroke: text });
+      }
+    }
+  }
+});
