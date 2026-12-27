@@ -1,7 +1,6 @@
 // Exports the level to draw.io, with editable shapes and attached arrows. It is one way: there is no reading back.
 (Arc23 => {
   const {
-    editor,
     BOX_WIDTH,
     BOX_HEIGHT,
     escapeXml,
@@ -16,8 +15,6 @@
     textSpot,
     DRAWIO_STYLES,
   } = Arc23;
-
-  const { state } = editor;
 
   const round = v => Math.round(v * 10) / 10,
     html = lines =>
@@ -218,9 +215,8 @@
   const BLOCK = ['rounded=1;arcSize=10;roundedPerimeter=1', [0, 0]];
 
   // the legend of the images, below the drawing and in a group, in the colors of the copy. Adds its cells
-  function legendCells(cells, vertex, place, copy, light) {
-    const { scene, model, level } = state,
-      theme = copy.legendTheme?.(light) ?? light,
+  function legendCells({ scene, model, level }, cells, vertex, place, copy, light) {
+    const theme = copy.legendTheme?.(light) ?? light,
       // wide enough for Comic Sans MS and Helvetica
       textWidth = (s, size) => s.length * size * 0.62,
       // content: what is drawn. The bounds of the scene on the screen are the view
@@ -311,9 +307,8 @@
     drawn.forEach(([, add], i) => add('legend-' + (i + 1)));
   }
 
-  function drawioXml() {
-    const { scene, model, level } = state,
-      copy = DRAWIO_STYLES[scene.style.id] ?? GENERIC,
+  function drawioXml({ scene, model, level }) {
+    const copy = DRAWIO_STYLES[scene.style.id] ?? GENERIC,
       light = { ...scene, theme: Object.keys(scene.style.themes)[0] },
       theme = themeColors(light),
       { straight } = scene.style.arrows,
@@ -425,15 +420,17 @@
       cells.push(fields ? object(id, value, related.data, cell) : cell);
     });
 
-    legendCells(cells, vertex, place, copy, theme);
+    legendCells({ scene, model, level }, cells, vertex, place, copy, theme);
 
     return `<mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>`;
   }
 
-  Object.assign(editor, { drawioXml });
-
-  document.getElementById('menu-drawio').onclick = () => {
-    editor.settleDrawing();
-    editor.copyText(drawioXml(), () => editor.t('msg.levelCopiedDrawio'));
-  };
+  (Arc23.EXPORT_LIST ??= []).push({
+    id: 'drawio',
+    place: 3,
+    name: 'menu.drawio',
+    icon: 'two-squares',
+    copy: drawioXml,
+    done: 'msg.levelCopiedDrawio',
+  });
 })(globalThis.Arc23);

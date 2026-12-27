@@ -1,22 +1,21 @@
-// Downloads the open level as a PNG. The browser itself turns the SVG into an image.
+// The open level as a PNG. The browser itself turns the SVG into an image.
 (Arc23 => {
-  const { editor, renderSvg, themeColors } = Arc23;
-  const { state, $, toast, t, saveFile } = editor;
+  const { renderSvg, themeColors } = Arc23;
 
   // twice the size, so that it stays sharp in a document; browsers refuse very large images
   const SCALE = 2,
     MAX_SIDE = 8000;
 
-  async function pngBlob() {
+  async function pngBlob({ scene, model, level, curved }) {
     const svg = renderSvg(
-        state.model,
-        state.level,
-        state.scene.horizontal ? 'horizontal' : 'vertical',
-        state.style,
-        state.scene.theme,
-        editor.curvesArrows(),
+        model,
+        level,
+        scene.horizontal ? 'horizontal' : 'vertical',
+        scene.style.id,
+        scene.theme,
+        curved,
       ),
-      background = themeColors(state.scene).background,
+      background = themeColors(scene).background,
       image = new Image();
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     await image.decode();
@@ -32,26 +31,14 @@
     return new Promise((done, fail) => canvas.toBlob(b => (b ? done(b) : fail(new Error('no image'))), 'image/png'));
   }
 
-  const levelFileName = extension =>
-    [state.fileName.replace(/\.arc$/, ''), ...(state.level ? state.level.split('.') : ['overview'])].join('-') +
-    extension;
-
-  async function downloadPng() {
-    editor.toggleMenu(false);
-    editor.settleDrawing();
-    if (!state.scene.nodes.length && !state.level) return toast(() => t('msg.nothingToSave'));
-    // the drawing may change while the image is made
-    const name = levelFileName('.png');
-    let blob;
-    try {
-      blob = await pngBlob();
-    } catch {
-      return toast(() => t('msg.imageFailed'));
-    }
-    if (await saveFile(name, blob)) toast(() => t('msg.imageDownloaded', { name }));
-  }
-
-  $('menu-png').onclick = downloadPng;
-
-  Object.assign(editor, { levelFileName });
+  (Arc23.EXPORT_LIST ??= []).push({
+    id: 'png',
+    place: 1,
+    name: 'menu.png',
+    icon: 'picture',
+    file: pngBlob,
+    extension: '.png',
+    done: 'msg.imageDownloaded',
+    failed: 'msg.imageFailed',
+  });
 })(globalThis.Arc23);

@@ -56,7 +56,7 @@ test('Sketch legend icons follow the theme live, whatever the theme of the syste
 test('Sketch copies, including their legends, are identical in both themes', async ({ editor }) => {
   await editor.open(MODEL);
   const copy = () => editor.page.evaluate(() => {
-    const excalidraw = JSON.parse(Arc23.editor.excalidrawJson()),
+    const excalidraw = JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state)),
       prefix = excalidraw.elements[0].id.slice(0, -1),
       normalized = JSON.stringify(excalidraw, (key, value) => {
         if (key === 'seed' || key === 'versionNonce') return 0;
@@ -64,7 +64,7 @@ test('Sketch copies, including their legends, are identical in both themes', asy
       });
     return {
       excalidraw: JSON.parse(normalized),
-      drawio: Arc23.editor.drawioXml(),
+      drawio: Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state),
       theme: Arc23.editor.state.scene.theme,
     };
   });
@@ -89,8 +89,8 @@ test('the lifebuoy is used only for mixed Support, in the image and both copies'
   await editor.write('a = auth "A"\nb = ai "B"');
   result = await editor.page.evaluate(() => {
     const { scene, model } = Arc23.editor.state;
-    const grouped = JSON.parse(Arc23.editor.excalidrawJson()).elements.filter(e => e.groupIds.some(g => g.endsWith('legend')));
-    const xml = new DOMParser().parseFromString(Arc23.editor.drawioXml(), 'text/xml');
+    const grouped = JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state)).elements.filter(e => e.groupIds.some(g => g.endsWith('legend')));
+    const xml = new DOMParser().parseFromString(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state), 'text/xml');
     const images = [...xml.querySelectorAll('mxCell[parent="legend"]')].map(e => e.getAttribute('style') || '').filter(s => s.includes('image='));
     return { icons: Arc23.legendItems(scene, model)[0].icons, svg: Arc23.renderSvg(model, ''), grouped, images,
       copyColor: Arc23.ROLE_COLORS.support[1], drawioColor: Arc23.ROLE_COLORS.support[2] };

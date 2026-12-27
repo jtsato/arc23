@@ -1,4 +1,4 @@
-// Copying, downloading and opening a model.
+// Copying, downloading and opening a model, and taking the open level to another tool.
 (Arc23 => {
   const { editor, parse } = Arc23;
   const { state, $, source, toast, textOf, t, newDrawing } = editor;
@@ -68,6 +68,37 @@
 
   $('menu-download').onclick = downloadModel;
 
+  // what a file of exports/ receives: the drawing on the screen, and nothing else of the editor
+  const openDrawing = () => ({
+    scene: state.scene,
+    model: state.model,
+    level: state.level,
+    curved: editor.curvesArrows(),
+  });
+
+  // the browser only lets a page copy inside the click, so nothing here waits before copyText
+  const copyLevel = ({ copy, done }) => {
+    editor.settleDrawing();
+    copyText(copy(openDrawing()), () => t(done));
+  };
+
+  const saveLevel = async ({ file, extension, done, failed }) => {
+    editor.toggleMenu(false);
+    editor.settleDrawing();
+    if (!state.scene.nodes.length && !state.level) return toast(() => t('msg.nothingToSave'));
+    // the drawing may change while the file is made
+    const name = [state.fileName.replace(/\.arc$/, ''), ...(state.level ? state.level.split('.') : ['overview'])].join('-') + extension;
+    let data;
+    try {
+      data = await file(openDrawing());
+    } catch {
+      return toast(() => t(failed));
+    }
+    if (await saveFile(name, data)) toast(() => t(done, { name }));
+  };
+
+  const exportLevel = to => (to.copy ? copyLevel(to) : saveLevel(to));
+
   // opens an .arc from the computer, as a new drawing in the list
   const pickFile = () => {
     editor.toggleMenu(false);
@@ -94,5 +125,5 @@
 
   $('file').addEventListener('change', e => openFile(e.target.files[0]));
 
-  Object.assign(editor, { copyText, saveFile, downloadModel, pickFile });
+  Object.assign(editor, { copyText, exportLevel, downloadModel, pickFile });
 })(globalThis.Arc23);

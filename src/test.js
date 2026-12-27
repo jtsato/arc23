@@ -54,21 +54,6 @@ const CORE_FOLDERS = ['dsl', 'layout', 'notations', 'clouds', 'icons'],
   FORBIDDEN = {
     ...Object.fromEntries(CORE_FOLDERS.map(f => [f, ['editor', 'exports', 'locales']])),
     exports: ['editor'],
-  },
-  // The files that break the rule today, with what they use. The list only gets shorter: a line goes away with its use
-  KNOWN_EXCEPTIONS = {
-    'exports/drawio.js': ['editor', 'editor.copyText', 'editor.settleDrawing', 'editor.state'],
-    'exports/excalidraw.js': ['editor', 'editor.state'],
-    'exports/png.js': [
-      'editor',
-      'editor.$',
-      'editor.curvesArrows',
-      'editor.saveFile',
-      'editor.settleDrawing',
-      'editor.state',
-      'editor.toast',
-      'editor.toggleMenu',
-    ],
   };
 
 const fullName = (holder, name) => (holder === 'editor' ? 'editor.' : '') + name;
@@ -114,7 +99,8 @@ const namesUsed = (file, text) => {
   return used;
 };
 
-test('the folders of the core use nothing of the screen, and the exports nothing of the editor', () => {
+// the files that break the rule, with what they use. code has the text of each file, without comments
+const forbiddenUses = code => {
   // the names between the { and its }, without what is inside each one
   const namesFrom = (text, start) => {
       const names = [];
@@ -127,7 +113,6 @@ test('the folders of the core use nothing of the screen, and the exports nothing
       return names.filter(Boolean);
     },
     folderOf = file => (file.includes('/') ? file.split('/')[0] : ''),
-    code = Object.fromEntries(filesIn().map(f => [f, read('src/' + f).replace(/(^|\s)\/\/.*$/gm, '')])),
     // each name that a file puts in Arc23 or in Arc23.editor, and the folder of that file
     owner = new Map();
   for (const [file, text] of Object.entries(code)) {
@@ -157,7 +142,43 @@ test('the folders of the core use nothing of the screen, and the exports nothing
     const broken = [...used].filter(name => forbidden.includes(owner.get(name))).sort();
     if (broken.length) found[file] = broken;
   }
-  assert.deepEqual(found, KNOWN_EXCEPTIONS);
+  return found;
+};
+
+test('the folders of the core use nothing of the screen, and the exports nothing of the editor', () => {
+  const code = Object.fromEntries(filesIn().map(f => [f, read('src/' + f).replace(/(^|\s)\/\/.*$/gm, '')]));
+  assert.deepEqual(forbiddenUses(code), {});
+  // and a file that breaks it is found
+  const breaking = (file, line) => forbiddenUses({ ...code, [file]: code[file].replace('(Arc23 => {', `$&\n  ${line}`) });
+  assert.deepEqual(breaking('exports/png.js', 'const { editor } = Arc23;\n  const { state } = editor;'), {
+    'exports/png.js': ['editor', 'editor.state'],
+  });
+  assert.deepEqual(breaking('exports/drawio.js', 'const f = () => Arc23.editor.toast();'), { 'exports/drawio.js': ['editor', 'editor.toast'] });
+  assert.deepEqual(breaking('layout/view.js', 'const { EXPORT_LIST } = Arc23;'), { 'layout/view.js': ['EXPORT_LIST'] });
+  assert.deepEqual(breaking('dsl/parse.js', 'const { translate: say } = Arc23;'), { 'dsl/parse.js': ['translate'] });
+});
+
+// the files of exports/ as the page loads them, over the core and with no editor
+const loadExports = () => {
+  const core = { ...Arc23 },
+    // the pen that measures texts, which a translation makes when it loads
+    document = { createElement: () => ({ getContext: () => ({}) }) };
+  delete core.editor;
+  for (const f of PAGE_FILES.filter(f => f.startsWith('src/exports/'))) vm.runInNewContext(read(f), { Arc23: core, document });
+  return core.EXPORT_LIST;
+};
+
+test('each export says its name, its icon and what it does, and loads with no editor', () => {
+  const list = loadExports();
+  assert.deepEqual(list.map(x => `exports/${x.id}.js`).sort(), filesIn('exports').filter(f => f.split('/').length === 2));
+  for (const key of ['id', 'place']) assert.equal(new Set(list.map(x => x[key])).size, list.length, key);
+  for (const { id, place, name, icon, copy, file, extension, done, failed } of list) {
+    assert.ok(Number.isFinite(place) && icon, id);
+    // a text for the clipboard, or a file to save, which may fail
+    assert.deepEqual([typeof copy, typeof file].sort(), ['function', 'undefined'], id);
+    if (file) assert.match(extension, /^\.\w+$/, id);
+    for (const key of [name, done, ...(file ? [failed] : [])]) for (const l of Arc23.LANGUAGE_LIST) assert.ok(l.texts[key], `${id}: ${key} in ${l.id}`);
+  }
 });
 
 test('a use of Arc23 or of the editor that the test of the folders cannot follow fails', () => {
@@ -772,11 +793,13 @@ test('the icons of the screen are all in one file, each one is used, and none is
     styles = Arc23.STYLE_LIST.map(s => s.icon),
     // and the ones of the menu of examples
     examples = Arc23.EXAMPLES.map(e => e.icon),
+    // and the ones of the menu of exports
+    exports = loadExports().map(x => x.icon),
     called = [...code.matchAll(/\b(?:interfaceIcon|lineIcon)\('([^']+)'/g)].map(m => m[1]),
     // the lists that give each button its icon
     listed = [...code.matchAll(/const (?:TOOL|MENU|WAY)_ICONS = \{([^}]*)\}/g)].flatMap(m => [...m[1].matchAll(/: '([^']+)'/g)].map(x => x[1]));
   assert.equal(new Set(icons.map(m => m[2])).size, names.length, 'no drawing twice');
-  assert.deepEqual([...new Set([...page, ...called, ...listed, ...styles, ...examples])].sort(), [...names].sort());
+  assert.deepEqual([...new Set([...page, ...called, ...listed, ...styles, ...examples, ...exports])].sort(), [...names].sort());
   assert.doesNotMatch(html, /<svg (?!id="drawing")/);
   // the other frames are the ones of the icons of the types and of the legend, which come from the core
   for (const [svg] of code.matchAll(/<svg .*/g)) assert.match(svg, /\$\{(?:iconSvg|legendIconSvg)\(/, svg);

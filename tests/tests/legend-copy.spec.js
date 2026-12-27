@@ -26,8 +26,8 @@ const copies = (editor, text) =>
         if (state.level !== level) throw new Error('not at ' + level);
         all.push({
           level,
-          drawio: Arc23.editor.drawioXml(),
-          excalidraw: JSON.parse(Arc23.editor.excalidrawJson()).elements,
+          drawio: Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state),
+          excalidraw: JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state)).elements,
           items: Arc23.legendItems(state.scene, state.model).map(i => i.name),
           bounds: state.scene.content,
         });

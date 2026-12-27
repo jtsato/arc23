@@ -128,7 +128,7 @@ for (const [style, arrows] of [
               Arc23.editor.goTo(level);
               return {
                 level,
-                elements: JSON.parse(Arc23.editor.excalidrawJson()).elements,
+                elements: JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state)).elements,
                 edges: Arc23.editor.state.scene.edges.map(e => ({
                   text: e.text.join('\n'),
                   beside: e.beside,

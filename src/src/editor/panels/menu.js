@@ -1,6 +1,6 @@
 // The header: menu, style, theme and path of levels.
 (Arc23 => {
-  const { editor, interfaceIcon, escapeXml, BLANK, EXAMPLES, LANGUAGE_LIST, STYLE_LIST } = Arc23;
+  const { editor, interfaceIcon, escapeXml, BLANK, EXAMPLES, EXPORT_LIST, LANGUAGE_LIST, STYLE_LIST } = Arc23;
 
   const {
     state,
@@ -32,9 +32,6 @@
     download: 'arrow-down-to-line',
     export: 'page-with-arrow',
     preferences: 'sliders',
-    png: 'picture',
-    excalidraw: 'two-squares',
-    drawio: 'two-squares',
     copy: 'angle-brackets',
     cloud: 'cloud',
     manual: 'open-book',
@@ -46,6 +43,17 @@
     const key = 'example.' + id;
     return `<button type="button" role="menuitem" tabindex="-1" id="menu-example-${id}" data-example="${id}">${interfaceIcon(icon)}<span data-i18n="${key}">${escapeXml(t(key))}</span></button>`;
   }).join('');
+
+  // an option for each file of exports/, before the one that copies the code
+  EXPORT_LIST.sort((a, b) => a.place - b.place);
+  $('export').insertAdjacentHTML(
+    'afterbegin',
+    EXPORT_LIST.map(
+      ({ id, name, icon }) =>
+        `<button id="menu-${id}" type="button" role="menuitem" tabindex="-1">${interfaceIcon(icon)}<span data-i18n="${name}">${escapeXml(t(name))}</span></button>`,
+    ).join(''),
+  );
+  for (const to of EXPORT_LIST) $('menu-' + to.id).onclick = () => editor.exportLevel(to);
 
   // the shortcut is at the right and out of the name: a screen reader has it from aria-keyshortcuts
   for (const [id, key] of [
@@ -338,11 +346,6 @@
     toggleMenu(false);
     editor.changeCloud(cloud);
   });
-
-  $('menu-excalidraw').onclick = () => {
-    editor.settleDrawing();
-    copyText(editor.excalidrawJson(), () => t('msg.levelCopiedExcalidraw'));
-  };
 
   // the Menu stays open, to show the choice
   $('menu-animate').onclick = () => {

@@ -243,7 +243,7 @@ test('C4 Classic images, PNG and copies have the five bands in English and the d
   expect(svg).not.toContain('legend-icon');
 
   // Excalidraw, with editable bands and the colors of the tool
-  const excal = await editor.page.evaluate(() => JSON.parse(Arc23.editor.excalidrawJson()).elements),
+  const excal = await editor.page.evaluate(() => JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state)).elements),
     grouped = excal.filter(e => e.groupIds.some(g => g.endsWith('legend'))),
     texts = grouped.filter(e => e.type === 'text');
   for (const name of NAMES) expect(texts.map(t => t.text)).toContain(name);
@@ -276,7 +276,7 @@ test('C4 Classic images, PNG and copies have the five bands in English and the d
 
   // draw.io, with the colors of its C4 library
   const cells = await editor.page.evaluate(() => {
-    const d = new DOMParser().parseFromString(Arc23.editor.drawioXml(), 'text/xml');
+    const d = new DOMParser().parseFromString(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state), 'text/xml');
     return [...d.querySelectorAll('mxCell[parent="legend"]')].map(c => {
       const style = c.getAttribute('style') || '';
       return {
@@ -341,14 +341,14 @@ test.describe('C4 Classic in Portuguese', () => {
     const pt = ['Pessoa', 'Sistema de software', 'Contêiner', 'Componente', 'Sistema externo'];
     expect(await page.locator('#legend-items > span.band').allTextContents()).toEqual(pt);
     const copies = await page.evaluate(() => {
-      const excal = JSON.parse(Arc23.editor.excalidrawJson())
+      const excal = JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state))
           .elements.filter(e => e.groupIds.some(g => g.endsWith('legend')) && e.type === 'text')
           .map(e => e.text),
         svg = Arc23.renderSvg(Arc23.editor.state.model, Arc23.editor.state.level, 'auto', 'c4-classic'),
         svgTexts = [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('text')].map(
           t => t.textContent,
         ),
-        xml = new DOMParser().parseFromString(Arc23.editor.drawioXml(), 'text/xml'),
+        xml = new DOMParser().parseFromString(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state), 'text/xml'),
         drawio = [...xml.querySelectorAll('mxCell[parent="legend"]')]
           .map(c => new DOMParser().parseFromString(c.getAttribute('value') || '', 'text/html').body.textContent)
           .filter(Boolean);

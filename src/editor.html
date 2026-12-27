@@ -71,9 +71,7 @@
           <div id="examples" class="float" role="menu" aria-labelledby="menu-examples" hidden></div>
           <div id="change-cloud-menu" class="float" role="menu" aria-labelledby="menu-cloud" hidden></div>
           <div id="export" class="float" role="menu" aria-labelledby="menu-export" hidden>
-            <button id="menu-png" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.png">PNG image</span></button>
-            <button id="menu-excalidraw" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.excalidraw">Copy to Excalidraw</span></button>
-            <button id="menu-drawio" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.drawio">Copy to draw.io</span></button>
+            <!-- before it, in panels/menu, the exports, which come from their files -->
             <button id="menu-copy" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.copy">Copy model code</span></button>
           </div>
           <div id="preferences" class="float" role="menu" aria-labelledby="menu-preferences" hidden>
@@ -315,11 +313,6 @@
     <script src="src/editor/canvas/zoom.js"></script>
     <script src="src/editor/files.js"></script>
     <script src="src/exports/png.js"></script>
-    <script src="src/editor/panels/change-cloud.js"></script>
-    <script src="src/editor/panels/menu.js"></script>
-    <script src="src/editor/canvas/clipboard.js"></script>
-    <script src="src/editor/panels/search.js"></script>
-    <script src="src/editor/panels/linked.js"></script>
     <script src="src/exports/excalidraw/sketch.js"></script>
     <script src="src/exports/excalidraw/c4.js"></script>
     <script src="src/exports/excalidraw/c4-classic.js"></script>
@@ -328,6 +321,11 @@
     <script src="src/exports/drawio/c4.js"></script>
     <script src="src/exports/drawio/c4-classic.js"></script>
     <script src="src/exports/drawio.js"></script>
+    <script src="src/editor/panels/change-cloud.js"></script>
+    <script src="src/editor/panels/menu.js"></script>
+    <script src="src/editor/canvas/clipboard.js"></script>
+    <script src="src/editor/panels/search.js"></script>
+    <script src="src/editor/panels/linked.js"></script>
     <script src="src/editor/panels/shortcuts.js"></script>
     <script src="src/editor/keyboard.js"></script>
     <script src="src/editor/start.js"></script>

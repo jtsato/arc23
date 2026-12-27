@@ -1,7 +1,6 @@
 // Copies the level to Excalidraw, with editable shapes and attached arrows.
 (Arc23 => {
   const {
-    editor,
     ICONS,
     LEGEND_LIFEBUOY,
     BOX_WIDTH,
@@ -16,8 +15,6 @@
     textSpot,
     EXCALIDRAW_STYLES,
   } = Arc23;
-
-  const { state } = editor;
 
   // The translation of a style, in excalidraw/ and with its name. It says:
   // - font: what the texts have, as fields of an element. Without it, they are handwritten
@@ -57,7 +54,7 @@
     }),
   };
 
-  function excalidrawJson() {
+  function excalidrawJson({ scene, model, level: levelId }) {
     const elements = [],
       random = () => 1 + Math.floor(Math.random() * 2 ** 31),
       box = {};
@@ -125,8 +122,7 @@
         ...x2,
       });
     };
-    const { scene, model } = state,
-      copy = EXCALIDRAW_STYLES[scene.style.id] ?? GENERIC,
+    const copy = EXCALIDRAW_STYLES[scene.style.id] ?? GENERIC,
       light = { ...scene, theme: Object.keys(scene.style.themes)[0] },
       theme = themeColors(light),
       paintOf = scene.style.paints(model, light);
@@ -176,9 +172,9 @@
     const styled = (...a) => Object.assign(text(...a), copy.font);
     // the lines of the title of the frame, which the texts of the arrows leave clear
     let titles = [];
-    const level = { scene, model, theme, paintOf, node: model.nodes.get(state.level) },
+    const level = { scene, model, theme, paintOf, node: model.nodes.get(levelId) },
       pen = { el, text: styled, radius, drawIcon, drawShape };
-    if (scene.frame) [box[state.level], titles] = copy.frame(level, pen);
+    if (scene.frame) [box[levelId], titles] = copy.frame(level, pen);
     scene.nodes.forEach((n, i) => (box[n.id] = copy.box(n, 'g' + i, level, pen)));
     // some points of a curve, about one in six: Excalidraw draws its own curve through them
     const some = p => {
@@ -221,7 +217,7 @@
           gap: 7,
           mode: 'orbit',
           fixedPoint: [(x - n.x) / n.width, (y - n.y) / n.height].map(v =>
-            e.long || q === state.level ? v : Math.min(0.9, Math.max(0.1, v)),
+            e.long || q === levelId ? v : Math.min(0.9, Math.max(0.1, v)),
           ),
         };
       };
@@ -300,7 +296,7 @@
       { parts: imageParts } = legendParts(
         scene,
         model,
-        state.level,
+        levelId,
         left,
         top + height,
         Math.max(width, scene.style.image.minWidth),
@@ -387,5 +383,12 @@
     return JSON.stringify({ type: 'excalidraw/clipboard', elements: elements, files: {} });
   }
 
-  Object.assign(editor, { excalidrawJson });
+  (Arc23.EXPORT_LIST ??= []).push({
+    id: 'excalidraw',
+    place: 2,
+    name: 'menu.excalidraw',
+    icon: 'two-squares',
+    copy: excalidrawJson,
+    done: 'msg.levelCopiedExcalidraw',
+  });
 })(globalThis.Arc23);

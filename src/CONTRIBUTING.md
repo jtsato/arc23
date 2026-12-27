@@ -96,15 +96,15 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
 | `locales/i18n` | The choice of the language, and the text of a key in it |
 | `examples/examples` | The examples of the Menu: their list, written by hand, and their texts, written by `node manual.js` from `example/`. Also the model of New |
-| `exports/excalidraw`, `exports/png`, `exports/drawio` | The copy to Excalidraw, the image of the level and the copy to draw.io |
+| `exports/png`, `exports/excalidraw`, `exports/drawio` | The options of Export in the Menu: the image of the level, the copy to Excalidraw and the copy to draw.io. The fields are in [An export](#an-export) |
 | `exports/excalidraw/`, `exports/drawio/` | The translation of each style to the other tool, in a file with the name of the style: its colors, shapes and arrows there (decision 26). What a translation says is at the top of the generic one, `GENERIC`, in the file of the copy |
 
 ### What each folder may use
 
 - `dsl`, `layout`, `notations`, `clouds` and `icons` use nothing from `editor`, `exports` or `locales`.
-- `exports` does not use `editor`, except what it receives from it.
+- `exports` uses nothing from `editor`: it receives the drawing from it.
 
-A test reads this from the code. The files that still break the rule are in its list, `KNOWN_EXCEPTIONS`, with the names they use. The test also fails when one of them is no longer used, so the list only gets shorter.
+A test reads this from the code, and there are no exceptions.
 
 ### To include something new
 
@@ -115,7 +115,7 @@ Every new file also needs its line in `editor.html` and, when the command line u
 - **A language:** a file in `locales/`, with the fields of [A language](#a-language), and its line in `editor.html` before the one of `locales/i18n`. The command line does not use it.
 - **An icon:** for a type, a drawing in the file of its role, in `icons/`, and its name in the type. For the screen, a line in `editor/icons`.
 - **An example:** the `.arc` in `example/`, its line in the list of `examples/examples` and, after both, `node manual.js`, which copies its text there. The line has the `id`, which is the name of the `.arc`; the `icon`, of `editor/icons`; and, by language, its `name` in the Menu and the message when it is `opened`. The Menu follows the order of the list, and the first one is the drawing of the first visit.
-- **A copy or an image for another tool:** a file in `exports/`, its option in the menu, and its texts in each file of `locales/`.
+- **A copy or an image for another tool:** a file in `exports/`, with the fields of [An export](#an-export), its line in `editor.html` beside the ones of the others, and its texts in each file of `locales/`. The command line does not use it.
 
 #### A cloud
 
@@ -177,6 +177,21 @@ Copy `locales/en` and translate its texts. The Menu, the choice by the browser, 
 | `texts` | Every text, with the keys of `locales/en`, and a test checks it. `word.`, `about.` and `template.` say what each word, type and template of the models is for |
 
 Only these ask for other files, when they are wanted: the names and texts of the styles, in the file of each one, and the names of the examples, in `examples/examples`. Without them, they show in English.
+
+#### An export
+
+Copy `exports/png` for a file to save, or one of the others for a text to paste. The Menu, the messages and the name of the file read it from there.
+
+| Field | What it is |
+| --- | --- |
+| `id` | The name in the code |
+| `place` | Its position in the Menu, the lowest first. The code of the model, which is in no file of `exports/`, is always the last |
+| `name`, `icon` | The key of its name, in `locales/`, and its icon, of `editor/icons` |
+| `copy(drawing)` | Gives the text for the clipboard, at once: a browser only lets a page copy inside the click |
+| `file(drawing)`, `extension` | In the place of `copy`: gives what to save, which may take a while, and how the name of the file ends |
+| `done`, `failed` | The key of the message at the end and, with `file`, of the one when it fails. `{name}` is the name of the file |
+
+`drawing` has the `scene`, the `model` and the `level` on the screen, up to date with the text, and `curved`, if the person chose curved arrows.
 
 ### How the files talk to each other
 

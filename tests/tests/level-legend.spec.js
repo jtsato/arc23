@@ -57,10 +57,10 @@ const open = async (editor, text, button, level) => {
 // the names in the legend of both copies
 const copied = editor =>
   editor.page.evaluate(() => {
-    const excalidraw = JSON.parse(Arc23.editor.excalidrawJson())
+    const excalidraw = JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state))
         .elements.filter(e => e.type === 'text' && e.groupIds.some(g => g.endsWith('legend')))
         .map(e => e.text),
-      xml = new DOMParser().parseFromString(Arc23.editor.drawioXml(), 'text/xml'),
+      xml = new DOMParser().parseFromString(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state), 'text/xml'),
       drawio = [...xml.querySelectorAll('mxCell[parent="legend"]')]
         .map(c => new DOMParser().parseFromString(c.getAttribute('value') || '', 'text/html').body.textContent)
         .filter(Boolean);
