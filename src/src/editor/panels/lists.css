@@ -28,15 +28,21 @@ dialog button {
   min-height: 40px;
   padding: 0 16px;
 }
+/* the window grows with the screen, and the whole of it scrolls when it is too low: the title and Close stay at the top */
 #shortcuts {
-  width: 680px;
+  width: 1280px;
   max-width: calc(100% - 32px);
+  padding-top: 0;
 }
 #shortcuts .head {
+  position: sticky;
+  top: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: -6px -8px 4px 0;
+  margin-right: -8px;
+  padding: 12px 0 4px;
+  background: var(--bg);
 }
 #shortcuts .head h2 {
   margin: 0;
@@ -119,15 +125,41 @@ dialog button {
   color: var(--dim);
   font-size: 13px;
 }
+/* one column, then two that fill up, then three. A group is never split */
 #shortcuts-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-  gap: 4px 32px;
+  column-gap: 32px;
+}
+#shortcuts-list section {
+  break-inside: avoid;
+  padding-top: 10px;
+}
+@media (min-width: 660px) {
+  #shortcuts-list {
+    columns: 2;
+  }
+}
+/* the last group, File, is under the first one, Tools: the row of File takes the height that is left, so that there is no
+   space between the two */
+@media (min-width: 980px) {
+  #shortcuts-list {
+    columns: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  #shortcuts-list section:nth-child(2),
+  #shortcuts-list section:nth-child(3) {
+    grid-row: 1 / span 2;
+  }
+  #shortcuts-list section:last-child {
+    grid-area: 2 / 1;
+  }
 }
 #shortcuts-list h3 {
   font-size: 13px;
   color: var(--dim);
-  margin: 10px 0 4px;
+  margin: 0 0 4px;
 }
 #shortcuts-list p {
   display: flex;

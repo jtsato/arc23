@@ -424,6 +424,71 @@ for (const locale of ['en-US', 'pt-BR'])
         );
         expect(off).toEqual([]);
       });
+
+    // the window, its columns of groups from the left, each with its groups from the top, and what is wrong in them
+    const measure = page =>
+      page.locator('#shortcuts').evaluate(d => {
+        const window = d.getBoundingClientRect(),
+          groups = [...d.querySelectorAll('section')].map((s, i) => ({ i, r: s.getBoundingClientRect(), parts: s.getClientRects().length })),
+          lefts = [...new Set(groups.map(g => Math.round(g.r.left)))].sort((a, b) => a - b),
+          columns = lefts.map(x => groups.filter(g => Math.round(g.r.left) === x).sort((a, b) => a.r.top - b.r.top));
+        return {
+          wide: window.width > window.height,
+          scrolls: d.scrollHeight > d.clientHeight,
+          scrollsAside: d.scrollWidth > d.clientWidth,
+          columns: columns.map(c => c.map(g => g.i)),
+          split: groups.filter(g => g.parts > 1).length,
+          gaps: columns.flatMap(c => c.slice(1).map((g, k) => Math.round(g.r.top - c[k].r.bottom))).filter(gap => gap < 0 || gap > 4),
+          // a text or a key past the side of its group
+          cut: groups.flatMap(({ i }) => {
+            const s = d.querySelectorAll('section')[i],
+              side = s.getBoundingClientRect(),
+              range = document.createRange();
+            return [...s.querySelectorAll('h3, p, kbd')]
+              .filter(e => {
+                range.selectNodeContents(e);
+                const r = range.getBoundingClientRect();
+                return r.left < side.left - 1 || r.right > side.right + 1;
+              })
+              .map(e => e.textContent);
+          }),
+        };
+      });
+    const RIGHT = { scrollsAside: false, split: 0, gaps: [], cut: [] };
+
+    test('grows with the screen, in one to three columns with no space between the groups @browsers', async ({ editor: { page } }) => {
+      await page.goto(URL);
+      await page.locator('#help').click();
+      for (const [width, height] of [[1440, 900], [1920, 1080], [2560, 1440]]) {
+        await page.setViewportSize({ width, height });
+        // Tools with File under it, Editing, and Navigation
+        expect(await measure(page), `${width} x ${height}`).toEqual({ ...RIGHT, wide: true, scrolls: false, columns: [[0, 3], [1], [2]] });
+      }
+      const counts = [];
+      for (const width of [1440, 1280, 1024, 979, 860, 768, 659, 390, 320]) {
+        await page.setViewportSize({ width, height: 768 });
+        const { columns, ...rest } = await measure(page);
+        expect(rest, `${width}`).toMatchObject(RIGHT);
+        counts.push(columns.length);
+      }
+      expect(counts).toEqual([3, 3, 3, 2, 2, 2, 1, 1, 1]);
+      // a screen reader reads the groups in the order of always
+      await expect(page.locator('#shortcuts-list section > h3')).toHaveText(
+        locale === 'en-US' ? ['Tools', 'Editing', 'Navigation', 'File'] : ['Ferramentas', 'Edição', 'Navegação', 'Arquivo'],
+      );
+    });
+
+    test('keeps the title and Close in sight when it scrolls @browsers', async ({ editor: { page } }) => {
+      await page.setViewportSize({ width: 390, height: 780 });
+      await page.goto(URL);
+      await page.locator('#help').click();
+      const list = page.locator('#shortcuts');
+      expect(await list.evaluate(d => (d.scrollTop = d.scrollHeight) && d.scrollTop)).toBeGreaterThan(0);
+      await expect(page.locator('#shortcuts-title')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#shortcuts-list p').last()).toBeInViewport({ ratio: 1 });
+      await page.locator('#shortcuts-close').click();
+      await expect(list).toBeHidden();
+    });
   });
 
 test('Portuguese names for screen modes', async ({ editor }) => {
