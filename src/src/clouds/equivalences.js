@@ -1,9 +1,6 @@
 // Change cloud: the table of what matches what between the clouds, and the rewriting of the types in the text.
 (Arc23 => {
-  const { GCP, AWS, AZURE, PRODUCTS, parse, warn } = Arc23;
-
-  const CLOUD_KINDS = { gcp: GCP, aws: AWS, azure: AZURE },
-    CLOUD_NAMES = { gcp: 'GCP', aws: 'AWS', azure: 'Azure' };
+  const { CLOUD_LIST, PRODUCTS, parse, warn } = Arc23;
 
   // one line per neutral concept: its type in each cloud, and the generic type it becomes where there is none.
   // ≈ means close, not the same. A change of cloud never goes straight from a cloud to another: it goes through the concept
@@ -58,6 +55,12 @@
     streaming: { gcp: 'managedkafka',  aws: 'msk',         azure: 'eventhubs' },
     ai:        { gcp: 'agentplatform', aws: '≈sagemaker',  azure: '≈foundry' },
   };
+
+  // the clouds that are in every line of the two tables. A cloud with no place there is not offered, and its boxes stay
+  const CHANGE_CLOUDS = CLOUD_LIST.filter(({ id }) => [CONCEPTS, GENERIC].every(t => Object.values(t).every(row => row[id]))),
+    CLOUD_KINDS = Object.fromEntries(CHANGE_CLOUDS.map(c => [c.id, c.kinds])),
+    CLOUD_NAMES = Object.fromEntries(CHANGE_CLOUDS.map(c => [c.id, c.name])),
+    CLOUD_IDS = Object.keys(CLOUD_KINDS).join(', ');
 
   // in these, the technology is often the language, which stays true in any cloud; in the others, it is often a product
   const KEEPS_TECHNOLOGY = ['service', 'worker', 'function'];
@@ -125,10 +128,10 @@
       const where = `${section}.${name}`;
       for (const [cloud, kind] of entriesOf(row, where))
         if (!Object.hasOwn(CLOUD_KINDS, cloud))
-          warn('warning.cloudsKey', `clouds.js: unknown "${cloud}" in ${where}. Use gcp, aws, azure`, {
+          warn('warning.cloudsKey', `clouds.js: unknown "${cloud}" in ${where}. Use ${CLOUD_IDS}`, {
             name: cloud,
             where,
-            known: 'gcp, aws, azure',
+            known: CLOUD_IDS,
           });
         else if (
           (kind === null && section === 'concepts') ||
@@ -160,8 +163,8 @@
 
   // whether the text is exactly the name of the product, short or full, in any case
   const isNameOf = (text, kind) => {
-    const [name, , , full = name] = PRODUCTS[kind];
-    return [name, full].some(x => x.toLowerCase() === text.toLowerCase());
+    const { name, fullName = name } = PRODUCTS[kind];
+    return [name, fullName].some(x => x.toLowerCase() === text.toLowerCase());
   };
 
   // the type that a type of a cloud becomes in a cloud
@@ -175,7 +178,7 @@
 
   // writes the name of the old product in the technology, before what the person wrote there
   const addProduct = (line, kind) => {
-    const [product] = PRODUCTS[kind];
+    const product = PRODUCTS[kind].name;
     return line.replace(
       /^([^"]*"[^"]*")(?:(\s+"[^"]*")(?:(\s+)"([^"]*)")?)?/,
       (all, start, description, space, written) => {
@@ -186,7 +189,7 @@
     );
   };
 
-  // takes the text and 'gcp', 'aws' or 'azure'. Returns the new text and the boxes, by their full name:
+  // takes the text and the id of a cloud, such as 'gcp'. Returns the new text and the boxes, by their full name:
   //   changed: { id, from, to }, with reason 'approximate' or 'generic' when the person should check it
   //   approximate: the ones of changed that have a reason
   //   held: { id, from, to, reason: 'technology' }, not changed because of what the person wrote
@@ -243,5 +246,5 @@
     return lines.join('\n');
   }
 
-  Object.assign(Arc23, { CONCEPTS: concepts, GENERIC_TARGETS: generics, convertCloud, changeAnyway });
+  Object.assign(Arc23, { CHANGE_CLOUDS, CONCEPTS: concepts, GENERIC_TARGETS: generics, convertCloud, changeAnyway });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

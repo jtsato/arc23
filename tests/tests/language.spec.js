@@ -38,7 +38,7 @@ const ALLOWED = [
   ...['Arc23', 'English', 'Português', 'Sketch', 'C4', 'Classic', 'GCP', 'Google', 'Amazon', 'Services', 'AWS', 'Microsoft', 'Azure', 'E-commerce', 'PNG', 'Excalidraw', 'draw.io', 'PostgreSQL'],
   ...['JSON/HTTPS', 'API', 'Gateway', 'Cache', 'Streaming', 'Worker', 'Web', 'Zoom', 'Menu', 'colors.js'],
   ...['Ctrl', 'Shift', 'Enter', 'Esc', 'Tab', 'Space', 'Delete'],
-  ...Object.values(Arc23.PRODUCTS).map(p => p[0]),
+  ...Object.values(Arc23.PRODUCTS).map(p => p.name),
 ];
 
 const words = t => (t.match(/\p{L}[\p{L}\d]*/gu) || []).map(w => w.toLowerCase()),

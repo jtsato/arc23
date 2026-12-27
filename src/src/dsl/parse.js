@@ -1,6 +1,6 @@
 // The language of the .arc files: reads the text and returns the model.
 (Arc23 => {
-  const { ICONS, PRODUCTS, KIND_ALIASES } = Arc23;
+  const { KINDS, PRODUCTS, KIND_ALIASES } = Arc23;
 
   // sides: the word in the model and the one used in the code
   const SIDES = { above: 'above', below: 'below', 'right-of': 'right', 'left-of': 'left' },
@@ -140,7 +140,7 @@
             .replace(/[-_/]/g, ''),
           kind = Object.hasOwn(KIND_ALIASES, k0) ? KIND_ALIASES[k0] : k0,
           id = (scope ? scope + '.' : '') + m[1];
-        if (!Object.hasOwn(ICONS, kind))
+        if (!Object.hasOwn(KINDS, kind))
           fail('error.unknownType', `unknown type "${m[2]}". Write a type such as system, service or database: all are under More types, in the editor`, {
             type: m[2],
           });
@@ -148,7 +148,7 @@
           const line = nodes.get(id).lineIndex + 1;
           fail('error.duplicateName', `"${m[1]}" already names a box at this level, on line ${line}. Give this one another name`, { name: m[1], line });
         }
-        const [product, , , full] = PRODUCTS[kind] || [];
+        const { name: product, fullName: full } = PRODUCTS[kind] || {};
         nodes.set(id, {
           id,
           kind,

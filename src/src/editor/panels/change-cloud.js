@@ -1,7 +1,7 @@
 // Change cloud: the action of the Menu, and the panel with what the person should check. The panel is only on the screen:
 // nothing of it goes into the model.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT, escapeXml } = Arc23;
+  const { editor, CHANGE_CLOUDS, BOX_WIDTH, BOX_HEIGHT, escapeXml } = Arc23;
   const {
     state,
     $,
@@ -23,7 +23,12 @@
     onLanguage,
   } = editor;
 
-  const CLOUD_NAMES = { gcp: 'GCP', aws: 'AWS', azure: 'Azure' };
+  const nameOf = id => CHANGE_CLOUDS.find(c => c.id === id).name;
+
+  // the options of the Menu
+  $('change-cloud-menu').innerHTML = CHANGE_CLOUDS.map(
+    c => `<button type="button" role="menuitem" tabindex="-1" data-change-cloud="${c.id}">${escapeXml(c.name)}</button>`,
+  ).join('');
 
   // the change on the screen: its drawing, the text before it, what it found and the lines the person took out
   let shown;
@@ -32,8 +37,8 @@
   const canChangeCloud = () => {
     if (!Arc23.convertCloud) return false;
     try {
-      return Object.keys(CLOUD_NAMES).some(cloud => {
-        const r = Arc23.convertCloud(source.value, cloud);
+      return CHANGE_CLOUDS.some(({ id }) => {
+        const r = Arc23.convertCloud(source.value, id);
         return r.changed.length + r.held.length > 0;
       });
     } catch (e) {
@@ -70,7 +75,7 @@
     if (n) rewrite(r.src);
     setCloud(cloud);
     if (!r.approximate.length && !r.held.length) {
-      const values = { n, cloud: CLOUD_NAMES[cloud] };
+      const values = { n, cloud: nameOf(cloud) };
       return toast(() => (n ? t('change.notice', values) : t('change.nothing', values)));
     }
     toast('');
@@ -116,7 +121,7 @@
   // deleted or edited by hand is neither. Undo brings the lines back
   const render = () => {
     const { nodes } = state.model,
-      cloud = CLOUD_NAMES[shown.cloud],
+      cloud = nameOf(shown.cloud),
       done = shown.held.filter(h => nodes.get(h.id)?.kind === h.to),
       still = shown.held.filter(h => nodes.get(h.id)?.kind === h.from && nodes.get(h.id).ownTech),
       waiting = still.filter(h => !shown.kept.has(h.id)),

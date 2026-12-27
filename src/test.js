@@ -659,14 +659,15 @@ const CLOUD_TYPES = {
   ],
 };
 
+// the types of a cloud, by its id
+const kindsOf = id => Arc23.CLOUD_LIST.find(c => c.id === id).kinds;
+
 const boxOf = (kind, tech) => Arc23.parse(`a = ${kind} "A" ""${tech ? ` "${tech}"` : ''}`).nodes.get('a');
 
 test('no type name repeats between GCP, AWS, Azure, the generic types and the other accepted names', () => {
   const generic = [...read('src/editor/page.js').match(/KIND_NAMES = \{([^}]+)\}/)[1].matchAll(/^\s*(\w+):/gm)];
   const all = [
-    ...Object.keys(Arc23.GCP),
-    ...Object.keys(Arc23.AWS),
-    ...Object.keys(Arc23.AZURE),
+    ...Arc23.CLOUD_LIST.flatMap(c => Object.keys(c.kinds)),
     ...generic.map(m => m[1]),
     ...Object.keys(Arc23.KIND_ALIASES),
   ];
@@ -679,12 +680,12 @@ test('no type name repeats between GCP, AWS, Azure, the generic types and the ot
 test('the AWS and Azure types have the role, the icon and the shape of the GCP type they are like', () => {
   for (const [cloud, types] of Object.entries(CLOUD_TYPES)) {
     assert.deepEqual(
-      Object.keys(Arc23[cloud]),
+      Object.keys(kindsOf(cloud.toLowerCase())),
       types.map(t => t[0]),
     );
     for (const [kind, like, name, full] of types) {
       assert.equal(boxOf(kind).kind, kind);
-      assert.deepEqual([Arc23.PRODUCTS[kind][0], Arc23.PRODUCTS[kind][3]], [name, full], kind);
+      assert.deepEqual([Arc23.PRODUCTS[kind].name, Arc23.PRODUCTS[kind].fullName], [name, full], kind);
       assert.equal(Arc23.KIND_ROLES[kind], Arc23.KIND_ROLES[like], kind);
       assert.equal(Arc23.ICONS[kind], Arc23.ICONS[like], kind);
       assert.equal(Arc23.shapeOf(kind), Arc23.shapeOf(like), kind);
@@ -700,6 +701,114 @@ test('the product name of an AWS or Azure type goes to the technology once, writ
     assert.equal(boxOf(kind, 'Java').tech, `${name}, Java`);
     assert.equal(boxOf(kind, 'Java').ownTech, 'Java');
   }
+});
+
+test('every type has a role, an icon and a shape that exist, and every drawing is of some type', () => {
+  for (const [kind, { role, icon, shape }] of Object.entries(Arc23.KINDS)) {
+    assert.ok(Object.hasOwn(Arc23.ROLE_NAMES, role), `${kind}: ${role}`);
+    assert.ok(Object.hasOwn(Arc23.DRAWINGS, icon), `${kind}: ${icon}`);
+    assert.ok(Object.hasOwn(Arc23.SHAPE_NAMES, shape), `${kind}: ${shape}`);
+  }
+  const used = new Set(Object.values(Arc23.KINDS).map(k => k.icon));
+  assert.deepEqual(Object.keys(Arc23.DRAWINGS).filter(d => !used.has(d)), []);
+  // one drawing each, never a copy with another name
+  assert.equal(new Set(Object.values(Arc23.DRAWINGS).map(d => JSON.stringify(d))).size, Object.keys(Arc23.DRAWINGS).length);
+});
+
+// a copy of the tool in a temporary folder, with one more way to change its files
+const copyOfTool = change => {
+  const d = newFolder(),
+    edit = (file, f) => fs.writeFileSync(path.join(d, file), f(fs.readFileSync(path.join(d, file), 'utf8')));
+  for (const f of ['cli.js', 'colors.js', 'clouds.js', 'manual.js', 'editor.html', 'src', ...manual.FILES])
+    fs.cpSync(path.join(__dirname, f), path.join(d, f), { recursive: true });
+  change(edit, d);
+  return d;
+};
+
+test('changing the icon, the role and the shape of a type of a cloud changes no other type', () => {
+  // what each type is, and its images in Sketch and in C4
+  const catalog = core =>
+    Object.fromEntries(
+      Object.keys(core.KINDS).map(k => {
+        const M = core.parse(`a = ${k} "A"`);
+        return [k, [core.KIND_ROLES[k], core.ICONS[k], core.shapeOf(k), core.renderSvg(M, ''), core.renderSvg(M, '', 'auto', 'c4')]];
+      }),
+    );
+  const before = catalog(Arc23);
+  // in each cloud, two types that are like the ones of the others
+  for (const [cloud, kinds] of Object.entries({ gcp: ['cloudrun', 'pubsub'], aws: ['fargate', 'sqs'], azure: ['containerapps', 'servicebus'] }))
+    for (const kind of kinds) {
+      const d = copyOfTool(edit =>
+          edit(`src/clouds/${cloud}.js`, t =>
+            t.replace(
+              new RegExp(`(\\b${kind}: \\{ name: '[^']+'), role: '\\w+', icon: '[\\w-]+', shape: '\\w+'`),
+              "$1, role: 'people', icon: 'clock', shape: 'folder'",
+            ),
+          ),
+        ),
+        after = catalog(require(path.join(d, 'src/index.js')));
+      assert.deepEqual(after[kind].slice(0, 3), ['people', Arc23.DRAWINGS.clock, 'folder']);
+      assert.deepEqual(
+        Object.keys(before).filter(k => JSON.stringify(after[k]) !== JSON.stringify(before[k])),
+        [kind],
+      );
+    }
+});
+
+// a cloud that does not exist, as whoever adds one would write it
+const NIMBUS = `(Arc23 => {
+  (Arc23.CLOUD_LIST ??= []).push({
+    id: 'nimbus',
+    name: 'Nimbus',
+    fullName: 'Nimbus Cloud',
+    manualName: 'Nimbus Cloud',
+    place: 4,
+    toolbar: ['nimbusrun', 'nimbusdb'],
+    kinds: {
+      nimbusrun: { name: 'Nimbus Run', role: 'compute', icon: 'gear', shape: 'service', like: 'cloudrun' },
+      nimbusdb: { name: 'Nimbus DB', role: 'data', icon: 'cylinder', shape: 'database', fullName: 'Nimbus Database', like: 'database' },
+    },
+    aliases: { nimbusdatabase: 'nimbusdb' },
+  });
+})(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
+`;
+
+test('a new cloud needs only its file and its line in the page and in the list of Node', () => {
+  const d = copyOfTool((edit, folder) => {
+      fs.writeFileSync(path.join(folder, 'src/clouds/nimbus.js'), NIMBUS);
+      edit('editor.html', t => t.replace(/( *<script src="src\/clouds\/)azure(\.js"><\/script>\r?\n)/, '$&$1nimbus$2'));
+      edit('src/index.js', t => t.replace("'clouds/azure',", "$& 'clouds/nimbus',"));
+    }),
+    file = path.join(d, 'm.arc'),
+    run = (...a) => spawnSync('node', [path.join(d, 'cli.js'), file, ...a], { encoding: 'utf8' });
+  assert.match(fs.readFileSync(path.join(d, 'editor.html'), 'utf8'), /clouds\/nimbus\.js/);
+  fs.writeFileSync(file, 'a = nimbusrun "A"\nb = nimbus-database "B" "" "Nimbus Database"\nc = sqs "C"\na -> b\na --> c');
+  // the language and the command line
+  const { status, stdout, stderr } = run('--json');
+  assert.equal(status, 0, stderr);
+  assert.equal(stderr, '');
+  for (const text of ['nimbusrun', 'nimbusdb', 'Nimbus Run', 'Nimbus DB']) assert.ok(stdout.includes(`"${text}"`), text);
+  for (const [style, texts] of [
+    ['sketch', ['Nimbus Run', 'Nimbus DB', 'Compute', 'Data']],
+    ['c4', ['Nimbus Run', 'Nimbus DB']],
+  ]) {
+    const out = path.join(d, style),
+      r = run(out, '--style', style);
+    assert.equal(r.status, 0, r.stderr);
+    const svg = fs.readFileSync(path.join(out, 'overview.svg'), 'utf8');
+    for (const text of texts) assert.ok(svg.includes(text), `${style}: ${text}`);
+  }
+  // the manuals
+  assert.equal(spawnSync('node', ['manual.js'], { cwd: d }).status, 0);
+  assert.match(fs.readFileSync(path.join(d, 'LANGUAGE.md'), 'utf8'), /### Nimbus Cloud\n[\s\S]*\| `nimbusrun` \| Nimbus Run \| Compute \|/);
+  assert.match(fs.readFileSync(path.join(d, 'LANGUAGE-AI.md'), 'utf8'), /^- cloudrun, fargate, containerapps, nimbusrun: /m);
+  // the other clouds stay as they were, and Change cloud, which has no place for this one, leaves its boxes alone
+  const core = require(path.join(d, 'src/index.js'));
+  for (const { id } of Arc23.CLOUD_LIST) assert.deepEqual(core.CLOUD_LIST.find(c => c.id === id), Arc23.CLOUD_LIST.find(c => c.id === id));
+  assert.deepEqual(core.warnings, []);
+  assert.deepEqual(core.CHANGE_CLOUDS.map(c => c.id), CLOUDS);
+  assert.deepEqual(convert('nimbusrun', 'aws', core).changed, []);
+  assert.equal(convert('pubsub', 'aws', core).changed[0].to, 'sqs');
 });
 
 test('managedkafka, nosql and warehouse: technology, role, icon and shape', () => {
@@ -1563,6 +1672,8 @@ test('every text the screen uses exists, and every text is used', () => {
     );
   assert.equal(kinds.length, Object.keys(en).filter(k => k.startsWith('kind.')).length);
   for (const k of kinds) used.add('kind.' + k);
+  // a cloud may have its own title for the list of its types
+  for (const { id } of Arc23.CLOUD_LIST) if (en['types.' + id]) used.add('types.' + id);
   for (const k of ['select', 'connect', 'more', ...toolbar]) used.add('tool.' + k);
   for (const k of ['select', 'connect', 'more']) used.add(`tool.${k}Title`);
   for (const k of ['below', 'above', 'right', 'left']) ['side.', 'drop.'].forEach(p => used.add(p + k));
@@ -1685,7 +1796,7 @@ test('every error of the core has a key, in both languages, with the English mes
     generic: { web: {}, service: 'gke' },
   };
   vm.createContext(core);
-  for (const f of ['text', 'icons/icons', 'dsl/kinds', 'notations/palette', 'clouds/equivalences']) vm.runInContext(read(`src/${f}.js`), core);
+  for (const f of ['text', 'icons/icons', 'clouds/gcp', 'clouds/aws', 'clouds/azure', 'dsl/kinds', 'notations/palette', 'clouds/equivalences']) vm.runInContext(read(`src/${f}.js`), core);
   const warnings = vm.runInContext('Arc23.warningDetails.map((w, i) => ({ ...w, printed: Arc23.warnings[i] }))', core);
   for (const w of warnings) {
     assert.equal(w.printed, w.m);
@@ -2201,7 +2312,7 @@ test('c4Arrows curved: smooth curves where the arrow is free, straight when alig
 
 // ---------- Change cloud: the table of equivalences and the rewriting of the text
 const CLOUDS = ['gcp', 'aws', 'azure'],
-  CLOUD_OF = { gcp: Arc23.GCP, aws: Arc23.AWS, azure: Arc23.AZURE },
+  CLOUD_OF = { gcp: kindsOf('gcp'), aws: kindsOf('aws'), azure: kindsOf('azure') },
   NEVER_CHANGE = 'person system external web mobile component api rules repository publisher integration'.split(' ');
 const convert = (kind, cloud, core = Arc23) => core.convertCloud(`a = ${kind} "A"`, cloud);
 const kindAfter = (kind, ...clouds) => clouds.reduce((k, cloud) => convert(k, cloud).changed[0]?.to ?? k, kind);
@@ -2824,7 +2935,7 @@ test('the short manual for an AI fits in one message and names every type', () =
 test('the source of the manuals describes every word, type and template, in both languages', () => {
   const { words, kinds, templates, kindInfo } = Arc23.REFERENCE;
   for (const kind of Object.keys(Arc23.ICONS)) assert.ok(kindInfo(kind), kind);
-  for (const kind in kinds) assert.ok(kind in Arc23.ICONS && !Arc23.PRODUCTS[kind]?.[4], kind);
+  for (const kind in kinds) assert.ok(kind in Arc23.ICONS && !Arc23.PRODUCTS[kind]?.like, kind);
   for (const side of Object.values(Arc23.SIDE_KEYWORDS)) assert.ok(words.some(w => w.word === side), side);
   for (const { about } of [...words, ...Object.values(kinds), ...templates]) assert.ok(about.en && about.pt);
   assert.deepEqual(templates.map(t => t.name), ['sys', 'svc', 'link', 'metadata']);

@@ -25,7 +25,7 @@
   ].map(([word, write, where, en, pt]) => ({ word, write, where, about: { en, pt } }));
 
   // The generic kinds and those of GCP: when to use each one, and a name and a title for the example of one line. A kind of
-  // AWS or Azure is used like the kind of GCP it is like
+  // another cloud says in its file, in "like", which one of these it is used like
   const kinds = Object.fromEntries(
     [
       ['person', 'customer', 'Customer', 'someone who uses the system', 'alguém que usa o sistema'],
@@ -83,7 +83,7 @@
       ['managedkafka', 'kafka', 'Event Stream', 'managed Kafka, a continuous flow of events', 'Kafka gerenciado, um fluxo contínuo de eventos'],
     ].map(([kind, name, title, en, pt]) => [kind, { name, title, about: { en, pt } }]),
   );
-  const kindInfo = k => kinds[PRODUCTS[k]?.[4] || k];
+  const kindInfo = k => kinds[PRODUCTS[k]?.like || k];
 
   // whole blocks of text. The texts between quotes are the ones to be changed
   const templates = [

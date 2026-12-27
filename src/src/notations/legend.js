@@ -29,10 +29,14 @@
     ['L', [[19.1, 4.9], [15.5, 8.5]]], ['L', [[8.5, 15.5], [4.9, 19.1]]],
   ];
 
+  // the order in which the types lend their icon to their role: these before the others, which follow the order of the lists
+  const FIRST = ['person', 'web', 'mobile', 'gateway', 'system', 'service', 'function', 'worker'],
+    CATALOG = [...new Set([...FIRST, ...Object.keys(KIND_ROLES)])];
+
   // Follow the catalog order rather than the model order. Support represents a mix with a lifebuoy.
   function roleKinds(scene, role) {
     const present = new Set(boxesOf(scene).map(n => n.kind)),
-      kinds = Object.keys(KIND_ROLES).filter(k => KIND_ROLES[k] === role && present.has(k));
+      kinds = CATALOG.filter(k => KIND_ROLES[k] === role && present.has(k));
     if (role === 'support' && new Set(kinds.map(k => ICONS[k])).size > 1) return [null];
     return kinds.slice(0, 1);
   }

@@ -1,6 +1,6 @@
 // The toolbar and the list of types.
 (Arc23 => {
-  const { editor, GCP, AWS, AZURE, PRODUCTS, escapeXml, translate } = Arc23;
+  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, texts, translate } = Arc23;
 
   const {
     state,
@@ -228,19 +228,15 @@
     }
   };
 
+  // the title of the group of a cloud. A language may have its own for a cloud, as the article of Portuguese changes
+  const cloudTitle = ({ id, name }) => t(texts.en['types.' + id] ? 'types.' + id : 'types.cloud', { name });
+
   const listTypes = () => {
     const q = withoutAccents($('types-search').value.trim()),
       // by the name in the code, by the name in either language, or by the full name of the product
-      names = k => [k, PRODUCTS[k]?.[3], ...['en', 'pt'].map(l => PRODUCTS[k]?.[0] || translate(l, 'kind.' + k))].join(' '),
+      names = k => [k, PRODUCTS[k]?.fullName, ...['en', 'pt'].map(l => PRODUCTS[k]?.name || translate(l, 'kind.' + k))].join(' '),
       generic = [t('types.generic'), Object.keys(KIND_NAMES)],
-      all = [
-        generic,
-        ...[
-          ['types.gcp', GCP, 'gcp'],
-          ['types.aws', AWS, 'aws'],
-          ['types.azure', AZURE, 'azure'],
-        ].map(([key, products, cloud]) => [t(key), Object.keys(products), cloud]),
-      ],
+      all = [generic, ...CLOUD_LIST.map(c => [cloudTitle(c), Object.keys(c.kinds), c.id])],
       g = (editor.typeGroups?.(all) || all)
         .map(([title, l]) => [title, l.filter(k => withoutAccents(names(k)).includes(q))])
         .filter(x => x[1].length);
@@ -248,7 +244,7 @@
       g
         .map(
           ([title, l], i) =>
-            `<div role="group" aria-labelledby="types-group-${i}"><h3 id="types-group-${i}" role="presentation">${title}</h3>` +
+            `<div role="group" aria-labelledby="types-group-${i}"><h3 id="types-group-${i}" role="presentation">${escapeXml(title)}</h3>` +
             l
               .map(
                 k =>

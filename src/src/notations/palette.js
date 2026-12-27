@@ -1,11 +1,6 @@
 // Colors: reads colors.js, checks it and builds the tones of each theme.
 (Arc23 => {
-  const { ICONS, KIND_COLORS, PRODUCTS } = Arc23;
-
-  for (const k in PRODUCTS) {
-    ICONS[k] = PRODUCTS[k][2];
-    KIND_COLORS[k] = PRODUCTS[k][1];
-  }
+  const { KINDS } = Arc23;
 
   const CONFIG =
     typeof COLORS !== 'undefined'
@@ -121,12 +116,12 @@
 
   warnUnknownKeys(CONFIG.c4, Object.keys(DEFAULTS.c4), 'c4');
 
-  warnUnknownKeys(CONFIG.roles, Object.keys(ICONS), 'roles');
+  warnUnknownKeys(CONFIG.roles, Object.keys(KINDS), 'roles');
 
-  const KIND_ROLES = { ...KIND_COLORS };
+  const KIND_ROLES = Object.fromEntries(Object.entries(KINDS).map(([kind, { role }]) => [kind, role]));
 
   for (const [k, p] of Object.entries(CONFIG.roles || {}))
-    if (Object.hasOwn(ICONS, k)) {
+    if (Object.hasOwn(KINDS, k)) {
       if (Object.hasOwn(DEFAULTS.sketch, p)) KIND_ROLES[k] = p;
       else {
         const roles = Object.keys(DEFAULTS.sketch).join(', ');
@@ -138,7 +133,7 @@
     Object.entries(DEFAULTS.sketch).map(([p, d]) => [p, resolveColor(CONFIG.sketch?.[p] ?? d, `sketch.${p}`, d)]),
   );
 
-  for (const k in KIND_COLORS) KIND_COLORS[k] = ROLE_COLORS[KIND_ROLES[k]];
+  const KIND_COLORS = Object.fromEntries(Object.entries(KIND_ROLES).map(([kind, role]) => [kind, ROLE_COLORS[role]]));
 
   const MESSAGE_COLORS = ROLE_COLORS.messaging;
 
@@ -196,6 +191,7 @@
 
   Object.assign(Arc23, {
     KIND_ROLES,
+    KIND_COLORS,
     ROLE_COLORS,
     MESSAGE_COLORS,
     C4_EXTERNAL_COLORS,

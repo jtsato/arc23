@@ -5,18 +5,16 @@ const fs = require('node:fs'),
   Arc23 = require('./src/index.js');
 require('./src/locales/en.js');
 
-const { ICONS, GCP, AWS, AZURE, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, texts } = Arc23,
+const { KINDS, CLOUD_LIST, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, texts } = Arc23,
   { words, kindInfo } = REFERENCE,
   en = texts.en,
   FILES = ['LANGUAGE.md', 'LANGUAGE-AI.md'],
   INSIDE_SERVICE = ['component', 'api', 'rules', 'repository', 'publisher', 'integration'],
-  generic = Object.keys(ICONS).filter(k => !PRODUCTS[k]),
+  generic = Object.keys(KINDS).filter(k => !PRODUCTS[k]),
   GROUPS = [
     ['Generic', generic.filter(k => !INSIDE_SERVICE.includes(k))],
     ['Inside a service', INSIDE_SERVICE],
-    ['Google Cloud', Object.keys(GCP)],
-    ['AWS', Object.keys(AWS)],
-    ['Azure', Object.keys(AZURE)],
+    ...CLOUD_LIST.map(c => [c.manualName, Object.keys(c.kinds)]),
   ];
 
 // why each error happens and what to do. A test checks that every error of the two files of the core is here
@@ -72,7 +70,7 @@ const ERRORS = {
 const LIST = /(<!-- list:([\w-]+) -->\n)(?:(?!<!-- list:)[\s\S])*?(<!-- \/list -->)/g;
 
 const code = t => '`' + t + '`',
-  nameOf = k => PRODUCTS[k]?.[0] || en['kind.' + k],
+  nameOf = k => PRODUCTS[k]?.name || en['kind.' + k],
   exampleOf = k => {
     const { name, title } = kindInfo(k);
     return `${name} = ${k} "${title}"`;
@@ -84,14 +82,16 @@ const code = t => '`' + t + '`',
       Object.entries(ERRORS[file]).map(([key, why]) => [code(en[key].replace(/\{(\w+)\}/g, '<$1>')), why]),
     );
 
-// a sentence for each kind of the generic group and of GCP, with the kinds of AWS and Azure that are like it
+// a sentence for each kind of a group, with the kinds of the clouds that are like it
 const usesOf = group =>
   group
     .map(k => {
-      const like = Object.keys(PRODUCTS).filter(x => PRODUCTS[x][4] === k);
+      const like = Object.keys(PRODUCTS).filter(x => PRODUCTS[x].like === k);
       return `- ${[k, ...like].join(', ')}: ${kindInfo(k).about.en}`;
     })
     .join('\n');
+
+const [firstCloud, ...otherClouds] = CLOUD_LIST.map(c => c.name);
 
 const LISTS = {
   words: () => table(['Word', 'Written as', 'What it does'], words.map(w => [code(w.word), code(w.write), w.about.en])),
@@ -118,8 +118,8 @@ const LISTS = {
       'Inside a service:',
       usesOf(GROUPS[1][1]),
       '',
-      'Cloud (on each line: GCP first, then the AWS and Azure equivalents):',
-      usesOf(GROUPS[2][1]),
+      `Cloud (on each line: ${firstCloud} first, then the ${otherClouds.slice(0, -1).join(', ')} and ${otherClouds.at(-1)} equivalents):`,
+      usesOf(Object.keys(PRODUCTS).filter(k => !PRODUCTS[k].like)),
     ].join('\n'),
 };
 

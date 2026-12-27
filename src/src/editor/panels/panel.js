@@ -1,6 +1,6 @@
 // The properties panel of the selected box or arrow.
 (Arc23 => {
-  const { editor, GCP, AWS, AZURE, PRODUCTS, escapeXml, parse, copyBoxes, addMetadata, setMetadata, renameMetadata } = Arc23;
+  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, parse, copyBoxes, addMetadata, setMetadata, renameMetadata } = Arc23;
 
   const {
     state,
@@ -46,13 +46,11 @@
   const kindOptions = k =>
     [
       [t('panel.generic'), Object.keys(KIND_NAMES)],
-      [t('panel.gcp'), Object.keys(GCP)],
-      [t('panel.aws'), Object.keys(AWS)],
-      [t('panel.azure'), Object.keys(AZURE)],
+      ...CLOUD_LIST.map(c => [c.name, Object.keys(c.kinds)]),
     ]
       .map(
         ([g, l]) =>
-          `<optgroup label="${g}">${l.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${escapeXml(kindLabel(x))}</option>`).join('')}</optgroup>`,
+          `<optgroup label="${escapeXml(g)}">${l.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${escapeXml(kindLabel(x))}</option>`).join('')}</optgroup>`,
       )
       .join('');
 
@@ -280,7 +278,7 @@
     }
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
-      panel.innerHTML = `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, PRODUCTS[n.kind] ? t('panel.included', { name: PRODUCTS[n.kind][0] }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
+      panel.innerHTML = `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, PRODUCTS[n.kind] ? t('panel.included', { name: PRODUCTS[n.kind].name }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
           list = x ? referencesFor(x) : [],
           hint = hintOf(n.id);

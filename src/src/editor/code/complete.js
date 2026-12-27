@@ -1,13 +1,12 @@
 // Autocomplete of the code panel: the list of what fits at the cursor, asked for with a key, and the templates of Tab.
 // The words, kinds and templates, with their descriptions, are those of the manual (dsl/reference.js).
 (Arc23 => {
-  const { editor, escapeXml, REFERENCE, ICONS, PRODUCTS, KIND_ALIASES, translate, findName, shortestName, shownAt } = Arc23;
+  const { editor, escapeXml, REFERENCE, KINDS, PRODUCTS, KIND_ALIASES, translate, findName, shortestName, shownAt } = Arc23;
 
   const { state, $, source, record, update, markedList, kindIcon, kindLabel, clearSelection, withoutAccents, t } = editor;
 
   const list = $('complete'),
-    { words, templates, kindInfo } = REFERENCE,
-    KINDS = Object.keys(ICONS);
+    { words, templates, kindInfo } = REFERENCE;
 
   // reading the text, which most of the time has a line with an error: it is the one being written
 
@@ -58,7 +57,7 @@
     names.map(name => ({ text: name, about: words.find(w => w.word === name).about[language()] }));
 
   function kindItems() {
-    return KINDS.map(k => {
+    return Object.keys(KINDS).map(k => {
       const about = kindInfo(k)?.about[language()],
         label = kindLabel(k);
       return {
@@ -66,7 +65,7 @@
         about: about ? `${label}: ${about}` : label,
         icon: k,
         // as in More types: the name in either language, and the full name of the product
-        also: [label, PRODUCTS[k]?.[3], ...['en', 'pt'].map(l => PRODUCTS[k]?.[0] || translate(l, 'kind.' + k))],
+        also: [label, PRODUCTS[k]?.fullName, ...['en', 'pt'].map(l => PRODUCTS[k]?.name || translate(l, 'kind.' + k))],
       };
     });
   }
@@ -187,7 +186,7 @@
     list.innerHTML = items
       .map(
         (x, i) =>
-          `<button type="button" role="option" tabindex="-1" data-i="${i}">${ICONS[x.icon] ? kindIcon(x.icon) : '<i></i>'}<span><b>${escapeXml(x.text)}</b><small>${escapeXml(x.about)}</small></span></button>`,
+          `<button type="button" role="option" tabindex="-1" data-i="${i}">${KINDS[x.icon] ? kindIcon(x.icon) : '<i></i>'}<span><b>${escapeXml(x.text)}</b><small>${escapeXml(x.about)}</small></span></button>`,
       )
       .join('');
     list.hidden = false;

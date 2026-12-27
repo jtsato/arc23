@@ -1,43 +1,6 @@
 // C4 shapes, shared by the images and the copy to Excalidraw.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, PRODUCTS } = Arc23;
-
-  const KIND_SHAPES = {
-    person: 'person',
-    web: 'web',
-    mobile: 'mobile',
-    component: 'component',
-    api: 'component',
-    rules: 'component',
-    repository: 'component',
-    publisher: 'component',
-    integration: 'component',
-    files: 'folder',
-    storage: 'bucket',
-  };
-
-  for (const k of ['service', 'function', 'worker', 'cloudrun', 'functions', 'gke', 'vm', 'dataflow'])
-    KIND_SHAPES[k] = 'service';
-
-  for (const k of [
-    'database',
-    'nosql',
-    'warehouse',
-    'cache',
-    'cloudsql',
-    'alloydb',
-    'spanner',
-    'firestore',
-    'bigtable',
-    'memorystore',
-    'bigquery',
-  ])
-    KIND_SHAPES[k] = 'database';
-
-  for (const k of ['queue', 'streaming', 'pubsub', 'tasks', 'managedkafka']) KIND_SHAPES[k] = 'queue';
-
-  // the types of AWS and Azure take the shape of the GCP type they are like
-  for (const [kind, [, , , , like]] of Object.entries(PRODUCTS)) if (KIND_SHAPES[like]) KIND_SHAPES[kind] = KIND_SHAPES[like];
+  const { BOX_WIDTH, BOX_HEIGHT, KINDS } = Arc23;
 
   const SHAPE_NAMES = {
     person: 'Person',
@@ -52,7 +15,7 @@
     box: 'System',
   };
 
-  const shapeOf = kind => KIND_SHAPES[kind] || 'box';
+  const shapeOf = kind => KINDS[kind]?.shape || 'box';
 
   // parts of a shape: [type, data, fill, stroke]; b background, c color, - none.
   // R x,y,width,height,radius · C center and radii · L points. The page and Excalidraw use the same parts.

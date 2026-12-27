@@ -47,8 +47,8 @@ A new thing is a new file in its folder. The name of a file does not repeat the 
 | `dsl/` | The `.arc` language: its text, its words and its types |
 | `layout/` | What each level shows, and where the boxes and the arrows go |
 | `notations/` | A folder for each style, and beside them what the styles share |
-| `clouds/` | What matches what between the clouds |
-| `icons/` | The icons of the boxes |
+| `clouds/` | A file for each cloud, with all that the tool knows about it, and the table of what matches what between them |
+| `icons/` | The drawings of the icons of the boxes |
 | `exports/` | The copies to other tools and the image |
 | `locales/` | The languages of the screen |
 | `examples/` | The examples that come with the editor |
@@ -67,7 +67,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `dsl/edit-model` | Moves, copies and pastes boxes in the text, and writes their metadata and other properties |
 | `dsl/format` | Tidies the spaces and blank lines of the text of a model |
 | `dsl/reference` | The words, kinds and templates, with their descriptions, for the manual and the autocomplete |
-| `dsl/kinds` | The types that can be written in a model, generic and of each cloud |
+| `dsl/kinds` | The generic types, and the list of all of them with the ones of each cloud |
 | `layout/view` | Decides what a level shows |
 | `layout/geometry`, `layout/lines` | Sizes, spots, paths and questions about lines |
 | `layout/layout` | Places the boxes and routes the arrows: the entry points and the order of the steps |
@@ -75,8 +75,9 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `layout/arrows`, `layout/frame-arrows`, `layout/texts`, `layout/frame` | Paths of the arrows between boxes and to the frame, texts of the arrows and title of the frame |
 | `notations/sketch/style`, `notations/c4/style`, `notations/c4-classic/style` | Draws each style. The one of C4 Classic has only its colors |
 | `notations/shapes`, `notations/c4-names`, `notations/palette`, `notations/legend` | What the styles share: shapes, names of the boxes in C4, colors and legends |
-| `clouds/equivalences` | The table of what matches what between the clouds, and the change of kinds in the text |
-| `icons/icons` | The icon of each type |
+| `clouds/gcp`, `clouds/aws`, `clouds/azure` | Each cloud: its names, its place in the lists, its toolbar and its types. The fields are in [A cloud](#a-cloud) |
+| `clouds/equivalences` | Change cloud: the table of what matches what between the clouds, and the change of kinds in the text |
+| `icons/icons` | The drawings. Each one is named for what it shows, such as `padlock`, and not for a product. One drawing serves every type and every cloud that asks for it by its name |
 | `assets/font` | The font of Sketch, inside a script: a page opened from the folder cannot fetch a file |
 
 ### The editor
@@ -104,11 +105,31 @@ A test reads this from the code. The files that still break the rule are in its 
 
 Every new file also needs its line in `editor.html` and, when the command line uses it, in `src/index.js`, in the same place of the order.
 
-- **A cloud:** its types in `dsl/kinds`, their descriptions in `dsl/reference`, new drawings in `icons/icons`, what matches the other clouds in `clouds/equivalences`, and its option in `editor/panels/clouds`. Then run `node manual.js`.
+- **A cloud:** a file in `clouds/`, with the fields of [A cloud](#a-cloud). Then run `node manual.js`. Its line in `editor.html` and in `src/index.js` goes beside the ones of the other clouds.
 - **A style:** a folder in `notations/`, its colors in `notations/palette`, its legend in `notations/legend`, its name in `STYLES` of `compose`, its option in the menu, and its translation in each copy of `exports/`.
 - **A language:** a file in `locales/` with every text, its choice in `locales/i18n`, its option in the menu, and its descriptions in `dsl/reference`.
 - **An example:** the `.arc` in `example/`, the same text in `examples/examples`, and its option in the menu.
 - **A copy or an image for another tool:** a file in `exports/`, its option in the menu, and its texts in each file of `locales/`.
+
+#### A cloud
+
+Copy the file of another cloud. The language, the command line, the toolbar, More types, the panel, the autocomplete and the manual read it from there.
+
+| Field | What it is |
+| --- | --- |
+| `id` | The name in the code, in `clouds.js` and in what the browser keeps. It never changes |
+| `name`, `fullName`, `manualName` | The short name, the one in the list of the toolbar and the title in the manual |
+| `place` | Its position in every list of clouds, the lowest first |
+| `toolbar` | Its types in the toolbar, in the place of `service`, `database`, `queue`, `gateway`, `files`, `warehouse` and `nosql` |
+| `kinds` | Its types. Each has a `name`, a `role` of `colors.js`, an `icon` of `icons/`, a `shape` of `notations/shapes` and, when there is one, the `fullName` of the product. `like` is the type of `dsl/reference` that lends it the description and the example |
+| `aliases` | Other names accepted in a model. Optional |
+
+Only these ask for a line in another file, when they are wanted:
+
+- To be in Change cloud: its column in every line of the two tables of `clouds/equivalences`. Without it, that menu does not offer the cloud.
+- A drawing that does not exist yet: in `icons/`.
+- A type that is like no other: its description in `dsl/reference`.
+- Another title for its types in More types, when "{name} services" does not read well in a language: `types.` and its `id`, in every file of `locales/`.
 
 ### How the files talk to each other
 

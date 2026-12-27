@@ -39,9 +39,9 @@
     ai: 'AI model',
   };
 
-  const kindName = k => PRODUCTS[k]?.[0] || KIND_NAMES[k],
+  const kindName = k => PRODUCTS[k]?.name || KIND_NAMES[k],
     // the generic types are translated, the names of products are not
-    kindLabel = k => PRODUCTS[k]?.[0] || t('kind.' + k),
+    kindLabel = k => PRODUCTS[k]?.name || t('kind.' + k),
     kindIcon = (k, c = 'currentColor') =>
       `<svg viewBox="-1 -1 26 26" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconSvg(k, 0, 0, 1)}</svg>`;
 
