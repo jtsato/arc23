@@ -1,6 +1,6 @@
 // The page: its parts, names of the kinds, messages and questions.
 (Arc23 => {
-  const { editor, PRODUCTS, iconSvg, FONT_CSS, VERSION } = Arc23;
+  const { editor, PRODUCTS, iconSvg, lineIcon, FONT_CSS, VERSION } = Arc23;
   const { t, onLanguage } = editor;
 
   const $ = i => document.getElementById(i);
@@ -68,14 +68,7 @@
 
   const isNarrow = () => main.clientWidth <= 860;
 
-  const SVG_START =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
-    THEME_ICONS = {
-      light:
-        SVG_START +
-        '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg>',
-      dark: SVG_START + '<path d="M20 14.2A8.3 8.3 0 019.8 4a8.3 8.3 0 1010.2 10.2z"/></svg>',
-    };
+  const THEME_ICONS = { light: lineIcon('sun', 1.8), dark: lineIcon('moon', 1.8) };
 
   const isMac = /Mac|iP(hone|ad)/.test(navigator.platform),
     keysHtml = k =>
@@ -85,10 +78,7 @@
         .join('');
 
   const DIRECTIONS = ['vertical', 'horizontal'],
-    DIRECTION_ICONS = ['M7.5 2.5h9V9h-9zM7.5 15h9v6.5h-9zM12 9v6', 'M2.5 7.5H9v9H2.5zM15 7.5h6.5v9H15zM9 12h6'].map(
-      d =>
-        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`,
-    );
+    DIRECTION_ICONS = [lineIcon('boxes-down', 1.8), lineIcon('boxes-across', 1.8)];
 
   const withoutAccents = s =>
     s

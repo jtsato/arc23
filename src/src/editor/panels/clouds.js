@@ -1,12 +1,9 @@
 // The toolbar by cloud: the selector, the types of each cloud and the choice of each drawing. A first try, apart from the
 // rest, to be easy to change or to remove.
 (Arc23 => {
-  const { editor, CLOUD_LIST, escapeXml, parse } = Arc23;
+  const { editor, CLOUD_LIST, escapeXml, interfaceIcon, parse } = Arc23;
 
-  const { state, $, source, t, onLanguage, showTypes, GENERIC, popupMenu, readRecent } = editor;
-
-  const GENERIC_ICON =
-    '<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3l4.5 7.5h-9zM4 14h6.5v6.5H4z"/><circle cx="17" cy="17.2" r="3.4"/></svg>';
+  const { state, $, source, t, onLanguage, putTypes, fitToolbar, GENERIC, popupMenu, readRecent } = editor;
 
   // the choices, by drawing; in memory where the browser keeps nothing
   let memory = {};
@@ -53,7 +50,7 @@
   const cloud = () => CLOUD_LIST.find(c => c.id === chosen);
 
   const label = () => {
-    selector.innerHTML = cloud()?.name || GENERIC_ICON;
+    selector.innerHTML = cloud()?.name || interfaceIcon('shapes');
     selector.setAttribute('aria-label', t('cloud.selector', { name: cloud()?.name || t('cloud.generic') }));
     list.setAttribute('aria-label', t('cloud.list'));
     list.innerHTML = [{ id: '', fullName: t('cloud.generic') }, ...CLOUD_LIST]
@@ -70,16 +67,17 @@
   const choose = id => {
     chosen = id;
     label();
-    showTypes(typesOf(cloud()));
+    putTypes(typesOf(cloud()));
   };
 
   // puts the toolbar in a cloud, or in Generic with '', and keeps that choice for the drawing
   const setCloud = id => {
     keepChoice(id);
     choose(id);
+    fitToolbar();
   };
 
-  // when a drawing opens, and only then, the toolbar takes its cloud
+  // when a drawing opens, and only then, the toolbar takes its cloud. Who calls it fits the toolbar after it
   const showCloud = () => {
     if (state.currentId === drawingShown) return;
     drawingShown = state.currentId;

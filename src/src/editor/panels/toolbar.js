@@ -1,6 +1,6 @@
 // The toolbar and the list of types.
 (Arc23 => {
-  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, texts, translate } = Arc23;
+  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, lineIcon, texts, translate } = Arc23;
 
   const {
     state,
@@ -21,15 +21,9 @@
     legendSpace,
   } = editor;
 
-  const TOOL_ICONS = {
-      select: '<path d="M5 3l14 8-6 1.6L9.6 19z"/>',
-      connect: '<path d="M4 20L19 5M10 5h9v9"/>',
-      more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
-      // a screen and a phone: the Web and the Mobile app
-      client: '<path d="M11 15H3V5h15v3M7 19h4M9 15v4"/><rect x="14" y="11" width="7" height="10" rx="1.5"/>',
-    },
+  const TOOL_ICONS = { select: 'pointer', connect: 'arrow', more: 'dots', client: 'screen-and-phone' },
     buttonContent = id =>
-      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[id]}</svg><span class="only-read"></span>`,
+      lineIcon(TOOL_ICONS[id], 1.7) + '<span class="only-read"></span>',
     toolButton = id => `<button type="button" data-tool="${id}">${buttonContent(id)}</button>`;
 
   // the buttons of the types, from the most used to the least used, with the pair of each one in the same position in every
@@ -95,7 +89,8 @@
     return b;
   };
 
-  const showTypes = ({ toolbar: types }) => {
+  // whoever puts other types fits the toolbar after it
+  const putTypes = ({ toolbar: types }) => {
     // from position 10 up to 3, and only then System and Person
     leaves = [...types.slice(2, -1).reverse(), 'system', 'person'];
     $('toolbar')
@@ -103,9 +98,9 @@
       .forEach(b => b.remove());
     moreButton.before(...types.map(typeButton));
     labelToolbar();
-    fitToolbar();
   };
-  showTypes(GENERIC);
+  // the observer fits these before they show: to measure them here too only makes the page open later
+  putTypes(GENERIC);
   new ResizeObserver(fitToolbar).observe($('canvas'));
 
   // The tip of a button, at once: under the mouse, with the focus of the keyboard, and while a finger is held on it, which
@@ -375,5 +370,5 @@
     if (!$('types').hidden) listTypes();
   });
 
-  Object.assign(editor, { GENERIC, moreButton, setMode, toggleTypes, toggleTool, showTypes, fitToolbar, popupMenu });
+  Object.assign(editor, { GENERIC, moreButton, setMode, toggleTypes, toggleTool, putTypes, fitToolbar, popupMenu });
 })(globalThis.Arc23);

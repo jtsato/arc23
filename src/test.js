@@ -41,8 +41,11 @@ test('the page and Node load the same core files, in the same order, and no file
       .match(/'[\w/-]+',/g)
       .map(x => `src/${x.slice(1, -2)}.js`),
     editor = ['editor', 'examples', 'exports', 'locales'].flatMap(filesIn);
-  assert.deepEqual(PAGE_FILES.slice(0, core.length + 2), ['colors.js', 'clouds.js', ...core]);
-  assert.deepEqual(PAGE_FILES.slice(core.length + 2).sort(), editor.map(f => `src/${f}`).sort());
+  // the icons of the screen come first, and before the body, or the page would show for a moment without them
+  assert.equal(PAGE_FILES[0], 'src/editor/icons.js');
+  assert.ok(read('editor.html').indexOf(PAGE_FILES[0]) < read('editor.html').indexOf('<body>'));
+  assert.deepEqual(PAGE_FILES.slice(1, core.length + 3), ['colors.js', 'clouds.js', ...core]);
+  assert.deepEqual([PAGE_FILES[0], ...PAGE_FILES.slice(core.length + 3)].sort(), editor.map(f => `src/${f}`).sort());
   assert.deepEqual(filesIn(), [...core.map(f => f.slice(4)), ...editor, 'index.js', 'namespace.js'].sort());
 });
 
@@ -713,6 +716,39 @@ test('every type has a role, an icon and a shape that exist, and every drawing i
   assert.deepEqual(Object.keys(Arc23.DRAWINGS).filter(d => !used.has(d)), []);
   // one drawing each, never a copy with another name
   assert.equal(new Set(Object.values(Arc23.DRAWINGS).map(d => JSON.stringify(d))).size, Object.keys(Arc23.DRAWINGS).length);
+});
+
+test('each drawing is in the file of the role of a type that uses it, and has no name of a product', () => {
+  // who has no file of its own is with the components
+  const fileOf = { component: 'components', external: 'components' },
+    names = Object.values(Arc23.PRODUCTS).flatMap(p => [p.name, p.fullName || '']).map(n => n.toLowerCase());
+  let count = 0;
+  for (const file of filesIn('icons').filter(f => f !== 'icons/pen.js')) {
+    const drawings = [...read('src/' + file).matchAll(/^    '?([\w-]+)'?: \[/gm)].map(m => m[1]);
+    count += drawings.length;
+    for (const name of drawings) {
+      const roles = Object.values(Arc23.KINDS).filter(k => k.icon === name).map(k => fileOf[k.role] || k.role);
+      assert.ok(roles.includes(path.basename(file, '.js')), `${name} in ${file}`);
+      assert.ok(!names.includes(name), name);
+    }
+  }
+  assert.equal(count, Object.keys(Arc23.DRAWINGS).length);
+});
+
+test('the icons of the screen are all in one file, each one is used, and none is drawn anywhere else', () => {
+  const icons = [...read('src/editor/icons.js').match(/const SHAPES = \{\n([\s\S]*?)\n  \};/)[1].matchAll(/^    '?([\w-]+)'?: '(.*)',$/gm)],
+    names = icons.map(m => m[1]),
+    html = read('editor.html'),
+    page = [...html.matchAll(/<ui-icon name="([^"]+)"/g)].map(m => m[1]),
+    code = filesIn('editor').filter(f => f !== 'editor/icons.js').map(f => read('src/' + f)).join('\n'),
+    called = [...code.matchAll(/\b(?:interfaceIcon|lineIcon)\('([^']+)'/g)].map(m => m[1]),
+    // the lists that give each button its icon
+    listed = [...code.matchAll(/const (?:TOOL|MENU|WAY)_ICONS = \{([^}]*)\}/g)].flatMap(m => [...m[1].matchAll(/: '([^']+)'/g)].map(x => x[1]));
+  assert.equal(new Set(icons.map(m => m[2])).size, names.length, 'no drawing twice');
+  assert.deepEqual([...new Set([...page, ...called, ...listed])].sort(), [...names].sort());
+  assert.doesNotMatch(html, /<svg (?!id="drawing")/);
+  // the other frames are the ones of the icons of the types and of the legend, which come from the core
+  for (const [svg] of code.matchAll(/<svg .*/g)) assert.match(svg, /\$\{(?:iconSvg|legendIconSvg)\(/, svg);
 });
 
 // a copy of the tool in a temporary folder, with one more way to change its files
@@ -1796,7 +1832,8 @@ test('every error of the core has a key, in both languages, with the English mes
     generic: { web: {}, service: 'gke' },
   };
   vm.createContext(core);
-  for (const f of ['text', 'icons/icons', 'clouds/gcp', 'clouds/aws', 'clouds/azure', 'dsl/kinds', 'notations/palette', 'clouds/equivalences']) vm.runInContext(read(`src/${f}.js`), core);
+  const icons = filesIn('icons').filter(f => f !== 'icons/pen.js').map(f => f.slice(0, -3));
+  for (const f of ['text', 'icons/pen', ...icons, 'clouds/gcp', 'clouds/aws', 'clouds/azure', 'dsl/kinds', 'notations/palette', 'clouds/equivalences']) vm.runInContext(read(`src/${f}.js`), core);
   const warnings = vm.runInContext('Arc23.warningDetails.map((w, i) => ({ ...w, printed: Arc23.warnings[i] }))', core);
   for (const w of warnings) {
     assert.equal(w.printed, w.m);

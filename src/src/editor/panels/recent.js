@@ -1,6 +1,6 @@
 // Recent drawings, kept in this browser.
 (Arc23 => {
-  const { editor, escapeXml } = Arc23;
+  const { editor, escapeXml, interfaceIcon } = Arc23;
   const { state, EXAMPLE, BANK_EXAMPLE, BLANK, $, source, undoStack, updateUndoButtons, toast, clearSelection, ask } =
     editor;
   const { t } = editor;
@@ -71,7 +71,7 @@
       .map(d => {
         const title = recentTitle(d),
           current = d.i === state.currentId;
-        return `<div class="recent-item" role="none"><button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${current ? ' aria-current="true"' : ''}><span>${escapeXml(title)}</span><small>${current ? t('recent.open') : timeAgo(d.q)}</small></button>${current ? '' : `<button type="button" role="menuitem" tabindex="-1" class="recent-delete" data-delete-recent="${escapeXml(d.i)}" aria-label="${escapeXml(t('recent.delete', { title }))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 3v7m4-7v7"/></svg></button>`}</div>`;
+        return `<div class="recent-item" role="none"><button type="button" role="menuitem" tabindex="-1" data-recent="${escapeXml(d.i)}"${current ? ' aria-current="true"' : ''}><span>${escapeXml(title)}</span><small>${current ? t('recent.open') : timeAgo(d.q)}</small></button>${current ? '' : `<button type="button" role="menuitem" tabindex="-1" class="recent-delete" data-delete-recent="${escapeXml(d.i)}" aria-label="${escapeXml(t('recent.delete', { title }))}">${interfaceIcon('bin', '')}</button>`}</div>`;
       })
       .join('');
     // with only the open one, there is no other to go to
@@ -127,6 +127,7 @@
     editor.update();
     // with an error in the text, nothing was built
     editor.showCloud?.();
+    editor.fitToolbar();
     updateUndoButtons();
     toast(message);
   }

@@ -1,6 +1,6 @@
 // The header: menu, style, theme and path of levels.
 (Arc23 => {
-  const { editor } = Arc23;
+  const { editor, interfaceIcon } = Arc23;
 
   const {
     state,
@@ -28,24 +28,23 @@
 
   // the icon of each option, ours, with the stroke of the others
   const MENU_ICONS = {
-    new: '<path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/>',
-    open: '<path d="M3 19V5h6l2 2.5h8V11M3 19l3-8h16l-3 8z"/>',
-    recent: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    examples: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
-    download: '<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>',
-    export: '<path d="M18 18v3H6V3h8l4 4v3M14 3v4h4M11 14h10M18 11l3 3-3 3"/>',
-    preferences: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-    png: '<path d="M4 5h16v14H4zM4 17l5-4.5 3.5 3 3-2.5 4.5 4"/><circle cx="9" cy="9.5" r="1.5"/>',
-    excalidraw: '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>',
-    copy: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
-    example: '<path d="M5 8h14l-1 13H6zM9 11V7a3 3 0 016 0v4"/>',
-    bank: '<path d="M3 9l9-6 9 6zM5 12v6M9.7 12v6M14.3 12v6M19 12v6M3 21h18"/>',
+    new: 'page-plus',
+    open: 'open-folder',
+    recent: 'clock',
+    examples: 'grid',
+    download: 'arrow-down-to-line',
+    export: 'page-with-arrow',
+    preferences: 'sliders',
+    png: 'picture',
+    excalidraw: 'two-squares',
+    drawio: 'two-squares',
+    copy: 'angle-brackets',
+    example: 'bag',
+    bank: 'columns',
+    cloud: 'cloud',
+    manual: 'open-book',
   };
-  MENU_ICONS.cloud = '<path d="M7 18h10.5a3.8 3.8 0 00.4-7.6 6 6 0 00-11.6-1A4.3 4.3 0 007 18z"/>';
-  MENU_ICONS.drawio = MENU_ICONS.excalidraw;
-  MENU_ICONS.manual = '<path d="M12 6.5C10 4.5 7 4 4 4.5v14c3-.5 6 0 8 2 2-2 5-2.5 8-2v-14c-3-.5-6 0-8 2zM12 6.5v14"/>';
-  for (const [id, shape] of Object.entries(MENU_ICONS))
-    $('menu-' + id).insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" class="icon" aria-hidden="true">${shape}</svg>`);
+  for (const [id, icon] of Object.entries(MENU_ICONS)) $('menu-' + id).insertAdjacentHTML('afterbegin', interfaceIcon(icon));
 
   // the shortcut is at the right and out of the name: a screen reader has it from aria-keyshortcuts
   for (const [id, key] of [

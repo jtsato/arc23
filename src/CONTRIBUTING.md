@@ -48,7 +48,7 @@ A new thing is a new file in its folder. The name of a file does not repeat the 
 | `layout/` | What each level shows, and where the boxes and the arrows go |
 | `notations/` | A folder for each style, and beside them what the styles share |
 | `clouds/` | A file for each cloud, with all that the tool knows about it, and the table of what matches what between them |
-| `icons/` | The drawings of the icons of the boxes |
+| `icons/` | The drawings of the icons of the boxes, a file for each role |
 | `exports/` | The copies to other tools and the image |
 | `locales/` | The languages of the screen |
 | `examples/` | The examples that come with the editor |
@@ -77,7 +77,8 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `notations/shapes`, `notations/c4-names`, `notations/palette`, `notations/legend` | What the styles share: shapes, names of the boxes in C4, colors and legends |
 | `clouds/gcp`, `clouds/aws`, `clouds/azure` | Each cloud: its names, its place in the lists, its toolbar and its types. The fields are in [A cloud](#a-cloud) |
 | `clouds/equivalences` | Change cloud: the table of what matches what between the clouds, and the change of kinds in the text |
-| `icons/icons` | The drawings. Each one is named for what it shows, such as `padlock`, and not for a product. One drawing serves every type and every cloud that asks for it by its name |
+| `icons/pen` | What the drawings are made of: lines, ellipses, rectangles and arcs |
+| `icons/people`, `icons/entry`, `icons/compute`, `icons/data`, `icons/messaging`, `icons/support`, `icons/components` | The drawings, by the role of who uses them; the ones of external systems are with the components. Each one is named for what it shows, such as `padlock`, and not for a product. One drawing serves every type and every cloud that asks for it by its name |
 | `assets/font` | The font of Sketch, inside a script: a page opened from the folder cannot fetch a file |
 
 ### The editor
@@ -86,6 +87,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | --- | --- |
 | `editor/state` | What changes while the editor is in use |
 | `editor/page`, `editor/files`, `editor/keyboard` | The screen and its messages, files and the keys |
+| `editor/icons` | The icons of the buttons, menus and lists. In `editor.html`, `<ui-icon name="…">` is replaced by its drawing as the page is read. It is the first one to load |
 | `editor/start` | Starts the editor. It is the last one to load |
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
 | `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `positions`, `connections`, `clipboard` and `pulse` (the light on the arrows) |
@@ -108,6 +110,7 @@ Every new file also needs its line in `editor.html` and, when the command line u
 - **A cloud:** a file in `clouds/`, with the fields of [A cloud](#a-cloud). Then run `node manual.js`. Its line in `editor.html` and in `src/index.js` goes beside the ones of the other clouds.
 - **A style:** a folder in `notations/`, its colors in `notations/palette`, its legend in `notations/legend`, its name in `STYLES` of `compose`, its option in the menu, and its translation in each copy of `exports/`.
 - **A language:** a file in `locales/` with every text, its choice in `locales/i18n`, its option in the menu, and its descriptions in `dsl/reference`.
+- **An icon:** for a type, a drawing in the file of its role, in `icons/`, and its name in the type. For the screen, a line in `editor/icons`.
 - **An example:** the `.arc` in `example/`, the same text in `examples/examples`, and its option in the menu.
 - **A copy or an image for another tool:** a file in `exports/`, its option in the menu, and its texts in each file of `locales/`.
 
@@ -127,7 +130,7 @@ Copy the file of another cloud. The language, the command line, the toolbar, Mor
 Only these ask for a line in another file, when they are wanted:
 
 - To be in Change cloud: its column in every line of the two tables of `clouds/equivalences`. Without it, that menu does not offer the cloud.
-- A drawing that does not exist yet: in `icons/`.
+- A drawing that does not exist yet: in the file of its role, in `icons/`.
 - A type that is like no other: its description in `dsl/reference`.
 - Another title for its types in More types, when "{name} services" does not read well in a language: `types.` and its `id`, in every file of `locales/`.
 

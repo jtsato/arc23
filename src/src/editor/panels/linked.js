@@ -1,6 +1,6 @@
 // The boxes connected to the one with the focus, listed beside it: G opens the list, and choosing one goes to it
 (Arc23 => {
-  const { editor, escapeXml } = Arc23;
+  const { editor, escapeXml, interfaceIcon } = Arc23;
 
   const {
     state,
@@ -20,10 +20,7 @@
   } = editor;
 
   // an arrow that leaves a line, and one that arrives at a line
-  const ICONS = {
-    out: '<path d="M4 4v16M9 12h11M15 7l5 5-5 5"/>',
-    in: '<path d="M20 4v16M4 12h11M10 7l5 5-5 5"/>',
-  };
+  const WAY_ICONS = { out: 'arrow-from-line', in: 'arrow-to-line' };
 
   // the boxes linked to one in the open level: first where it goes, then where it comes from, each in the order of the
   // code. The frame of the open system is not a box: it cannot have the focus, and does not count
@@ -57,7 +54,7 @@
 
   const option = ({ way, id, rels }) =>
     `<button type="button" role="option" tabindex="-1" data-id="${id}">` +
-    `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[way]}</svg>` +
+    interfaceIcon(WAY_ICONS[way]) +
     `<span><span class="only-read">${t(way === 'out' ? 'linked.out' : 'linked.in')} </span>${escapeXml(state.model.nodes.get(id).title)}` +
     textsOf(rels)
       .map(x => `<small>${escapeXml(x)}</small>`)
