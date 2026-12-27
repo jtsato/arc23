@@ -23,9 +23,9 @@
     t,
     deleteSelection,
     clearSelection,
-    moreButton,
     setMode,
-    toggleTypes,
+    openTypes,
+    leaveTypes,
     toggleTool,
     pointers,
     cancelDrag,
@@ -100,10 +100,7 @@
     }
     if (!$('menu').hidden) return menuBack();
     if (!$('zoom-menu').hidden) return toggleZoomMenu(false);
-    if (!$('types').hidden) {
-      toggleTypes(false);
-      return moreButton.focus();
-    }
+    if (!$('types').hidden) return leaveTypes();
     if (state.mode === 'connect') return setMode('hand');
     if (state.selection) return clearSelection();
     // held down, it goes up one level only and does not leave Select
@@ -115,6 +112,17 @@
     } else if (state.mode === 'select') setMode('hand');
   };
 
+  // the key that opened More types, while it is held down, is not written in its search
+  let opening = false;
+
+  const addByKey = () => {
+    ensureDiagram();
+    toggleZoomMenu(false);
+    editor.toggleMenu(false);
+    openTypes();
+    opening = true;
+  };
+
   const holdHand = () => {
     if (state.heldMode || state.mode === 'hand' || pointers.size) return;
     state.heldMode = state.mode;
@@ -124,7 +132,7 @@
 
   // when a line of the table answers to its key
 
-  // whoever reached a button with Tab can still press it with the space bar
+  // whoever reached a button with Tab, or with the arrows of the toolbar, can still press it with the space bar
   let fromTab = false;
 
   const command = e => e.ctrlKey || e.metaKey,
@@ -164,6 +172,7 @@
       [
         { keys: 'V', does: 'keys.select', on: ['v'], when: letter, run: () => toggleTool('select'), native: true },
         { keys: 'L', does: 'keys.connect', on: ['l'], when: letter, run: () => toggleTool('connect'), native: true },
+        { keys: 'A', does: 'keys.types', on: ['a'], when: letter, run: addByKey },
         { keys: 'keys.space', does: 'keys.hand', place: 'hold', code: 'Space', when: givesHand, run: holdHand },
         { keys: 'Esc', does: 'keys.clear', on: ['escape'], run: escape, native: true },
         { keys: '?', does: 'keys.list', on: ['?'], when: outOfField, run: () => editor.openShortcuts() },
@@ -250,7 +259,7 @@
         },
         { keys: 'keys.arrows', hidden: 'left and right on the divider change the width of the code, as in any page', by: 'code/code' },
         // and in the other menus and lists
-        { keys: 'keys.arrows', hidden: 'go through a menu or a list, with Home, End, Enter, Tab and Esc, as in any page', by: 'panels/menu' },
+        { keys: 'keys.arrows', hidden: 'go through a menu, a list or the toolbar, with Home, End, Enter, Tab and Esc, as in any page', by: 'panels/menu' },
       ],
     ],
     [
@@ -318,7 +327,12 @@
   addEventListener(
     'keydown',
     e => {
-      if (e.key === 'Tab') fromTab = true;
+      if (!e.repeat) opening = false;
+      if (opening) {
+        e.preventDefault();
+        return e.stopPropagation();
+      }
+      if (e.key === 'Tab' || (/^(Arrow|Home|End)/.test(e.key) && e.target.closest?.('[role="toolbar"]'))) fromTab = true;
       const line = lineOf(e, 'hold');
       if (line) e.stopPropagation();
       answer(line, e);

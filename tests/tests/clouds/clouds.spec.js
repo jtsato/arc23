@@ -537,7 +537,7 @@ test('the tip of a type that leaves the toolbar goes with it', async ({ editor }
   await selector(editor).focus();
   const last = editor.button('BigQuery');
   for (let i = 0; i < 16 && !(await last.evaluate(b => b === document.activeElement)); i++)
-    await editor.page.keyboard.press('Tab');
+    await editor.page.keyboard.press('ArrowDown');
   await expect(editor.page.locator('#tip')).toHaveText('BigQuery');
   await editor.page.setViewportSize({ width: 1440, height: 700 });
   await expect(last).toBeHidden();

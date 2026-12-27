@@ -54,12 +54,12 @@ test('it shows with the focus of the keyboard, and Esc closes it and still goes 
   await editor.enter('A');
   await editor.generic();
   await button(editor, 'Select').focus();
-  await editor.page.keyboard.press('Tab');
+  await editor.page.keyboard.press('ArrowDown');
   await expect(button(editor, 'Connect')).toBeFocused();
   await expect(tip(editor)).toHaveText('ConnectL');
-  await editor.page.keyboard.press('Tab');
+  await editor.page.keyboard.press('ArrowDown');
   await expect(tip(editor)).toHaveText('Cloud: Generic');
-  await editor.page.keyboard.press('Tab');
+  await editor.page.keyboard.press('ArrowDown');
   await expect(tip(editor)).toHaveText('Person');
   await editor.page.keyboard.press('Escape');
   await expect(tip(editor)).toBeHidden();
@@ -74,7 +74,7 @@ test('one Esc closes the list of types, also with the mouse resting on a tool', 
   await editor.page.keyboard.press('Escape');
   await expect(editor.page.locator('#types')).toBeHidden();
   // the focus is back on More types, and the tip is now its own
-  await expect(tip(editor)).toHaveText('More types');
+  await expect(tip(editor)).toHaveText('More typesA');
 });
 
 test('the shortcut of a tool closes the tip', async ({ editor }) => {
@@ -92,7 +92,7 @@ test('the shortcut of a tool closes the tip', async ({ editor }) => {
 test('the mouse passing over another tool gives the tip back to the focused one', async ({ editor }) => {
   await editor.open('');
   await button(editor, 'Select').focus();
-  await editor.page.keyboard.press('Tab');
+  await editor.page.keyboard.press('ArrowDown');
   await button(editor, 'Person').hover();
   await expect(tip(editor)).toHaveText('Person');
   await editor.page.mouse.move(1300, 450);
@@ -105,7 +105,7 @@ for (const [width, height] of [
   [390, 800],
   [320, 700],
 ])
-  test(`by Tab, every button shows its name, at ${width} x ${height}`, async ({ editor }) => {
+  test(`by the arrows, every button shows its name, at ${width} x ${height}`, async ({ editor }) => {
     const { page } = editor;
     await editor.open('');
     await page.setViewportSize({ width, height });
@@ -115,8 +115,8 @@ for (const [width, height] of [
       .evaluateAll(l => l.map(b => (b.getAttribute('aria-label') || b.textContent) + (b.getAttribute('aria-keyshortcuts') || '')));
     await page.locator('#toolbar button').first().focus();
     await page.keyboard.press('Shift+Tab');
-    for (const name of names) {
-      await page.keyboard.press('Tab');
+    for (const [i, name] of names.entries()) {
+      await page.keyboard.press(i ? 'ArrowDown' : 'Tab');
       // the scroll of the toolbar, if any, comes after the focus
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       expect(await tip(editor).textContent()).toBe(name);
@@ -129,7 +129,7 @@ test('the tip goes with its button when the window changes size', async ({ edito
   await editor.open('');
   await button(editor, 'Select').focus();
   for (let i = 0; i < 20 && !(await button(editor, 'Person').evaluate(b => b === document.activeElement)); i++)
-    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowDown');
   await expect(tip(editor)).toHaveText('Person');
   await page.setViewportSize({ width: 700, height: 800 });
   // the toolbar lies down: the tip is under its button

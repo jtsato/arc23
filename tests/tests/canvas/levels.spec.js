@@ -113,7 +113,7 @@ for (const [title, ms] of [
     const before = title === 'Rules engine' ? 'REST API' : null;
     for (const [name, then] of [
       ['click', () => page.mouse.click(...empty)],
-      ['key', () => page.keyboard.press('a')],
+      ['key', () => page.keyboard.press('q')],
       ['wheel', () => page.mouse.move(...empty).then(() => page.mouse.wheel(0, 1))],
     ]) {
       const message = `${name}, ${title}`;
@@ -321,7 +321,7 @@ test('a click or a key in the middle arrives at once', async ({ editor }) => {
   for (const ms of [100, 500]) {
     for (const [name, then] of [
       ['click', () => page.mouse.click(400, 300)],
-      ['key', () => page.keyboard.press('a')],
+      ['key', () => page.keyboard.press('q')],
       ['button', () => editor.setStyle('sketch')],
     ]) {
       await interrupt(frames, () => doubleClick(editor, STORE), ms, then);

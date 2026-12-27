@@ -16,6 +16,7 @@
     addBox,
     clearSelection,
     isNarrow,
+    boxElement,
     withoutAccents,
     markedList,
     legendSpace,
@@ -49,7 +50,7 @@
   clientButton.innerHTML = buttonContent('client');
 
   // the name of each button, after its icon, is read and not shown: the eye sees it in the tip
-  const SHORTCUTS = { select: 'V', connect: 'L' };
+  const SHORTCUTS = { select: 'V', connect: 'L', more: 'A' };
   const labelToolbar = () =>
     $('toolbar')
       .querySelectorAll('[data-tool],[data-kind],#client')
@@ -60,6 +61,14 @@
         if (tool) b.setAttribute('aria-description', t('tool.' + tool + 'Title'));
         if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
       });
+
+  // The toolbar is a single stop of Tab, the last button that had the focus, and the arrows go through the others. While that
+  // one has no room, the stop is More types, which has its type
+  let lastButton = $('toolbar').firstElementChild;
+  const tabStop = () => (lastButton.hidden ? moreButton : lastButton);
+  const placeStop = () => {
+    for (const b of $('toolbar').querySelectorAll('button')) b.tabIndex = b === tabStop() ? 0 : -1;
+  };
 
   // the order in which the buttons of the types leave the toolbar: from position 10 up to 3, and only then System and
   // Person, with External last of all
@@ -83,7 +92,8 @@
     const bar = $('toolbar'),
       types = [...bar.querySelectorAll('[data-kind],#client')],
       idOf = b => b.dataset.kind || b.id,
-      leaves = (isNarrow() ? leavesLying : leavesStanding)(types.map(idOf));
+      leaves = (isNarrow() ? leavesLying : leavesStanding)(types.map(idOf)),
+      focused = bar.contains(document.activeElement);
     // only along the toolbar: across it, the name of a cloud may be a little wider than its button
     const spills = () => (isNarrow() ? bar.scrollWidth > bar.clientWidth : bar.scrollHeight > bar.clientHeight);
     const fit = low => {
@@ -102,6 +112,13 @@
     };
     fit(false);
     if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
+    bar.setAttribute('aria-orientation', isNarrow() ? 'horizontal' : 'vertical');
+    placeStop();
+    // the focus does not leave with its button. The person asked for nothing: no tip shows
+    if (focused && document.activeElement !== tabStop()) {
+      tabStop().focus({ preventScroll: true });
+      hideTip();
+    }
   };
 
   const typeButton = kind => {
@@ -113,13 +130,19 @@
     return b;
   };
 
-  // whoever puts other types fits the toolbar after it
+  // whoever puts other types fits the toolbar after it. The stop of Tab, and the focus, go to the button in the same position
   const putTypes = ({ toolbar: types }) => {
-    $('toolbar')
-      .querySelectorAll('[data-kind],#client')
-      .forEach(b => b.remove());
-    moreButton.before(...types.map(typeButton));
+    const old = [...$('toolbar').querySelectorAll('[data-kind],#client')],
+      at = old.indexOf(lastButton),
+      focused = document.activeElement === lastButton,
+      visible = focused && lastButton.matches(':focus-visible'),
+      buttons = types.map(typeButton);
+    old.forEach(b => b.remove());
+    moreButton.before(...buttons);
     labelToolbar();
+    if (at >= 0) lastButton = buttons[at] || moreButton;
+    placeStop();
+    if (at >= 0 && focused) lastButton.focus({ preventScroll: true, focusVisible: visible });
   };
   // the observer fits these before they show: to measure them here too only makes the page open later
   putTypes(GENERIC);
@@ -182,9 +205,22 @@
   toolbar.addEventListener('pointerout', leave);
   $('tip').addEventListener('pointerout', leave);
   toolbar.addEventListener('focusin', e => {
+    lastButton = e.target.closest('button') || lastButton;
+    placeStop();
     if (e.target.matches(':focus-visible')) showTip(e.target);
   });
   toolbar.addEventListener('focusout', hideTip);
+  // all four arrows, so that it is the same where the toolbar lies down
+  toolbar.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const buttons = [...toolbar.querySelectorAll('button')].filter(b => !b.hidden),
+      at = buttons.indexOf(document.activeElement),
+      to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: -1 }[e.key];
+    if (to === undefined) return;
+    // or the toolbar would scroll too
+    e.preventDefault();
+    buttons.at(to % buttons.length).focus();
+  });
   // Tab scrolls the focused button into view after it got the focus
   toolbar.addEventListener('scroll', () => (tipOf === document.activeElement ? placeTip() : hideTip()));
   toolbar.addEventListener('pointerdown', e => {
@@ -238,7 +274,11 @@
   // a click on the marked type adds it
   const markFirst = markedList({ field: $('types-search'), list: $('types-list'), pick: o => o.click() });
 
+  // what had the focus when the key opened the list
+  let typesFrom = null;
+
   const toggleTypes = on => {
+    typesFrom = null;
     $('types').hidden = !on;
     moreButton.setAttribute('aria-expanded', on);
     if (on) {
@@ -246,6 +286,22 @@
       listTypes();
       $('types-search').focus();
     }
+  };
+
+  // by its key, from anywhere on the page
+  const openTypes = () => {
+    const from = document.activeElement;
+    toggleTypes(true);
+    typesFrom = from;
+  };
+
+  // Esc gives the focus back to where the key was pressed, or to More types. A box may have been drawn again since
+  const leaveTypes = () => {
+    const box = typesFrom?.closest('#drawing .n'),
+      back = box ? boxElement(box.dataset.id) : typesFrom;
+    toggleTypes(false);
+    if (back && back !== document.body && back.checkVisibility()) back.focus({ preventScroll: true, focusVisible: true });
+    else moreButton.focus();
   };
 
   // the title of the group of a cloud. A language may have its own for a cloud, as the article of Portuguese changes
@@ -395,5 +451,5 @@
     if (!$('types').hidden) listTypes();
   });
 
-  Object.assign(editor, { GENERIC, moreButton, setMode, toggleTypes, toggleTool, putTypes, fitToolbar, popupMenu });
+  Object.assign(editor, { GENERIC, setMode, toggleTypes, openTypes, leaveTypes, toggleTool, putTypes, fitToolbar, popupMenu });
 })(globalThis.Arc23);

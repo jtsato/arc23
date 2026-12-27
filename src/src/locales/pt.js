@@ -272,6 +272,7 @@
     'keys.scroll': 'Rolagem',
     'keys.select': 'Ligar ou desligar a seleção',
     'keys.connect': 'Conectar duas caixas',
+    'keys.types': 'Abrir Mais tipos, para adicionar uma caixa',
     'keys.hand': 'Segure para usar a mão, solte para voltar',
     'keys.clear': 'Limpar a seleção; na Visão geral, voltar à mão',
     'keys.list': 'Abrir ou fechar esta lista',

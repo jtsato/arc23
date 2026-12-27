@@ -735,6 +735,13 @@ const PROOFS = {
     await e.page.keyboard.press('l');
     await expect(e.button('Connect')).toHaveAttribute('aria-pressed', 'true');
   },
+  A: async e => {
+    await e.box('Shop').focus();
+    await e.page.keyboard.press('a');
+    await expect(e.page.getByRole('combobox', { name: 'Search types' })).toBeFocused();
+    await e.page.keyboard.press('Escape');
+    await expect(e.box('Shop')).toBeFocused();
+  },
   Space: async e => {
     await e.select('Shop');
     const v = await viewOf(e);

@@ -67,7 +67,7 @@ test('the help shows every shortcut of the table, in its order, but the ones tha
     [...help.matchAll(/<h3>([^<]*)<\/h3>|<p>([^<]*)<span>(.*?)<\/span><\/p>/g)].map(m => m[1] ?? [m[2], m[3].replace(/<\/kbd><kbd>/g, '+').replace(/<\/?kbd>/g, '')]),
     groups.flatMap(([group, list]) => [group, ...list.filter(l => !l.hidden).map(l => [l.does, l.keys])]),
   );
-  assert.equal(lines.filter(l => !l.hidden).length, 37);
+  assert.equal(lines.filter(l => !l.hidden).length, 38);
   for (const line of lines) {
     const { keys, does, hidden, by, run, on, code } = line;
     // it is in the help, or it says why not
@@ -99,8 +99,8 @@ test('each key of the table, as the help writes it, runs its own line and no oth
       }
     }
   // a letter with another key held is of the browser, and with a dialog open the page answers to nothing
-  for (const key of ['Ctrl+V', 'Ctrl+L', 'Alt+V', 'Ctrl+C', 'Ctrl+Shift+1', 'Alt+Shift+1', 'Ctrl+Alt+0', 'F', 'Enter', 'G']) assert.deepEqual(press(key).ran, [], key);
-  for (const key of ['V', 'L', 'Esc', 'Delete', 'Ctrl+Z', 'Ctrl+S', 'Shift+1', 'Space', 'Shift+Alt+F']) assert.deepEqual(press(key, 'dialog').ran, [], key);
+  for (const key of ['Ctrl+V', 'Ctrl+L', 'Ctrl+A', 'Alt+A', 'Alt+V', 'Ctrl+C', 'Ctrl+Shift+1', 'Alt+Shift+1', 'Ctrl+Alt+0', 'F', 'Enter', 'G']) assert.deepEqual(press(key).ran, [], key);
+  for (const key of ['V', 'L', 'A', 'Esc', 'Delete', 'Ctrl+Z', 'Ctrl+S', 'Shift+1', 'Space', 'Shift+Alt+F']) assert.deepEqual(press(key, 'dialog').ran, [], key);
   for (const key of ['Shift+G', 'Ctrl+G', 'Shift+ArrowUp', 'Alt+ArrowUp']) assert.deepEqual(press(key, 'box').ran, [], key);
 });
 
@@ -131,7 +131,7 @@ const KEY_LISTENERS = {
   'panels/menu': [4],
   'panels/panel': [1],
   'panels/recent': [1, 'Delete on a recent drawing, as the table says beside its own Delete'],
-  'panels/toolbar': [2, 'the arrows in a list, as in panels/menu; and the tip hides with the keys of the tools'],
+  'panels/toolbar': [3, 'the arrows in a list and in the toolbar, as in panels/menu; and the tip hides with the keys of the tools'],
 };
 
 test('no file listens to the keyboard without the table of shortcuts knowing it', () => {

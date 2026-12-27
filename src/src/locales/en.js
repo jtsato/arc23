@@ -272,6 +272,7 @@
     'keys.scroll': 'Scroll',
     'keys.select': 'Select on or off',
     'keys.connect': 'Connect two boxes',
+    'keys.types': 'Open More types, to add a box',
     'keys.hand': 'Hold for the hand, release to go back',
     'keys.clear': 'Clear the selection; on the Overview, back to the hand',
     'keys.list': 'Open or close this list',
