@@ -854,6 +854,12 @@ const PROOFS = {
     await e.page.keyboard.press('Shift+Digit2');
     expect(width(await viewOf(e))).toBeLessThan(v);
   },
+  'Shift+Alt+F': async e => {
+    await e.write('a=system "A"');
+    await e.page.evaluate(() => document.activeElement.blur());
+    await e.page.keyboard.press('Shift+Alt+KeyF');
+    await expect(e.code).toHaveValue('a = system "A"');
+  },
   'Ctrl+B': async e => {
     await e.page.keyboard.press('Control+b');
     await expect(e.code).toBeHidden();

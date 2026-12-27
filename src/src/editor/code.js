@@ -1,6 +1,6 @@
 // The code panel: colors, line of the selection and the update of the diagram.
 (Arc23 => {
-  const { editor, escapeXml, parse } = Arc23;
+  const { editor, escapeXml, parse, formatCode, samePlace } = Arc23;
   const {
     state,
     $,
@@ -19,6 +19,7 @@
     t,
     coreText,
     onLanguage,
+    toast,
   } = editor;
 
   // where two texts stop being the same, at the start and at the end
@@ -188,7 +189,12 @@
       focused = document.activeElement === source,
       mode = options.cursor || (focused ? 'change' : 'map');
     let start, end;
+    const layout = (oldText === formatted.from && text === formatted.to) || (oldText === formatted.to && text === formatted.from);
     if (mode === 'start') start = end = 0;
+    else if (layout) {
+      start = samePlace(oldText, text, startAt);
+      end = samePlace(oldText, text, endAt);
+    }
     else if (mode === 'change') start = end = changeEnds(oldText, text).endNew;
     else {
       start = mapOffset(oldText, text, startAt);
@@ -441,6 +447,47 @@
     state.undoTime = -1e9;
   }
 
+  // the last formatting: to undo or redo it keeps the caret on its line too
+  let formatted = {};
+
+  // Lays out the whole text, as one step of undo. The drawing is the same, so it stays where it is
+  function format() {
+    // a field of the panel commits what was typed when it loses the focus, as before a press on the drawing: a new box
+    // takes its name then, and the formatting would end the selection first
+    if ($('panel').contains(document.activeElement)) document.activeElement.blur();
+    if (!settleDrawing()) return toast(() => t('msg.notFormatted', { line: state.errorLine }));
+    const { value, selectionStart, selectionEnd, selectionDirection, scrollTop } = source,
+      text = formatCode(value);
+    if (text === value) return;
+    formatted = { from: value, to: text };
+    record(true);
+    const start = samePlace(value, text, selectionStart),
+      end = samePlace(value, text, selectionEnd),
+      // where the line of the caret is in the panel, to leave it there; null with the code hidden
+      lineTop = (content, at) => (source.offsetParent ? $('highlight').children[lineAt(lineStarts(content), at)].offsetTop : null),
+      row = lineTop(value, selectionStart),
+      view = state.view;
+    source.value = text;
+    source.setSelectionRange(start, end, selectionDirection);
+    source.dispatchEvent(new Event('input'));
+    state.undoTime = -1e9;
+    update();
+    state.undoTime = -1e9;
+    animateTo(view, 0);
+    const keep = row === null ? scrollTop : scrollTop + lineTop(text, start) - row;
+    source.scrollTop = keep;
+    syncScroll();
+    // Firefox scrolls to a new selection a moment later
+    requestAnimationFrame(() => {
+      source.scrollTop = keep;
+      syncScroll();
+    });
+  }
+
+  $('format').onclick = format;
+  // a click keeps the focus where it was, in the code or in the drawing; format takes it from the panel
+  $('format').addEventListener('mousedown', e => e.preventDefault());
+
   source.addEventListener('select', highlight);
   source.addEventListener('focus', highlight);
   source.addEventListener('blur', highlight);
@@ -579,5 +626,6 @@
     ensureDiagram,
     syncDefaultCodeWidth,
     indent,
+    format,
   });
 })(globalThis.Arc23);

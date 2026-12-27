@@ -533,6 +533,7 @@ main.screen-code-only #code-panel {
   font-size: 14px;
 }
 #code-head button {
+  margin-left: auto;
   width: var(--button);
   padding: 0;
   display: grid;

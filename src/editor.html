@@ -125,6 +125,9 @@
       <section id="code-panel" aria-label="Model code" data-i18n-label="code.panel">
         <div id="code-head">
           <b data-i18n="code.heading">Code</b>
+          <button id="format" type="button" aria-label="Format code" title="Format code (Shift+Alt+F)" aria-keyshortcuts="Shift+Alt+F" data-i18n-label="code.format" data-i18n-title="code.formatTitle">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 5.5h16M9 10h11M9 14.5h8M4 19h16" /></svg>
+          </button>
         </div>
         <div class="code">
           <pre id="highlight" aria-hidden="true"></pre>
@@ -266,6 +269,7 @@
     <script src="src/kinds.js"></script>
     <script src="src/palette.js"></script>
     <script src="src/language.js"></script>
+    <script src="src/format.js"></script>
     <script src="src/reference.js"></script>
     <script src="src/edit-model.js"></script>
     <script src="src/equivalences.js"></script>

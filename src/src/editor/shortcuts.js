@@ -30,6 +30,7 @@
         ['Alt+Esc', 'keys.completeAlt'],
         ['Tab', 'keys.template'],
         ['Shift+Tab', 'keys.unindent'],
+        ['Shift+Alt+F', 'keys.format'],
         ['Esc', 'code.leave'],
       ],
     ],

@@ -6,6 +6,7 @@ const files = [
   'kinds',
   'palette',
   'language',
+  'format',
   'reference',
   'edit-model',
   'equivalences',

@@ -41,6 +41,7 @@
     openSearch,
     openShortcuts,
     openLinked,
+    format,
   } = editor;
 
   drawing.addEventListener('keydown', e => {
@@ -161,6 +162,12 @@
         e.preventDefault();
         $('search').close();
       }
+      return;
+    }
+    // by the key itself: on a Mac, Alt changes the character. In the code or the drawing, not in a field
+    if (e.code === 'KeyF' && e.shiftKey && e.altKey && !e.ctrlKey && !e.metaKey && (e.target === source || !c)) {
+      e.preventDefault();
+      if (!e.repeat) format();
       return;
     }
     if ((e.ctrlKey || e.metaKey) && k === 'k') {
