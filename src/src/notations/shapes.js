@@ -1,6 +1,6 @@
-// C4 shapes, shared by the images and the copy to Excalidraw.
+// The shapes of the boxes, shared by the images and the copy to Excalidraw.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, KINDS } = Arc23;
+  const { BOX_WIDTH, BOX_HEIGHT, KINDS, pathData } = Arc23;
 
   const SHAPE_NAMES = {
     person: 'Person',
@@ -155,6 +155,16 @@
     }[shape]();
   }
 
+  // fill of the box and stroke
+  const partSvg = ([t, d, f, tr], { fill, stroke: c }, sw = tr) => {
+    const a = `fill="${f === 'b' ? fill : f === 'c' ? c : 'none'}" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"`;
+    return t === 'R'
+      ? `<rect x="${d[0]}" y="${d[1]}" width="${d[2]}" height="${d[3]}" rx="${d[4]}" ${a}/>`
+      : t === 'C'
+        ? `<ellipse cx="${d[0]}" cy="${d[1]}" rx="${d[2]}" ry="${d[3]}" ${a}/>`
+        : `<path d="${pathData(d)}" ${a}/>`;
+  };
+
   // how far the outline is from the box, at the sides and at the top and bottom, so the arrow touches it
   const SHAPE_INSET = { person: [24, 0], bucket: [11, 0], queue: [0, 18] };
 
@@ -182,5 +192,5 @@
     box: [6, 6, 14],
   };
 
-  Object.assign(Arc23, { SHAPE_NAMES, shapeOf, shapeParts, SHAPE_INSET, TEXT_AREA, roundedPolygon, shapeBody });
+  Object.assign(Arc23, { SHAPE_NAMES, shapeOf, shapeParts, partSvg, SHAPE_INSET, TEXT_AREA, roundedPolygon, shapeBody });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

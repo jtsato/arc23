@@ -5,7 +5,7 @@ const fs = require('node:fs'),
   Arc23 = require('./src/index.js');
 require('./src/locales/en.js');
 
-const { KINDS, CLOUD_LIST, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, texts } = Arc23,
+const { KINDS, CLOUD_LIST, PRODUCTS, KIND_ALIASES, KIND_ROLES, ROLE_NAMES, REFERENCE, STYLE_LIST, texts } = Arc23,
   { words, kindInfo } = REFERENCE,
   en = texts.en,
   FILES = ['LANGUAGE.md', 'LANGUAGE-AI.md'],
@@ -100,7 +100,7 @@ const LISTS = {
       ([group, kinds]) =>
         `### ${group}\n\n` +
         table(
-          ['Type', 'Name on the screen', 'Role in Sketch', 'Example'],
+          ['Type', 'Name on the screen', `Role in ${STYLE_LIST.find(s => s.byRole).name.en}`, 'Example'],
           kinds.map(k => [code(k), nameOf(k), ROLE_NAMES[KIND_ROLES[k]], code(exampleOf(k))]),
         ),
     ).join('\n\n'),

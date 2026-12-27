@@ -2,17 +2,18 @@
 (Arc23 => {
   const { BOX_WIDTH, BOX_HEIGHT, titleBaseOf, crossesRect } = Arc23;
 
-  // where the title of the frame goes: the x of its middle in Sketch, of its left end in C4. It slides along the border
+  // where the title of the frame goes: the x of its middle or of its left end, as the style says. It slides along the border
   // until no arrow goes over it. In a frame too narrow for that, the frame grows to one side, if that side is free.
   // base is where the title is placed from, as titleBaseOf says
-  function placeTitle(frame, width, isC4, base, edges, outer) {
+  function placeTitle(frame, width, { align, clear }, base, edges, outer) {
     const half = width / 2,
       margin = 18,
       gap = 6,
-      [top, bottom] = isC4 ? [base - 52, base - 6] : [base + 14, base + 50],
+      atLeft = align === 'left',
+      [top, bottom] = clear.map(d => base + d),
       first = frame[0] + margin + half,
       last = Math.max(first, frame[2] - margin - half),
-      wanted = isC4 ? first : (frame[0] + frame[2]) / 2,
+      wanted = atLeft ? first : (frame[0] + frame[2]) / 2,
       covered = x => edges.filter(e => crossesRect(e.pts, [x - half - gap, top, x + half + gap, bottom])).length;
     const atWanted = covered(wanted);
     let best = wanted,
@@ -51,17 +52,16 @@
         break;
       }
     }
-    return isC4 ? best - half : best;
+    return atLeft ? best - half : best;
   }
 
   // the two spots of the title of a frame, over the arrows given
   const titleOf = (view, frame, empty, edges, nodes) => {
-    const isC4 = view.style === 'c4',
-      titleBase = frame && titleBaseOf(isC4, frame, empty),
+    const titleBase = frame && titleBaseOf(view.style, frame, empty),
       outer = nodes.filter(n => n.ext);
     return {
       titleBase,
-      titleAt: frame && view.title ? placeTitle(frame, view.titleWidth, isC4, titleBase, edges, outer) : null,
+      titleAt: frame && view.title ? placeTitle(frame, view.titleWidth, view.style.frame.title, titleBase, edges, outer) : null,
     };
   };
 

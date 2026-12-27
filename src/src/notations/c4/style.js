@@ -1,7 +1,8 @@
-// Draws a level in the C4 style.
+// The C4 Model style: a shape for each kind of box, in the color of its owner, and straight arrows, or curved by choice.
 (Arc23 => {
   const {
     escapeXml,
+    C4_CURVED,
     C4_EXTERNAL_COLORS,
     C4_PERSON_COLORS,
     C4_SYSTEM_COLORS,
@@ -14,10 +15,22 @@
     fitFontSize,
     shapeOf,
     shapeParts,
+    partSvg,
+    SHAPE_INSET,
+    SHAPE_NAMES,
     TEXT_AREA,
+    boxesOf,
     c4Type,
-    classicPaints,
+    c4Title,
   } = Arc23;
+
+  const themes = {
+    light: { tone: 2, background: '#ffffff', line: '#4a4a4a', label: '#333333', gray: '#666666' },
+    dark: { tone: 0, background: '#121212', line: '#b4b4bc', label: '#e2e2e6', gray: '#9a9aa3' },
+  };
+
+  // the height of the band of the title of the frame, a multiple of 8
+  const TITLE_BAND = 88;
 
   // The font of C4 is the one of the computer. The one of Linux, DejaVu Sans, is about 1.125 times as wide as emWidth
   // counts at most: with this much more, the background reaches what the outline of the letters does not cover
@@ -50,16 +63,6 @@
     ];
   }
 
-  // fill of the box and stroke
-  const partSvg = ([t, d, f, tr], { fill, stroke: c }, sw = tr) => {
-    const a = `fill="${f === 'b' ? fill : f === 'c' ? c : 'none'}" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"`;
-    return t === 'R'
-      ? `<rect x="${d[0]}" y="${d[1]}" width="${d[2]}" height="${d[3]}" rx="${d[4]}" ${a}/>`
-      : t === 'C'
-        ? `<ellipse cx="${d[0]}" cy="${d[1]}" rx="${d[2]}" ry="${d[3]}" ${a}/>`
-        : `<path d="${pathData(d)}" ${a}/>`;
-  };
-
   // color by owner: people in green, the detailed system in blue, each other system with its own
   function ownerColors(model, i = 2) {
     const m = new Map(),
@@ -80,7 +83,6 @@
 
   // how to paint each C4 box: fill, stroke, text and the color of the frame when it is open
   const c4Paints = (model, scene) => {
-    if (scene.variant === 'c4-classic') return classicPaints(model, scene);
     const theme = themeColors(scene),
       c = ownerColors(model, theme.tone);
     return id => ({ fill: theme.background, stroke: c(id), text: c(id), frame: c(id) });
@@ -153,7 +155,8 @@
   function paintC4(scene, model, level, interactive) {
     const frame = scene.frame,
       o = [],
-      colorOf = c4Paints(model, scene),
+      { fillsEmpty, paints } = scene.style,
+      colorOf = paints(model, scene),
       theme = themeColors(scene),
       lineColor = theme.line,
       keep = inSight(scene);
@@ -163,9 +166,9 @@
         empty = scene.nodes.every(n => n.ext),
         // the bar of a browser has the corners of its box
         radius = empty && shapeOf(n.kind) === 'web' ? 10 : 14,
-        // in C4 Classic the box of a level with nothing inside is filled, as it is from outside. With no fill, its texts
-        // take the color of the frame
-        filled = empty && scene.variant === 'c4-classic',
+        // the box of a level with nothing inside may be filled, as it is from outside. With no fill, its texts take the
+        // color of the frame
+        filled = empty && fillsEmpty,
         paint = filled ? colorOf(level) : { fill: theme.background, stroke: c, text: c };
       o.push(
         `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="${filled ? paint.fill : 'none'}" stroke="${paint.stroke}" stroke-width="2"/>`,
@@ -206,5 +209,119 @@
     return o.join('');
   }
 
-  Object.assign(Arc23, { partSvg, ownerColors, paintC4, c4Paints, c4TextLines });
+  // the colors, by owner. The names are the titles of the systems, and one word for the people
+  function c4Items(scene, model, tone) {
+    const c = ownerColors(model, tone),
+      owner = n => model.nodes.get(n.id.split('.')[0]),
+      m = new Map();
+    for (const n of boxesOf(scene)) {
+      const t = owner(n);
+      m.set(t.kind === 'person' ? 'People' : t.title, c(n.id));
+    }
+    const people = scene.nodes.some(n => owner(n).kind === 'person');
+    return [...m].map(([name, color]) => ({ name, color, ...(name === 'People' && people && { key: 'legend.people' }) }));
+  }
+
+  // the title, the shapes in use and the sample of an arrow, and below them the colors
+  function c4Parts(scene, model, level, x, y, w, textWidth, theme) {
+    const parts = [{ type: 'text', x: x + 20, y: y + 24, size: 19, color: theme.label, text: c4Title(model, level), bold: true }],
+      fs = [...new Set(boxesOf(scene).map(n => shapeOf(n.kind)))],
+      ns = [...new Map(fs.map(k => [SHAPE_NAMES[k], k])).entries()];
+    let a = x + 20,
+      b = y + 42;
+    const add = (l, g) => {
+        if (a + l > x + w - 10 && a > x + 20) {
+          a = x + 20;
+          b += 42;
+        }
+        parts.push(...g(a, b));
+        a += l;
+      },
+      name = (a, b, text) => ({ type: 'text', x: a, y: b + 20, size: 13, color: theme.label, text });
+    const onlySystems = boxesOf(scene).every(
+      n => shapeOf(n.kind) !== 'box' || ['Software System', 'External System'].includes(c4Type(model, n)),
+    );
+    for (const [t0, k] of ns) {
+      const t = k === 'box' ? (onlySystems ? 'Software system' : 'System or service') : t0;
+      add(60 + textWidth(t, 13), (a, b) => [{ type: 'shape', shape: k, x: a, y: b }, name(a + 47, b, t)]);
+    }
+    add(Math.max(150, 61 + textWidth('Relationship', 13)), (a, b) => [
+      { type: 'relationship', x: a, y: b, color: theme.line },
+      name(a + 50, b, 'Relationship'),
+    ]);
+    a = x + 20;
+    b += 38;
+    for (const item of c4Items(scene, model, theme.tone))
+      add(44 + textWidth(item.name, 13), (a, b) => [
+        { type: 'swatch', x: a + 1, y: b + 7, color: item.color, name: item.name },
+        name(a + 25, b, item.name),
+      ]);
+    return { parts, height: b + 44 - y };
+  }
+
+  // C4 Model Classic starts from this one
+  const C4_STYLE = {
+    id: 'c4',
+    place: 2,
+    name: { en: 'C4 Model', pt: 'Modelo C4' },
+    icon: 'boxes',
+    themes,
+    image: {
+      font: "system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
+      css: '',
+      minWidth: 560,
+      title: c4Title,
+    },
+    box: {
+      inset: kind => SHAPE_INSET[shapeOf(kind)] || [0, 0],
+      // the arrows enter a person below the head
+      sideDrop: kind => (kind === 'person' ? 5 : 0),
+      behind: 0,
+    },
+    frame: {
+      margins: [26, 30, 26, TITLE_BAND],
+      emptyMargins: [26, 30, 26, 66],
+      title: {
+        side: 'bottom',
+        align: 'left',
+        offset: TITLE_BAND / 2 - 28,
+        clear: [-52, -6],
+        middle: -29,
+        halfHeight: 22,
+        width: (model, n) =>
+          Math.max(n.title.length * 10, (c4Type(model, n).length + (n.tech ? n.tech.length + 4 : 2)) * 6.4),
+      },
+    },
+    arrows: {
+      straight: true,
+      // 'c4-arrows-v1' is in the browsers of who uses the tool: it never changes
+      choice: {
+        id: 'curved',
+        name: { en: 'Curved arrows in C4', pt: 'Setas curvas no C4' },
+        saved: 'c4-arrows-v1',
+        curved: C4_CURVED,
+      },
+      writesAsync: true,
+      // its font is narrower than emWidth counts
+      text: { size: 13.5, techSize: 11.5, seen: 0.9, slack: 3 },
+    },
+    paint: paintC4,
+    paints: c4Paints,
+    fillsEmpty: false,
+    legend: { look: 'swatches', items: c4Items, parts: c4Parts, textWidth: t => t.length * 7.4 },
+    // the warnings about its options in colors.js
+    texts: {
+      en: {
+        'warning.c4Arrows': "colors.js: c4Arrows is 'straight' or 'curved', not \"{value}\"",
+        'warning.externalsList': "colors.js: c4.externals must be a list, like ['red', 'purple']",
+      },
+      pt: {
+        'warning.c4Arrows': "colors.js: c4Arrows é 'straight' ou 'curved', e não \"{value}\"",
+        'warning.externalsList': "colors.js: c4.externals precisa ser uma lista, como ['red', 'purple']",
+      },
+    },
+  };
+  (Arc23.STYLE_LIST ??= []).push(C4_STYLE);
+
+  Object.assign(Arc23, { C4_STYLE, ownerColors, c4Paints, c4TextLines });
 })(typeof module === 'object' ? require('../../namespace.js') : (globalThis.Arc23 ??= {}));

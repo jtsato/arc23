@@ -1,8 +1,12 @@
-// Draws a level in the Sketch style.
+// The Sketch style: hand-drawn boxes with an icon, in the color of their role, and curved arrows.
 (Arc23 => {
   const {
     escapeXml,
+    FONT_CSS,
+    KIND_ROLES,
     KIND_COLORS,
+    ROLE_COLORS,
+    ROLE_NAMES,
     MESSAGE_COLORS,
     themeColors,
     BOX_WIDTH,
@@ -11,9 +15,36 @@
     pathData,
     arrowHead,
     textGaps,
+    ICONS,
     iconSvg,
     fitFontSize,
+    boxesOf,
   } = Arc23;
+
+  // what changes from one background to the other. tone is the position in PALETTE, of notations/palette
+  const themes = {
+    light: {
+      tone: 2,
+      background: '#ffffff',
+      box: '#fafafa',
+      text: '#1b1b1f',
+      muted: '#5d5d68',
+      line: '#4a4a52',
+      label: '#3d3d45',
+    },
+    dark: {
+      tone: 0,
+      background: '#121212',
+      box: '#17171a',
+      text: '#f2f2f2',
+      muted: '#a3a3a8',
+      line: '#dcdcdc',
+      label: '#cfcfd4',
+    },
+  };
+
+  // the height of the band of the title of the frame, a multiple of 8
+  const TITLE_BAND = 80;
 
   // with room, the technology comes even after a description of two lines
   const sketchTextLines = (n, room) => {
@@ -85,5 +116,92 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     return o.join('');
   }
 
-  Object.assign(Arc23, { paintSketch, sketchTextLines });
+  // the colors of a box, by role, for a copy with no translation of its own
+  const sketchPaints = (model, scene) => id => {
+    const theme = themeColors(scene),
+      color = KIND_COLORS[model.nodes.get(id).kind][theme.tone];
+    return { fill: theme.box, stroke: color, text: theme.text, frame: color };
+  };
+
+  // the order in which the types lend their icon to their role: these before the others, which follow the order of the lists
+  const FIRST = ['person', 'web', 'mobile', 'gateway', 'system', 'service', 'function', 'worker'],
+    CATALOG = [...new Set([...FIRST, ...Object.keys(KIND_ROLES)])];
+
+  // Follow the catalog order rather than the model order. Support represents a mix with a lifebuoy.
+  function roleKinds(scene, role) {
+    const present = new Set(boxesOf(scene).map(n => n.kind)),
+      kinds = CATALOG.filter(k => KIND_ROLES[k] === role && present.has(k));
+    if (role === 'support' && new Set(kinds.map(k => ICONS[k])).size > 1) return [null];
+    return kinds.slice(0, 1);
+  }
+
+  // the colors shown in the level, by role
+  function sketchItems(scene, model, tone) {
+    const present = new Set(boxesOf(scene).map(n => KIND_ROLES[n.kind])),
+      items = Object.keys(ROLE_NAMES)
+        .filter(p => present.has(p))
+        .map(p => ({ name: ROLE_NAMES[p], key: 'role.' + p, color: ROLE_COLORS[p][tone], icons: roleKinds(scene, p) }));
+    // the sample of the dashed line, in the color it has in the drawing
+    if (scene.edges.some(e => e.dash))
+      items.push({ name: 'Asynchronous', key: 'legend.async', color: MESSAGE_COLORS[tone], dashed: true });
+    return items;
+  }
+
+  function sketchParts(scene, model, level, x, y, w, textWidth, theme) {
+    let a = x + 22,
+      b = y + 6;
+    const parts = [];
+    for (const { name, color, icons = [], dashed } of sketchItems(scene, model, theme.tone)) {
+      // One 20px icon before the name, or the unchanged asynchronous line sample.
+      const start = dashed ? 38 : 27,
+        end = start + textWidth(name, 15),
+        l = end + 19;
+      if (a + l > x + w - 8 && a > x + 22) {
+        a = x + 22;
+        b += 28;
+      }
+      parts.push(
+        dashed ? { type: 'dashed', x: a, y: b, color } : { type: 'icon', kind: icons[0], x: a, y: b - 1, color },
+        { type: 'text', x: a + start, y: b + 14, size: 15, color: theme.label, text: name },
+      );
+      a += l;
+    }
+    return { parts, height: b + 36 - y };
+  }
+
+  (Arc23.STYLE_LIST ??= []).push({
+    id: 'sketch',
+    place: 1,
+    isDefault: true,
+    name: { en: 'Sketch', pt: 'Esboço' },
+    icon: 'pencil',
+    byRole: true,
+    themes,
+    image: {
+      font: "'Comic Relief','Comic Sans MS',sans-serif",
+      css: FONT_CSS,
+      minWidth: 0,
+      title: (model, level) => (level ? model.nodes.get(level).title : model.title || 'Overview'),
+    },
+    box: { inset: () => [0, 0], sideDrop: () => 0, behind: 6 },
+    frame: {
+      margins: [24, TITLE_BAND, 30, 36],
+      emptyMargins: [24, 60, 30, 36],
+      title: {
+        side: 'top',
+        align: 'middle',
+        offset: TITLE_BAND / 2 - 32,
+        clear: [14, 50],
+        middle: 33,
+        halfHeight: 16,
+        width: (model, n) => n.title.length * 12 + 12,
+      },
+    },
+    arrows: { straight: false, writesAsync: false, text: { size: 15, techSize: 12.5, seen: 1, slack: 0 } },
+    paint: paintSketch,
+    paints: sketchPaints,
+    legend: { look: 'icons', items: sketchItems, parts: sketchParts, textWidth: t => t.length * 8.6 },
+  });
+
+  Object.assign(Arc23, { sketchTextLines });
 })(typeof module === 'object' ? require('../../namespace.js') : (globalThis.Arc23 ??= {}));

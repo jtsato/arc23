@@ -2,85 +2,22 @@
 (Arc23 => {
   const {
     editor,
-    KIND_COLORS,
-    MESSAGE_COLORS,
     BOX_WIDTH,
     BOX_HEIGHT,
     escapeXml,
     iconSvg,
     legendIconSvg,
+    boxLines,
     fitFontSize,
-    sketchTextLines,
-    c4Paints,
-    c4Type,
-    shapeOf,
     densify,
     roundCorners,
     themeColors,
     legendParts,
     textSpot,
+    DRAWIO_STYLES,
   } = Arc23;
 
   const { state } = editor;
-
-  // In C4 the copy is made of the objects of the C4 library of draw.io (Sidebar-C4.js): name, type, technology and
-  // description are attributes, which the label shows through %c4Name%..., so that a double click edits the fields.
-  // The shape of each box, and how much smaller than the box it is, at the sides and at the top and bottom. The library
-  // has one rectangle for a container and one for a component, and no pair for the other shapes of the screen
-  const BUCKET = { size: 10, taper: 0.1 },
-    // The room for the text in each shape of draw.io, width and height: what the label margins of the shape leave of the
-    // box, less the padding of the text. The one of the browser keeps a centered text below its bar
-    ROOM = {
-      person: [146, 102],
-      web: [194, 114],
-      mobile: [146, 142],
-      bucket: [BOX_WIDTH * (1 - 2 * BUCKET.taper) - 10, 128],
-      database: [194, 123],
-      queue: [159, 122],
-      folder: [194, 144],
-    },
-    rectangle = arc => `rounded=1;arcSize=${arc};roundedPerimeter=1`,
-    SHAPES = {
-      person: ['shape=mxgraph.c4.person2', [24, 0]],
-      web: ['shape=mxgraph.c4.webBrowserContainer2;boundedLbl=1'],
-      mobile: ['shape=mxgraph.c4.mobileDeviceContainer;boundedLbl=1'],
-      database: ['shape=cylinder3;size=15;boundedLbl=1'],
-      // its sides lean in: the ends of the arrows are moved to them
-      bucket: [`shape=mxgraph.c4.blobStoreContainer;size=${BUCKET.size};taper=${BUCKET.taper};boundedLbl=1`],
-      queue: ['shape=cylinder3;size=15;direction=south;boundedLbl=1', [0, 18]],
-      folder: [
-        'shape=folder;tabWidth=80;tabHeight=14;tabPosition=left;rounded=1;absoluteArcSize=1;arcSize=12;boundedLbl=1',
-      ],
-      component: [rectangle(6)],
-    },
-    BLOCK = rectangle(10),
-    // the labels of the library: of a box, of a boundary and of a relationship
-    // the sizes are the ones of the library, or smaller for a text with a word too wide for the shape
-    boxLabel = (tech, [name, type, description]) =>
-      `<font style="font-size: ${name}px"><b>%c4Name%</b></font><div${type < 11 ? ` style="font-size: ${type}px"` : ''}>[%c4Type%${tech ? ': %c4Technology%' : ''}]</div><br><div${description < 11 ? ` style="font-size: ${description}px"` : ''}><font style="font-size: ${description}px">%c4Description%</font></div>`,
-    boundaryLabel = tech =>
-      `<font style="font-size: 16px"><b><div style="text-align: left">%c4Name%</div></b></font><div style="text-align: left">[%c4Application%${tech ? ': %c4Technology%' : ''}]</div>`,
-    relationshipLabel = (description, tech) => {
-      const line = t => `<div style="text-align: center">${t}</div>`,
-        lines = (description ? line('<b>%c4Description%</b>') : '') + (tech ? line('[%c4Technology%]') : '');
-      return lines && `<div style="text-align: left">${lines}</div>`;
-    },
-    INK = '#1b1b1f',
-    GRAY = '#5d5d68',
-    // in C4 Classic the copy takes the colors of the C4 library of draw.io: fill, border and text. The frame takes the
-    // border, which can be read on a light page
-    DRAWIO_C4 = {
-      Person: ['#083F75', '#06315C', '#ffffff'],
-      'Software System': ['#1061B0', '#0D5091', '#ffffff'],
-      Container: ['#23A2D9', '#0E7DAD', '#ffffff'],
-      Component: ['#63BEF2', '#2086C9', '#10263d'],
-      'External System': ['#8C8496', '#736782', '#ffffff'],
-    };
-
-  const drawioPaints = model => id => {
-    const [fill, stroke, text] = DRAWIO_C4[c4Type(model, model.nodes.get(id))];
-    return { fill, stroke, text, frame: stroke };
-  };
 
   const round = v => Math.round(v * 10) / 10,
     html = lines =>
@@ -96,44 +33,6 @@
       btoa(
         `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${kind === null ? legendIconSvg(kind, 0, 0, 1) : iconSvg(kind, 0, 0, 1)}</svg>`,
       );
-
-  const pen = document.createElement('canvas').getContext('2d');
-  // draw.io only breaks lines between words and after a hyphen
-  const words = text => text.split(/\s+|(?<=-)/),
-    widthOf = (text, size, weight = 'normal') => {
-      pen.font = `${weight} ${size}px Helvetica, Arial, sans-serif`;
-      return pen.measureText(text).width;
-    },
-    // the size, at most max, at which the widest word of a text fits in a width
-    fitting = (text, max, width, weight) => {
-      const widest = Math.max(...words(text).map(word => widthOf(word, max, weight)));
-      return widest > width ? Math.floor(((max * width) / widest) * 10) / 10 : max;
-    },
-    // the height of a text broken into lines of a width
-    heightOf = (text, size, width, weight) => {
-      let lines = 0,
-        line = '';
-      for (const word of words(text)) {
-        const longer = line ? `${line} ${word}` : word;
-        if (line && widthOf(longer, size, weight) > width) {
-          lines++;
-          line = word;
-        } else line = longer;
-      }
-      return (lines + (line ? 1 : 0)) * size * 1.2;
-    };
-
-  // The sizes of the name, of the type and of the description of a box: those of the library, smaller for a word too
-  // wide for the shape, and for a description too long for it
-  function sizesOf(name, type, description, [width, height]) {
-    const title = fitting(name, 16, width, 'bold'),
-      kind = fitting(type, 11, width),
-      // with the blank line above the description
-      above = heightOf(name, title, width, 'bold') + heightOf(type, kind, width) + 11 * 1.2;
-    let text = fitting(description, 11, width);
-    while (text > 6 && above + heightOf(description, text, width) > height) text = Math.max(6, text - 0.5);
-    return [title, kind, text];
-  }
 
   // draw.io puts the value of a field in the HTML of the label as it is: what would be read as a tag or as a character
   // reference is written as text. The rest, as in "R&D", stays as typed in the field
@@ -152,32 +51,20 @@
         .map(([k, v]) => ` ${k}="${attribute(asText(v))}"`)
         .join('')} label="${attribute(label)}" id="${id}">${cell}</object>`;
 
-  // The point of the outline of the bucket of draw.io (mxShapeC4BlobStoreContainer) for the end of an arrow on its box:
-  // at the same height on a side, and at the same distance across on the rim or on the bottom
-  function onBucket([x, y], w, h) {
-    const s = Math.min(BUCKET.size, h / 4),
-      t = BUCKET.taper * w,
-      arc = radius => s * Math.sqrt(Math.max(0, 1 - ((x - w / 2) / radius) ** 2));
-    if (y <= 0) return [x, s - arc(w / 2)];
-    if (y >= h) return [x, h - s + arc(w / 2 - t)];
-    const lean = t * Math.max(0, Math.min(1, (y - s) / (h - 2 * s)));
-    return [x < w / 2 ? lean : w - lean, y];
-  }
-
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
     isStraight = p => {
       const [a, b] = [p[0], p[p.length - 1]],
         length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       return p.every(q => Math.abs((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / length < 1);
     },
-    // around a box, a Sketch arrow is not a curve: it goes in right angles with round corners
+    // around a box, a curved arrow is not a curve: it goes in right angles with round corners
     goesAround = e => {
       if (!e.long) return false;
       const p = densify(roundCorners(e.elbow, 30));
       return p.length === e.pts.length && p.every((q, i) => Math.hypot(q[0] - e.pts[i][0], q[1] - e.pts[i][1]) < 0.5);
     };
 
-  // A curve of Sketch is made of S shaped bends, which leave and arrive along the main direction, and of straight
+  // A curve of the drawing is made of S shaped bends, which leave and arrive along the main direction, and of straight
   // stretches between them. With curved=1, draw.io goes through the middle of every two points and bends towards each one,
   // so a bend takes a point at a quarter of its way from each end. Returns the main direction (0 across, 1 down), whether
   // the curve is a single bend and the points
@@ -279,17 +166,63 @@
     return [p[k][0] + (p[k + 1][0] - p[k][0]) * t, p[k][1] + (p[k + 1][1] - p[k][1]) * t];
   }
 
+  // The translation of a style, in drawio/ and with its name. It says:
+  // - font: the one of every text
+  // - paints(model): the colors of a box, when they are not the ones of the style
+  // - frame(id, level, pen): draws the frame of a level and its title
+  // - box(n, id, parent, level, pen): draws a box
+  // - arrow(e, theme): the color, the width, the head and the size of the sentence of an arrow, and if it is dashed
+  // - relationship(description, tech): the label and the data of an arrow of one sentence. Optional
+  // - onOutline(kind, point, w, h): where an arrow touches a box that is not a rectangle, if so. Optional
+  // - turned(kind, point): a point of a box that draw.io turns. Optional
+  // - legendTheme(light), legendFill(part), legendInk(part), legendShape(shape): the legend, by default as in the image
+  // level has the scene, the model, paintOf (the colors of a box) and the light theme; pen draws.
+  // This one is for a style with no translation: rounded boxes in the colors of the style, with the texts of each box
+  const GENERIC = {
+    font: 'Helvetica',
+    frame(id, { scene, node, theme, paintOf }, { vertex }) {
+      const [x0, y0, x1, y1] = scene.frame,
+        { align, middle } = scene.style.frame.title,
+        width = Math.max(node.title.length * 12, 180);
+      vertex(
+        id,
+        '',
+        `rounded=1;absoluteArcSize=1;arcSize=28;fillColor=none;strokeColor=${paintOf(node.id).frame};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
+        [x0, y0, x1 - x0, y1 - y0],
+      );
+      if (scene.titleAt === null) return;
+      vertex(
+        'title',
+        html([[node.title, 20, theme.label, true]]),
+        `text;align=${align === 'left' ? 'left' : 'center'};verticalAlign=middle;spacing=0`,
+        [align === 'left' ? scene.titleAt : scene.titleAt - width / 2, scene.titleBase + middle - 17, width, 34],
+        id,
+      );
+    },
+    box(n, id, parent, { paintOf }, { vertex }) {
+      const c = paintOf(n.id);
+      vertex(
+        id,
+        html([
+          [n.title, fitFontSize(n.title, 20, BOX_WIDTH - 26), c.text, true],
+          ...boxLines(n).map(t => [t, 14, c.text]),
+        ]),
+        `rounded=1;absoluteArcSize=1;arcSize=28;whiteSpace=wrap;fillColor=${c.fill};strokeColor=${c.stroke};strokeWidth=2;align=center;verticalAlign=middle`,
+        [n.x, n.y, BOX_WIDTH, BOX_HEIGHT],
+        parent,
+      );
+    },
+    arrow: (e, theme) => ({ color: theme.line, width: 2, head: 'open', size: 15, dashed: e.dash }),
+  };
+  // the shape of a box in the legend and how much smaller than the box it is, when the translation does not say
+  const BLOCK = ['rounded=1;arcSize=10;roundedPerimeter=1', [0, 0]];
+
   // the legend of the images, below the drawing and in a group, in the colors of the copy. Adds its cells
-  function legendCells(cells, vertex, place) {
+  function legendCells(cells, vertex, place, copy, light) {
     const { scene, model, level } = state,
-      isC4 = scene.style === 'c4',
-      light = themeColors({ ...scene, theme: 'light' }),
-      theme = isC4 ? light : { ...light, label: INK },
+      theme = copy.legendTheme?.(light) ?? light,
       // wide enough for Comic Sans MS and Helvetica
       textWidth = (s, size) => s.length * size * 0.62,
-      // the ink of the bands of C4 Classic: white on the Container blue of the library does not reach a contrast of 3,
-      // so the band uses the dark ink that the library already has; the fills and the boxes keep the library colors
-      DRAWIO_BAND_INK = { Container: '#10263d' },
       // content: what is drawn. The bounds of the scene on the screen are the view
       [left, top, width, height] = scene.content,
       { parts } = legendParts(
@@ -298,22 +231,13 @@
         level,
         left,
         top + height,
-        isC4 ? Math.max(width, 560) : width,
+        Math.max(width, scene.style.image.minWidth),
         textWidth,
         theme,
       );
     if (!parts.length) return;
-    // the swatches and bands of C4 Classic take the colors of the boxes of the C4 library of draw.io
-    const classicType = name =>
-        scene.variant === 'c4-classic' && Object.keys(DRAWIO_C4).find(k => k.toLowerCase() === (name || '').toLowerCase()),
-      fillOf = p => {
-        const type = classicType(p.name);
-        return type ? DRAWIO_C4[type][0] : p.color;
-      },
-      textOf = p => {
-        const type = classicType(p.name);
-        return type ? (DRAWIO_BAND_INK[type] ?? DRAWIO_C4[type][2]) : p.textColor ?? p.color;
-      };
+    const fillOf = p => copy.legendFill?.(p) ?? p.color,
+      inkOf = p => copy.legendInk?.(p) ?? p.textColor ?? p.color;
     const line =
       (x0, x1, y, color, style) =>
       (id, [px, py]) =>
@@ -330,7 +254,7 @@
           shape([p.x, p.y, 16, 16], `rounded=1;absoluteArcSize=1;arcSize=8;fillColor=${fillOf(p)};strokeColor=none`),
         band: p => {
           const fill = fillOf(p),
-            ink = textOf(p);
+            ink = inkOf(p);
           return shape(
             [p.x, p.y, p.w, p.h],
             `rounded=0;whiteSpace=wrap;fillColor=${fill};strokeColor=none;align=left;verticalAlign=middle;spacing=0;spacingLeft=${p.pad};fontStyle=1;fontColor=${ink}`,
@@ -347,7 +271,7 @@
           shape([x, y, 20, 20], `shape=image;imageAspect=0;image=${iconImage(kind, color)}`),
         // the shape of the boxes, smaller
         shape: ({ x, y, shape: k }) => {
-          const [box, [dx, dy] = [0, 0]] = SHAPES[k] || [BLOCK],
+          const [box, [dx, dy]] = copy.legendShape?.(k) ?? BLOCK,
             // the phone of draw.io is a solid block this small: a rounded rectangle stands for it
             style = k === 'mobile' ? 'rounded=1;absoluteArcSize=1;arcSize=40' : box,
             // sizes in pixels shrink; a radius in percent stays
@@ -355,8 +279,7 @@
             small = style.replace(new RegExp(`\\b(${sizes})=(\\d+)`, 'g'), (_, key, v) => `${key}=${round(v * 0.19)}`);
           return shape(
             [x + dx * 0.19, y + dy * 0.19, (BOX_WIDTH - 2 * dx) * 0.19, (BOX_HEIGHT - 2 * dy) * 0.19],
-            `${small};fillColor=${theme.background};strokeColor=${theme.gray};strokeWidth=1.7` +
-              (scene.variant === 'c4-classic' && k === 'web' ? `;strokeColor2=${theme.gray}` : ''),
+            `${small};fillColor=${theme.background};strokeColor=${theme.gray ?? theme.line};strokeWidth=1.7`,
           );
         },
         dashed: ({ x, y, color }) => [
@@ -390,10 +313,10 @@
 
   function drawioXml() {
     const { scene, model, level } = state,
-      isC4 = scene.style === 'c4',
-      paintOf =
-        isC4 && (scene.variant === 'c4-classic' ? drawioPaints(model) : c4Paints(model, { ...scene, theme: 'light' })),
-      font = isC4 ? 'Helvetica' : 'Comic Sans MS',
+      copy = DRAWIO_STYLES[scene.style.id] ?? GENERIC,
+      light = { ...scene, theme: Object.keys(scene.style.themes)[0] },
+      theme = themeColors(light),
+      { straight } = scene.style.arrows,
       cells = [],
       // position and size of each shape on the page
       place = new Map(),
@@ -402,118 +325,36 @@
     const vertex = (id, value, style, [x, y, w, h], parent = '1', data) => {
       const [px, py] = parent === '1' ? [0, 0] : place.get(parent),
         own = data ? '' : ` id="${id}" value="${escapeXml(value)}"`,
-        cell = `<mxCell${own} style="${escapeXml(style)};html=1;fontFamily=${font};" vertex="1" parent="${parent}"><mxGeometry x="${round(x - px)}" y="${round(y - py)}" width="${round(w)}" height="${round(h)}" as="geometry"/></mxCell>`;
+        cell = `<mxCell${own} style="${escapeXml(style)};html=1;fontFamily=${copy.font};" vertex="1" parent="${parent}"><mxGeometry x="${round(x - px)}" y="${round(y - py)}" width="${round(w)}" height="${round(h)}" as="geometry"/></mxCell>`;
       cells.push(data ? object(id, value, data, cell) : cell);
       place.set(id, [x, y, w, h]);
     };
 
     // the frame holds its boxes: moving it takes them along
     const frameId = cellId(level);
-    if (scene.frame) {
-      const n = model.nodes.get(level),
-        [x0, y0, x1, y1] = scene.frame,
-        rect = [x0, y0, x1 - x0, y1 - y0];
-      if (isC4) {
-        // in C4 Classic the box of a level with nothing inside is filled, as it is from outside
-        const filled = scene.variant === 'c4-classic' && scene.nodes.every(q => q.ext) && paintOf(level),
-          color = filled ? filled.text : paintOf(level).frame,
-          type = c4Type(model, n),
-          // the boundary of the library, which writes its own title, at the bottom left. It has boundaries of a system
-          // and of a container: a component takes the latter. Left out: what would stop arrows from attaching to it
-          indent = scene.titleAt === null ? 0 : round(scene.titleAt - x0 - 10);
-        vertex(
-          frameId,
-          boundaryLabel(n.tech),
-          `rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=${filled ? filled.fill : 'none'};strokeColor=${filled ? filled.stroke : color};strokeWidth=2;fontColor=${color};fontSize=11;labelBackgroundColor=none;align=left;verticalAlign=bottom;spacing=10;spacingLeft=${indent};metaEdit=1;rotatable=0;expand=0;recursiveResize=0;container=1;collapsible=0;pointerEvents=0`,
-          rect,
-          '1',
-          {
-            c4Name: n.title,
-            c4Type: type.endsWith('System') ? 'SystemScopeBoundary' : 'ContainerScopeBoundary',
-            c4Application: type,
-            ...(n.tech && { c4Technology: n.tech }),
-          },
-        );
-      } else {
-        const width = Math.max(n.title.length * 12, 180);
-        vertex(
-          frameId,
-          '',
-          `rounded=1;absoluteArcSize=1;arcSize=68;fillColor=none;strokeColor=${KIND_COLORS[n.kind][2]};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
-          rect,
-        );
-        vertex(
-          'title',
-          html([[n.title, 22, INK]]),
-          'text;align=center;verticalAlign=middle;spacing=0',
-          [scene.titleAt - width / 2, scene.titleBase + 16, width, 34],
-          frameId,
-        );
-      }
-    }
+    const paintOf = (copy.paints ?? scene.style.paints)(model, light),
+      drawn = { scene, model, theme, paintOf, node: model.nodes.get(level) },
+      pen = { vertex, html, iconImage, round };
+    if (scene.frame) copy.frame(frameId, drawn, pen);
 
-    for (const n of scene.nodes) {
-      const parent = scene.frame && !n.ext ? frameId : '1';
-      if (isC4) {
-        const colors = paintOf(n.id),
-          [shape, [dx, dy] = [0, 0]] = SHAPES[shapeOf(n.kind)] || [BLOCK],
-          // the browser and the phone of draw.io take the color of their outer line apart. In C4 Model the browser keeps
-          // the one of the library
-          outer =
-            shapeOf(n.kind) === 'mobile' || (scene.variant === 'c4-classic' && shapeOf(n.kind) === 'web')
-              ? `;strokeColor2=${colors.stroke}`
-              : '',
-          type = c4Type(model, n),
-          description = n.description === n.tech ? '' : n.description,
-          sizes = sizesOf(
-            n.title,
-            `[${type}${n.tech ? ': ' + n.tech : ''}]`,
-            description,
-            ROOM[shapeOf(n.kind)] || [BOX_WIDTH - 10, BOX_HEIGHT],
-          );
-        vertex(
-          cellId(n.id),
-          boxLabel(n.tech, sizes),
-          `${shape}${outer};whiteSpace=wrap;fillColor=${colors.fill};strokeColor=${colors.stroke};strokeWidth=2;fontColor=${colors.text};fontSize=11;labelBackgroundColor=none;align=center;verticalAlign=middle;metaEdit=1`,
-          [n.x + dx, n.y + dy, BOX_WIDTH - 2 * dx, BOX_HEIGHT - 2 * dy],
-          parent,
-          {
-            c4Name: n.title,
-            c4Type: type,
-            ...(n.tech && { c4Technology: n.tech }),
-            c4Description: description,
-          },
-        );
-      } else {
-        const color = KIND_COLORS[n.kind][2];
-        vertex(
-          cellId(n.id),
-          html([
-            [n.title, fitFontSize(n.title, 20, BOX_WIDTH - 26), INK, true],
-            ...sketchTextLines(n).map(t => [t, 14, GRAY]),
-          ]),
-          `shape=label;rounded=1;absoluteArcSize=1;arcSize=52;whiteSpace=wrap;fillColor=#fafafa;strokeColor=${color};strokeWidth=2;align=center;verticalAlign=top;spacing=12;spacingTop=50;image=${iconImage(n.kind, color)};imageAlign=center;imageVerticalAlign=top;imageWidth=36;imageHeight=36`,
-          [n.x, n.y, BOX_WIDTH, BOX_HEIGHT],
-          parent,
-        );
-      }
-    }
+    for (const n of scene.nodes) copy.box(n, cellId(n.id), scene.frame && !n.ext ? frameId : '1', drawn, pen);
 
     // the line of an arrow in the copy, about: the one of the screen, or the straight stretches
-    const copied = q => ((isC4 ? q.bent : !((!isC4 || scene.curved) && goesAround(q))) ? q.pts : q.elbow);
+    const copied = q => ((straight ? q.bent : !goesAround(q)) ? q.pts : q.elbow);
     scene.edges.forEach((e, i) => {
-      const around = (!isC4 || scene.curved) && goesAround(e),
-        // what is a curve on the screen, in Sketch or in C4 with curved arrows, is a curve in draw.io too; the rest goes
-        // in straight stretches
+      const around = (!straight || scene.curved) && goesAround(e),
+        // what is a curve on the screen, by the style or by the choice of the person, is a curve in draw.io too; the
+        // rest goes in straight stretches
         // an arrow to the frame says nothing about being bent, hence the !!
-        curved = !!(isC4 ? e.bent : !around) && !isStraight(e.pts),
+        curved = !!(straight ? e.bent : !around) && !isStraight(e.pts),
         p = curved ? e.pts : e.elbow,
-        color = isC4 ? '#4a4a4a' : e.dash ? MESSAGE_COLORS[2] : '#4a4a52',
+        { color, width, head, size, dashed } = copy.arrow(e, theme),
+        kindOf = id => model.nodes.get(id).kind,
         // where the arrow touches a shape, from 0 to 1
         touch = (id, [x, y]) => {
           const [bx, by, w, h] = place.get(cellId(id));
-          if (isC4 && id !== level && shapeOf(model.nodes.get(id).kind) === 'bucket')
-            [x, y] = onBucket([x - bx, y - by], w, h).map((v, k) => v + [bx, by][k]);
+          const moved = id !== level && copy.onOutline?.(kindOf(id), [x - bx, y - by], w, h);
+          if (moved) [x, y] = moved.map((v, k) => v + [bx, by][k]);
           return [(x - bx) / w, (y - by) / h].map(v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000);
         },
         end = (id, [x, y]) => {
@@ -523,9 +364,7 @@
         from = touch(e.a, p[0]),
         to = touch(e.b, p[p.length - 1]),
         ends = [end(e.a, from), end(e.b, to)],
-        // the queue is a cylinder lying down, and draw.io turns its points along with it: the style takes them unturned
-        turned = (id, [x, y]) =>
-          isC4 && id !== level && shapeOf(model.nodes.get(id).kind) === 'queue' ? [y, 1 - x] : [x, y],
+        turned = (id, p) => (id !== level && copy.turned?.(kindOf(id), p)) || p,
         [exitX, exitY] = turned(e.a, from),
         [entryX, entryY] = turned(e.b, to),
         curve = curved && curveOf(p, e.long),
@@ -556,11 +395,11 @@
       const blocks = [[]];
       e.text.forEach((t, j) => {
         if (j && e.shift[j] !== e.shift[j - 1]) blocks.push([]);
-        blocks.at(-1).push([t, e.isTech[j] ? 12 : isC4 ? 13.5 : 15, color]);
+        blocks.at(-1).push([t, e.isTech[j] ? 12 : size, color]);
       });
-      // In C4, an arrow of one sentence is a relationship of the library, its sentence and protocol in fields, in the lines
-      // of the screen. The fields hold one of each: an arrow that gathers two sentences or more keeps its blocks
-      const fields = isC4 && new Set(e.rels.map(r => r.label).filter(Boolean)).size <= 1,
+      // An arrow of one sentence may be an object of a library, its sentence and protocol in fields, in the lines of the
+      // screen. The fields hold one of each: an arrow that gathers two sentences or more keeps its blocks
+      const fields = copy.relationship && new Set(e.rels.map(r => r.label).filter(Boolean)).size <= 1,
         description = fields ? e.text.filter((_, j) => !e.isTech[j]).join('\n') : '',
         // without the brackets, which are of the label
         tech = fields
@@ -569,28 +408,24 @@
               .join('\n')
               .slice(1, -1)
           : '',
+        related = fields && copy.relationship(description, tech),
         // an empty line of the height of the space of the screen: a small font alone would leave the line as tall
         value = fields
-          ? relationshipLabel(description, tech)
+          ? related.label
           : blocks.map(html).join('<div style="font-size: 1px; line-height: 8px"><br></div>'),
         id = `arrow-${i + 1}`,
         own = fields ? '' : ` id="${id}" value="${escapeXml(value)}"`,
-        cell = `<mxCell${own} style="html=1;${shape};endArrow=${isC4 ? 'block;endFill=1' : 'open'};endSize=10;strokeColor=${color};strokeWidth=${isC4 ? 1.7 : 2};${e.dash || isC4 ? 'dashed=1;dashPattern=7 6;' : ''}labelBackgroundColor=#ffffff;fontFamily=${font};${fields ? `fontSize=13;fontColor=${color};metaEdit=1;` : ''}exitX=${exitX};exitY=${exitY};exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=${entryY};entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="${cellId(e.a)}" target="${cellId(e.b)}"><mxGeometry x="${x}" relative="1" as="geometry">${
+        cell = `<mxCell${own} style="html=1;${shape};endArrow=${head};endSize=10;strokeColor=${color};strokeWidth=${width};${dashed ? 'dashed=1;dashPattern=7 6;' : ''}labelBackgroundColor=#ffffff;fontFamily=${copy.font};${fields ? `fontSize=13;fontColor=${color};metaEdit=1;` : ''}exitX=${exitX};exitY=${exitY};exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=${entryY};entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="${cellId(e.a)}" target="${cellId(e.b)}"><mxGeometry x="${x}" relative="1" as="geometry">${
           written.length
             ? `<Array as="points">${written
                 .map(([x, y]) => `<mxPoint x="${round(x)}" y="${round(y)}"/>`)
                 .join('')}</Array>`
             : ''
         }${offset && offset.some(v => Math.abs(v) >= 1) ? `<mxPoint x="${offset[0]}" y="${offset[1]}" as="offset"/>` : ''}</mxGeometry></mxCell>`;
-      const data = {
-        c4Type: 'Relationship',
-        ...(tech && { c4Technology: tech }),
-        ...(description && { c4Description: description }),
-      };
-      cells.push(fields ? object(id, value, data, cell) : cell);
+      cells.push(fields ? object(id, value, related.data, cell) : cell);
     });
 
-    legendCells(cells, vertex, place);
+    legendCells(cells, vertex, place, copy, theme);
 
     return `<mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>`;
   }

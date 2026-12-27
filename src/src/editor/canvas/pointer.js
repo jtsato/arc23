@@ -173,8 +173,9 @@
     const frame = state.scene.frame,
       parts = [...drawing.querySelectorAll(':scope>rect,:scope>text')];
     if (!frame || !parts.length) return;
-    const isC4 = state.style !== 'sketch',
-      margins = frameMargins(isC4),
+    const { style } = state.scene,
+      { side, align } = style.frame.title,
+      margins = frameMargins(style),
       grown =
         slot && !state.drag?.box.ext
           ? [
@@ -194,7 +195,7 @@
       .forEach(t =>
         t.setAttribute(
           'transform',
-          `translate(${isC4 ? grown[0] - frame[0] : (grown[0] + grown[2] - frame[0] - frame[2]) / 2} ${isC4 ? grown[3] - frame[3] : grown[1] - frame[1]})`,
+          `translate(${align === 'left' ? grown[0] - frame[0] : (grown[0] + grown[2] - frame[0] - frame[2]) / 2} ${side === 'bottom' ? grown[3] - frame[3] : grown[1] - frame[1]})`,
         ),
       );
     return grown;

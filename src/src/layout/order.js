@@ -76,11 +76,11 @@
       dummySize = horizontal ? 46 : 130,
       gap = horizontal ? 60 : 84,
       mainSize = horizontal ? BOX_WIDTH : BOX_HEIGHT,
-      isC4 = view.style === 'c4',
+      { arrows, box } = view.style,
       verticalGap = Math.max(
         132,
         ...view.edges.map(e => {
-          const lines = textLines(textBlocks(e, isC4));
+          const lines = textLines(textBlocks(e, arrows));
           return textHeight(lines) + headRoom(lines, horizontal) + 24;
         }),
       ),
@@ -89,7 +89,7 @@
       needed = Math.max(
         0,
         ...wholeEdges.map(e => {
-          const lines = textLines(textBlocks(e, isC4));
+          const lines = textLines(textBlocks(e, arrows));
           return horizontal
             ? Math.max(0, ...lines.map(([t, isTech]) => t.length * (isTech ? 7 : 8.4))) + 48
             : // the frame leaves less of the arrow than a box does: 4 more for the head
@@ -239,8 +239,8 @@
             break;
           }
       });
-    // in C4 the arrow enters a person below the head; the figure goes up by as much, so the line is straight
-    const lift = n => (isC4 && n.kind === 'person' ? 5 : 0);
+    // where the arrows enter the sides of a box below its middle, the box goes up by as much, so the line is straight
+    const lift = n => box.sideDrop(n.kind);
     const rankStart = r =>
         r * (mainSize + mainGap) + (offset && r >= offset ? ex : 0) + (r > offset + lastRank ? ex : 0),
       toPoint = (m, c) => (horizontal ? [m, c] : [c, m]),

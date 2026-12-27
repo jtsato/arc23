@@ -12,7 +12,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - No change goes in without the tests passing.
 - Every fixed defect gets a test that failed before.
 - Every new shortcut goes in the list of shortcuts of the editor.
-- Every text of the screen is in `src/locales/en.js` and in `src/locales/pt.js`, with the same key. A new error of the core has a key too, besides the message in English. A test checks both.
+- Every text of the screen is in `src/locales/en.js` and in `src/locales/pt.js`, with the same key. The ones that name a style are in the file of the style, in both languages. A new error of the core has a key too, besides the message in English. A test checks both.
 - Code, comments, tests and documentation are in English.
 - Each version adds a short entry at the top of the CHANGELOG and updates the ROADMAP, and the zip has the number in its name.
 
@@ -73,8 +73,8 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `layout/layout` | Places the boxes and routes the arrows: the entry points and the order of the steps |
 | `layout/order`, `layout/hints`, `layout/loose` | Layers and order of the boxes, position hints and the boxes with no connection |
 | `layout/arrows`, `layout/frame-arrows`, `layout/texts`, `layout/frame` | Paths of the arrows between boxes and to the frame, texts of the arrows and title of the frame |
-| `notations/sketch/style`, `notations/c4/style`, `notations/c4-classic/style` | Draws each style. The one of C4 Classic has only its colors |
-| `notations/shapes`, `notations/c4-names`, `notations/palette`, `notations/legend` | What the styles share: shapes, names of the boxes in C4, colors and legends |
+| `notations/sketch/style`, `notations/c4/style`, `notations/c4-classic/style` | Each style: all that is its own, and its drawing. C4 Classic starts from C4 and changes its name, colors and legend. The fields are in [A style](#a-style) |
+| `notations/shapes`, `notations/c4-names`, `notations/palette`, `notations/legend` | What the styles share: shapes, names of the boxes in C4, the colors of `colors.js` and how a legend is drawn |
 | `clouds/gcp`, `clouds/aws`, `clouds/azure` | Each cloud: its names, its place in the lists, its toolbar and its types. The fields are in [A cloud](#a-cloud) |
 | `clouds/equivalences` | Change cloud: the table of what matches what between the clouds, and the change of kinds in the text |
 | `icons/pen` | What the drawings are made of: lines, ellipses, rectangles and arcs |
@@ -94,7 +94,8 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked` and `shortcuts`. `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
 | `locales/en`, `locales/pt`, `locales/i18n` | The texts of the screen in each language, and the choice of the language |
 | `examples/examples` | The examples |
-| `exports/excalidraw`, `exports/png`, `exports/drawio` | The copy to Excalidraw, the image of the level and the copy to draw.io. The colors, shapes and arrows of the other tool stay in the file of its copy (decision 26) |
+| `exports/excalidraw`, `exports/png`, `exports/drawio` | The copy to Excalidraw, the image of the level and the copy to draw.io |
+| `exports/excalidraw/`, `exports/drawio/` | The translation of each style to the other tool, in a file with the name of the style: its colors, shapes and arrows there (decision 26). What a translation says is at the top of the generic one, `GENERIC`, in the file of the copy |
 
 ### What each folder may use
 
@@ -108,8 +109,8 @@ A test reads this from the code. The files that still break the rule are in its 
 Every new file also needs its line in `editor.html` and, when the command line uses it, in `src/index.js`, in the same place of the order.
 
 - **A cloud:** a file in `clouds/`, with the fields of [A cloud](#a-cloud). Then run `node manual.js`. Its line in `editor.html` and in `src/index.js` goes beside the ones of the other clouds.
-- **A style:** a folder in `notations/`, its colors in `notations/palette`, its legend in `notations/legend`, its name in `STYLES` of `compose`, its option in the menu, and its translation in each copy of `exports/`.
-- **A language:** a file in `locales/` with every text, its choice in `locales/i18n`, its option in the menu, and its descriptions in `dsl/reference`.
+- **A style:** a folder in `notations/` with its `style.js`, with the fields of [A style](#a-style). Its line in `editor.html` and in `src/index.js` goes beside the ones of the other styles. No other file names a style, and a test checks it.
+- **A language:** a file in `locales/` with every text, the texts of each style in its file, its choice in `locales/i18n`, its option in the menu, and its descriptions in `dsl/reference`.
 - **An icon:** for a type, a drawing in the file of its role, in `icons/`, and its name in the type. For the screen, a line in `editor/icons`.
 - **An example:** the `.arc` in `example/`, the same text in `examples/examples`, and its option in the menu.
 - **A copy or an image for another tool:** a file in `exports/`, its option in the menu, and its texts in each file of `locales/`.
@@ -133,6 +134,32 @@ Only these ask for a line in another file, when they are wanted:
 - A drawing that does not exist yet: in the file of its role, in `icons/`.
 - A type that is like no other: its description in `dsl/reference`.
 - Another title for its types in More types, when "{name} services" does not read well in a language: `types.` and its `id`, in every file of `locales/`.
+
+#### A style
+
+Copy the file of another style, or start from one of them with `{ ...C4_STYLE, id: … }`, as C4 Classic does. The layout, the menu, the command line, the legend, the image and both copies read it from there.
+
+| Field | What it is |
+| --- | --- |
+| `id` | The name in `--style` and in what the browser keeps. It never changes |
+| `place`, `isDefault` | Its position in the menu and in the command line, the lowest first. One style, and only one, is the default |
+| `name` | Its name on the screen, in each language |
+| `icon` | Its icon in the menu, of `editor/icons` |
+| `themes` | The colors of each theme: `tone`, the position in the colors of `notations/palette`, `background`, `line`, `label` and the ones that only the style uses. The first theme is the default |
+| `image` | `font`, `css` (what the image needs to have that font), `minWidth` (the room of the legend) and `title(model, level)` |
+| `box` | The outline inside the box, whose size is the same in every style: `inset(kind)`, how far from the sides and from the top and bottom; `sideDrop(kind)`, how far below the middle an arrow enters a side; `behind`, how much a box with parts sticks out |
+| `frame` | `margins` and `emptyMargins`: left, top, right and bottom. `title`: its `side` and `align`; `offset`, from that side to the height it is placed from; and, from there, `clear` (top and bottom of what no arrow crosses), `middle` and `halfHeight`. `width(model, box)` is the room for its text |
+| `arrows` | `straight`, or curved; `choice`, if a person may curve the straight ones: `id`, `name`, `saved` (the key in the browser) and `curved` (the default). `writesAsync` writes the word in the text. `text`: `size`, `techSize`, `seen` (the part of its width that the letters take) and `slack` (how much two texts may touch) |
+| `paint(scene, model, level, interactive)` | Gives the inside of the SVG. Each arrow is a `g` of class `g`, and each box one of class `n`, with the attributes of the other styles |
+| `paints(model, scene)` | Gives, for the name of a box, its `fill`, `stroke`, `text` and `frame`. A copy with no translation for the style needs it |
+| `legend` | `look` on the screen: `icons`, `swatches` or `bands`. `items(scene, model, tone)` and `parts(…)`, as `notations/legend` explains, and `textWidth(text, size)` in the font of the image |
+| `texts`, `fillsEmpty`, `byRole` | Optional: other texts of the screen, by language; whether a level with nothing inside is filled, in C4; and whether the colors are the ones of the roles |
+
+Only these ask for another file, when they are wanted:
+
+- To look in Excalidraw or in draw.io as that tool would draw it, and not only as rounded boxes in its colors: a file with its `id` in `exports/excalidraw/` or `exports/drawio/`, with its line in `editor.html` before the one of the copy.
+- An icon that does not exist yet: a line in `editor/icons`.
+- Colors that a team may change: in `notations/palette`, which reads `colors.js`.
 
 ### How the files talk to each other
 

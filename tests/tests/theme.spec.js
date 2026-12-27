@@ -188,7 +188,7 @@ const unreadable = page =>
     let count = 0;
     // the gray and the container blue of the C4-PlantUML library, which C4 Classic follows: its white text has 4.1 and 3.5
     const library = behind =>
-      Arc23.editor.state.scene.variant === 'c4-classic' && ['rgb(125, 125, 125)', 'rgb(67, 141, 213)'].includes(behind.at(-1));
+      Arc23.editor.state.scene.style.id === 'c4-classic' && ['rgb(125, 125, 125)', 'rgb(67, 141, 213)'].includes(behind.at(-1));
     const check = (text, color, behind, style) => {
       count++;
       const value = contrast(over(...behind, color), over(...behind)),

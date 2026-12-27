@@ -1,5 +1,6 @@
 // What changes while the editor is in use and is read by more than one file.
 (Arc23 => {
+  const { DEFAULT_STYLE } = Arc23;
   Arc23.editor = {
     state: {
       // box found by the search
@@ -10,9 +11,9 @@
       scene: null,
       // path of the open level; empty in the Overview
       level: '',
-      // sketch, c4 or c4-classic
-      style: 'sketch',
-      // light or dark, the same for the whole tool and for the three styles
+      // the name of a style, one of STYLES
+      style: DEFAULT_STYLE,
+      // light or dark, the same for the whole tool and for every style
       theme: 'light',
       // visible area: x, y, width and height
       view: [0, 0, 100, 100],

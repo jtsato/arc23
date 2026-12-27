@@ -148,35 +148,9 @@
   if (c4Externals !== undefined && !(Array.isArray(c4Externals) && c4Externals.length))
     warn('warning.externalsList', "colors.js: c4.externals must be a list, like ['red', 'purple']");
 
-  // ---------- themes: what changes from one background to the other. tone is the position in PALETTE; the first theme, light, is the default
-  const SKETCH_THEMES = {
-    light: {
-      tone: 2,
-      background: '#ffffff',
-      box: '#fafafa',
-      text: '#1b1b1f',
-      muted: '#5d5d68',
-      line: '#4a4a52',
-      label: '#3d3d45',
-    },
-    dark: {
-      tone: 0,
-      background: '#121212',
-      box: '#17171a',
-      text: '#f2f2f2',
-      muted: '#a3a3a8',
-      line: '#dcdcdc',
-      label: '#cfcfd4',
-    },
-  };
-
-  const C4_THEMES = {
-    light: { tone: 2, background: '#ffffff', line: '#4a4a4a', label: '#333333', gray: '#666666' },
-    dark: { tone: 0, background: '#121212', line: '#b4b4bc', label: '#e2e2e6', gray: '#9a9aa3' },
-  };
-
-  const themesOf = style => Object.keys(style === 'sketch' ? SKETCH_THEMES : C4_THEMES),
-    themeColors = scene => (scene.style === 'c4' ? C4_THEMES : SKETCH_THEMES)[scene.theme];
+  // The colors of the theme of a scene, from its style. tone is the position in PALETTE; the first theme of a style is the
+  // default
+  const themeColors = scene => scene.style.themes[scene.theme];
 
   const ROLE_NAMES = {
     people: 'People',
@@ -197,7 +171,6 @@
     C4_EXTERNAL_COLORS,
     C4_PERSON_COLORS,
     C4_SYSTEM_COLORS,
-    themesOf,
     C4_CURVED: c4Arrows === 'curved',
     themeColors,
     ROLE_NAMES,

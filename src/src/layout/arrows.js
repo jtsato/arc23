@@ -7,9 +7,6 @@
     densify,
     roundCorners,
     routeAround,
-    shapeOf,
-    SHAPE_INSET,
-    C4_CURVED,
     textBlocks,
   } = Arc23;
 
@@ -52,8 +49,9 @@
 
   // what the routing of the arrows of a level shares. routes has the arrows between boxes, as they are routed
   function arrowTools(view, nodes) {
-    const isC4 = view.style === 'c4',
-      isPerson = n => isC4 && n.kind === 'person';
+    const { arrows, box } = view.style,
+      // a box whose sides only take arrows below its middle, as a person below the head
+      isHeaded = n => box.sideDrop(n.kind) > 0;
     const curve = (a, b, n = 18) =>
       Array.from({ length: n + 1 }, (_, j) => {
         const t = j / n,
@@ -64,23 +62,24 @@
           (u * u * u + 3 * u * u * t) * a[1] + (3 * u * t * t + t * t * t) * b[1],
         ];
       });
-    // the S shaped bend of Sketch from A to B, leaving and arriving along x, or along y when it goes down, with enough
+    // the S shaped bend from A to B, leaving and arriving along x, or along y when it goes down, with enough
     // points for a text to sit anywhere on it
     const sCurve = (A, B, down) => {
       const swap = ([x, y]) => (down ? [y, x] : [x, y]),
         n = Math.max(18, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 14));
       return curve(swap(A), swap(B), n).map(swap);
     };
-    // with curved arrows in C4, a straight one that is not aligned becomes a curve, unless that runs into something
-    const curvedC4 = isC4 && (view.curved ?? C4_CURVED),
+    // in a style of straight arrows that may be curved, by the choice of each person or of colors.js: one that is not
+    // aligned becomes a curve, unless that runs into something
+    const bends = arrows.straight && !!(view.curved ?? arrows.choice?.curved),
       bend = (A, B, down, blocked) => {
         const cross = down ? 0 : 1;
-        if (!curvedC4 || Math.abs(A[cross] - B[cross]) < 1) return null;
+        if (!bends || Math.abs(A[cross] - B[cross]) < 1) return null;
         const p = sCurve(A, B, down);
         return blocked(p) ? null : p;
       };
     // corners of an arrow that goes around boxes
-    const corner = isC4 && !curvedC4 ? 6 : 30;
+    const corner = arrows.straight && !bends ? 6 : 30;
     // the same path around the boxes is asked for many times, when two ports swap and swap back
     const paths = new Map(),
       pathAround = (A, la, B, lb) => {
@@ -88,8 +87,8 @@
         if (!paths.has(key)) paths.set(key, routeAround(A, la, B, lb, nodes));
         return paths.get(key);
       };
-    const inset = (n, v) => (isC4 ? (SHAPE_INSET[shapeOf(n.kind)] || [0, 0])[v] : 0),
-      shadow = n => (n.kids && !isC4 ? 13 : 7),
+    const inset = (n, v) => box.inset(n.kind)[v],
+      shadow = n => (n.kids ? 7 + box.behind : 7),
       routes = [],
       makeEdge = (e, x) => ({
         a: e.a,
@@ -97,7 +96,7 @@
         dash: e.dash,
         rels: e.rels,
         ...x,
-        blocks: textBlocks(e, isC4),
+        blocks: textBlocks(e, arrows),
       });
     const crossingsWith = (e, p) => routes.reduce((s, q) => (q === e || !q.pts ? s : s + countCrossings(p, q.pts)), 0);
     const straight = (...k) =>
@@ -146,13 +145,13 @@
       l === 'r' || l === 'l'
         ? [
             l === 'r' ? n.x + BOX_WIDTH + shadow(n) - inset(n, 0) : n.x - 7 + inset(n, 0),
-            Math.max(n.y + BOX_HEIGHT / 2 + t, isC4 && n.kind === 'person' ? n.y + 84 : -1e9),
+            Math.max(n.y + BOX_HEIGHT / 2 + t, isHeaded(n) ? n.y + (BOX_HEIGHT / 2 + box.sideDrop(n.kind)) : -1e9),
           ]
         : [n.x + BOX_WIDTH / 2 + t, l === 'b' ? n.y + BOX_HEIGHT + shadow(n) - inset(n, 1) : n.y - 7 + inset(n, 1)];
     return {
-      isPerson,
+      isHeaded,
       curve,
-      curvedC4,
+      bends,
       bend,
       corner,
       pathAround,
@@ -169,8 +168,8 @@
   }
 
   // without hints: spreads the arrows along the side of the box. Returns the parts where two may still swap places
-  function spreadLayerPorts(view, horizontal, { es, size, isClear }, { isPerson }) {
-    const isC4 = view.style === 'c4';
+  function spreadLayerPorts(view, horizontal, { es, size, isClear }, { isHeaded }) {
+    const isStraight = view.style.arrows.straight;
     const ports = new Map();
     es.forEach(e => {
       const z = e.ch.length - 1;
@@ -189,10 +188,10 @@
       [...ports.values()],
       () => [portStep, size],
       ({ ch, L }) =>
-        isC4 &&
+        isStraight &&
         Math.abs(ch[0].p - ch.at(-1).p) < 1 &&
         (ch.length === 2 || (Math.abs(L - ch[0].p) < 1 && ch.slice(1, -1).every(o => isClear(o)))),
-      ({ ch }) => horizontal && (isPerson(ch[0].n) || isPerson(ch.at(-1).n)),
+      ({ ch }) => horizontal && (isHeaded(ch[0].n) || isHeaded(ch.at(-1).n)),
       movePort,
     );
     return swappable;
@@ -201,19 +200,19 @@
   // the arrows of boxes placed in layers: they go from one layer to the next
   function routeLayers(view, horizontal, placedLayers, swappable, tools) {
     const { layers, es, size, mainSize, mainGap, isFree, rankStart, toPoint } = placedLayers,
-      isC4 = view.style === 'c4',
-      { curve, curvedC4, bend, shadow, inset, routes, makeEdge, crossingsWith, straight, sCurve, untangle } = tools;
+      isStraight = view.style.arrows.straight,
+      { isHeaded, curve, bends, bend, shadow, inset, routes, makeEdge, crossingsWith, straight, sCurve, untangle } = tools;
     routes.push(...es);
     const trace = e => {
       const f = e.ch[0],
         z = e.ch[e.ch.length - 1],
         v = horizontal ? 0 : 1,
-        alt = (n, p, o) => (isC4 && horizontal && n.kind === 'person' ? Math.max(p, o.p) : p),
+        alt = (n, p, o) => (horizontal && isHeaded(n) ? Math.max(p, o.p) : p),
         A = [rankStart(f.r) + mainSize + shadow(f.n) - inset(f.n, v), alt(f.n, e.p1, f)],
         B = [rankStart(z.r) - 7 + inset(z.n, v), alt(z.n, e.p0, z)];
-      let pts = isC4 ? straight(A, B) : curve(A, B),
+      let pts = isStraight ? straight(A, B) : curve(A, B),
         fx = e.L;
-      if (e.ch.length > 2 && !isC4) {
+      if (e.ch.length > 2 && !isStraight) {
         const D = B[0] - A[0],
           cl = horizontal ? 16 : 12,
           hit = p =>
@@ -255,7 +254,7 @@
         pts = densify(pts);
       }
       let bent = false;
-      if (isC4) {
+      if (isStraight) {
         const hits = p =>
           p.some(([m, c]) => {
             for (let r = f.r + 1; r < z.r; r++)
@@ -276,7 +275,7 @@
           const L = options.sort((a, b) => length(a) - length(b))[0] ?? e.L;
           pts = via(L);
           // the same way around, with a bend where the straight one has a corner
-          if (curvedC4) {
+          if (bends) {
             const level = Math.abs(L - B[1]) < 1,
               turn = [u, L],
               last = level ? B : [v, L];
@@ -327,8 +326,8 @@
 
   // the arrows of boxes placed by hints: each one leaves from the side that faces the other box
   function routeSides(view, horizontal, { nodes, lift }, byId, tools) {
-    const isC4 = view.style === 'c4',
-      { isPerson, curve, bend, corner, pathAround, routes, makeEdge, straight, untangle, port } = tools;
+    const isStraight = view.style.arrows.straight,
+      { isHeaded, curve, bend, corner, pathAround, routes, makeEdge, straight, untangle, port } = tools;
     // each arrow leaves from the side that faces the other box
     const hits = (p, e, m) =>
       p.some(([x, y]) =>
@@ -343,7 +342,7 @@
         ),
       );
     const connect = (A, la, B) => {
-      if (isC4) return straight(A, B);
+      if (isStraight) return straight(A, B);
       const h = la === 'r' || la === 'l',
         v = h ? curve(A, B) : curve([A[1], A[0]], [B[1], B[0]]).map(([a, b]) => [b, a]);
       return v;
@@ -375,7 +374,7 @@
         routes.filter(e => {
           const [p, q] = [port(e.na, e.sideA, 0), port(e.nb, e.sideB, 0)],
             k = isSideways(e.sideA) ? 1 : 0;
-          return isC4 && Math.abs(p[k] - q[k]) < 1 && !hits(connect(p, e.sideA, q), e, 10);
+          return isStraight && Math.abs(p[k] - q[k]) < 1 && !hits(connect(p, e.sideA, q), e, 10);
         }),
       ),
       groups = [...sides.values()],
@@ -385,7 +384,7 @@
       groups,
       g => [stepOf(g), isSideways(g[0].l) ? BOX_HEIGHT : BOX_WIDTH],
       e => aligned.has(e),
-      e => isSideways(e.sideA) && (isPerson(e.na) || isPerson(e.nb)),
+      e => isSideways(e.sideA) && (isHeaded(e.na) || isHeaded(e.nb)),
       (x, d) =>
         (x.e[x.k] = d + (aligned.has(x.e) && isSideways(x.l) ? lift(x.k === 'portA' ? x.e.na : x.e.nb) : 0)),
     );

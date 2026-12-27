@@ -4,7 +4,7 @@
 
   // adds to edges the arrows of view.wholeEdges, if the level has a frame
   function routeFrameArrows(view, { nodes, edges, frame }, { curve, bend, corner, makeEdge, straight, port }) {
-    const isC4 = view.style === 'c4',
+    const isStraight = view.style.arrows.straight,
       wholeEdges = view.wholeEdges;
     // arrows to the border of the frame: they leave from the side that faces it, at the point that disturbs the others the least
     for (const e of frame ? wholeEdges : []) {
@@ -71,7 +71,7 @@
             const A = port(n, l, t),
               B = onFrame(l, A[h ? 1 : 0]),
               p =
-                isC4 || Math.abs(A[h ? 1 : 0] - B[h ? 1 : 0]) < 1
+                isStraight || Math.abs(A[h ? 1 : 0] - B[h ? 1 : 0]) < 1
                   ? straight(A, B)
                   : h
                     ? curve(A, B)

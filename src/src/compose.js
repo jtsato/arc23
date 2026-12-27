@@ -2,45 +2,38 @@
 (Arc23 => {
   const {
     escapeXml,
-    themesOf,
-    c4Type,
+    STYLE_LIST,
     themeColors,
     buildView,
     layout,
     possibleBoxes,
-    paintSketch,
-    c4Title,
-    paintC4,
-    sketchLegend,
-    c4Legend,
-    FONT_CSS,
-    C4_CURVED,
+    drawnLegend,
   } = Arc23;
 
   // Picks horizontal or vertical: whichever is larger in an area of width w and height h
   const paint = (scene, model, level, interactive) =>
-    (scene.style === 'c4' ? paintC4 : paintSketch)(scene, model, level, interactive);
+    scene.style.paint(scene, model, level, interactive);
 
   const VERSION = '50, 2026-12-27';
 
-  const STYLES = ['sketch', 'c4', 'c4-classic'],
-    baseStyle = style => (style === 'c4-classic' ? 'c4' : style);
+  // the styles, by name, in the order of the menu and of the command line, and the one that a new drawing has
+  STYLE_LIST.sort((a, b) => a.place - b.place);
+  const STYLES = STYLE_LIST.map(s => s.id),
+    DEFAULT_STYLE = STYLE_LIST.find(s => s.isDefault).id,
+    styleOf = id => STYLE_LIST.find(s => s.id === id) ?? styleOf(DEFAULT_STYLE),
+    themesOf = id => Object.keys(styleOf(id).themes);
 
   // what layout() needs to know of a level
   function viewOf(model, level, style) {
     const view = buildView(model, level);
     view.level = level;
-    view.style = baseStyle(style);
+    view.style = styleOf(style);
     view.title = level ? model.nodes.get(level).title : '';
     // how wide the title of the frame is, so that the arrows and it stay apart
     if (level) {
       const n = model.nodes.get(level);
       // with nothing inside, the frame has no title to keep the arrows away from, and does not grow for one
-      view.titleWidth = view.nodes.every(i => i.ext)
-        ? 0
-        : view.style === 'c4'
-          ? Math.max(n.title.length * 10, (c4Type(model, n).length + (n.tech ? n.tech.length + 4 : 2)) * 6.4)
-          : n.title.length * 12 + 12;
+      view.titleWidth = view.nodes.every(i => i.ext) ? 0 : view.style.frame.title.width(model, n);
     }
     {
       const visible = i => view.nodes.some(n => n.id === i);
@@ -56,10 +49,11 @@
     possibleBoxes(viewOf(model, level, style), (model.directions.get(level) || direction) === 'horizontal');
 
   // Composes a level for any size of screen: gives (w, h) => scene. The size only counts to pick the direction and to place
-  // a box with no connection outside the frame, so otherwise each layout is made once. curved says if the arrows of C4
-  // are curved; without it, colors.js does
-  function composer(model, level, direction = 'auto', style = 'sketch', theme, onlyBoxes = false, curved = C4_CURVED) {
+  // a box with no connection outside the frame, so otherwise each layout is made once. curved says if the arrows are
+  // curved, in a style that gives the choice; without it, the style does, from colors.js
+  function composer(model, level, direction = 'auto', style = DEFAULT_STYLE, theme, onlyBoxes = false, curved) {
     const view = viewOf(model, level, style),
+      { choice } = view.style.arrows,
       finish = scene => {
         // a level with nothing inside draws its own box, which is not one of scene.nodes: the legend counts it
         scene.levelBox = level && view.nodes.every(n => n.ext) ? { id: level, kind: model.nodes.get(level).kind } : null;
@@ -68,9 +62,10 @@
         scene.style = view.style;
         scene.curved = curved;
         scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
-        if (style !== view.style) scene.variant = style;
         return scene;
       };
+    // the choice only counts in a style that gives it
+    curved = !!choice && (curved ?? choice.curved);
     direction = model.directions.get(level) || direction;
     // to pick the direction it takes the bounds, which only the complete drawing has
     view.onlyBoxes = onlyBoxes && direction !== 'auto';
@@ -98,8 +93,6 @@
 
   const levelsOf = model => ['', ...[...model.nodes.values()].filter(n => n.kids).map(n => n.id)];
 
-  const C4_FONT = "system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-
   // What the image says, for who listens to it: the boxes and each arrow, read as in the model
   function describe(scene, model, level) {
     const titleOf = id => model.nodes.get(id).title,
@@ -120,24 +113,22 @@
   }
 
   // Complete, standalone SVG of a level, with the font embedded
-  function renderSvg(model, level, direction = 'auto', style = 'sketch', theme, curved) {
+  function renderSvg(model, level, direction = 'auto', style = DEFAULT_STYLE, theme, curved) {
     const scene = compose(model, level, 1200, 750, direction, style, theme, false, curved),
-      isC4 = scene.style === 'c4',
+      { font, css, minWidth, title: titleOf } = scene.style.image,
       [x, y, w0, h0] = scene.bounds.map(v => +v.toFixed(1)),
-      w = isC4 ? Math.max(w0, 560) : w0,
-      [legend, legendHeight] = isC4
-        ? c4Legend(scene, model, level, x, y + h0, w)
-        : sketchLegend(scene, model, x, y + h0, w),
+      w = Math.max(w0, minWidth),
+      [legend, legendHeight] = drawnLegend(scene, model, level, x, y + h0, w),
       h = h0 + legendHeight;
-    const title = isC4 ? c4Title(model, level) : level ? model.nodes.get(level).title : model.title || 'Overview';
+    const title = titleOf(model, level);
     const description = describe(scene, model, level);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}" role="img" aria-label="${escapeXml(title)}" aria-description="${escapeXml(description)}" font-family="${isC4 ? C4_FONT : "'Comic Relief','Comic Sans MS',sans-serif"}">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}" role="img" aria-label="${escapeXml(title)}" aria-description="${escapeXml(description)}" font-family="${font}">
 <!-- generated by arc23: do not edit, change the .arc file -->
-<title>${escapeXml(title)}</title><desc>${escapeXml(description)}</desc>${isC4 ? '' : `<style>${FONT_CSS}</style>`}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${themeColors(scene).background}"/>
+<title>${escapeXml(title)}</title><desc>${escapeXml(description)}</desc>${css && `<style>${css}</style>`}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${themeColors(scene).background}"/>
 ${paint(scene, model, level, false)}${legend}
 </svg>
 `;
   }
 
-  Object.assign(Arc23, { compose, composer, boxesMayBe, levelsOf, paint, renderSvg, STYLES, VERSION });
+  Object.assign(Arc23, { compose, composer, boxesMayBe, levelsOf, paint, renderSvg, STYLES, DEFAULT_STYLE, styleOf, themesOf, VERSION });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

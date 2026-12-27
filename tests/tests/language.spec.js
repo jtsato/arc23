@@ -7,7 +7,7 @@ import { test, expect, waitDrawing, TOOL } from '../helpers.js';
 
 const require = createRequire(import.meta.url),
   Arc23 = require(path.join(TOOL, 'src/index.js'));
-for (const f of ['en', 'pt']) require(path.join(TOOL, `src/locales/${f}.js`));
+for (const f of ['en', 'pt', 'i18n']) require(path.join(TOOL, `src/locales/${f}.js`));
 const { pt } = Arc23.texts;
 
 const URL = pathToFileURL(path.join(TOOL, 'editor.html')).href;

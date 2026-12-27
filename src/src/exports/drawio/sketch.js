@@ -1,0 +1,45 @@
+// The Sketch style in draw.io: rounded boxes with their icon, and lines of a handwritten font.
+(Arc23 => {
+  const { KIND_COLORS, MESSAGE_COLORS, BOX_WIDTH, BOX_HEIGHT, fitFontSize, sketchTextLines } = Arc23;
+
+  const INK = '#1b1b1f',
+    GRAY = '#5d5d68';
+
+  Object.assign((Arc23.DRAWIO_STYLES ??= {}), {
+    sketch: {
+      font: 'Comic Sans MS',
+      frame(id, { scene, node }, { vertex, html }) {
+        const [x0, y0, x1, y1] = scene.frame,
+          width = Math.max(node.title.length * 12, 180);
+        vertex(
+          id,
+          '',
+          `rounded=1;absoluteArcSize=1;arcSize=68;fillColor=none;strokeColor=${KIND_COLORS[node.kind][2]};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
+          [x0, y0, x1 - x0, y1 - y0],
+        );
+        vertex(
+          'title',
+          html([[node.title, 22, INK]]),
+          'text;align=center;verticalAlign=middle;spacing=0',
+          [scene.titleAt - width / 2, scene.titleBase + 16, width, 34],
+          id,
+        );
+      },
+      box(n, id, parent, level, { vertex, html, iconImage }) {
+        const color = KIND_COLORS[n.kind][2];
+        vertex(
+          id,
+          html([
+            [n.title, fitFontSize(n.title, 20, BOX_WIDTH - 26), INK, true],
+            ...sketchTextLines(n).map(t => [t, 14, GRAY]),
+          ]),
+          `shape=label;rounded=1;absoluteArcSize=1;arcSize=52;whiteSpace=wrap;fillColor=#fafafa;strokeColor=${color};strokeWidth=2;align=center;verticalAlign=top;spacing=12;spacingTop=50;image=${iconImage(n.kind, color)};imageAlign=center;imageVerticalAlign=top;imageWidth=36;imageHeight=36`,
+          [n.x, n.y, BOX_WIDTH, BOX_HEIGHT],
+          parent,
+        );
+      },
+      arrow: e => ({ color: e.dash ? MESSAGE_COLORS[2] : '#4a4a52', width: 2, head: 'open', size: 15, dashed: e.dash }),
+      legendTheme: light => ({ ...light, label: INK }),
+    },
+  });
+})(globalThis.Arc23);

@@ -1,6 +1,6 @@
 // The header: menu, style, theme and path of levels.
 (Arc23 => {
-  const { editor, interfaceIcon } = Arc23;
+  const { editor, interfaceIcon, escapeXml, STYLE_LIST } = Arc23;
 
   const {
     state,
@@ -56,17 +56,22 @@
     item.insertAdjacentHTML('beforeend', `<span class="keys" aria-hidden="true">${(isMac ? '⌘' : 'Ctrl+') + key}</span>`);
   }
 
-  {
-    const b = $('style-menu').lastElementChild.cloneNode(true);
-    b.dataset.style = 'c4-classic';
-    b.querySelectorAll('rect').forEach(r => r.setAttribute('fill', 'currentColor'));
-    const name = b.querySelector('span');
-    name.textContent = t('style.c4Classic');
-    name.dataset.i18n = 'style.c4Classic';
-    b.title = t('style.c4Classic');
-    b.dataset.i18nTitle = 'style.c4Classic';
-    $('style-menu').append(b);
-  }
+  // an option for each style
+  $('style-menu').innerHTML = STYLE_LIST.map(({ id, icon }) => {
+    const key = 'style.' + id,
+      name = escapeXml(t(key));
+    return `<button type="button" role="menuitemradio" tabindex="-1" data-style="${id}" title="${name}" data-i18n-title="${key}">${interfaceIcon(icon)}<span data-i18n="${key}">${name}</span></button>`;
+  }).join('');
+
+  // the choices of curved arrows that the styles give, each one once, after the one of the animation
+  const CURVE_CHOICES = [...new Map(STYLE_LIST.flatMap(({ arrows: { choice } }) => (choice ? [[choice.id, choice]] : []))).values()];
+  $('menu-animate').insertAdjacentHTML(
+    'afterend',
+    CURVE_CHOICES.map(({ id }) => {
+      const key = 'menu.' + id;
+      return `<button id="menu-${id}" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span data-i18n="${key}">${escapeXml(t(key))}</span></button>`;
+    }).join(''),
+  );
   const styleButton = $('style-button'), styleMenu = $('style-menu');
   const syncStyle = () => {
     const item = styleMenu.querySelector(`[data-style="${state.style}"]`);
@@ -236,7 +241,7 @@
 
   const showPreferences = () => {
     $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
-    $('menu-curved').setAttribute('aria-checked', editor.curvesArrows());
+    for (const choice of CURVE_CHOICES) $('menu-' + choice.id).setAttribute('aria-checked', editor.curvesArrows(choice));
     $('preferences')
       .querySelectorAll('[data-language]')
       .forEach(b => b.setAttribute('aria-checked', b.dataset.language === currentLanguage()));
@@ -337,10 +342,11 @@
     showPreferences();
   };
 
-  $('menu-curved').onclick = () => {
-    editor.setCurvedArrows(!editor.curvesArrows());
-    showPreferences();
-  };
+  for (const choice of CURVE_CHOICES)
+    $('menu-' + choice.id).onclick = () => {
+      editor.setCurvedArrows(choice, !editor.curvesArrows(choice));
+      showPreferences();
+    };
 
   $('menu-copy').onclick = () => copyText(source.value, () => t('msg.codeCopied'));
 

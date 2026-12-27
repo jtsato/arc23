@@ -56,7 +56,7 @@
     // the free spot of a loose box depends on where the arrows and their texts are: here the drawing is complete
     const whole = { ...view, onlyBoxes: false };
     const scene = layoutLayers(without(whole, loose), horizontal),
-      margin = frameMargins(view.style === 'c4'),
+      margin = frameMargins(view.style),
       before = scene.frame,
       order = new Map(view.nodes.map((n, i) => [n.id, i]));
     for (const n of loose) {
@@ -79,8 +79,7 @@
 
   function layoutLayers(view, horizontal) {
     const placedLayers = placeLayers(view, horizontal),
-      { layers, size, mainSize, offset, lastRank, rankStart, toPoint, innerNodes, verticalGap, nodes } = placedLayers,
-      isC4 = view.style === 'c4';
+      { layers, size, mainSize, offset, lastRank, rankStart, toPoint, innerNodes, verticalGap, nodes } = placedLayers;
     // without hints, the boxes do not move anymore
     if (view.onlyBoxes && !view.hints.length) return { nodes, horizontal };
     const tools = arrowTools(view, nodes),
@@ -91,7 +90,7 @@
       empty = view.empty || !inner.length,
       frameAround = a => {
         const b = boundsOf(a),
-          [left, top, right, bottom] = frameMargins(isC4, empty);
+          [left, top, right, bottom] = frameMargins(view.style, empty);
         return [b[0] - left, b[1] - top, b[2] + right, b[3] + bottom];
       },
       boxRect = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
@@ -124,8 +123,8 @@
     }
     const { titleBase, titleAt } = titleOf(view, frame, empty, edges, nodes);
     routeFrameArrows(view, { nodes, edges, frame }, tools);
-    const { curvedC4 } = tools,
-      { labels, firstLabel } = placeLabels(view, horizontal, { nodes, edges, frame, titleAt, titleBase, curvedC4 });
+    const { bends } = tools,
+      { labels, firstLabel } = placeLabels(view, horizontal, { nodes, edges, frame, titleAt, titleBase, bends });
     const nb = nodes.map(boxRect);
     const all = [...nb, ...edges.flatMap(e => e.pts.map(p => [p[0], p[1], p[0], p[1]]))];
     if (frame) all.push(frame);

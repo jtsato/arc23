@@ -4,26 +4,58 @@
     editor,
     ICONS,
     LEGEND_LIFEBUOY,
-    KIND_COLORS,
-    MESSAGE_COLORS,
     BOX_WIDTH,
     BOX_HEIGHT,
+    boxLines,
     fitFontSize,
-    sketchTextLines,
-    c4Paints,
-    shapeOf,
     shapeParts,
     roundedPolygon,
-    shapeBody,
-    c4TextLines,
-    c4Type,
     themeColors,
     legendParts,
     crossesRect,
     textSpot,
+    EXCALIDRAW_STYLES,
   } = Arc23;
 
   const { state } = editor;
+
+  // The translation of a style, in excalidraw/ and with its name. It says:
+  // - font: what the texts have, as fields of an element. Without it, they are handwritten
+  // - frame(level, pen): draws the frame of a level and gives [the frame, the texts of its title]
+  // - box(n, group, level, pen): draws a box and gives the element that the arrows are attached to
+  // - arrow(e, theme): the color of an arrow, how long its head is and the other fields of its line
+  // - legendTheme(light) and legendScale: the colors and the size of the legend, by default the ones of the image
+  // level has the scene, the model, paintOf (the colors of a box, from the style) and the light theme; pen draws.
+  // This one is for a style with no translation: rounded boxes in the colors of the style, with the texts of each box
+  const GENERIC = {
+    font: { fontFamily: 2 },
+    frame({ scene, node, theme, paintOf }, { el, text, radius }) {
+      const [x0, y0, x1, y1] = scene.frame,
+        { align, middle } = scene.style.frame.title,
+        color = paintOf(node.id).frame,
+        frame = el('rectangle', x0, y0, x1 - x0, y1 - y0, color, 0, { ...radius(14), roughness: 0 });
+      if (scene.titleAt === null) return [frame, []];
+      return [frame, [text(node.title, scene.titleAt, scene.titleBase + middle - 12, 20, theme.label, 0, align === 'left' ? 'left' : 'center')]];
+    },
+    box(n, group, { paintOf }, { el, text, radius }) {
+      const c = paintOf(n.id),
+        cx = n.x + BOX_WIDTH / 2,
+        lines = boxLines(n),
+        box = el('rectangle', n.x, n.y, BOX_WIDTH, BOX_HEIGHT, c.stroke, group, {
+          ...radius(14),
+          roughness: 0,
+          backgroundColor: c.fill,
+        });
+      text(n.title, cx, n.y + 24, Math.round(fitFontSize(n.title, 20, BOX_WIDTH - 26)), c.text, group);
+      if (lines.length) text(lines.join('\n'), cx, n.y + 60, 14, c.text, group);
+      return box;
+    },
+    arrow: (e, theme) => ({
+      color: theme.line,
+      head: 25,
+      line: { strokeStyle: e.dash ? 'dashed' : 'solid', roughness: 0, endArrowhead: 'arrow' },
+    }),
+  };
 
   function excalidrawJson() {
     const elements = [],
@@ -93,13 +125,12 @@
         ...x2,
       });
     };
-    const isC4 = state.style !== 'sketch',
-      paintOf = isC4 && c4Paints(state.model, { ...state.scene, theme: 'light' }),
-      c4Font = isC4 ? { fontFamily: 2 } : {};
-    const radius = q => ({ roundness: q ? { type: 3, value: q } : null }),
-      round = radius(26),
-      GRAY = '#5c636a',
-      INK = '#1e1e1e';
+    const { scene, model } = state,
+      copy = EXCALIDRAW_STYLES[scene.style.id] ?? GENERIC,
+      light = { ...scene, theme: Object.keys(scene.style.themes)[0] },
+      theme = themeColors(light),
+      paintOf = scene.style.paints(model, light);
+    const radius = q => ({ roundness: q ? { type: 3, value: q } : null });
     const drawIcon = (l, ox, oy, s, c, g) =>
       l.forEach(o =>
         o[0] === 'L'
@@ -119,7 +150,7 @@
                 ...radius(3),
               }),
       );
-    // the parts of a shape of C4, as shapeParts gives them
+    // the parts of a shape, as shapeParts gives them
     const drawShape = (path, c, g) =>
       path.forEach(([t, d, f, tr]) => {
         const fill = f === '-' ? {} : { backgroundColor: f === 'c' ? c.stroke : c.fill },
@@ -142,59 +173,13 @@
         else if (t === 'C') el('ellipse', d[0] - d[2], d[1] - d[3], 2 * d[2], 2 * d[3], q, g, o);
         else poly('line', d, q, g, o);
       });
+    const styled = (...a) => Object.assign(text(...a), copy.font);
     // the lines of the title of the frame, which the texts of the arrows leave clear
-    const titles = [];
-    if (state.scene.frame && isC4) {
-      const n = state.model.nodes.get(state.level),
-        f = state.scene.frame,
-        paint = paintOf(state.level),
-        // in C4 Classic the box of a level with nothing inside is filled, as it is from outside
-        filled = state.scene.variant === 'c4-classic' && state.scene.nodes.every(q => q.ext),
-        c = filled ? paint.text : paint.frame;
-      box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], filled ? paint.stroke : c, 0, {
-        ...radius(14),
-        roughness: 0,
-        ...(filled ? { backgroundColor: paint.fill } : {}),
-      });
-      titles.push(
-        Object.assign(text(n.title, state.scene.titleAt, state.scene.titleBase - 50, 18, c, 0, 'left'), c4Font),
-        Object.assign(text(`[${c4Type(state.model, n)}]`, state.scene.titleAt, state.scene.titleBase - 26, 12, c, 0, 'left'), c4Font),
-      );
-    } else if (state.scene.frame) {
-      const n = state.model.nodes.get(state.level),
-        c = KIND_COLORS[n.kind][1],
-        f = state.scene.frame;
-      box[state.level] = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...round, roughness: 0 });
-      titles.push(text(n.title, state.scene.titleAt, state.scene.titleBase + 18, 22, INK, 0));
-    }
-    if (isC4)
-      state.scene.nodes.forEach((n, i) => {
-        const c = paintOf(n.id),
-          g = 'g' + i,
-          k = shapeOf(n.kind),
-          path = shapeParts(k, n.x, n.y),
-          cx = n.x + BOX_WIDTH / 2;
-        // the arrows are attached to the body of the shape, in an invisible rectangle
-        const [bx, by, bw, bh] = shapeBody(k, n.x, n.y);
-        box[n.id] = el('rectangle', bx, by, bw, bh, 'transparent', g, { roughness: 0 });
-        drawShape(path, c, g);
-        c4TextLines(state.model, n, '').forEach(([t, y, z]) =>
-          Object.assign(text(t, cx, y - z * 0.98, Math.round(z), c.text, g), c4Font),
-        );
-      });
-    else
-      state.scene.nodes.forEach((n, i) => {
-        const c = KIND_COLORS[n.kind][1],
-          g = 'g' + i,
-          cx = n.x + BOX_WIDTH / 2,
-          s = 1.5,
-          ox = cx - 18,
-          oy = n.y + 20;
-        box[n.id] = el('rectangle', n.x, n.y, BOX_WIDTH, BOX_HEIGHT, c, g, { ...round, roughness: 0 });
-        drawIcon(ICONS[n.kind], ox, oy, s, c, g);
-        text(n.title, cx, n.y + 66, Math.round(fitFontSize(n.title, 20, BOX_WIDTH - 26)), INK, g);
-        if (sketchTextLines(n).length) text(sketchTextLines(n).join('\n'), cx, n.y + 96, 14, GRAY, g);
-      });
+    let titles = [];
+    const level = { scene, model, theme, paintOf, node: model.nodes.get(state.level) },
+      pen = { el, text: styled, radius, drawIcon, drawShape };
+    if (scene.frame) [box[state.level], titles] = copy.frame(level, pen);
+    scene.nodes.forEach((n, i) => (box[n.id] = copy.box(n, 'g' + i, level, pen)));
     // some points of a curve, about one in six: Excalidraw draws its own curve through them
     const some = p => {
       const n = Math.max(4, Math.round(p.length / 6));
@@ -205,7 +190,7 @@
       a.x < b.x + b.width + 2 && b.x < a.x + a.width + 2 && a.y < b.y + b.height + 2 && b.y < a.y + a.height + 2;
     // how much of the head of an arrow a text leaves to be seen where it is. Excalidraw leaves the line out behind an
     // attached text and 5 px around it; a loose one covers only what is under it
-    const headShown = (line, { words, at: [x, y], loose }) => {
+    const headShown = (line, head, { words, at: [x, y], loose }) => {
       const l = words.split('\n'),
         room = loose ? 0 : 5,
         w = (Math.max(...l.map(t => t.length)) * 15 * 0.55) / 2 + room,
@@ -215,18 +200,18 @@
         d = Math.hypot(tx - fx, ty - fy) || 1;
       let shown = 0;
       // the length of the head of Excalidraw, step by step from the tip
-      for (let k = 0; k < (isC4 ? 15 : 25); k++)
+      for (let k = 0; k < head; k++)
         if (Math.abs(tx - ((tx - fx) / d) * k - x) > w || Math.abs(ty - ((ty - fy) / d) * k - y) > h) shown++;
       return shown;
     };
     // the texts not attached to their arrows, each with the line of its arrow
     const loose = [];
-    // no loose points in the middle: the arrow follows when the box moves. Only a curved arrow of C4 needs them
-    state.scene.edges.forEach(e => {
-      const bent = isC4 && e.bent,
+    // no loose points in the middle: the arrow follows when the box moves. Only a straight arrow that the person curved needs them
+    scene.edges.forEach(e => {
+      const { bent } = e,
         elbowed = e.long && !bent,
         p = bent ? some(e.pts) : e.elbow,
-        c = isC4 ? '#4a4a4a' : e.dash ? MESSAGE_COLORS[1] : INK,
+        { color: c, head, line: fields } = copy.arrow(e, theme),
         z = p.length - 1;
       const bd = (q, [x, y]) => {
         const n = box[q];
@@ -241,11 +226,9 @@
         };
       };
       const a = poly('arrow', p, c, 0, {
-        endArrowhead: 'arrow',
         elbowed,
         roundness: bent ? { type: 2 } : null,
-        strokeStyle: e.dash || isC4 ? 'dashed' : 'solid',
-        ...(isC4 ? { roughness: 0, endArrowhead: 'triangle' } : {}),
+        ...fields,
         ...(elbowed ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
         startBinding: bd(e.a, p[0]),
         endBinding: bd(e.b, p[z]),
@@ -270,7 +253,7 @@
         // another spot of the line of the copy
         let at = e.beside && e.labelAt;
         if (e.moved) {
-          const others = state.scene.edges.filter(q => q !== e).map(q => (isC4 && q.bent ? q.pts : q.elbow));
+          const others = scene.edges.filter(q => q !== e).map(q => (q.bent ? q.pts : q.elbow));
           at = textSpot(e, line, others, [w, half], [mx, my]);
           if (at && at[0] === mx && at[1] === my) at = null;
         }
@@ -289,9 +272,9 @@
         let found = placed(apart);
         if (apart !== close) {
           const tight = placed(close);
-          if (headShown(line, found) < headShown(line, tight)) found = tight;
+          if (headShown(line, head, found) < headShown(line, head, tight)) found = tight;
         }
-        const t = Object.assign(text(found.words, found.at[0], found.at[1] - found.half, 15, c), c4Font);
+        const t = styled(found.words, found.at[0], found.at[1] - found.half, 15, c);
         if (found.loose) loose.push([t, line]);
         else {
           Object.assign(t, { containerId: a.id, verticalAlign: 'middle' });
@@ -309,25 +292,22 @@
       elements.push(t);
     });
     // the legend of the images, below the drawing and as one group, in the colors of the copy
-    const light = themeColors({ ...state.scene, theme: 'light' }),
-      theme = isC4 ? light : { ...light, tone: 1, label: INK },
+    const legendTheme = copy.legendTheme?.(theme) ?? theme,
       // wide enough for the fonts of Excalidraw
       textWidth = (s, size) => s.length * size * 0.6,
       // content: what is drawn. The bounds of the scene on the screen are the view
-      [left, top, width, height] = state.scene.content,
+      [left, top, width, height] = scene.content,
       { parts: imageParts } = legendParts(
-        state.scene,
-        state.model,
+        scene,
+        model,
         state.level,
         left,
         top + height,
-        isC4 ? Math.max(width, 560) : width,
+        Math.max(width, scene.style.image.minWidth),
         textWidth,
-        theme,
+        legendTheme,
       ),
-      // Excalidraw text has no bold-weight field. Scale the Classic legend to 24px regular text, the large-text
-      // threshold, retaining its spacing and band colors without changing the image or draw.io formats.
-      scale = state.scene.variant === 'c4-classic' ? 24 / 19 : 1,
+      scale = copy.legendScale ?? 1,
       parts = scale === 1 ? imageParts : imageParts.map(p => ({
         ...p,
         x: left + 20 + (p.x - left - 20) * scale,
@@ -354,14 +334,12 @@
         el('rectangle', x, y, 16, 16, color, LEGEND, { ...flat, ...radius(4), backgroundColor: color }),
       band: ({ x, y, w, h, pad, size, color, textColor, text: s }) => {
         el('rectangle', x, y, w, h, 'transparent', LEGEND, { ...flat, ...radius(2), backgroundColor: color });
-        Object.assign(
-          text(s, x + pad, y + (h - size * 1.25) / 2, size, textColor, LEGEND, 'left'),
-          c4Font,
-          { width: textWidth(s, size) },
-        );
+        Object.assign(styled(s, x + pad, y + (h - size * 1.25) / 2, size, textColor, LEGEND, 'left'), {
+          width: textWidth(s, size),
+        });
       },
       text: ({ x, y, size, color, text: s }) =>
-        Object.assign(text(s, x, y - size * 0.98, size, color, LEGEND, 'left'), c4Font, { width: textWidth(s, size) }),
+        Object.assign(styled(s, x, y - size * 0.98, size, color, LEGEND, 'left'), { width: textWidth(s, size) }),
       icon: ({ x, y, kind, color }) => {
         // Preserve the 20px icon slot when a glyph does not touch the edge of its grid.
         el('rectangle', x, y, 20, 20, 'transparent', LEGEND, flat);
@@ -377,7 +355,7 @@
             f,
             tr && 1.7,
           ];
-        drawShape(shapeParts(shape, 0, 0).map(small), { fill: theme.background, stroke: theme.gray }, LEGEND);
+        drawShape(shapeParts(shape, 0, 0).map(small), { fill: theme.background, stroke: theme.gray ?? theme.line }, LEGEND);
       },
       // a line and its head, and not an arrow, which in the drawing links two boxes
       relationship: ({ x, y, color }) => {

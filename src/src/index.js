@@ -32,11 +32,11 @@ const files = [
   'layout/arrows',
   'layout/frame-arrows',
   'layout/layout',
-  'notations/sketch/style',
-  'notations/c4-names',
-  'notations/c4-classic/style',
-  'notations/c4/style',
   'notations/legend',
+  'notations/c4-names',
+  'notations/sketch/style',
+  'notations/c4/style',
+  'notations/c4-classic/style',
   'compose',
 ];
 for (const file of files) require(`./${file}.js`);

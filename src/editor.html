@@ -79,7 +79,7 @@
           </div>
           <div id="preferences" class="float" role="menu" aria-labelledby="menu-preferences" hidden>
             <button id="menu-animate" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span data-i18n="menu.animate">Animate arrows</span></button>
-            <button id="menu-curved" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span data-i18n="menu.curved">Curved arrows in C4</span></button>
+            <!-- after it, in panels/menu, the choices that the styles give -->
             <hr />
             <div id="language-label" data-i18n="menu.language">Language</div>
             <div role="group" aria-labelledby="language-label">
@@ -113,14 +113,8 @@
           <button id="style-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="style-menu">
             <span class="style-current"></span><ui-icon name="chevron" class="chevron"></ui-icon>
           </button>
-          <div id="style-menu" class="float" role="menu" aria-label="Drawing style" data-i18n-label="bar.styles" hidden>
-            <button type="button" role="menuitemradio" tabindex="-1" data-style="sketch" title="Sketch" data-i18n-title="style.sketch">
-              <ui-icon name="pencil"></ui-icon><span data-i18n="style.sketch">Sketch</span>
-            </button>
-            <button type="button" role="menuitemradio" tabindex="-1" data-style="c4" title="C4 Model" data-i18n-title="style.c4">
-              <ui-icon name="boxes"></ui-icon><span data-i18n="style.c4">C4 Model</span>
-            </button>
-          </div>
+          <!-- the styles come from their files, in panels/menu -->
+          <div id="style-menu" class="float" role="menu" aria-label="Drawing style" data-i18n-label="bar.styles" hidden></div>
         </div>
         <button id="theme" type="button"></button>
       </div>
@@ -292,11 +286,11 @@
     <script src="src/layout/arrows.js"></script>
     <script src="src/layout/frame-arrows.js"></script>
     <script src="src/layout/layout.js"></script>
-    <script src="src/notations/sketch/style.js"></script>
-    <script src="src/notations/c4-names.js"></script>
-    <script src="src/notations/c4-classic/style.js"></script>
-    <script src="src/notations/c4/style.js"></script>
     <script src="src/notations/legend.js"></script>
+    <script src="src/notations/c4-names.js"></script>
+    <script src="src/notations/sketch/style.js"></script>
+    <script src="src/notations/c4/style.js"></script>
+    <script src="src/notations/c4-classic/style.js"></script>
     <script src="src/compose.js"></script>
     <script src="src/editor/state.js"></script>
     <script src="src/locales/en.js"></script>
@@ -329,7 +323,13 @@
     <script src="src/editor/canvas/clipboard.js"></script>
     <script src="src/editor/panels/search.js"></script>
     <script src="src/editor/panels/linked.js"></script>
+    <script src="src/exports/excalidraw/sketch.js"></script>
+    <script src="src/exports/excalidraw/c4.js"></script>
+    <script src="src/exports/excalidraw/c4-classic.js"></script>
     <script src="src/exports/excalidraw.js"></script>
+    <script src="src/exports/drawio/sketch.js"></script>
+    <script src="src/exports/drawio/c4.js"></script>
+    <script src="src/exports/drawio/c4-classic.js"></script>
     <script src="src/exports/drawio.js"></script>
     <script src="src/editor/panels/shortcuts.js"></script>
     <script src="src/editor/keyboard.js"></script>

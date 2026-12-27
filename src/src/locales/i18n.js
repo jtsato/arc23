@@ -1,7 +1,16 @@
 // The language of the screen: chooses it, gives the text of a key and translates the page. The drawing, the images,
 // the .arc text and the command line stay in English.
 (Arc23 => {
-  const { texts } = Arc23;
+  const { texts, STYLE_LIST } = Arc23;
+
+  // each style has its texts in its own file: its name, the name of the choice it gives in the Preferences, and others
+  for (const { id, name, arrows, texts: others } of STYLE_LIST) {
+    const own = [['style.' + id, name], ['menu.' + arrows.choice?.id, arrows.choice?.name]];
+    for (const language in texts) {
+      for (const [key, names] of own) if (names?.[language]) texts[language][key] = names[language];
+      Object.assign(texts[language], others?.[language]);
+    }
+  }
 
   // a list, as the numbers of some lines, reads as "2 and 5"; the names to choose from, as "x.api or y.api"
   function translate(language, key, values = {}) {

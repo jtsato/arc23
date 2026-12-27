@@ -1,6 +1,6 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
-  const { editor, warningDetails, ROLE_NAMES, legendItems, legendIconSvg, escapeXml, interfaceIcon, lineIcon, composer, paint, C4_CURVED } = Arc23;
+  const { editor, warningDetails, STYLE_LIST, styleOf, legendItems, legendIconSvg, escapeXml, interfaceIcon, lineIcon, composer, paint } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage } =
     editor;
 
@@ -85,17 +85,22 @@
       .forEach(g => g.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 480 }));
   };
 
+  // the stacked bands take more height than the other legends
+  const hasBands = () => state.scene?.style.legend.look === 'bands';
+
   // how much room the legend takes at the bottom; the toolbar and the drawing stop before it
   const legendSpace = () => {
-    layoutClassicLegend();
-    const gap = state.scene?.variant === 'c4-classic' ? 1 : 8;
+    layoutBands();
+    const gap = hasBands() ? 1 : 8;
     const h = $('legend').hidden ? 12 : $('canvas').clientHeight - $('legend').offsetTop + gap;
     $('canvas').style.setProperty('--legend-space', h + 'px');
     return Math.max(62, h);
   };
 
-  const updateCanvasClass = () =>
-    ($('canvas').className = [state.style === 'sketch' ? state.style : 'c4', state.scene?.theme, state.mode].join(' '));
+  const updateCanvasClass = () => {
+    $('canvas').className = [state.scene?.theme, state.mode].join(' ');
+    drawing.style.fontFamily = styleOf(state.style).image.font;
+  };
 
   // the view that puts bounds in the middle of the free area, between the toolbar, the legend and the panel, if it is open
   function frameView(bounds, withPanel, max = 1.5) {
@@ -103,8 +108,8 @@
       height = drawing.clientHeight || 400,
       [left, top, bottom] = state.scene.margins,
       freeWidth = Math.max(80, width - left - (withPanel ? 296 : 10)),
-      // in C4 Classic the taller legend may leave less room; the drawing shrinks to stay clear of it
-      freeHeight = Math.max(state.scene.variant === 'c4-classic' ? 0.05 : 80, height - top - bottom),
+      // the bands may leave less room; the drawing shrinks to stay clear of them
+      freeHeight = Math.max(hasBands() ? 0.05 : 80, height - top - bottom),
       // no floor above the size that fits: a tall drawing must still stay clear of the legend in a low window
       k = Math.max(1e-6, Math.min(freeWidth / bounds[2], freeHeight / bounds[3], max));
     return [
@@ -155,19 +160,28 @@
   };
   addEventListener('resize', fitBar);
 
-  // Curved arrows in C4, in the Preferences: until the person chooses, it follows colors.js, and so it does with another
-  // value in the storage
-  let curveChoice = '';
-  try {
-    curveChoice = localStorage.getItem('c4-arrows-v1');
-  } catch {}
+  // Curved arrows, in the Preferences, for the styles that give the choice: until the person chooses, it follows
+  // colors.js, and so it does with another value in the storage
+  const curveChoices = new Map();
+  for (const { choice } of STYLE_LIST.map(s => s.arrows))
+    if (choice && !curveChoices.has(choice.id)) {
+      let chosen = '';
+      try {
+        chosen = localStorage.getItem(choice.saved);
+      } catch {}
+      curveChoices.set(choice.id, chosen);
+    }
 
-  const curvesArrows = () => curveChoice === 'curved' || (curveChoice !== 'straight' && C4_CURVED);
+  // of the open style or, if it gives no choice, of the first one that does
+  const curvesArrows = (choice = [styleOf(state.style), ...STYLE_LIST].find(s => s.arrows.choice)?.arrows.choice) => {
+    const chosen = curveChoices.get(choice?.id);
+    return chosen === 'curved' || (chosen !== 'straight' && !!choice?.curved);
+  };
 
-  const setCurvedArrows = on => {
-    curveChoice = on ? 'curved' : 'straight';
+  const setCurvedArrows = (choice, on) => {
+    curveChoices.set(choice.id, on ? 'curved' : 'straight');
     try {
-      localStorage.setItem('c4-arrows-v1', curveChoice);
+      localStorage.setItem(choice.saved, on ? 'curved' : 'straight');
     } catch {}
     build();
     // the view stays where the person left it
@@ -192,11 +206,11 @@
     const bar = $('toolbar').getBoundingClientRect(),
       canvas = $('canvas').getBoundingClientRect(),
       [left, top] = isNarrow()
-        ? [8, bar.bottom - canvas.top + (state.scene.variant === 'c4-classic' ? 1 : 6)]
+        ? [8, bar.bottom - canvas.top + (hasBands() ? 1 : 6)]
         : [bar.right - canvas.left + 4, 10],
       freeWidth = Math.max(80, width - left - 10),
-      // in C4 Classic the taller legend may leave less room; the drawing shrinks to stay clear of it
-      freeHeight = Math.max(state.scene.variant === 'c4-classic' ? 0.05 : 80, height - top - bottom);
+      // the bands may leave less room; the drawing shrinks to stay clear of them
+      freeHeight = Math.max(hasBands() ? 0.05 : 80, height - top - bottom);
     state.scene = sceneFor(freeWidth, freeHeight);
     state.scene.level = state.level;
     state.scene.content = state.scene.bounds;
@@ -266,30 +280,10 @@
     editor.drawOverlay();
   }
 
-  // the names of the legend beside the drawing; the one in the images stays in English
-  const CLASSIC_NAMES = {
-    Person: 'legend.person',
-    'Software System': 'legend.system',
-    Container: 'legend.container',
-    Component: 'legend.component',
-    'External System': 'legend.externalSystem',
-  };
-
-  const legendName = name => {
-    if (state.scene.variant === 'c4-classic') return t(CLASSIC_NAMES[name]);
-    // in C4, the names are the titles of the systems, and one word for the people
-    if (state.scene.style === 'c4')
-      return name === 'People' && state.scene.nodes.some(n => state.model.nodes.get(n.id.split('.')[0]).kind === 'person')
-        ? t('legend.people')
-        : name;
-    if (name === 'Asynchronous') return t('legend.async');
-    return t('role.' + Object.keys(ROLE_NAMES).find(role => ROLE_NAMES[role] === name));
-  };
-
-  // With no height for the five stacked bands, they go side by side and break into rows, leaving room for the buttons.
-  const layoutClassicLegend = () => {
+  // With no height for the stacked bands, they go side by side and break into rows, leaving room for the buttons.
+  const layoutBands = () => {
     const legend = $('legend');
-    if (legend.dataset.classic !== 'true') {
+    if (legend.dataset.look !== 'bands') {
       delete legend.dataset.flow;
       return;
     }
@@ -314,28 +308,27 @@
 
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
-      sketch = state.scene.style !== 'c4',
-      classic = state.scene.variant === 'c4-classic',
+      { look } = state.scene.style.legend,
+      nameOf = x => (x.key ? t(x.key) : x.name),
       sample = x => {
         if (x.dashed) return '<i class="dashed" aria-hidden="true"></i>';
-        if (!sketch) return `<i style="background:${x.color}"></i>`;
-        const kind = x.icons[0], role = Object.keys(ROLE_NAMES).find(r => ROLE_NAMES[r] === x.name),
-          label = kind === null ? '' : kindLabel(kind), name = legendName(x.name),
-          redundant = !label || label.toLocaleLowerCase() === name.toLocaleLowerCase() || (role === 'people' && kind === 'person');
+        if (look !== 'icons') return `<i style="background:${x.color}"></i>`;
+        const kind = x.icons[0],
+          label = kind === null ? '' : kindLabel(kind), name = nameOf(x),
+          redundant = !label || label.toLocaleLowerCase() === name.toLocaleLowerCase() || (x.key === 'role.people' && kind === 'person');
         return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:${x.color}" ${redundant ? 'aria-hidden="true"' : `role="img" aria-label="${escapeXml(label)}"`}>${legendIconSvg(kind, 0, 0, 1)}</svg>`;
       },
       h = l
         .map(x =>
-          classic
-            ? `<span class="band" style="background:${x.color};color:${x.text}">${escapeXml(legendName(x.name))}</span>`
-            : `<span>${sample(x)}${escapeXml(legendName(x.name))}</span>`,
+          look === 'bands'
+            ? `<span class="band" style="background:${x.color};color:${x.text}">${escapeXml(nameOf(x))}</span>`
+            : `<span>${sample(x)}${escapeXml(nameOf(x))}</span>`,
         )
         .join('');
-    $('legend').dataset.sketch = String(sketch);
-    $('legend').dataset.classic = String(classic);
+    $('legend').dataset.look = look;
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
-    layoutClassicLegend();
+    layoutBands();
   };
 
   const toScene = (x, y) => {

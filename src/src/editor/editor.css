@@ -723,9 +723,6 @@ main.screen-code-only #code-panel {
   -webkit-user-select: none;
   font-family: "Comic Relief", "Comic Sans MS", sans-serif;
 }
-#canvas.c4 #drawing {
-  font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
 /* forced colors change the background and not the colors of the drawing: it keeps the background they are made for */
 @media (forced-colors: active) {
   #drawing {
@@ -1089,13 +1086,13 @@ dialog button {
   gap: 16px;
   line-height: 20px;
 }
-#legend[data-sketch="true"] #legend-items svg {
+#legend[data-look="icons"] #legend-items svg {
   width: 20px;
   height: 20px;
   flex: none;
 }
 @media (forced-colors: active) {
-  #legend[data-sketch="true"] #legend-items svg { color: CanvasText !important; }
+  #legend[data-look="icons"] #legend-items svg { color: CanvasText !important; }
 }
 /* one line of the legend is as tall as a button, as the group at the right */
 #legend b,
@@ -1140,22 +1137,22 @@ dialog button {
   width: 15px;
   height: 15px;
 }
-/* C4 Classic: stacked color bands with the name inside, as in C4-PlantUML. The letters are bold and 19px, large text,
+/* the bands: stacked colors with the name inside, as in C4-PlantUML. The letters are bold and 19px, large text,
    so the white on the container blue and on the gray keeps the minimum contrast of 3 */
-#legend[data-classic="true"] {
+#legend[data-look="bands"] {
   flex-direction: column;
   align-items: stretch;
   gap: 2px;
   padding: 6px;
 }
-#legend[data-classic="true"] b {
+#legend[data-look="bands"] b {
   min-height: 0;
   padding-left: 0;
   font-size: 19px;
   line-height: 26px;
   font-weight: 700;
 }
-#legend[data-classic="true"] #legend-items {
+#legend[data-look="bands"] #legend-items {
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
@@ -1163,7 +1160,7 @@ dialog button {
   min-height: 0;
   padding-right: 0;
 }
-#legend[data-classic="true"] #legend-items > span.band {
+#legend[data-look="bands"] #legend-items > span.band {
   display: flex;
   align-items: center;
   height: 28px;
@@ -1175,16 +1172,16 @@ dialog button {
   white-space: nowrap;
 }
 /* with no height for the stacked bands, they go side by side and break into rows, next to the title */
-#legend[data-classic="true"][data-flow="true"] {
+#legend[data-look="bands"][data-flow="true"] {
   flex-direction: row;
   align-items: center;
   gap: 6px;
   padding: 1px 4px;
 }
-#legend[data-classic="true"][data-flow="true"] b {
+#legend[data-look="bands"][data-flow="true"] b {
   line-height: 21px;
 }
-#legend[data-classic="true"][data-flow="true"] #legend-items {
+#legend[data-look="bands"][data-flow="true"] #legend-items {
   flex: 1;
   flex-direction: row;
   flex-wrap: wrap;
@@ -1194,7 +1191,7 @@ dialog button {
   min-width: 0;
   overflow: visible;
 }
-#legend[data-classic="true"][data-flow="true"] #legend-items > span.band {
+#legend[data-look="bands"][data-flow="true"] #legend-items > span.band {
   height: 21px;
   line-height: 21px;
   padding: 0 6px;
@@ -1653,8 +1650,8 @@ main:has(#panel:not([hidden])) #change-cloud {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(min(128px, 100%), 1fr) minmax(0, 1fr);
   }
-  /* C4 Classic has taller bands: in the split, keep enough room for the legend and the buttons above the code */
-  main:has(#legend[data-classic="true"]):not(.screen-code-only):not(.screen-diagram-only) {
+  /* the bands are taller: in the split, keep enough room for the legend and the buttons above the code */
+  main:has(#legend[data-look="bands"]):not(.screen-code-only):not(.screen-diagram-only) {
     grid-template-rows: minmax(min(245px, calc(100% - 48px)), 1fr) minmax(0, 1fr);
   }
   main.screen-code-only,
@@ -1662,12 +1659,12 @@ main:has(#panel:not([hidden])) #change-cloud {
     grid-template-rows: minmax(0, 1fr);
   }
   /* on a narrow screen the five bands use the full width above the row of undo, redo and controls */
-  #canvas:has(#legend[data-classic="true"]) #legend {
+  #canvas:has(#legend[data-look="bands"]) #legend {
     left: var(--edge);
     max-width: calc(100% - 2 * var(--edge));
     bottom: calc(var(--edge) + var(--group) + 4px);
   }
-  #canvas:has(#legend[data-classic="true"]) #history {
+  #canvas:has(#legend[data-look="bands"]) #history {
     bottom: var(--edge);
   }
   #code-panel {
@@ -1761,7 +1758,7 @@ main:has(#panel:not([hidden])) #change-cloud {
 }
 @media (min-width: 450px) and (max-width: 860px) {
   /* from here the five bands fit in two rows: the split needs less height for the legend, and the code keeps its room */
-  main:has(#legend[data-classic="true"]):not(.screen-code-only):not(.screen-diagram-only) {
+  main:has(#legend[data-look="bands"]):not(.screen-code-only):not(.screen-diagram-only) {
     grid-template-rows: minmax(min(173px, calc(100% - 48px)), 1fr) minmax(0, 1fr);
   }
 }

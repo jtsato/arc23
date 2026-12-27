@@ -7,14 +7,14 @@
       e.labels.length > 2
         ? [...wrapEven(e.labels[0], 19), `+${e.labels.length - 1}`]
         : e.labels.flatMap(s => wrapEven(s, 19)),
-    protocolText = (e, isC4) => [...e.techs, ...(isC4 && e.dash ? ['async'] : [])].join(', ');
+    protocolText = (e, { writesAsync }) => [...e.techs, ...(writesAsync && e.dash ? ['async'] : [])].join(', ');
 
   // The blocks of the text of an arrow, each with its sentence and its protocol. Two sentences gathered in one arrow
   // are two blocks; with three or more there is only the first one and "+N". A protocol that both share is told once,
   // in a block of its own. A connection with no text only shows in its protocol
   const BLOCK_GAP = 8;
-  const textBlocks = (e, isC4) => {
-    const whole = [{ sentence: sentenceLines(e), tech: protocolText(e, isC4) }];
+  const textBlocks = (e, arrows) => {
+    const whole = [{ sentence: sentenceLines(e), tech: protocolText(e, arrows) }];
     if (e.labels.length !== 2) return whole;
     const parts = [...e.labels, '']
       .map(label => {
@@ -27,7 +27,7 @@
       ),
       blocks = parts.map(p => ({
         sentence: p.label ? wrapEven(p.label, 19) : [],
-        tech: same ? '' : protocolText({ techs: p.techs, dash: e.dash }, isC4),
+        tech: same ? '' : protocolText({ techs: p.techs, dash: e.dash }, arrows),
       }));
     if (same) blocks.push({ sentence: [], tech: whole[0].tech });
     return blocks.filter(b => b.sentence.length || b.tech);
@@ -59,12 +59,19 @@
     // in a vertical drawing, a text of blocks is tall enough to reach the head of its arrow: room for the head
     headRoom = (lines, horizontal) => (!horizontal && lines.length && lines[lines.length - 1][2] ? 24 : 0);
 
-  // half the width of the letters of a text of an arrow. In C4 its font is narrower than emWidth counts
-  const inkOf = (e, isC4) =>
+  // half the width of the letters of a text of an arrow, in the sizes of the style
+  const inkOf = (e, { size, techSize }) =>
     Math.max(
       0,
-      ...e.text.map((t, j) => emWidth(t) * (isC4 ? (e.isTech[j] ? 11.5 : 13.5) : e.isTech[j] ? 12.5 : 15)),
+      ...e.text.map((t, j) => emWidth(t) * (e.isTech[j] ? techSize : size)),
     ) / 2;
+
+  // the rectangle that the texts of the arrows leave for the title of the frame, as its middle and half its size
+  const titleSpot = ({ titleWidth, style }, titleAt, titleBase) => {
+    const { align, middle, halfHeight } = style.frame.title,
+      half = titleWidth / 2;
+    return [align === 'left' ? titleAt + half : titleAt, titleBase + middle, half, halfHeight];
+  };
 
   // the distance from a point to a stretch of a line
   const toSegment = (x, y, [ax, ay], [bx, by]) => {
@@ -85,7 +92,7 @@
   // text moves, and the bounds do not grow, which would change the size of the image and maybe its direction
   function offFrame(scene, view) {
     const { frame, nodes, edges, labelBoxes } = scene,
-      isC4 = view.style === 'c4',
+      { text } = view.style.arrows,
       [left, top, right, bottom] = frame,
       [bx, by, bw, bh] = scene.bounds,
       // in a level with nothing inside, the frame is a box with texts of its own
@@ -94,23 +101,17 @@
       rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
       outside = r => !meet(r, [left - 2, top - 2, right + 2, bottom + 2]),
       inside = r => r[0] > left + 2 && r[2] < right - 2 && r[1] > top + 2 && r[3] < bottom - 2,
-      blocked = nodes.map(n => [n.x - 7, n.y - 7, n.x + BOX_WIDTH + 13, n.y + BOX_HEIGHT + 13]),
-      half = view.titleWidth / 2;
-    if (!empty && scene.titleAt !== null)
-      blocked.push(
-        isC4
-          ? rect(scene.titleAt + half, scene.titleBase - 29, half, 22)
-          : rect(scene.titleAt, scene.titleBase + 33, half, 16),
-      );
+      blocked = nodes.map(n => [n.x - 7, n.y - 7, n.x + BOX_WIDTH + 13, n.y + BOX_HEIGHT + 13]);
+    if (!empty && scene.titleAt !== null) blocked.push(rect(...titleSpot(view, scene.titleAt, scene.titleBase)));
     blocked.push(...edges.map(e => headOf(e.pts)));
     const written = edges.filter(e => e.text.length),
       // the room a text needs: the one kept for it, or more when its letters are wide
-      room = written.map((e, i) => Math.max(labelBoxes[i][2], inkOf(e, isC4) * 1.1 + 2));
+      room = written.map((e, i) => Math.max(labelBoxes[i][2], inkOf(e, text) * 1.1 + 2));
     written.forEach((e, i) => {
       const label = labelBoxes[i],
         [x, y, , h] = label,
         w = room[i],
-        seen = rect(x, y, inkOf(e, isC4) * (isC4 ? 0.9 : 1) - 1, h - 4);
+        seen = rect(x, y, inkOf(e, text) * text.seen - 1, h - 4);
       if (!meet(seen, frame) || (seen[0] > left && seen[2] < right && seen[1] > top && seen[3] < bottom)) return;
       const others = edges.filter(q => q !== e),
         paired = others.some(q => (q.a === e.a && q.b === e.b) || (q.a === e.b && q.b === e.a));
@@ -184,16 +185,10 @@
 
   // The spot of the text of each arrow. It writes the lines of the text in each edge, and gives the rectangles: the one
   // of the title of the frame, if any, and from firstLabel on one for each edge
-  function placeLabels(view, horizontal, { nodes, edges, frame, titleAt, titleBase, curvedC4 }) {
-    const isC4 = view.style === 'c4';
+  function placeLabels(view, horizontal, { nodes, edges, frame, titleAt, titleBase, bends }) {
     const labels = [];
     // the texts of the arrows avoid the title of the frame
-    if (titleAt !== null)
-      labels.push(
-        isC4
-          ? [titleAt + view.titleWidth / 2, titleBase - 29, view.titleWidth / 2, 22]
-          : [titleAt, titleBase + 33, view.titleWidth / 2, 16],
-      );
+    if (titleAt !== null) labels.push(titleSpot(view, titleAt, titleBase));
     const firstLabel = labels.length;
     // label: the most central point of the line that hits no box, label or other line.
     // When the line is crowded, or there is another arrow between the same boxes, it may sit beside the line
@@ -210,7 +205,7 @@
       const w = Math.max(0, ...e.text.map((t, i) => t.length * (e.isTech[i] ? 3.5 : 4.2))) + 6,
         h = e.text.length * 9 + 3 + (e.shift[e.shift.length - 1] || 0),
         // in the second try, two texts that only touch are fine, as in labelsOverlap
-        slack = isC4 && i !== undefined ? 3 : 0,
+        slack = i !== undefined ? view.style.arrows.text.slack : 0,
         al = [0];
       e.pts.forEach((p, i) => {
         if (i) al.push(al[i - 1] + Math.hypot(p[0] - e.pts[i - 1][0], p[1] - e.pts[i - 1][1]));
@@ -242,10 +237,10 @@
             // it only grows: a spot that is already not the best one needs no more counting
             if (c >= best) break;
             if (q !== e && someNear(q.pts, stretches.get(q), x - w - 1, y - h - 1, x + w + 1, y + h + 1, under)) {
-              c += parent.includes(q) || curvedC4 ? 20 : 5;
+              c += parent.includes(q) || bends ? 20 : 5;
               // curves come closer to the texts of one another: with them, a line through the middle of a text is worse
               const through = p => Math.abs(p[0] - x) < w * 0.7 && Math.abs(p[1] - y) < h;
-              if (curvedC4 && someNear(q.pts, stretches.get(q), x - w, y - h, x + w, y + h, through)) c += 20;
+              if (bends && someNear(q.pts, stretches.get(q), x - w, y - h, x + w, y + h, through)) c += 20;
             }
           }
           return c;

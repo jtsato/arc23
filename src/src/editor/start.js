@@ -1,6 +1,6 @@
 // Starts the editor: the drawing, the style and the theme of the last visit.
 (Arc23 => {
-  const { editor, parse, STYLES } = Arc23;
+  const { editor, parse, STYLES, DEFAULT_STYLE } = Arc23;
 
   const {
     state,
@@ -31,7 +31,7 @@
         state.theme = localStorage.getItem('tema-v1');
       } catch {}
     if (state.theme !== 'dark') state.theme = 'light';
-    if (!STYLES.includes(state.style)) state.style = 'sketch';
+    if (!STYLES.includes(state.style)) state.style = DEFAULT_STYLE;
     // the drawing of this tab; in a new tab, the last one used
     const list = readRecent();
     let id = saved?.i;

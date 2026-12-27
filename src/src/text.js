@@ -26,5 +26,11 @@
 
   const fitFontSize = (s, max, w, f = 0.58) => Math.min(max, w / (s.length * f || 1));
 
-  Object.assign(Arc23, { escapeXml, wrapEven, wrap, fitFontSize });
+  // The texts of a box under its title, in a few short lines, for a copy to another tool: the technology and the description
+  const boxLines = ({ tech, description }) => [
+    ...(tech ? wrap(`[${tech}]`, 25).slice(0, 2) : []),
+    ...(description === tech ? [] : wrap(description, 25).slice(0, 3)),
+  ];
+
+  Object.assign(Arc23, { boxLines, escapeXml, wrapEven, wrap, fitFontSize });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

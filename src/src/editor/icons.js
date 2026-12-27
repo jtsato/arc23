@@ -11,6 +11,7 @@
     chevron: '<path d="m3 6 5 5 5-5"/>',
     pencil: '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 3L8 18.5zM14 6.5l3.5 3.5"/>',
     boxes: '<rect x="8" y="3" width="8" height="6" rx="1"/><rect x="2.5" y="15" width="8" height="6" rx="1"/><rect x="13.5" y="15" width="8" height="6" rx="1"/><path d="M12 9v3M6.5 15v-3h11v3"/>',
+    'boxes-filled': '<rect x="8" y="3" width="8" height="6" rx="1" fill="currentColor"/><rect x="2.5" y="15" width="8" height="6" rx="1" fill="currentColor"/><rect x="13.5" y="15" width="8" height="6" rx="1" fill="currentColor"/><path d="M12 9v3M6.5 15v-3h11v3"/>',
     'lines-indented': '<path d="M4 5.5h16M9 10h11M9 14.5h8M4 19h16"/>',
     'arrow-back': '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>',
     'arrow-forward': '<path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/>',

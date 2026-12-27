@@ -5,16 +5,15 @@
   const BOX_WIDTH = 204,
     BOX_HEIGHT = 158;
 
-  // The title of a frame has a band of its own, at the top in Sketch and at the bottom in C4, that no box enters. With
-  // nothing inside, there is no band. These are its heights, multiples of 8
-  const TITLE_BAND = { sketch: 80, c4: 88 };
-  // the room between the frame and its inner boxes: left, top, right and bottom
-  const frameMargins = (isC4, empty) =>
-    isC4 ? [26, 30, 26, empty ? 66 : TITLE_BAND.c4] : [24, empty ? 60 : TITLE_BAND.sketch, 30, 36];
-  // the height that the title is placed from, which keeps it in the middle of its band: it hangs from it in Sketch, and
-  // stands on it in C4
-  const titleBaseOf = (isC4, [, top, , bottom], empty) =>
-    isC4 ? bottom - (empty ? 0 : TITLE_BAND.c4 / 2 - 28) : top + (empty ? 0 : TITLE_BAND.sketch / 2 - 32);
+  // The title of a frame has a band of its own, that no box enters. With nothing inside, there is no band. The style says
+  // how high it is, inside the room between the frame and its inner boxes: left, top, right and bottom
+  const frameMargins = ({ frame }, empty) => (empty ? frame.emptyMargins : frame.margins);
+  // the height that the title is placed from, which keeps it in the middle of its band: it hangs from the top of the
+  // frame, or stands on its bottom
+  const titleBaseOf = ({ frame: { title } }, [, top, , bottom], empty) => {
+    const offset = empty ? 0 : title.offset;
+    return title.side === 'bottom' ? bottom - offset : top + offset;
+  };
 
   // the spot of x beside y; an outer box always stays outside the frame
   function slotBeside(x, y, side, scene, others = [], own = false) {
@@ -305,7 +304,7 @@
     });
   }
 
-  // ---------- Sketch style
+  // ---------- what the drawings are written with
   const pathData = p => 'M' + p.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L');
 
   const arrowHead = p => {
@@ -315,7 +314,7 @@
     return [0.45, -0.45].map(d => [u - 15 * Math.cos(t + d), v - 15 * Math.sin(t + d)]);
   };
 
-  // How wide each kind of letter is, in ems, which fits Comic Relief and the fonts of C4. The first that fits counts
+  // How wide each kind of letter is, in ems, which fits the fonts of every style. The first that fits counts
   const LETTER_WIDTHS = [
     [/[ !'(),.:;I[\]ijl|{}]/, 0.32],
     [/[frt"\-/]/, 0.43],

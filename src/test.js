@@ -758,11 +758,13 @@ test('the icons of the screen are all in one file, each one is used, and none is
     html = read('editor.html'),
     page = [...html.matchAll(/<ui-icon name="([^"]+)"/g)].map(m => m[1]),
     code = filesIn('editor').filter(f => f !== 'editor/icons.js').map(f => read('src/' + f)).join('\n'),
+    // the ones of the menu of styles, which each style chooses
+    styles = Arc23.STYLE_LIST.map(s => s.icon),
     called = [...code.matchAll(/\b(?:interfaceIcon|lineIcon)\('([^']+)'/g)].map(m => m[1]),
     // the lists that give each button its icon
     listed = [...code.matchAll(/const (?:TOOL|MENU|WAY)_ICONS = \{([^}]*)\}/g)].flatMap(m => [...m[1].matchAll(/: '([^']+)'/g)].map(x => x[1]));
   assert.equal(new Set(icons.map(m => m[2])).size, names.length, 'no drawing twice');
-  assert.deepEqual([...new Set([...page, ...called, ...listed])].sort(), [...names].sort());
+  assert.deepEqual([...new Set([...page, ...called, ...listed, ...styles])].sort(), [...names].sort());
   assert.doesNotMatch(html, /<svg (?!id="drawing")/);
   // the other frames are the ones of the icons of the types and of the legend, which come from the core
   for (const [svg] of code.matchAll(/<svg .*/g)) assert.match(svg, /\$\{(?:iconSvg|legendIconSvg)\(/, svg);
@@ -862,6 +864,90 @@ test('a new cloud needs only its file and its line in the page and in the list o
   assert.deepEqual(core.CHANGE_CLOUDS.map(c => c.id), CLOUDS);
   assert.deepEqual(convert('nimbusrun', 'aws', core).changed, []);
   assert.equal(convert('pubsub', 'aws', core).changed[0].to, 'sqs');
+});
+
+// the style that does not exist, which the browser tests share
+const BLUEPRINT = read('style.fixture.js');
+
+// a copy of the tool with that style: its file, and its line in the page and in the list of Node
+const toolWithBlueprint = () =>
+  copyOfTool((edit, folder) => {
+    fs.mkdirSync(path.join(folder, 'src/notations/blueprint'));
+    fs.writeFileSync(path.join(folder, 'src/notations/blueprint/style.js'), BLUEPRINT);
+    edit('editor.html', t => t.replace(/( *<script src="src\/notations\/)sketch(\/style\.js"><\/script>\r?\n)/, '$&$1blueprint$2'));
+    edit('src/index.js', t => t.replace("'notations/sketch/style',", "$& 'notations/blueprint/style',"));
+  });
+
+test('a new style needs only its file and its line in the page and in the list of Node', () => {
+  const d = toolWithBlueprint(),
+    file = path.join(d, 'm.arc'),
+    run = (...a) => spawnSync('node', [path.join(d, 'cli.js'), ...a], { encoding: 'utf8' }),
+    images = (style, folder, ...more) => {
+      const r = run(file, folder, '--style', style, ...more);
+      assert.equal(r.status, 0, r.stderr);
+      return Object.fromEntries(fs.readdirSync(folder).map(f => [f, fs.readFileSync(path.join(folder, f), 'utf8')]));
+    };
+  assert.match(fs.readFileSync(path.join(d, 'editor.html'), 'utf8'), /notations\/blueprint\/style\.js/);
+  fs.writeFileSync(file, 'u = person "User"\ns = system "Shop" {\n  a = service "API" "Sells"\n  b = database "Data"\n  a -> b "Reads" "SQL"\n}\nu --> s.a "Buys"');
+  // the command line: the list of styles, in the place its file says, and its themes
+  assert.match(run().stderr, /\[--style sketch\|blueprint\|c4\|c4-classic\] \[--theme light\|dark\]/);
+  assert.match(run(file, path.join(d, 'x'), '--style', 'blueprint', '--theme', 'pink').stderr, /^blueprint does not have the theme "pink"\. Use light or dark\./);
+  // the drawing, with its legend, font, frame and colors
+  const light = images('blueprint', path.join(d, 'light')),
+    dark = images('blueprint', path.join(d, 'dark'), '--theme', 'dark');
+  assert.deepEqual(Object.keys(light), ['overview.svg', 's.svg']);
+  for (const text of ['font-family="monospace"', '<title>Plan of s</title>', '>Shop</text>', '>API</text>', '>Reads</text>', '>[SQL]</text>', '>Plan service</text>', '>Plan other</text>', '#fdfdf5'])
+    assert.ok(light['s.svg'].includes(text), text);
+  assert.doesNotMatch(light['s.svg'], /\[async\]|@font-face|undefined|NaN/);
+  assert.ok(dark['s.svg'].includes('#101820') && !dark['s.svg'].includes('#fdfdf5'));
+  // the other styles stay as they were
+  for (const style of Arc23.STYLES) {
+    const model = Arc23.parse(fs.readFileSync(file, 'utf8')),
+      found = images(style, path.join(d, style));
+    assert.equal(found['overview.svg'], Arc23.renderSvg(model, '', 'auto', style), style);
+    assert.equal(found['s.svg'], Arc23.renderSvg(model, 's', 'auto', style), style);
+  }
+  const core = require(path.join(d, 'src/index.js'));
+  assert.deepEqual([core.warnings, core.DEFAULT_STYLE, core.styleOf('blueprint').id], [[], 'sketch', 'blueprint']);
+});
+
+// The words of the names of the styles in a file, from its code. What only points to the file of a style is left out, as is
+// what is not code: comments, colors, the paths of the icons, the font and the description of the page for search engines.
+// A name made in parts while running, such as 'sk' + 'etch', is not seen
+const styleWords = (file, text) => {
+  const strings = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/.source,
+    // a string goes first, and stays: what looks like a comment inside it is not one
+    comments = new RegExp(`${strings}|/\\*[\\s\\S]*?\\*/|(?<=^|\\s)//.*$`, 'gm'),
+    words = new RegExp(`.{0,30}(?:${[...new Set(Arc23.STYLES.flatMap(s => s.split('-')))].join('|')}|esbo[cç]o|clássico).{0,20}`, 'gi'),
+    code = text
+      .replace(file.endsWith('.html') ? /<!--[\s\S]*?-->|<meta\s+name="claude:search"[^>]*>/g : comments, m => (/^['"]/.test(m) ? m : ''))
+      .replace(/<script src="src\/(?:notations|exports\/\w+)\/[\w/-]+\.js"><\/script>/g, '')
+      .replace(file === 'src/index.js' ? /^ *'notations\/[\w/-]+',$/gm : /$^/, '')
+      .replace(/#[0-9a-f]{3,8}\b|\bd="[^"$]*"|[A-Za-z0-9+/=]{100,}/gi, '');
+  return [...code.matchAll(words)].map(m => `${file}: ${m[0].trim()}`);
+};
+
+test('outside its folder, its translations and colors.js, no file names a style', () => {
+  const own = /^(?:notations\/|exports\/\w+\/)/,
+    files = ['editor.html', 'cli.js', 'manual.js', 'clouds.js', 'src/editor/editor.css', ...filesIn().filter(f => !own.test(f)).map(f => 'src/' + f)];
+  assert.ok(files.length > 60, 'every file was read');
+  assert.deepEqual(files.flatMap(f => styleWords(f, read(f))), []);
+  // each translation has the name of its style, and a copy without the one of a style uses its generic one
+  for (const folder of ['exports/drawio', 'exports/excalidraw'])
+    assert.deepEqual(filesIn(folder).map(f => path.basename(f, '.js')).sort(), [...Arc23.STYLES].sort());
+  // and the reader sees a name wherever the code may have one
+  for (const [file, text] of [
+    ['src/editor/x.js', "if (state.style === 'sketch') draw();"],
+    ['src/layout/x.js', 'const curvedC4 = 1; // no'],
+    ['src/exports/x.js', "f(scene.style.id !== 'c4-classic');"],
+    ['src/editor/editor.css', '#canvas.c4 #drawing { color: red }'],
+    ['editor.html', '<button data-style="sketch">'],
+    ['src/locales/x.js', "'style.a': 'Esboço',"],
+    ['cli.js', '`[--style sketch|other]`'],
+    ['src/editor/x.js', "const u = 'a // b', s = 'sketch';"],
+    ['src/editor/x.js', "`<path d=\"${style === 'sketch' ? a : b}\"/>`"],
+  ])
+    assert.equal(styleWords(file, text).length, 1, text);
 });
 
 test('managedkafka, nosql and warehouse: technology, role, icon and shape', () => {
@@ -1727,6 +1813,12 @@ test('every text the screen uses exists, and every text is used', () => {
   for (const k of kinds) used.add('kind.' + k);
   // a cloud may have its own title for the list of its types
   for (const { id } of Arc23.CLOUD_LIST) if (en['types.' + id]) used.add('types.' + id);
+  // what each style says: its name, its choice in the Preferences and the names of its legend
+  for (const { id, arrows } of Arc23.STYLE_LIST) {
+    used.add('style.' + id);
+    if (arrows.choice) used.add('menu.' + arrows.choice.id);
+  }
+  for (const f of filesIn('notations')) for (const [, key] of read('src/' + f).matchAll(/'(legend\.\w+)'/g)) used.add(key);
   for (const k of ['select', 'connect', 'more', ...toolbar]) used.add('tool.' + k);
   for (const k of ['select', 'connect', 'more']) used.add(`tool.${k}Title`);
   for (const k of ['below', 'above', 'right', 'left']) ['side.', 'drop.'].forEach(p => used.add(p + k));
@@ -1867,7 +1959,7 @@ test('the names written in two places agree: the types, the roles and the legend
       .match(new RegExp(`const ${name} = \\{\n([\\s\\S]*?)\n  \\};`))[1],
     entries = text => [...text.matchAll(/^\s*'?([\w ]+?)'?: '([^']*)',$/gm)].map(m => [m[1], m[2]]),
     kinds = entries(block('src/editor/page.js', 'KIND_NAMES')),
-    classic = entries(block('src/editor/canvas/view.js', 'CLASSIC_NAMES')),
+    classic = entries(block('src/notations/c4-classic/style.js', 'CLASSIC_NAMES')),
     colors = [...block('src/notations/c4-classic/style.js', 'CLASSIC_COLORS').matchAll(/^\s*'?([\w ]+?)'?: \[/gm)].map(m => m[1]);
   const written = prefix => Object.entries(TEXTS.en).filter(([k]) => k.startsWith(prefix));
   assert.deepEqual(written('kind.').sort(), kinds.map(([k, name]) => ['kind.' + k, name]).sort());
@@ -1889,7 +1981,7 @@ test('an external system is called so in C4, and the boxes stay where they were'
   assert.equal(Arc23.c4Type(M, M.nodes.get('s.pay')), 'External System');
   assert.equal(Arc23.c4Type(M, M.nodes.get('s')), 'Software System');
   // the label of an external box, longer or shorter, does not move the boxes
-  const height = 321 + Arc23.frameMargins(true)[3];
+  const height = 321 + Arc23.frameMargins(Arc23.styleOf('c4'))[3];
   const boxes = {
     '': 'u 0,-84; s 400,-79; bank 800,-79 in -20,-104,1044,203',
     s: `s.api 400,637; s.pay 800,544; u 0,632; bank 1200,694 in -20,494,1444,${height}`,
@@ -2209,7 +2301,7 @@ const MODELS = ['example', '../tests/models'].flatMap(folder =>
 );
 const BOX = [204, 158];
 // how high the band of the title of a frame is, and where: at its top in Sketch and at its bottom in C4
-const bandHeight = isC4 => Arc23.frameMargins(isC4)[isC4 ? 3 : 1],
+const bandHeight = isC4 => Arc23.frameMargins(Arc23.styleOf(isC4 ? 'c4' : 'sketch'))[isC4 ? 3 : 1],
   bandOf = (isC4, [x0, y0, x1, y1]) => [x0, isC4 ? y1 - bandHeight(isC4) : y0, x1, isC4 ? y1 : y0 + bandHeight(isC4)];
 // positions fixed by the person, on every side, and a box with no connection
 const PLACED =
@@ -2217,7 +2309,7 @@ const PLACED =
 
 // the lines of the title, as drawn
 function assertTitleInBand(scene, model, level, where) {
-  const isC4 = scene.style !== 'sketch',
+  const isC4 = scene.style.id !== 'sketch',
     [, y0, , y1] = bandOf(isC4, scene.frame),
     svg = Arc23.paint(scene, model, level, false);
   for (const size of isC4 ? [18, 12] : [22]) {
