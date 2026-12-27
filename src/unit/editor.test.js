@@ -205,6 +205,13 @@ test('what is kept in the browser keeps its keys, and a storage blocked, full or
   for (const name of names) assert.deepEqual([blocked.readSaved(name), blocked.readSavedData(name), blocked.save(name, 'x')], [null, null, false], name);
 });
 
+// a search shows it below the name of the page, and cuts it after about 160 characters
+test('the page has a description for the search engines', () => {
+  const found = [...read('editor.html').matchAll(/<meta\s+name="description"\s+content="([^"]*)"/g)].map(m => m[1]);
+  assert.equal(found.length, 1);
+  assert.ok(found[0].length >= 50 && found[0].length <= 160, String(found[0].length));
+});
+
 test('the icons of the screen are all in one file, each one is used, and none is drawn anywhere else', () => {
   const icons = [...read('src/editor/icons.js').match(/const SHAPES = \{\n([\s\S]*?)\n  \};/)[1].matchAll(/^    '?([\w-]+)'?: '(.*)',$/gm)],
     names = icons.map(m => m[1]),
