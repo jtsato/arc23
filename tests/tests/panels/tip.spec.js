@@ -109,6 +109,7 @@ for (const [width, height] of [
     const { page } = editor;
     await editor.open('');
     await page.setViewportSize({ width, height });
+    await editor.painted();
     const names = await page
       .locator('#toolbar button:visible')
       .evaluateAll(l => l.map(b => (b.getAttribute('aria-label') || b.textContent) + (b.getAttribute('aria-keyshortcuts') || '')));
@@ -194,14 +195,14 @@ test.describe('by touch', () => {
   test('a held finger shows the name and adds nothing; a quick tap adds', async ({ editor }) => {
     await editor.open('');
     await editor.page.clock.install();
-    const f = await finger(editor, 'Person');
+    const f = await finger(editor, 'System');
     await f.down();
     await editor.page.clock.runFor(400);
     await expect(tip(editor)).toBeHidden();
     await editor.page.clock.runFor(200);
-    await expect(tip(editor)).toHaveText('Person');
+    await expect(tip(editor)).toHaveText('System');
     const t = await tip(editor).boundingBox(),
-      b = await button(editor, 'Person').boundingBox();
+      b = await button(editor, 'System').boundingBox();
     expect(t.y).toBeGreaterThan(b.y + b.height);
     expect(t.x).toBeGreaterThanOrEqual(0);
     expect(t.x + t.width).toBeLessThanOrEqual(390);
@@ -209,8 +210,8 @@ test.describe('by touch', () => {
     await expect(tip(editor)).toBeHidden();
     await editor.page.clock.runFor(500);
     expect(await editor.text()).toBe('');
-    await button(editor, 'Person').tap();
-    await expect(editor.code).toHaveValue(/person/);
+    await button(editor, 'System').tap();
+    await expect(editor.code).toHaveValue(/system/);
     await expect(tip(editor)).toBeHidden();
   });
 });

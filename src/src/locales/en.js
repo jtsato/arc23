@@ -80,6 +80,8 @@
     'bar.helpTitle': 'Keyboard shortcuts (?)',
     'bar.openFile': 'Open a model file',
 
+    'tool.hand': 'Hand',
+    'tool.handTitle': 'Move the screen, and open a box with one click. With another tool, hold the space bar',
     'tool.select': 'Select',
     'tool.selectTitle':
       'Select and move boxes; drag the background to select several. Click again for the hand, that moves the screen and opens a box with one click',

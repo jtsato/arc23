@@ -21,7 +21,7 @@
     legendSpace,
   } = editor;
 
-  const TOOL_ICONS = { select: 'pointer', connect: 'arrow', more: 'dots', client: 'screen-and-phone' },
+  const TOOL_ICONS = { hand: 'open-hand', select: 'pointer', connect: 'arrow', more: 'dots', client: 'screen-and-phone' },
     buttonContent = id =>
       lineIcon(TOOL_ICONS[id], 1.7) + '<span class="only-read"></span>',
     toolButton = id => `<button type="button" data-tool="${id}">${buttonContent(id)}</button>`;
@@ -33,7 +33,10 @@
   };
   const CLIENT_KINDS = ['web', 'mobile'];
 
-  $('toolbar').innerHTML = toolButton('select') + toolButton('connect') + '<hr>' + toolButton('more');
+  // one of them is always marked: the tool in use. setMode marks it, also when the editor opens
+  const MODES = ['hand', 'select', 'connect'];
+
+  $('toolbar').innerHTML = MODES.map(toolButton).join('') + '<hr>' + toolButton('more');
 
   const moreButton = $('toolbar').querySelector('[data-tool=more]');
 
@@ -58,23 +61,44 @@
         if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
       });
 
-  // the order in which the buttons of the types leave the toolbar. The last one, External, never does
-  let leaves = [];
+  // the order in which the buttons of the types leave the toolbar: from position 10 up to 3, and only then System and
+  // Person, with External last of all
+  const leavesStanding = types => [...types.slice(2, -1).reverse(), 'system', 'person', types.at(-1)];
+  // where the toolbar lies down, on a narrow screen, the ones that stay to the end are System, Database and Service
+  const leavesLying = ([person, system, client, service, database, ...rest]) => [
+    ...rest.slice(0, -1).reverse(),
+    rest.at(-1),
+    client,
+    person,
+    system,
+    database,
+    service,
+  ];
 
   // takes from the toolbar, one by one, the types that do not fit in its room. It starts from all of them, so that the
-  // same size always gives the same toolbar. They are all in More types. Where not even that is enough, undo and redo go to
-  // the row of the legend. System and Person only leave a window too low for anything else
+  // same size always gives the same toolbar. They are all in More types. Before that, where a few pixels less of space
+  // between the groups (.tight) are enough, as with a legend of three rows, none leaves. Where not even that is enough, undo and redo go to
+  // the row of the legend
   const fitToolbar = () => {
     const bar = $('toolbar'),
-      types = [...bar.querySelectorAll('[data-kind],#client')];
-    const spills = () => bar.scrollHeight > bar.clientHeight || bar.scrollWidth > bar.clientWidth;
+      types = [...bar.querySelectorAll('[data-kind],#client')],
+      idOf = b => b.dataset.kind || b.id,
+      leaves = (isNarrow() ? leavesLying : leavesStanding)(types.map(idOf));
+    // only along the toolbar: across it, the name of a cloud may be a little wider than its button
+    const spills = () => (isNarrow() ? bar.scrollWidth > bar.clientWidth : bar.scrollHeight > bar.clientHeight);
     const fit = low => {
+      const tighten = on => $('tools').classList.toggle('tight', on);
       $('tools').classList.toggle('low', low);
+      tighten(false);
       // the legend ends where the group at the right starts. Rounded up: offsetWidth may round down, over the gap
       $('canvas').style.setProperty('--controls-width', Math.ceil($('controls').getBoundingClientRect().width) + 'px');
       legendSpace();
       types.forEach(b => (b.hidden = false));
-      leaves.every(k => spills() && (types.find(b => (b.dataset.kind || b.id) === k).hidden = true));
+      if (!low && spills()) {
+        tighten(true);
+        if (spills()) tighten(false);
+      }
+      leaves.every(k => spills() && (types.find(b => idOf(b) === k).hidden = true));
     };
     fit(false);
     if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
@@ -91,8 +115,6 @@
 
   // whoever puts other types fits the toolbar after it
   const putTypes = ({ toolbar: types }) => {
-    // from position 10 up to 3, and only then System and Person
-    leaves = [...types.slice(2, -1).reverse(), 'system', 'person'];
     $('toolbar')
       .querySelectorAll('[data-kind],#client')
       .forEach(b => b.remove());
@@ -204,11 +226,11 @@
   // hand: moves the screen and opens boxes; select: chooses and moves boxes; connect: creates arrows
   function setMode(m) {
     state.mode = m;
+    // chosen while the space bar is held, it is also the one to go back to
+    if (state.heldMode) state.heldMode = m;
     state.linkFrom = null;
     updateCanvasClass();
-    $('toolbar')
-      .querySelectorAll('[data-tool=select],[data-tool=connect]')
-      .forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === m));
+    for (const tool of MODES) $('toolbar').querySelector(`[data-tool=${tool}]`).setAttribute('aria-pressed', tool === m);
     drawOverlay();
     if (m !== 'connect') $('toast').hidden = true;
   }
@@ -257,7 +279,7 @@
 
   $('types-search').addEventListener('input', listTypes);
 
-  // clicking the active tool again goes back to the hand
+  // clicking the active tool again goes back to the hand, which stays when clicked again
   const toggleTool = m => {
     state.lastTap = [0, ''];
     clearSelection();

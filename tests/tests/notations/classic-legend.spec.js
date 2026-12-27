@@ -221,6 +221,46 @@ for (const locale of ['en-US', 'pt-BR'])
       });
     });
 
+// the fonts of other systems are wider, and the bands may take three rows. Where a font is missing, the spacing stands for it
+for (const locale of ['en-US', 'pt-BR'])
+  for (const [name, css] of [
+    ['the normal font', ''],
+    ['Verdana', 'font-family: Verdana'],
+    ['Verdana spaced by 0.35px', 'font-family: Verdana; letter-spacing: 0.35px'],
+    ['Courier New', 'font-family: "Courier New"'],
+    ['letters spaced by 1.5px', 'letter-spacing: 1.5px'],
+  ])
+    test.describe(`${locale}, ${name}`, () => {
+      test.use({ locale });
+      test('at 1440 x 900 the three styles keep the eleven types in the toolbar', async ({ editor }) => {
+        const { page } = editor;
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(URL);
+        // also in the buttons, which do not take the spacing of the page
+        await page.addStyleTag({ content: `body, button { ${css} }` });
+        await page.locator('#screen-both').click();
+        await page.locator('#source').fill(model('store'));
+        await editor.waitDrawing();
+        // the cloud with the widest name
+        await page.locator('#cloud').click();
+        await page.locator('#clouds [data-cloud=azure]').click();
+        for (const code of ['both', 'diagram'])
+          for (const style of ['sketch', 'c4', 'c4-classic']) {
+            await page.locator('#screen-' + code).click();
+            await editor.setStyle(style);
+            await editor.painted();
+            const where = `${style}, ${code}`,
+              box = i => page.locator(i).boundingBox();
+            await expect(page.locator('#toolbar :is([data-kind], #client)').filter({ visible: true }), where).toHaveCount(11);
+            expect(await page.locator('#toolbar').evaluate(e => e.scrollHeight - e.clientHeight), where).toBe(0);
+            const [bar, history, legend] = await Promise.all(['#toolbar', '#history', '#legend'].map(box));
+            // 8 between the groups; with three rows of bands, 4
+            expect(history.y - bar.y - bar.height, where).toBe(legend.height > 48 ? 4 : 8);
+            expect(legend.y - history.y - history.height, where).toBeGreaterThanOrEqual(4);
+          }
+      });
+    });
+
 for (const [width, height] of [[390, 500], [844, 390], [667, 375], [568, 320]]) {
   for (const diagramOnly of [false, true]) {
     test(`digital-bank legend clears boxes and controls at ${width} x ${height}, diagram only: ${diagramOnly}`, async ({ editor }) => {

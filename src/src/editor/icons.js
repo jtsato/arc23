@@ -24,6 +24,7 @@
     'boxes-across': '<path d="M2.5 7.5H9v9H2.5zM15 7.5h6.5v9H15zM9 12h6"/>',
     'page-with-boxes': '<path d="M5 3h10l4 4v14H5zM15 3v4h4M8 12h3v3H8zM14 16h2M11 13h3v3"/>',
     pointer: '<path d="M5 3l14 8-6 1.6L9.6 19z"/>',
+    'open-hand': '<path d="M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v6M17 9a1.5 1.5 0 013 0v5.5c0 4-2.6 6.5-6.5 6.5-3 0-4.8-1.1-6.2-3.4l-3-4.9a1.5 1.5 0 012.5-1.6L8 13.5"/>',
     arrow: '<path d="M4 20L19 5M10 5h9v9"/>',
     dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
     'screen-and-phone': '<path d="M11 15H3V5h15v3M7 19h4M9 15v4"/><rect x="14" y="11" width="7" height="10" rx="1.5"/>',

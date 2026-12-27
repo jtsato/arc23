@@ -1,5 +1,7 @@
-// With the hand, a box with something inside opens with one click anywhere on it.
-import { test, expect, Editor, STYLES, handFrames, cursorName } from '../../helpers.js';
+// The button of the hand in the toolbar. With the hand, a box with something inside opens with one click anywhere on it.
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { test, expect, Editor, STYLES, TOOL, handFrames, cursorName } from '../../helpers.js';
 
 // B is alone inside A, so it shows where A was: the second click of a double click would fall on it
 const NESTED = 'a = system "A" {\n b = system "B" {\n  c = web "C"\n }\n}\n';
@@ -262,4 +264,106 @@ test('touch: a tap opens a box; panning, pinching and resting two fingers on it 
   expect(await editor.level()).toBe('Overview > A');
   expect(errors).toEqual([]);
   await page.close();
+});
+
+// the tools that are marked as in use, by their names
+const inUse = page =>
+  page.locator('#toolbar [data-tool][aria-pressed=true]').evaluateAll(l => l.map(b => b.dataset.tool));
+
+for (const [locale, name, description] of [
+  ['en-US', 'Hand', /^Move the screen/],
+  ['pt-BR', 'Mão', /^Move a tela/],
+])
+  for (const look of ['light', 'dark', 'forced colors'])
+    test.describe(`${locale}, ${look}`, () => {
+      test.use({ locale });
+      test('the editor opens with the hand marked, with its bar, at any size', async ({ page, editor }) => {
+        if (look === 'forced colors') await page.emulateMedia({ forcedColors: 'active' });
+        for (const [width, height] of [[1440, 900], [1440, 420], [1280, 800], [860, 800], [390, 844], [568, 320]]) {
+          await page.setViewportSize({ width, height });
+          await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+          // the browser keeps the theme from then on
+          if (look === 'dark' && width === 1440 && height === 900) await page.locator('#theme').click();
+          await expect(page.locator('#canvas'), look).toHaveClass(look === 'dark' ? /dark/ : /light/);
+          for (const mode of ['both', 'diagram']) {
+            await page.locator('#screen-' + mode).click();
+            await editor.painted();
+            const where = `${width} x ${height}, ${mode}`,
+              hand = page.locator('#toolbar button').first();
+            await expect(hand, where).toHaveAccessibleName(name);
+            await expect(hand, where).toHaveAccessibleDescription(description);
+            await expect(hand, where).toBeInViewport({ ratio: 1 });
+            expect(await inUse(page), where).toEqual(['hand']);
+            await expect(page.locator('#toolbar [data-tool][aria-pressed=false]'), where).toHaveCount(2);
+            // the bar, and not only the color: at the left or, where the toolbar lies down, under it
+            const [bar, tone, plain] = await hand.evaluate(b => {
+              const s = getComputedStyle(b, '::before');
+              return [[s.borderLeftWidth, s.borderBottomWidth], s.borderLeftColor, getComputedStyle(b).backgroundColor];
+            });
+            expect(bar, where).toEqual(width > 860 ? ['3px', '0px'] : ['0px', '3px']);
+            expect(tone, where).not.toBe(plain);
+          }
+        }
+      });
+    });
+
+test('the button of the hand goes back to it, by mouse and by keyboard', { tag: '@browsers' }, async ({ editor }) => {
+  await editor.open(SIDE);
+  const page = editor.page,
+    hand = editor.button('Hand');
+  await editor.select('A');
+  expect(await inUse(page)).toEqual(['select']);
+  await hand.click();
+  expect(await inUse(page)).toEqual(['hand']);
+  await expect(editor.panel).toBeHidden();
+  // once more keeps it
+  await hand.click();
+  expect(await inUse(page)).toEqual(['hand']);
+  expect(await hover(page, await at(editor, 'A'))).toBe('own zoom-in');
+  await editor.button('Connect').click();
+  expect(await inUse(page)).toEqual(['connect']);
+  await hand.focus();
+  await page.keyboard.press('Enter');
+  expect(await inUse(page)).toEqual(['hand']);
+  await expect(editor.toast).toBeHidden();
+  // V goes to Select and back
+  await page.keyboard.press('v');
+  expect(await inUse(page)).toEqual(['select']);
+  await page.keyboard.press('v');
+  expect(await inUse(page)).toEqual(['hand']);
+  await page.mouse.click(...(await at(editor, 'A')));
+  await levelIs(editor, 'Overview > A');
+});
+
+test('the space bar keeps the tool marked, and the hand chosen while it is held stays', async ({ editor }) => {
+  await editor.open(SIDE);
+  await editor.useSelect();
+  const page = editor.page,
+    p = await at(editor, 'Empty');
+  await page.keyboard.down('Space');
+  expect(await inUse(page)).toEqual(['select']);
+  expect(await hover(page, p)).toBe('own grab');
+  await page.keyboard.up('Space');
+  expect(await inUse(page)).toEqual(['select']);
+  expect(await cursor(page, p)).toBe('pointer');
+  await page.keyboard.down('Space');
+  await editor.button('Hand').click();
+  await page.keyboard.up('Space');
+  expect(await inUse(page)).toEqual(['hand']);
+  // the tool in use is the one that is marked
+  expect(await hover(page, p)).toBe('own grab');
+});
+
+test.describe('by touch, on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test('a tap on the hand goes back to it, and a tap on a box opens it', async ({ editor }) => {
+    await editor.open(SIDE);
+    await editor.hideCode();
+    await editor.button('Select').tap();
+    expect(await inUse(editor.page)).toEqual(['select']);
+    await editor.button('Hand').tap();
+    expect(await inUse(editor.page)).toEqual(['hand']);
+    await editor.page.touchscreen.tap(...(await at(editor, 'A')));
+    await levelIs(editor, 'Overview > A');
+  });
 });

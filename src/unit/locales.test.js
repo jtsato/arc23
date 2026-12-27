@@ -73,8 +73,8 @@ test('every text the screen uses exists, and every text is used', () => {
     if (arrows.choice) used.add('menu.' + arrows.choice.id);
   }
   for (const f of filesIn('notations')) for (const [, key] of read('src/' + f).matchAll(/'(legend\.\w+)'/g)) used.add(key);
-  for (const k of ['select', 'connect', 'more', ...toolbar]) used.add('tool.' + k);
-  for (const k of ['select', 'connect', 'more']) used.add(`tool.${k}Title`);
+  for (const k of ['hand', 'select', 'connect', 'more', ...toolbar]) used.add('tool.' + k);
+  for (const k of ['hand', 'select', 'connect', 'more']) used.add(`tool.${k}Title`);
   for (const k of ['below', 'above', 'right', 'left']) ['side.', 'drop.'].forEach(p => used.add(p + k));
   for (const k of Object.keys(Arc23.ROLE_NAMES)) used.add('role.' + k);
   // the examples of the Menu

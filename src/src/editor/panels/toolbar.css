@@ -90,6 +90,11 @@
   --undo-room: calc(2 * var(--button) + 2 * var(--pad) + var(--gap));
 }
 @media (min-width: 861px) {
+  /* where 14px more keep every type in the toolbar (fitToolbar says so): 4px between the groups, and less around the line */
+  #tools.tight {
+    gap: 4px;
+    margin-bottom: -4px;
+  }
   #tools.low {
     display: contents;
   }
@@ -181,6 +186,9 @@
   border: 0;
   border-top: 1px solid var(--rule);
   margin: var(--pad);
+}
+#tools.tight hr {
+  margin-block: 1px;
 }
 @container (max-width:760px) {
   /* above the group at the right, also with no legend */

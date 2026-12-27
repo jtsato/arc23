@@ -80,6 +80,8 @@
     'bar.helpTitle': 'Atalhos do teclado (?)',
     'bar.openFile': 'Abrir um arquivo de modelo',
 
+    'tool.hand': 'Mão',
+    'tool.handTitle': 'Move a tela e abre uma caixa com um clique. Com outra ferramenta, segure a barra de espaço',
     'tool.select': 'Selecionar',
     'tool.selectTitle':
       'Seleciona e move caixas; arraste o fundo para selecionar várias. Clique de novo para a mão, que move a tela e abre uma caixa com um clique',

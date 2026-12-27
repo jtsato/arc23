@@ -115,7 +115,7 @@ test('the four bars have eleven buttons of types, the pair of each one in the sa
       .evaluateAll(l => l.map(b => b.getAttribute('aria-label') || b.textContent));
   for (const [i, [, short, types]] of BARS.entries()) {
     await choose(editor, CLOUD_NAMES[i]);
-    expect(await names()).toEqual(['Select', 'Connect', 'Cloud: ' + short, ...types, 'More types']);
+    expect(await names()).toEqual(['Hand', 'Select', 'Connect', 'Cloud: ' + short, ...types, 'More types']);
   }
 });
 
@@ -330,9 +330,12 @@ test('in Portuguese, with the names of the products as they are', async ({ edito
   await expect(editor.page.locator('#clients')).toHaveAccessibleName('Cliente');
 });
 
-// the order in which the buttons of the types leave the toolbar: from position 10 up to 3, then System and Person.
-// External never does
-const leaving = all => [...all.slice(2, -1).reverse(), 'system', 'person'];
+// the order in which the buttons of the types leave the toolbar: from position 10 up to 3, then System and Person,
+// and External last of all. On a narrow screen, System, Database and Service are the last ones
+const leaving = (all, narrow) =>
+  narrow
+    ? [...all.slice(5, -1).reverse(), 'external', 'client', 'person', 'system', all[4], all[3]]
+    : [...all.slice(2, -1).reverse(), 'system', 'person', 'external'];
 
 for (const [w, h, code] of [
   [1440, 600],
@@ -375,19 +378,121 @@ for (const [w, h, code] of [
               .locator('#toolbar')
               .evaluate(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]),
           ).toEqual([0, 0]);
-          for (const i of ['[data-tool=select]', '[data-tool=connect]', '#cloud', '[data-tool=more]'])
+          for (const i of ['[data-tool=hand]', '[data-tool=select]', '[data-tool=connect]', '#cloud', '[data-tool=more]'])
             await expect(page.locator('#toolbar ' + i)).toBeInViewport({ ratio: 1 });
-          for (const i of ['#undo', '#redo', '#toolbar [data-kind=external]'])
+          for (const i of ['#undo', '#redo', ...(w > 860 ? ['#toolbar [data-kind=external]'] : [])])
             await expect(page.locator(i)).toBeInViewport({ ratio: 1 });
           // the ones that left are the least used ones, and the others keep their order
           const all = await kindsOf(page.locator(TYPES)),
             there = await kinds(editor),
-            left = leaving(all).slice(0, all.length - there.length);
+            left = leaving(all, w <= 860).slice(0, all.length - there.length);
           expect(all).toHaveLength(11);
           expect(there).toEqual(all.filter(k => !left.includes(k)));
         }
       });
     });
+
+for (const locale of ['en-US', 'pt-BR'])
+  test.describe(`the room of the toolbar, ${locale}`, () => {
+    test.use({ locale });
+
+    test('on a phone it has eight buttons, and More types has the types that left', async ({ page, editor }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+      for (const mode of ['both', 'diagram'])
+        for (const [cloud, service, database] of [
+          ['', 'service', 'database'],
+          ['gcp', 'cloudrun', 'cloudsql'],
+          ['aws', 'fargate', 'rds'],
+          ['azure', 'containerapps', 'azuresql'],
+        ]) {
+          await page.locator('#screen-' + mode).click();
+          await selector(editor).click();
+          await page.locator(`#clouds [data-cloud="${cloud}"]`).click();
+          await editor.painted();
+          const there = page.locator('#toolbar button').filter({ visible: true });
+          expect(await there.evaluateAll(l => l.map(b => b.dataset.tool || b.dataset.kind || b.id)), mode + cloud).toEqual(
+            ['hand', 'select', 'connect', 'cloud', 'system', service, database, 'more'],
+          );
+          for (const b of await there.all()) await expect(b).toBeInViewport({ ratio: 1 });
+          await page.locator('#toolbar [data-tool=more]').click();
+          for (const k of ['person', 'web', 'mobile', 'external'])
+            await expect(page.locator(`#types-list [data-kind=${k}]`)).toBeAttached();
+          await page.keyboard.press('Escape');
+        }
+      await page.locator('#toolbar [data-tool=more]').click();
+      await page.locator('#types-list [data-kind=person]').click();
+      await expect(page.locator('#source')).toHaveValue(/= person /);
+    });
+
+    test('at 1440 x 900 every type is in the toolbar, in the three styles, also with the code open', async ({
+      page,
+      editor,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+      for (const mode of ['both', 'diagram'])
+        for (const style of ['sketch', 'c4', 'c4-classic']) {
+          await page.locator('#screen-' + mode).click();
+          await editor.setStyle(style);
+          await editor.painted();
+          expect(await kinds(editor), `${style}, ${mode}`).toHaveLength(11);
+          await expect(page.locator('#toolbar button').filter({ visible: true })).toHaveCount(16);
+        }
+    });
+  });
+
+for (const locale of ['en-US', 'pt-BR'])
+  test.describe(`a very low window, ${locale}`, () => {
+    test.use({ locale });
+    for (const [width, height] of [[1440, 360], [900, 360], [1440, 380], [900, 390]])
+      test(`More types is whole and opens at ${width} x ${height}`, async ({ page, editor }) => {
+        await page.setViewportSize({ width, height });
+        await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+        const bar = page.locator('#toolbar'),
+          more = bar.locator('[data-tool=more]');
+        await page.locator('#screen-diagram').click();
+        for (const style of width === 1440 ? ['sketch', 'c4', 'c4-classic'] : ['sketch']) {
+          await editor.setStyle(style);
+          await editor.painted();
+          expect(await bar.evaluate(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), style).toEqual([
+            0, 0,
+          ]);
+          for (const i of ['[data-tool=hand]', '[data-tool=select]', '[data-tool=connect]', '#cloud', '[data-tool=more]'])
+            await expect(bar.locator(i), style).toBeInViewport({ ratio: 1 });
+          // where the button shows, with no scroll: a click of Playwright would scroll to it
+          const b = await more.boundingBox();
+          await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+          await expect(page.locator('#types'), style).toBeVisible();
+          await page.keyboard.press('Escape');
+          await expect(page.locator('#types'), style).toBeHidden();
+        }
+      });
+  });
+
+test('a cloud with a name wider than its button takes no type off the standing toolbar', async ({ editor }) => {
+  await openEmpty(editor);
+  const { page } = editor;
+  await page.addStyleTag({ content: '#cloud { letter-spacing: 6px }' });
+  await choose(editor, 'Microsoft Azure');
+  await editor.painted();
+  expect(await page.locator('#toolbar').evaluate(e => e.scrollWidth - e.clientWidth)).toBeGreaterThan(0);
+  expect(await kinds(editor)).toHaveLength(11);
+});
+
+test('only a narrow screen keeps Service and Database to the end, and a wider one gives the others back', async ({
+  editor,
+}) => {
+  await openEmpty(editor);
+  const { page } = editor;
+  await editor.hideCode();
+  await page.setViewportSize({ width: 861, height: 600 });
+  await expect.poll(() => kinds(editor)).toEqual(['person', 'system', 'external']);
+  await page.setViewportSize({ width: 390, height: 600 });
+  await expect.poll(() => kinds(editor)).toEqual(['system', 'service', 'database']);
+  await page.setViewportSize({ width: 861, height: 600 });
+  await expect.poll(() => kinds(editor)).toEqual(['person', 'system', 'external']);
+});
 
 test('where eight buttons of types fit, they are the same in the four bars', async ({ editor }) => {
   await editor.open('');
