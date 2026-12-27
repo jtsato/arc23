@@ -13,7 +13,8 @@
 #legend {
   left: calc(var(--edge) + var(--undo-room, 0px));
   bottom: var(--edge);
-  max-width: calc(100% - 406px - var(--undo-room, 0px));
+  /* up to the group at the right, as wide as fitToolbar measured it */
+  max-width: calc(100% - var(--controls-width) - 2 * var(--edge) - var(--gap) - var(--undo-room, 0px));
   padding: var(--pad);
   font-size: 14px;
   display: flex;

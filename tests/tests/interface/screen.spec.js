@@ -578,6 +578,59 @@ test('menu on the left, before the title, and styles with icon and text', async 
   }
 });
 
+// at each size, with the code open and closed, in the three styles
+for (const locale of ['en-US', 'pt-BR'])
+  for (const theme of ['light', 'dark'])
+    test.describe(`${locale}, ${theme}`, () => {
+      test.use({ locale });
+      test('the legend breaks a line only when it gets near the group at the right', async ({ page, editor }) => {
+        // by their ids: the names of the buttons change with the language
+        await page.goto(PAGE);
+        await page.locator('#screen-both').click();
+        await page.locator('#source').fill(model('digital-bank'));
+        await editor.waitDrawing();
+        if (theme === 'dark') await page.locator('#theme').click();
+        let broken = 0;
+        for (const [width, height] of [[1440, 900], [1280, 800], [860, 800], [390, 844]])
+          for (const code of [true, false]) {
+            await page.setViewportSize({ width, height });
+            await page.locator(code ? '#screen-both' : '#screen-diagram').click();
+            for (const style of ['sketch', 'c4', 'c4-classic']) {
+              await editor.setStyle(style);
+              await editor.painted();
+              const where = `${width} x ${height}, code: ${code}, ${style}`,
+                [legend, controls] = await Promise.all(['#legend', '#controls'].map(i => page.locator(i).boundingBox()));
+              // above the group, the legend has the whole width
+              if (legend.y + legend.height <= controls.y) continue;
+              expect(legend.x + legend.width, where).toBeLessThanOrEqual(controls.x - 8);
+              const items = await page.locator('#legend-items > span').evaluateAll(l =>
+                  l.map(e => e.getBoundingClientRect().toJSON()),
+                ),
+                { gap, end } = await page.locator('#legend-items').evaluate(e => ({
+                  gap: parseFloat(getComputedStyle(e).columnGap),
+                  end: parseFloat(getComputedStyle(e).paddingRight) + parseFloat(getComputedStyle(e.parentElement).paddingRight),
+                }));
+              // the first item of a line had no room at the end of the line before
+              items.forEach((item, i) => {
+                if (!i || item.top < items[i - 1].bottom) return;
+                broken++;
+                expect(Math.abs(legend.x + legend.width - (controls.x - 8)), where).toBeLessThanOrEqual(1);
+                expect(items[i - 1].right + gap + item.width + end, where).toBeGreaterThan(controls.x - 8);
+              });
+            }
+          }
+        expect(broken).toBeGreaterThan(0);
+      });
+    });
+
+test('the legend follows the size of the group at the right, also when only the group changes', async ({ editor }) => {
+  await editor.open(model('digital-bank'), { style: 'c4' });
+  const box = i => editor.page.locator(i).boundingBox(),
+    space = async () => (await box('#controls')).x - (await box('#legend')).x - (await box('#legend')).width;
+  await editor.page.locator('#zoom-level').evaluate(b => (b.style.width = '180px'));
+  await expect.poll(space).toBeGreaterThanOrEqual(8);
+});
+
 for (const [w, h] of [
   [1440, 900],
   [1366, 650],

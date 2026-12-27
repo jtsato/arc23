@@ -70,7 +70,7 @@
     const spills = () => bar.scrollHeight > bar.clientHeight || bar.scrollWidth > bar.clientWidth;
     const fit = low => {
       $('tools').classList.toggle('low', low);
-      // on a narrow screen, the legend then ends where the group at the right starts
+      // the legend ends where the group at the right starts
       $('canvas').style.setProperty('--controls-width', $('controls').offsetWidth + 'px');
       legendSpace();
       types.forEach(b => (b.hidden = false));
@@ -101,7 +101,10 @@
   };
   // the observer fits these before they show: to measure them here too only makes the page open later
   putTypes(GENERIC);
-  new ResizeObserver(fitToolbar).observe($('canvas'));
+  const sizes = new ResizeObserver(fitToolbar);
+  sizes.observe($('canvas'));
+  // its width changes with the language
+  sizes.observe($('controls'));
 
   // The tip of a button, at once: under the mouse, with the focus of the keyboard, and while a finger is held on it, which
   // then adds nothing. Esc and the shortcuts close it, and the pointer can go over it
