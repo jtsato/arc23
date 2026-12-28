@@ -378,3 +378,53 @@ test('an arrow that passes between a box and the border of the frame stays 20 px
       }
     }
 });
+
+// between a system and an outer box there is the frame, with its title, and two arrows: the text of the one that gathers
+// two connections is tall and lay over the other arrow and its head
+test('the text of a gathered arrow leaves every head to be seen, and is over no other arrow, box or title', () => {
+  const rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
+    meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3],
+    LONG = 'Tells the changes of the entries to the',
+    outer = (from, to, one, two) =>
+      `shop = system "Shop" {\n  n0 = database "Items"\n  n1 = database "Orders"\n  n2 = web "Site"\n  n3 = service "Stock"\n}\n` +
+      `e0 = external "Partner"\nshop.n1 -> shop.n3 "Uses" "Kafka, port 9092"\n` +
+      `${from} -> ${to} "${one}" "Kafka, port 9092"\n${from} -> ${to} "${two}" "Kafka, port 9092"\n${to} -> ${from} "${LONG}" "Kafka, port 9092"\n`;
+  let gathered = 0;
+  for (const text of [
+    outer('shop.n2', 'e0', 'Reads pending messages from the', LONG),
+    outer('e0', 'shop.n2', LONG, 'Reads and writes entries in the'),
+  ])
+    for (const style of ['sketch', 'c4', 'c4-classic'])
+      for (const direction of ['horizontal', 'vertical']) {
+        const M = Arc23.parse(text);
+        for (const level of Arc23.levelsOf(M)) {
+          const scene = Arc23.compose(M, level, 1200, 750, direction, style),
+            { size, techSize, seen } = scene.style.arrows.text,
+            inkOf = e => {
+              const w = (Math.max(...e.text.map((t, j) => Arc23.emWidth(t) * (e.isTech[j] ? techSize : size))) / 2) * seen;
+              return rect(...e.labelAt, w, e.text.length * 8 + e.shift.at(-1));
+            };
+          for (const e of scene.edges) {
+            const r = inkOf(e),
+              where = `${style}, ${direction}, ${level || 'overview'}, ${e.a} > ${e.b}`,
+              isGathered = e.shift.at(-1) > 0;
+            gathered += isGathered;
+            for (const q of scene.edges) {
+              assert.ok(!meet(r, Arc23.headOf(q.pts)), `${where}: over the head of ${q.a} > ${q.b}`);
+              if (q === e) continue;
+              assert.ok(!Arc23.crossesRect(q.pts, r), `${where}: over ${q.a} > ${q.b}`);
+              assert.ok(!meet(r, inkOf(q)), `${where}: over the text of ${q.a} > ${q.b}`);
+            }
+            for (const n of scene.nodes)
+              assert.ok(!meet(r, [n.x, n.y, n.x + Arc23.BOX_WIDTH, n.y + Arc23.BOX_HEIGHT]), `${where}: over ${n.id}`);
+            if (scene.titleAt === null) continue;
+            const { align, middle, halfHeight, width } = scene.style.frame.title,
+              half = width(M, M.nodes.get(level)) / 2,
+              title = rect(scene.titleAt + (align === 'left' ? half : 0), scene.titleBase + middle, half, halfHeight);
+            assert.ok(!meet(r, title), `${where}: over the title`);
+            assert.ok(title[0] > scene.frame[0] && title[2] < scene.frame[2], `${where}: title in the frame`);
+          }
+        }
+      }
+  assert.equal(gathered, 24);
+});

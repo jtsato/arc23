@@ -1,6 +1,17 @@
 // The texts of the arrows: their lines, the spot of each one, and a text over the frame.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, wrapEven, emWidth, stretchesOf, someNear, headOf, crossesRect } = Arc23;
+  const {
+    BOX_WIDTH,
+    BOX_HEIGHT,
+    wrapEven,
+    emWidth,
+    stretchesOf,
+    someNear,
+    headOf,
+    crossesRect,
+    boundsOf,
+    belongsTo,
+  } = Arc23;
 
   // text of an arrow: the sentence in short lines and, below it, the protocol
   const sentenceLines = e =>
@@ -85,6 +96,26 @@
   // liked is where the copy would rather have it. It is kept apart from the arrows and the scene, which are only data
   const SPOTS = new WeakMap(),
     textSpot = (e, line, lines, size, liked) => SPOTS.get(e)?.(line, lines, size, liked);
+
+  // Goes along a line, a point at every step px or less. For each one, visit gets the point, move, which gives the point
+  // at a distance from it to one side of the line, and across, how far to the side half a text reaches
+  const along = (line, step, visit) => {
+    for (let j = 1; j < line.length; j++) {
+      const [ax, ay] = line[j - 1],
+        [zx, zy] = line[j],
+        length = Math.hypot(zx - ax, zy - ay) || 1,
+        nx = Math.abs(zy - ay) / length,
+        ny = Math.abs(zx - ax) / length,
+        turn = (zx - ax) * (zy - ay) > 0 ? -1 : 1,
+        steps = Math.ceil(length / step),
+        across = ([w, h]) => w * nx + h * ny;
+      for (let k = 0; k < steps; k++) {
+        const x = ax + ((zx - ax) * k) / steps,
+          y = ay + ((zy - ay) * k) / steps;
+        visit(x, y, d => [x + d * nx, y + d * ny * turn], across);
+      }
+    }
+  };
 
   // A text over a side of the frame goes to another point of its own arrow, where it is whole on one side: outside if it
   // can, or else inside. It only goes to a clean spot, over no box, title, text, head or other arrow; the text of one of
@@ -180,6 +211,111 @@
       e.beside = true;
       e.moved = true;
       SPOTS.set(e, (line, lines, size, liked) => search(line, lines, size, e.labelAt, true, liked));
+    });
+  }
+
+  // In a crowded drawing, the text of a gathered arrow, which is tall, may be left over a head, another arrow, a text or a
+  // box, and another text may be left over the head of a gathered arrow. Each of these goes to the spot of its own line,
+  // or beside it, that covers less, the nearest one, and never where another arrow is nearer than its own. It stays when
+  // no spot is better. When the title of the frame is in
+  // the way, the title slides along its band, and its rectangle in labels changes
+  function clearGathered(view, { nodes, edges, frame, titleBase }, labels, firstLabel) {
+    const isGathered = edges.map(e => !!e.shift[e.shift.length - 1]);
+    if (!isGathered.includes(true)) return;
+    const { text } = view.style.arrows,
+      title = firstLabel && view.style.frame.title,
+      heads = edges.map(e => headOf(e.pts)),
+      // around each line: most of the spots are far from most of the lines
+      paths = edges.map(e => e.pts),
+      reaches = paths.map(pts => boundsOf(pts.map(([x, y]) => [x, y, x, y]))),
+      // half the width of each text: of its letters, and the room for it, which is more when they are wide
+      ink = edges.map(e => inkOf(e, text)),
+      wide = edges.map((e, i) => Math.max(labels[firstLabel + i][2], ink[i] + 2)),
+      boxes = nodes.map(n => [n.x - 3, n.y - 3, n.x + BOX_WIDTH + 3, n.y + BOX_HEIGHT + 3]),
+      rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
+      meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
+      covers = (r, i) => heads.some((head, j) => (isGathered[i] || isGathered[j]) && meet(r, head));
+    // what shows of the text of an arrow
+    const seenOf = i => {
+      const [x, y, , h] = labels[firstLabel + i];
+      return rect(x, y, ink[i] * text.seen - 1, h - 4);
+    };
+    // the room kept for it
+    const keptOf = i => {
+      const [x, y, , h] = labels[firstLabel + i];
+      return rect(x, y, wide[i], h);
+    };
+    const kept = edges.map((e, i) => (e.text.length ? keptOf(i) : null));
+    // the middle of the title when the text of an arrow goes to r: where it is, or else the nearest place of its band with
+    // no arrow and no text, or null
+    const titleFor = (r, i) => {
+      const [x, y, half, halfHeight] = labels[0];
+      if (!meet(r, rect(x, y, half, halfHeight))) return x;
+      const [top, bottom] = title.clear.map(d => titleBase + d),
+        taken = [r, ...kept.filter((q, k) => k !== i && q)],
+        isFree = u =>
+          !taken.some(q => meet(q, rect(u, y, half + 6, halfHeight))) &&
+          !edges.some(e => crossesRect(e.pts, [u - half - 6, top, u + half + 6, bottom]));
+      let found = null;
+      for (let u = frame[0] + 18 + half; u <= frame[2] - 18 - half; u += 8)
+        if ((found === null || Math.abs(u - x) < Math.abs(found - x)) && isFree(u)) found = u;
+      return found;
+    };
+    // how much a text covers there: a box, the title or another text is what no text moves over. A head is worse than an
+    // arrow, and an arrow than the border of the frame
+    const HIDES = 1000;
+    const cost = (r, i, limit) => {
+      let c = 0;
+      for (const b of boxes) if (meet(r, b)) c += HIDES;
+      if (c >= limit) return c;
+      // where a text is now, what counts is what shows of the two
+      kept.forEach((q, k) => {
+        if (k !== i && q && meet(r, limit === Infinity ? seenOf(k) : q)) c += HIDES;
+      });
+      if (c >= limit) return c;
+      if (limit === Infinity && title && meet(r, rect(...labels[0]))) c += HIDES;
+      for (const head of heads) if (meet(r, head)) c += 200;
+      if (frame && meet(r, frame) && !(r[0] > frame[0] && r[1] > frame[1] && r[2] < frame[2] && r[3] < frame[3])) c += 20;
+      for (let j = 0; j < edges.length && c < limit; j++)
+        if (j !== i && meet(r, reaches[j]) && crossesRect(edges[j].pts, r)) c += 50;
+      return c;
+    };
+    edges.forEach((e, i) => {
+      if (!e.text.length) return;
+      const [x, y, w0, h] = labels[firstLabel + i],
+        w = wide[i],
+        seen = seenOf(i);
+      if (!covers(seen, i) && !isGathered[i]) return;
+      let best = cost(seen, i, Infinity),
+        far = 0,
+        spot = null;
+      if (best <= 20) return;
+      const attempt = (px, py, beside) => {
+        const away = Math.hypot(px - x, py - y);
+        if (spot && best === 0 && away >= far) return;
+        const r = rect(px, py, w, h);
+        // a farther spot is only for one that covers less
+        const c = cost(r, i, Math.min(HIDES, away < far || !spot ? best + 1 : best));
+        if (c >= HIDES || c > best || (c === best && (!spot || away >= far))) return;
+        if (beside && crossesRect(e.pts, r)) return;
+        // never where it would be read as the text of another arrow
+        if (!belongsTo(i, paths, reaches, rect(px, py, ink[i] * text.seen - 1, h - 4))) return;
+        const titleAt = title && titleFor(r, i);
+        if (titleAt === null) return;
+        [best, far, spot] = [c, away, [px, py, beside, titleAt]];
+      };
+      along(e.pts, 6, (px, py, move, across) => {
+        attempt(px, py, false);
+        for (const room of [3, 8])
+          for (const side of [-1, 1]) attempt(...move(side * (across([w, h]) + room)), true);
+      });
+      if (!spot) return;
+      e.labelAt = spot.slice(0, 2);
+      e.beside = spot[2];
+      e.cleared = true;
+      labels[firstLabel + i] = [...e.labelAt, w0, h];
+      kept[i] = keptOf(i);
+      if (title) labels[0][0] = spot[3];
     });
   }
 
@@ -294,8 +430,10 @@
         }
       });
     }
-    return { labels, firstLabel };
+    const before = labels[0]?.[0];
+    clearGathered(view, { nodes, edges, frame, titleBase }, labels, firstLabel);
+    return { labels, firstLabel, titleAt: titleAt === null ? null : titleAt + (labels[0][0] - before) };
   }
 
-  Object.assign(Arc23, { textBlocks, textLines, textHeight, headRoom, textSpot, offFrame, placeLabels });
+  Object.assign(Arc23, { textBlocks, textLines, textHeight, headRoom, textSpot, titleSpot, offFrame, placeLabels });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

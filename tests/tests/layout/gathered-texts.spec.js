@@ -255,3 +255,54 @@ test('in sketch, vertical, a text pushed by its neighbours stays off the head of
   ])
     expect(await covered(page, { text, from, to, inside: 'shop.n0' }, 'sketch'), `${from} > ${to}`).not.toContain('head');
 });
+
+// the two arrows between a system and an outer box, one of them with two long sentences: in the copy too, each head is
+// whole. Excalidraw leaves the line out behind an attached text and 5 px around it
+for (const style of ['sketch', 'c4', 'c4-classic'])
+  for (const direction of ['horizontal', 'vertical'])
+    test(`in ${style}, ${direction}, the copy to Excalidraw leaves the heads of gathered arrows whole`, async ({ editor }) => {
+      const long = '"Tells the changes of the entries to the" "Kafka, port 9092"';
+      await editor.open(
+        `shop = system "Shop" {
+  direction ${direction}
+  n0 = database "Items"
+  n1 = database "Orders"
+  n2 = web "Site"
+  n3 = service "Stock"
+}
+e0 = external "Partner"
+shop.n1 -> shop.n3 "Uses" "SQL"
+shop.n2 -> e0 "Reads pending messages from the" "Kafka, port 9092"
+shop.n2 -> e0 ${long}
+e0 -> shop.n2 ${long}
+`,
+        { style },
+      );
+      await editor.enter('Shop');
+      await editor.menu('Export', /Excalidraw/);
+      await expect(editor.toast).toContainText('Excalidraw');
+      const { elements } = JSON.parse(await editor.copied()),
+        arrows = elements.filter(e => e.type === 'arrow'),
+        length = style === 'sketch' ? 25 : 15;
+      expect(arrows).toHaveLength(3);
+      const texts = elements
+        .filter(e => e.type === 'text' && /9092|SQL/.test(e.text))
+        .map(t => {
+          const a = arrows.find(q => q.id === t.containerId);
+          if (!a) return [t.x, t.y, t.x + t.width, t.y + t.height];
+          const p = a.points,
+            k = Math.floor((p.length - 1) / 2),
+            z = p.length % 2 ? k : k + 1,
+            [x, y] = [a.x + (p[k][0] + p[z][0]) / 2, a.y + (p[k][1] + p[z][1]) / 2];
+          return [x - t.width / 2 - 5, y - t.height / 2 - 5, x + t.width / 2 + 5, y + t.height / 2 + 5];
+        });
+      expect(texts).toHaveLength(3);
+      for (const a of arrows) {
+        const [[fx, fy], [tx, ty]] = a.points.slice(-2).map(([x, y]) => [a.x + x, a.y + y]),
+          d = Math.hypot(tx - fx, ty - fy),
+          hidden = Array.from({ length }, (_, k) => [tx - ((tx - fx) / d) * k, ty - ((ty - fy) / d) * k]).filter(([x, y]) =>
+            texts.some(r => x > r[0] && x < r[2] && y > r[1] && y < r[3]),
+          );
+        expect(hidden, `from ${fx}, ${fy}`).toEqual([]);
+      }
+    });

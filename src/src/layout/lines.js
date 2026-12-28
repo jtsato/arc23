@@ -84,5 +84,43 @@
     Math.max(...a.map(p => p[3])),
   ];
 
-  Object.assign(Arc23, { stretchesOf, someNear, headOf, crossesRect, boundsOf });
+  // the distance from a point to a line
+  const awayFrom = (pts, x, y) => {
+    let least = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i],
+        [bx, by] = pts[i + 1] || pts[i],
+        [dx, dy] = [bx - ax, by - ay],
+        t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      least = Math.min(least, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+    }
+    return least;
+  };
+  // the distance from a rectangle to a line, 0 if it goes through
+  const gapTo = (pts, r) => {
+    if (crossesRect(pts, r)) return 0;
+    const [x0, y0, x1, y1] = r,
+      corners = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => awayFrom(pts, x, y));
+    return Math.min(
+      ...corners,
+      ...pts.map(([x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1))),
+    );
+  };
+  // whether a text there is read as the one of its arrow: no other line is as near to its middle, nor nearer to its
+  // rectangle, with 2 px to spare. So none passes between the text and its own line. reaches has the rectangle around each
+  const belongsTo = (index, lines, reaches, r) => {
+    const [x0, y0, x1, y1] = r,
+      [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2],
+      away = awayFrom(lines[index], x, y),
+      // the rectangle is never farther than its middle
+      near = lines.filter((line, j) => {
+        const [left, top, right, bottom] = reaches[j];
+        return j !== index && left <= x1 + away && right >= x0 - away && top <= y1 + away && bottom >= y0 - away;
+      });
+    if (near.some(line => awayFrom(line, x, y) < away + 2)) return false;
+    const gap = near.length && gapTo(lines[index], r);
+    return !gap || near.every(line => gapTo(line, r) >= gap + 2);
+  };
+
+  Object.assign(Arc23, { stretchesOf, someNear, headOf, crossesRect, boundsOf, awayFrom, belongsTo });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

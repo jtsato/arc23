@@ -69,7 +69,10 @@
     }
     // the title was placed for the smaller frame: now that the frame has its final size, it is placed again
     if (scene.frame !== before) {
+      const { titleAt } = scene;
       Object.assign(scene, titleOf(view, scene.frame, false, scene.edges, scene.nodes));
+      // one that left its place to a text of an arrow does not go back there
+      if (scene.titleMoved) scene.titleAt = titleAt;
       // placing it may make the frame wider
       scene.bounds = cover(scene.bounds, scene.frame);
     }
@@ -121,10 +124,17 @@
       if (view.onlyBoxes) return { nodes, horizontal };
       edges = routeSides(view, horizontal, placedLayers, hinted, tools);
     }
-    const { titleBase, titleAt } = titleOf(view, frame, empty, edges, nodes);
+    const { titleBase, titleAt: titleBefore } = titleOf(view, frame, empty, edges, nodes);
     routeFrameArrows(view, { nodes, edges, frame }, tools);
     const { bends } = tools,
-      { labels, firstLabel } = placeLabels(view, horizontal, { nodes, edges, frame, titleAt, titleBase, bends });
+      { labels, firstLabel, titleAt } = placeLabels(view, horizontal, {
+        nodes,
+        edges,
+        frame,
+        titleAt: titleBefore,
+        titleBase,
+        bends,
+      });
     const nb = nodes.map(boxRect);
     const all = [...nb, ...edges.flatMap(e => e.pts.map(p => [p[0], p[1], p[0], p[1]]))];
     if (frame) all.push(frame);
@@ -140,6 +150,7 @@
       edges,
       frame,
       titleAt,
+      titleMoved: titleAt !== titleBefore,
       titleBase,
       horizontal,
       verticalGap,
