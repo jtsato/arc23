@@ -13,11 +13,12 @@ const CLASSIC = [
   ],
   NAMES = CLASSIC.map(c => c[0]),
   DRAWIO = [
-    ['Person', '#083F75', '#ffffff'],
-    ['Software System', '#1061B0', '#ffffff'],
-    ['Container', '#23A2D9', '#10263d'],
-    ['Component', '#63BEF2', '#10263d'],
-    ['External System', '#8C8496', '#ffffff'],
+    ['Person', '#083F75', '#FFFFFF'],
+    ['Software System', '#1061B0', '#FFFFFF'],
+    ['Container', '#23A2D9', '#FFFFFF'],
+    ['Component', '#63BEF2', '#FFFFFF'],
+    ['External Person', '#6C6477', '#FFFFFF'],
+    ['External Software System', '#8C8496', '#FFFFFF'],
   ],
   MODEL = `p = person "Customer"
 e = external "Exchange"
@@ -373,26 +374,26 @@ test('C4 Classic images, PNG and copies have the five bands in English and the d
   // draw.io, with the colors of its C4 library
   const cells = await editor.page.evaluate(() => {
     const d = new DOMParser().parseFromString(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state), 'text/xml');
-    return [...d.querySelectorAll('mxCell[parent="legend"]')].map(c => {
+    return [...d.querySelectorAll('mxCell[id="title"], [id="title"] mxCell, mxCell[id^="legend"]')].map(c => {
       const style = c.getAttribute('style') || '';
       return {
         style,
         edge: c.hasAttribute('edge'),
-        text: new DOMParser().parseFromString(c.getAttribute('value') || '', 'text/html').body.textContent,
+        text: c.getAttribute('value') ?? c.parentNode.getAttribute('c4Name'),
         fill: style.match(/fillColor=(#\w+)/)?.[1],
         ink: style.match(/fontColor=(#\w+)/)?.[1],
       };
     });
   });
-  expect(cells).toHaveLength(7);
+  // the title of the diagram, the table, and a row and a cell for each type
+  expect(cells).toHaveLength(2 + 2 * DRAWIO.length);
   expect(cells.some(c => c.edge || c.style.includes('shape=image'))).toBe(false);
-  const drawioBands = cells.filter(c => c.style.includes('strokeColor=none') && c.text);
+  const drawioBands = cells.filter(c => c.style.includes('shape=partialRectangle'));
   expect(drawioBands.map(c => [c.text, c.fill, c.ink])).toEqual(DRAWIO);
-  for (const c of drawioBands) expect(c.style).toContain('fontStyle=1');
   const drawioTexts = cells.map(c => c.text).filter(Boolean);
-  for (const name of NAMES) expect(drawioTexts).toContain(name);
+  expect(drawioTexts).toContain('Legend');
   expect(drawioTexts).not.toContain('Relationship');
-  expect(drawioTexts).toContain('Containers: Shop');
+  expect(drawioTexts).toContain('[Containers] Shop');
 });
 
 for (const locale of ['en-US', 'pt-BR'])
@@ -476,14 +477,19 @@ test('both editable copies contain all five bands and titles at every level', as
       const excal = JSON.parse(excalCopy).elements
         .filter(e => e.groupIds.some(g => g.endsWith('legend')) && e.type === 'text').map(e => e.text);
       const doc = new DOMParser().parseFromString(drawioCopy, 'text/xml');
-      const drawio = [...doc.querySelectorAll('mxCell[parent="legend"]')].map(c =>
-        new DOMParser().parseFromString(c.getAttribute('value') || '', 'text/html').body.textContent);
+      const drawio = [...doc.querySelectorAll('object[id="title"], mxCell[id^="legend"]')].map(
+        c => c.getAttribute('value') ?? c.getAttribute('c4Name'),
+      );
       return { excal, drawio };
     }, { excalCopy, drawioCopy });
-    for (const texts of Object.values(copies)) {
-      for (const name of NAMES) expect(texts).toContain(name);
+    // draw.io has the title and the legend of its library
+    for (const [texts, names, start] of [
+      [copies.excal, NAMES, title],
+      [copies.drawio, DRAWIO.map(([name]) => name), title.replace(/^([^:]+):?/, '[$1]')],
+    ]) {
+      for (const name of names) expect(texts).toContain(name);
       expect(texts).toContain('Legend');
-      expect(texts.some(t => t.includes(title))).toBe(true);
+      expect(texts.some(t => t.includes(start))).toBe(true);
     }
   }
 });
@@ -510,13 +516,15 @@ test.describe('C4 Classic in Portuguese', () => {
           t => t.textContent,
         ),
         xml = new DOMParser().parseFromString(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state), 'text/xml'),
-        drawio = [...xml.querySelectorAll('mxCell[parent="legend"]')]
-          .map(c => new DOMParser().parseFromString(c.getAttribute('value') || '', 'text/html').body.textContent)
-          .filter(Boolean);
+        drawio = [...xml.querySelectorAll('mxCell[id^="legend"]')].map(c => c.getAttribute('value')).filter(Boolean);
       return { excal, svgTexts, drawio };
     });
-    for (const list of [copies.excal, copies.svgTexts, copies.drawio]) {
-      for (const name of NAMES) expect(list).toContain(name);
+    for (const [list, names] of [
+      [copies.excal, NAMES],
+      [copies.svgTexts, NAMES],
+      [copies.drawio, DRAWIO.map(([name]) => name)],
+    ]) {
+      for (const name of names) expect(list).toContain(name);
       for (const name of pt) expect(list).not.toContain(name);
     }
   });

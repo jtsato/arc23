@@ -106,6 +106,28 @@ const expectAtTheRight = (elements, grouped, [x, y, , h], where) => {
   for (let i = 1; i < bands.length; i++) expect(bands[i].y, where).toBeGreaterThan(rectOf(bands[i - 1])[3]);
 };
 
+// draw.io in C4 Classic: the title of the diagram and, at its right, the table of the library, below all that is drawn.
+// What is on the screen is 240 / 204 larger there
+const expectTable = (cells, bounds, where) => {
+  const [x, y, w, h] = bounds.map(v => (v * 240) / 204),
+    title = cells.find(c => c.id === 'title'),
+    table = cells.find(c => c.id === 'legend'),
+    byId = new Map(cells.map(c => [c.id, c])),
+    above = c => (c.parent === '1' ? 0 : byId.get(c.parent).box[1] + above(byId.get(c.parent)));
+  expect([title.parent, table.parent, ...table.box.slice(2)], where).toEqual(['1', '1', 180, 210]);
+  for (const c of [title, table]) {
+    expect(c.box[1] - y - h, where).toBeGreaterThanOrEqual(-0.1);
+    expect(c.box[1] - y - h, where).toBeLessThan(10);
+  }
+  expect(title.box[0], where).toBeGreaterThan(x);
+  expect(table.box[0] - title.box[0] - title.box[2], where).toBeGreaterThanOrEqual(39);
+  // at the right end of the drawing, unless the title takes that room
+  if (w > 600) expect(x + w - table.box[0] - table.box[2], where).toBeLessThan(30);
+  for (const c of cells)
+    if (c.box[3] && ![title, table].includes(c) && !c.parent.startsWith('legend'))
+      expect(c.box[1] + c.box[3] + above(c), `${where}: ${c.id}`).toBeLessThanOrEqual(y + h);
+};
+
 for (const style of [...STYLES, 'c4-classic'])
   test(`both copies have the legend ${style === 'c4-classic' ? 'in its place' : 'below the drawing'}, in one group, in ${style}`, async ({ editor }) => {
     await editor.open('a = web "A"', { style: style === 'sketch' ? 'sketch' : 'c4' });
@@ -155,9 +177,13 @@ for (const style of [...STYLES, 'c4-classic'])
               expect(meet(rectOf(t), rectOf(e)), `${where}: ${t.text} and ${e.type} ${e.text}`).toBe(false);
           }
 
+        const cells = await cellsOf(editor, drawio);
+        if (beside) {
+          expectTable(cells, bounds, where);
+          continue;
+        }
         // draw.io: a group of the size of what is in it
-        const cells = await cellsOf(editor, drawio),
-          parent = cells.find(c => c.id === 'legend'),
+        const parent = cells.find(c => c.id === 'legend'),
           inside = cells.filter(c => c.parent === 'legend');
         expect(!!parent, where).toBe(!!names.length);
         if (!parent) continue;
@@ -192,7 +218,7 @@ for (const style of [...STYLES, 'c4-classic'])
     expect(levels).toBeGreaterThan(30);
   });
 
-test('C4 Classic copies have all five bands at every level of the examples and models', async ({ editor }) => {
+test('C4 Classic copies have their whole legend at every level of the examples and models', async ({ editor }) => {
   await editor.open('a = web "A"', { style: 'c4-classic' });
   const names = ['Person', 'Software System', 'Container', 'Component', 'External System'];
   let levels = 0;
@@ -212,16 +238,20 @@ test('C4 Classic copies have all five bands at every level of the examples and m
       }
       expect(texts, where).toContain('Legend');
       const cells = await cellsOf(editor, drawio);
-      const bands = cells.filter(c => c.parent === 'legend' && c.style.includes('strokeColor=none') && c.text);
-      expect(bands.map(c => c.text), where).toEqual(names);
-      expect(cells.filter(c => c.parent === 'legend').map(c => c.text), where).toContain('Legend');
+      // the six rows of the library of draw.io
+      expect(cells.filter(c => c.parent?.startsWith('legend-row')).map(c => c.text), where).toEqual([
+        ...names.slice(0, 4),
+        'External Person',
+        'External Software System',
+      ]);
+      expect(cells.find(c => c.id === 'legend').text, where).toBe('Legend');
       levels++;
     }
   }
   expect(levels).toBeGreaterThan(30);
 });
 
-test('in draw.io in C4 Classic, the legend and boxes have the C4 library fills and readable text', async ({
+test('in draw.io in C4 Classic, the legend and boxes have the fills and the white letters of the C4 library', async ({
   editor,
 }) => {
   await editor.open(model('store'), { style: 'c4' });
@@ -231,24 +261,24 @@ test('in draw.io in C4 Classic, the legend and boxes have the C4 library fills a
   const cells = await cellsOf(editor, await editor.page.evaluate(() => navigator.clipboard.readText())),
     fill = c => c.style.match(/fillColor=(#\w+)/)?.[1],
     ink = c => c.style.match(/fontColor=(#\w+)/)?.[1],
-    bands = cells.filter(c => c.parent === 'legend' && c.style.includes('strokeColor=none') && c.text),
+    bands = cells.filter(c => c.parent?.startsWith('legend-row')),
     expected = [
-      ['Person', '#083F75', '#ffffff'],
-      ['Software System', '#1061B0', '#ffffff'],
-      ['Container', '#23A2D9', '#10263d'],
-      ['Component', '#63BEF2', '#10263d'],
-      ['External System', '#8C8496', '#ffffff'],
+      ['Person', '#083F75', '#FFFFFF'],
+      ['Software System', '#1061B0', '#FFFFFF'],
+      ['Container', '#23A2D9', '#FFFFFF'],
+      ['Component', '#63BEF2', '#FFFFFF'],
+      ['External Person', '#6C6477', '#FFFFFF'],
+      ['External Software System', '#8C8496', '#FFFFFF'],
     ];
   expect(bands.map(c => [c.text, fill(c), ink(c)])).toEqual(expected);
-  for (const c of bands) expect(c.style).toContain('fontStyle=1');
-  // boxes keep the library's text colors; the Container band uses dark ink for contrast
+  // white is below the contrast of 4.5 in some of them: the person who opens the copy sees the library of draw.io
   const boxes = cells.filter(
-      c => c.id.startsWith('box-') && c.parent !== 'legend' && fill(c) && fill(c) !== 'none',
+      c => c.id.startsWith('box-') && fill(c) && fill(c) !== 'none',
     ),
-    palette = new Map(expected.map(([, color, text]) => [color, color === '#23A2D9' ? '#ffffff' : text]));
+    palette = new Set(expected.map(([, color]) => color));
   expect(boxes.length).toBeGreaterThan(1);
   for (const c of boxes) {
     expect(palette.has(fill(c)), c.id).toBe(true);
-    expect(ink(c), c.id).toBe(palette.get(fill(c)));
+    expect(ink(c), c.id).toBe('#ffffff');
   }
 });

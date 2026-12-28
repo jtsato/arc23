@@ -138,9 +138,11 @@ const DRAWIO = {
   person: ['#083F75', '#06315C', '#ffffff'],
   system: ['#1061B0', '#0D5091', '#ffffff'],
   container: ['#23A2D9', '#0E7DAD', '#ffffff'],
-  component: ['#63BEF2', '#2086C9', '#10263d'],
+  component: ['#63BEF2', '#2086C9', '#ffffff'],
   external: ['#8C8496', '#736782', '#ffffff'],
 };
+// every boundary of the library is gray
+const BOUNDARY = ['none', '#666666', '#333333'];
 
 test('C4 Classic is copied in the colors of the C4 library of draw.io, at every level', async ({ editor }) => {
   await editor.open(model('digital-bank'), { style: 'c4' });
@@ -159,18 +161,16 @@ test('C4 Classic is copied in the colors of the C4 library of draw.io, at every 
   expect(paintOf(cells['box-bank-accounts'])).toEqual(DRAWIO.container);
   // a person is a person also outside the frame
   expect(paintOf(cells['box-customer'])).toEqual(DRAWIO.person);
-  expect(cells['box-bank'].style.strokeColor).toBe(DRAWIO.system[1]);
-  expect(cells['box-bank'].style.fontColor).toBe(DRAWIO.system[1]);
+  expect(paintOf(cells['box-bank'])).toEqual(BOUNDARY);
 
   await editor.enter('Accounts');
   cells = await copy(editor);
   expect(paintOf(cells['box-bank-accounts-ledger'])).toEqual(DRAWIO.component);
-  expect(cells['box-bank-accounts'].style.strokeColor).toBe(DRAWIO.container[1]);
-  expect(cells['box-bank-accounts'].style.fontColor).toBe(DRAWIO.container[1]);
+  expect(paintOf(cells['box-bank-accounts'])).toEqual(BOUNDARY);
   expect(await onScreen('Ledger')).toBe('#85bbf0');
 });
 
-test('C4 Classic gives a browser and the frames of a component and of an external system the border of their type', async ({
+test('C4 Classic gives a browser, a part and every frame the look of the library of draw.io', async ({
   editor,
 }) => {
   await editor.open(
@@ -191,24 +191,20 @@ e = external "Bank" {
   );
   await editor.setStyle('c4-classic');
   let cells = await copy(editor);
-  expect(cells['box-w'].style.strokeColor2).toBe(DRAWIO.system[1]);
+  expect(cells['box-w'].style.strokeColor2).toBe(DRAWIO.container[1]);
   await editor.enter('Bank');
   cells = await copy(editor);
-  expect([cells['box-e'].style.strokeColor, cells['box-e'].style.fontColor]).toEqual([
-    DRAWIO.external[1],
-    DRAWIO.external[1],
-  ]);
+  expect(paintOf(cells['box-e'])).toEqual(BOUNDARY);
   await editor.page.locator('#levels .level-step').first().click();
   await editor.enter('Shop');
   await editor.enter('Orders');
   cells = await copy(editor);
-  expect(cells['box-s-c-p'].style.strokeColor2).toBe(DRAWIO.component[1]);
+  // the library has one shape for every component
+  expect(cells['box-s-c-p'].style.shape).toBeUndefined();
+  expect(paintOf(cells['box-s-c-p'])).toEqual(DRAWIO.component);
   await editor.enter('Cart');
   cells = await copy(editor);
-  expect([cells['box-s-c-k'].style.strokeColor, cells['box-s-c-k'].style.fontColor]).toEqual([
-    DRAWIO.component[1],
-    DRAWIO.component[1],
-  ]);
+  expect(paintOf(cells['box-s-c-k'])).toEqual(BOUNDARY);
 });
 
 // the colors of the tool, which the other copies and styles keep
@@ -774,7 +770,8 @@ for (const style of ['c4', 'c4-classic'])
         ),
       );
     await editor.open(boxes.map(b => `${b.id} = ${b.kind} "${b.title}" "${b.text}"\n`).join(''), { style });
-    expect(await overflowing(editor, ROOM)).toEqual([]);
+    // in C4 Classic, drawio-library.spec.js measures the texts in the shapes of the library
+    if (style === 'c4') expect(await overflowing(editor, ROOM)).toEqual([]);
     const cells = await objects(editor);
     for (const { id, title } of boxes) expect(cells['box-' + id].c4Name).toBe(title);
   });

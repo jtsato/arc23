@@ -356,7 +356,10 @@ const copiesOf = (editor, text, style, kind) =>
       };
       const drawio = (copy, scene) => {
         const d = window.drawioDoc(copy),
-          number = (e, k) => +(e?.getAttribute(k) || 0),
+          classic = scene.style.id === 'c4-classic',
+          // the copy of C4 Classic is larger than the screen, with the sizes of the library of draw.io
+          ratio = classic ? 204 / 240 : 1,
+          number = (e, key) => (+(e?.getAttribute(key) || 0)) * (key === 'x' && e?.hasAttribute('relative') ? 1 : ratio),
           boxes = {};
         for (const c of d.querySelectorAll('mxCell[vertex]')) {
           const g = c.querySelector('mxGeometry'),
@@ -402,15 +405,15 @@ const copiesOf = (editor, text, style, kind) =>
             at = [0, 1].map(
               j => p[k][j] + ((p[k + 1][j] - p[k][j]) * left) / (steps[k] || 1) + number(offset, 'xy'[j]),
             ),
-            font = scene.style.id === 'sketch' ? 15 : 13;
+            font = scene.style.id === 'sketch' ? 15 : classic ? 10 * ratio : 13;
           return {
             line,
             r:
               text.length &&
               around(
                 at,
-                Math.max(...text.map((t, j) => Arc23.emWidth(t) * (isTech[j] ? 12 : font))) / 2,
-                text.length * font * 0.6 + shift.at(-1),
+                Math.max(...text.map((t, j) => Arc23.emWidth(t) * (isTech[j] ? (classic ? font : 12) : font))) / 2,
+                text.length * font * 0.6 + shift.at(-1) * ratio,
               ),
           };
         });

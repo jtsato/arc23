@@ -167,15 +167,25 @@
 
   // The translation of a style, in drawio/ and with its name. It says:
   // - font: the one of every text
-  // - paints(model): the colors of a box, when they are not the ones of the style
   // - frame(id, level, pen): draws the frame of a level and its title
   // - box(n, id, parent, level, pen): draws a box
   // - arrow(e, theme): the color, the width, the head and the size of the sentence of an arrow, and if it is dashed
   // - relationship(description, tech): the label and the data of an arrow of one sentence. Optional
   // - onOutline(kind, point, w, h): where an arrow touches a box that is not a rectangle, if so. Optional
-  // - turned(kind, point): a point of a box that draw.io turns. Optional
-  // - legendTheme(light), legendFill(part), legendInk(part), legendShape(shape): the legend, by default as in the image
-  // level has the scene, the model, paintOf (the colors of a box) and the light theme; pen draws.
+  // - turned(model, n, point): a point of a box that draw.io turns. Optional
+  // - legendTheme(light), legendShape(shape): the legend, by default as in the image
+  // And, for a copy made of the objects of a library of draw.io, as they are there, all optional:
+  // - scale: how much larger than on the screen everything is. The frame, the boxes and the points of the arrows are given
+  //   as on the screen
+  // - meets(model, n, point): where an arrow that ends at a side of the place of a box meets its shape, in its pixels. No
+  //   arrow of a copy with it is left to a router
+  // - arrowStyle(way): the whole style of an arrow, with the way it goes, except its ends
+  // - gathered(blocks): the label of an arrow with several sentences, from the lines of each one: the text and, last, if it
+  //   is of the technology
+  // - below(level, [x, y, width], pen): draws the title and the legend under the drawing, in the place of the ones of the
+  //   image. Its pen also has add, which takes a cell already written
+  // level has the scene, the model, paintOf (the colors of a box), the light theme and, for the frame, lines (the way of
+  // each arrow in the copy, about); pen draws.
   // This one is for a style with no translation: rounded boxes in the colors of the style, with the texts of each box
   const GENERIC = {
     font: 'Helvetica',
@@ -234,8 +244,6 @@
         theme,
       );
     if (!parts.length) return;
-    const fillOf = p => copy.legendFill?.(p) ?? p.color,
-      inkOf = p => copy.legendInk?.(p) ?? p.textColor ?? p.color;
     const line =
       (x0, x1, y, color, style) =>
       (id, [px, py]) =>
@@ -249,13 +257,12 @@
             `rounded=1;absoluteArcSize=1;arcSize=10;fillColor=none;strokeColor=${color};strokeWidth=2.4`,
           ),
         swatch: p =>
-          shape([p.x, p.y, 16, 16], `rounded=1;absoluteArcSize=1;arcSize=8;fillColor=${fillOf(p)};strokeColor=none`),
+          shape([p.x, p.y, 16, 16], `rounded=1;absoluteArcSize=1;arcSize=8;fillColor=${p.color};strokeColor=none`),
         band: p => {
-          const fill = fillOf(p),
-            ink = inkOf(p);
+          const ink = p.textColor ?? p.color;
           return shape(
             [p.x, p.y, p.w, p.h],
-            `rounded=0;whiteSpace=wrap;fillColor=${fill};strokeColor=none;align=left;verticalAlign=middle;spacing=0;spacingLeft=${p.pad};fontStyle=1;fontColor=${ink}`,
+            `rounded=0;whiteSpace=wrap;fillColor=${p.color};strokeColor=none;align=left;verticalAlign=middle;spacing=0;spacingLeft=${p.pad};fontStyle=1;fontColor=${ink}`,
             html([[p.text, p.size, ink, true]]),
           );
         },
@@ -315,6 +322,9 @@
       theme = themeColors(light),
       { straight } = scene.style.arrows,
       cells = [],
+      { scale = 1 } = copy,
+      // from the screen to the page
+      scaled = v => round(v * scale),
       // position and size of each shape on the page
       place = new Map(),
       cellId = id => 'box-' + (id || 'level').replace(/\./g, '-');
@@ -322,22 +332,22 @@
     const vertex = (id, value, style, [x, y, w, h], parent = '1', data) => {
       const [px, py] = parent === '1' ? [0, 0] : place.get(parent),
         own = data ? '' : ` id="${id}" value="${escapeXml(value)}"`,
-        cell = `<mxCell${own} style="${escapeXml(style)};html=1;fontFamily=${copy.font};" vertex="1" parent="${parent}"><mxGeometry x="${round(x - px)}" y="${round(y - py)}" width="${round(w)}" height="${round(h)}" as="geometry"/></mxCell>`;
+        cell = `<mxCell${own} style="${escapeXml(style)}${copy.font ? `;html=1;fontFamily=${copy.font};` : ''}" vertex="1" parent="${parent}"><mxGeometry x="${scaled(x - px)}" y="${scaled(y - py)}" width="${scaled(w)}" height="${scaled(h)}" as="geometry"/></mxCell>`;
       cells.push(data ? object(id, value, data, cell) : cell);
       place.set(id, [x, y, w, h]);
     };
 
+    // the line of an arrow in the copy, about: the one of the screen, or the straight stretches
+    const copied = q => ((straight ? q.bent : !goesAround(q)) ? q.pts : q.elbow);
     // the frame holds its boxes: moving it takes them along
     const frameId = cellId(level);
-    const paintOf = (copy.paints ?? scene.style.paints)(model, light),
-      drawn = { scene, model, theme, paintOf, node: model.nodes.get(level) },
-      pen = { vertex, html, iconImage, round };
+    const paintOf = scene.style.paints(model, light),
+      drawn = { scene, model, theme, paintOf, node: model.nodes.get(level), lines: scene.edges.map(copied) },
+      pen = { vertex, html, iconImage, round, add: cell => cells.push(cell) };
     if (scene.frame) copy.frame(frameId, drawn, pen);
 
     for (const n of scene.nodes) copy.box(n, cellId(n.id), scene.frame && !n.ext ? frameId : '1', drawn, pen);
 
-    // the line of an arrow in the copy, about: the one of the screen, or the straight stretches
-    const copied = q => ((straight ? q.bent : !goesAround(q)) ? q.pts : q.elbow);
     const ways = scene.edges.map(e => {
       const around = (!straight || scene.curved) && goesAround(e),
         // what is a curve on the screen, by the style or by the choice of the person, is a curve in draw.io too; the
@@ -345,13 +355,17 @@
         // an arrow to the frame says nothing about being bent, hence the !!
         curved = !!(straight ? e.bent : !around) && !isStraight(e.pts),
         p = curved ? e.pts : e.elbow,
-        { color, width, head, size, dashed } = copy.arrow(e, theme),
+        look = copy.arrow(e, theme),
         kindOf = id => model.nodes.get(id).kind,
         // where the arrow touches a shape, from 0 to 1
         touch = (id, [x, y]) => {
           const [bx, by, w, h] = place.get(cellId(id));
           const moved = id !== level && copy.onOutline?.(kindOf(id), [x - bx, y - by], w, h);
           if (moved) [x, y] = moved.map((v, k) => v + [bx, by][k]);
+          if (copy.meets && id !== level) {
+            const [u, v] = copy.meets(model, model.nodes.get(id), [(x - bx) * scale, (y - by) * scale]);
+            [x, y] = [bx + u / scale, by + v / scale];
+          }
           return [(x - bx) / w, (y - by) / h].map(v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000);
         },
         end = (id, [x, y]) => {
@@ -361,16 +375,18 @@
         from = touch(e.a, p[0]),
         to = touch(e.b, p[p.length - 1]),
         ends = [end(e.a, from), end(e.b, to)],
-        turned = (id, p) => (id !== level && copy.turned?.(kindOf(id), p)) || p,
+        turned = (id, p) => (id !== level && copy.turned?.(model, model.nodes.get(id), p)) || p,
         [exitX, exitY] = turned(e.a, from),
         [entryX, entryY] = turned(e.b, to),
         curve = curved && curveOf(p, e.long),
-        router = curve.single && routed(curve.main, ...ends),
+        // a router chooses the side of an end by the rectangle of the box. Of a shape smaller than it, as a hexagon, the
+        // end is inside that rectangle and could leave by the wrong side: then the points are written
+        router = curve.single && !copy.meets && routed(curve.main, ...ends),
         // the points between the ends: the router finds its own, which are not written
         points = router ? router[1] : curved ? curve.points : p.slice(1, -1),
         written = router ? [] : points,
         // draw.io places the text along the points, which a curve does not go through: then it also needs an offset
-        line = curved ? [ends[0], ...points, ends[1]] : p,
+        line = curved || copy.meets ? [ends[0], ...points, ends[1]] : p,
         passes = curved ? curvedLine(line) : line,
         // a text that left the border of the frame keeps a spot that is clear of it on this line, beside it if need be
         kept =
@@ -386,7 +402,7 @@
         // a spot on the line is written as such; only the text of one of two arrows may be beside its own
         isBeside = kept && Math.hypot(kept[0] - onLine[0], kept[1] - onLine[1]) > 10;
       return {
-        look: { color, width, head, size, dashed },
+        look,
         from: [exitX, exitY],
         to: [entryX, entryY],
         curved,
@@ -400,10 +416,11 @@
       };
     });
     // half the size of a text in draw.io
-    const sizeOf = (e, { size }) => [
-      Math.max(...e.text.map((t, j) => emWidth(t) * (e.isTech[j] ? 12 : size))) / 2 + 2,
-      e.text.length * size * 0.6 + (e.shift.at(-1) || 0) + 2,
-    ];
+    const sizeOf = (e, { size, techSize = 12 }) =>
+      [
+        Math.max(...e.text.map((t, j) => emWidth(t) * (e.isTech[j] ? techSize : size))) / 2 + 2,
+        e.text.length * size * 0.6 + (e.shift.at(-1) || 0) + 2,
+      ].map(v => v / scale);
     // a text that would be over something else on the line goes to a better spot, on it or beside it
     const texts = scene.edges.flatMap((e, index) =>
       e.text.length ? [{ e, index, at: ways[index].at, size: sizeOf(e, ways[index].look), gap: 0 }] : [],
@@ -425,14 +442,14 @@
         x = curved
           ? Math.round((closest(line, label.point).at * 2 - 1) * 1000) / 1000
           : round((label.at * 2 - 1) * 10) / 10,
-        offset = (curved || kept) && pointAt(line, (x + 1) / 2).map((v, k) => round(at[k] - v)),
+        offset = (curved || kept) && pointAt(line, (x + 1) / 2).map((v, k) => scaled(at[k] - v)),
         shape = router
           ? router[0]
           : `edgeStyle=none;${curved ? 'curved=1' : around ? 'rounded=1;arcSize=60' : 'rounded=1'}`;
       const blocks = [[]];
       e.text.forEach((t, j) => {
         if (j && e.shift[j] !== e.shift[j - 1]) blocks.push([]);
-        blocks.at(-1).push([t, e.isTech[j] ? 12 : size, color]);
+        blocks.at(-1).push([t, e.isTech[j] ? 12 : size, color, false, e.isTech[j]]);
       });
       // An arrow of one sentence may be an object of a library, its sentence and protocol in fields, in the lines of the
       // screen. The fields hold one of each: an arrow that gathers two sentences or more keeps its blocks
@@ -449,20 +466,30 @@
         // an empty line of the height of the space of the screen: a small font alone would leave the line as tall
         value = fields
           ? related.label
-          : blocks.map(html).join('<div style="font-size: 1px; line-height: 8px"><br></div>'),
+          : copy.gathered
+            ? copy.gathered(blocks)
+            : blocks.map(html).join('<div style="font-size: 1px; line-height: 8px"><br></div>'),
         id = `arrow-${i + 1}`,
         own = fields ? '' : ` id="${id}" value="${escapeXml(value)}"`,
-        cell = `<mxCell${own} style="html=1;${shape};endArrow=${head};endSize=10;strokeColor=${color};strokeWidth=${width};${dashed ? 'dashed=1;dashPattern=7 6;' : ''}labelBackgroundColor=#ffffff;fontFamily=${copy.font};${fields ? `fontSize=13;fontColor=${color};metaEdit=1;` : ''}exitX=${exitX};exitY=${exitY};exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=${entryY};entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="${cellId(e.a)}" target="${cellId(e.b)}"><mxGeometry x="${x}" relative="1" as="geometry">${
+        styled = copy.arrowStyle
+          ? copy.arrowStyle(shape)
+          : `html=1;${shape};endArrow=${head};endSize=10;strokeColor=${color};strokeWidth=${width};${dashed ? 'dashed=1;dashPattern=7 6;' : ''}labelBackgroundColor=#ffffff;fontFamily=${copy.font};${fields ? `fontSize=13;fontColor=${color};metaEdit=1;` : ''}`,
+        cell = `<mxCell${own} style="${styled}exitX=${exitX};exitY=${exitY};exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=${entryY};entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="${cellId(e.a)}" target="${cellId(e.b)}"><mxGeometry x="${x}" relative="1" as="geometry">${
           written.length
             ? `<Array as="points">${written
-                .map(([x, y]) => `<mxPoint x="${round(x)}" y="${round(y)}"/>`)
+                .map(([x, y]) => `<mxPoint x="${scaled(x)}" y="${scaled(y)}"/>`)
                 .join('')}</Array>`
             : ''
         }${offset && offset.some(v => Math.abs(v) >= 1) ? `<mxPoint x="${offset[0]}" y="${offset[1]}" as="offset"/>` : ''}</mxGeometry></mxCell>`;
       cells.push(fields ? object(id, value, related.data, cell) : cell);
     });
 
-    legendCells({ scene, model, level }, cells, vertex, place, copy, theme);
+    // content: what is drawn. The bounds of the scene on the screen are the view
+    if (copy.below) {
+      const [x, y, w, h] = scene.content;
+      // in from the margins of the drawing, as the legend of the images
+      copy.below({ model, level }, [x + 20, y + h, w - 40].map(v => v * scale), pen);
+    } else legendCells({ scene, model, level }, cells, vertex, place, copy, theme);
 
     return `<mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>`;
   }

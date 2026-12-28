@@ -102,7 +102,9 @@
     return [x < w / 2 ? lean : w - lean, y];
   }
 
-  // C4 Model Classic starts from this one
+  // C4 Model Classic measures its texts with the same letters
+  Arc23.drawioWidth = widthOf;
+
   Object.assign((Arc23.DRAWIO_STYLES ??= {}), {
     c4: {
       font: 'Helvetica',
@@ -110,9 +112,7 @@
       outlined: ['mobile'],
       frame(id, { scene, model, node, paintOf }, { vertex, round }) {
         const [x0, y0, x1, y1] = scene.frame,
-          // the box of a level with nothing inside may be filled, as it is from outside
-          filled = scene.style.fillsEmpty && scene.nodes.every(q => q.ext) && paintOf(node.id),
-          color = filled ? filled.text : paintOf(node.id).frame,
+          color = paintOf(node.id).frame,
           type = c4Type(model, node),
           // the boundary of the library, which writes its own title, at the bottom left. It has boundaries of a system
           // and of a container: a component takes the latter. Left out: what would stop arrows from attaching to it
@@ -120,7 +120,7 @@
         vertex(
           id,
           boundaryLabel(node.tech),
-          `rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=${filled ? filled.fill : 'none'};strokeColor=${filled ? filled.stroke : color};strokeWidth=2;fontColor=${color};fontSize=11;labelBackgroundColor=none;align=left;verticalAlign=bottom;spacing=10;spacingLeft=${indent};metaEdit=1;rotatable=0;expand=0;recursiveResize=0;container=1;collapsible=0;pointerEvents=0`,
+          `rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=${color};strokeWidth=2;fontColor=${color};fontSize=11;labelBackgroundColor=none;align=left;verticalAlign=bottom;spacing=10;spacingLeft=${indent};metaEdit=1;rotatable=0;expand=0;recursiveResize=0;container=1;collapsible=0;pointerEvents=0`,
           [x0, y0, x1 - x0, y1 - y0],
           '1',
           {
@@ -169,7 +169,7 @@
       }),
       onOutline: (kind, point, w, h) => (shapeOf(kind) === 'bucket' ? onBucket(point, w, h) : null),
       // the queue is a cylinder lying down, and draw.io turns its points along with it: the style takes them unturned
-      turned: (kind, [x, y]) => (shapeOf(kind) === 'queue' ? [y, 1 - x] : null),
+      turned: (model, { kind }, [x, y]) => (shapeOf(kind) === 'queue' ? [y, 1 - x] : null),
       legendShape: shape => {
         const [style, smaller = [0, 0]] = SHAPES[shape] || [BLOCK];
         return [style, smaller];

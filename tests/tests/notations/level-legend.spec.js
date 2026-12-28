@@ -61,7 +61,8 @@ const copied = editor =>
         .elements.filter(e => e.type === 'text' && e.groupIds.some(g => g.endsWith('legend')))
         .map(e => e.text),
       xml = new DOMParser().parseFromString(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy(Arc23.editor.state), 'text/xml'),
-      drawio = [...xml.querySelectorAll('mxCell[parent="legend"]')]
+      // in C4 Classic, the legend is a table, with the cells in its rows
+      drawio = [...xml.querySelectorAll('mxCell[parent^="legend"]')]
         .map(c => new DOMParser().parseFromString(c.getAttribute('value') || '', 'text/html').body.textContent)
         .filter(Boolean);
     return { excalidraw, drawio };
@@ -106,7 +107,9 @@ for (const { style, button, empty, filled, alone, drawn } of CASES) {
     await open(editor, EMPTY, button, 'a.store');
     const { excalidraw, drawio } = await copied(editor);
     for (const names of [excalidraw, drawio])
-      for (const name of [...empty, ...drawn]) expect(names).toContain(name);
+      for (const name of [...empty, ...drawn])
+        // the name that the library of draw.io gives to it
+        expect(names).toContain(names === drawio && style === 'C4 Classic' ? name.replace(/^External S/, 'External Software S') : name);
   });
 
   test(`an empty level with nothing around has a legend, and with a box inside it is a frame again, in ${style}`, async ({
