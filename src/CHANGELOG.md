@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 61
+
+- **Copy to draw.io** in C4 Model Classic: the drawing now looks made with the C4 library of draw.io, with its shapes, sizes, colors, arrows, title and legend table. The other styles copy as before
+- C4 Model Classic: the legend is at the right of the drawing in the images and in the copy to Excalidraw, as in C4-PlantUML, and a long title is no longer cut in the image
+- In the toolbar, **Select** comes first and **Hand** second, also with the arrow keys
+
 ## 60
 
 - The Internet Banking example of the C4 model, by Simon Brown (CC BY 4.0), is in **Menu > Examples**, with the texts of the site and its three levels

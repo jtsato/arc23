@@ -138,7 +138,7 @@ The styles, with their legends and options.
 
 | File | What it checks |
 | --- | --- |
-| `classic-legend` | The five bands of the legend of C4 Classic |
+| `classic-legend` | The five bands of the legend of C4 Classic, at the right in the images, and the six rows in draw.io |
 | `classic` | The colors of C4 Classic |
 | `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |
 | `level-legend` | The box of an empty level in the legend |
@@ -165,6 +165,7 @@ The image and the copies to other tools.
 | --- | --- |
 | `code-only-exports` | With only the code on the screen, the image and the copies are the same as with the drawing beside it |
 | `drawio` | The copy to draw.io: boxes, arrows and colors. Pasting there is still checked by hand |
+| `drawio-library` | The copy of C4 Classic to draw.io against its C4 library, `c4.drawio`: styles, sizes and labels, the shape of each type, and no text outside its shape or arrow over a box |
 | `excalidraw` | The copied content. Pasting in the site is still checked by hand |
 | `export-timing` | Images, copies, clicks and drags right after typing |
 | `legend-copy` | The legend in the copies to Excalidraw and draw.io |

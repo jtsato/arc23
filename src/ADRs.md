@@ -192,7 +192,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** the white text of two boxes of C4 Classic has less than the 4.5 of contrast asked of common text: 4.1 on the gray of what is external and 3.5 on the blue of the container. They are the colors of C4-PlantUML.
 **Decision:** an exception to the contrast rule. The colors of the boxes stay: the style exists to match older C4 diagrams.
-**Consequence:** only these two colors of this style are accepted below 4.5, and at least 3 is still asked, which the test of the theme checks. Who needs more contrast has the Sketch and the C4 Model.
+**Consequence:** only these two colors of this style are accepted below 4.5 (for the copy to draw.io, see decision 36), and at least 3 is still asked, which the test of the theme checks. Who needs more contrast has the Sketch and the C4 Model.
 
 ## 33. A new thing is a new file in its folder
 
@@ -236,6 +236,12 @@ The likely cause: the browser asks for the CSS and the scripts together, and eac
 | First paint, network of 10 Mbps and 40 ms | 276 ms | 244 ms | 96 ms |
 
 Medians in Chromium on one Windows machine, with the versions opened in turns: 40 times in each of four rounds from the disk, and 10 times over a simulated network. From the disk, the one file paints later because the whole page arrives at once and its script runs before the first paint. Over a network, which is how the site is used, it paints first.
+
+## 36. The copy of C4 Classic to draw.io is made with the templates of its library
+
+**Context:** who opens the copy should see a drawing made in draw.io. Its C4 library uses white letters, with a contrast of 2.9 on Container, 2.1 on Component and 3.6 on an external system, and gray ones for descriptions, which have less.
+**Decision:** each object starts from the template of the library, kept in one file. `tests/c4.drawio` is the library, and a test compares every object with it. Whatever differs has its reason in the code. A contrast below 4.5 is accepted only in this copy.
+**Consequence:** the rule of contrast still holds on the screen, in the images and in the other copies. When the library changes, a new `c4.drawio` shows what to update. Who needs more contrast copies in C4 Model or in Sketch.
 
 ## Discarded ideas
 
