@@ -160,4 +160,4 @@ The browser tests run in full in Chromium. The main actions are also tested in F
 
 ## License
 
-[MIT](src/LICENSE). Comic Relief, the font of the Sketch style, has its own license, in [font-OFL.txt](src/src/assets/font-OFL.txt).
+Comic Relief, the font of the Sketch style, has its own license, in [font-OFL.txt](src/src/assets/font-OFL.txt).

@@ -24,6 +24,17 @@ test('the pipeline of the repository only uses files and folders that exist', ()
   for (const f of new Set(used)) expect(fs.existsSync(path.join(ROOT, f)), f).toBe(true);
 });
 
+// the only license here is the one of the font of Sketch
+test('the tool has no license, and the font keeps its own', () => {
+  for (const f of ['LICENSE', 'src/LICENSE', 'tests/LICENSE', 'site/LICENSE'])
+    expect(fs.existsSync(path.join(ROOT, f)), f).toBe(false);
+  const text = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  expect(text('README.md')).not.toMatch(/\bMIT\b/);
+  expect(text('README.md')).toContain('[font-OFL.txt](src/src/assets/font-OFL.txt)');
+  expect(text('src/src/assets/font-OFL.txt')).toContain('SIL OPEN FONT LICENSE');
+  for (const f of ['tests/package.json', 'site/package.json']) expect(JSON.parse(text(f)).license, f).toBeUndefined();
+});
+
 // GitHub finds the first workflow by its name. With another name, the other two would never run, and without any error
 test('the images and the site wait for the tests to pass', () => {
   const name = read(FIRST).match(/^name: (.+?)\s*$/m)[1];
