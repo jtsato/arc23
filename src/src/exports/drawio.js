@@ -13,6 +13,8 @@
     themeColors,
     legendParts,
     textSpot,
+    copySpots,
+    emWidth,
     DRAWIO_STYLES,
   } = Arc23;
 
@@ -336,7 +338,7 @@
 
     // the line of an arrow in the copy, about: the one of the screen, or the straight stretches
     const copied = q => ((straight ? q.bent : !goesAround(q)) ? q.pts : q.elbow);
-    scene.edges.forEach((e, i) => {
+    const ways = scene.edges.map(e => {
       const around = (!straight || scene.curved) && goesAround(e),
         // what is a curve on the screen, by the style or by the choice of the person, is a curve in draw.io too; the
         // rest goes in straight stretches
@@ -369,21 +371,61 @@
         written = router ? [] : points,
         // draw.io places the text along the points, which a curve does not go through: then it also needs an offset
         line = curved ? [ends[0], ...points, ends[1]] : p,
+        passes = curved ? curvedLine(line) : line,
         // a text that left the border of the frame keeps a spot that is clear of it on this line, beside it if need be
         kept =
           e.moved &&
-          textSpot(e, curved ? curvedLine(line) : line, scene.edges.filter(q => q !== e).map(copied), [
-            Math.max(...e.text.map(t => t.length)) * 4.2 + 3,
-            e.text.length * 9 + 3,
-          ]),
+          textSpot(
+            e,
+            passes,
+            scene.edges.filter(q => q !== e).map(copied),
+            [Math.max(...e.text.map(t => t.length)) * 4.2 + 3, e.text.length * 9 + 3],
+          ),
         // the text goes on the line, at the point closest to where it is on the screen
-        label = closest(curved ? curvedLine(line) : line, kept || e.labelAt),
+        onLine = closest(passes, kept || e.labelAt).point,
+        // a spot on the line is written as such; only the text of one of two arrows may be beside its own
+        isBeside = kept && Math.hypot(kept[0] - onLine[0], kept[1] - onLine[1]) > 10;
+      return {
+        look: { color, width, head, size, dashed },
+        from: [exitX, exitY],
+        to: [entryX, entryY],
+        curved,
+        around,
+        router,
+        written,
+        line,
+        passes,
+        kept,
+        at: isBeside ? kept : onLine,
+      };
+    });
+    // half the size of a text in draw.io
+    const sizeOf = (e, { size }) => [
+      Math.max(...e.text.map((t, j) => emWidth(t) * (e.isTech[j] ? 12 : size))) / 2 + 2,
+      e.text.length * size * 0.6 + (e.shift.at(-1) || 0) + 2,
+    ];
+    // a text that would be over something else on the line goes to a better spot, on it or beside it
+    const texts = scene.edges.flatMap((e, index) =>
+      e.text.length ? [{ e, index, at: ways[index].at, size: sizeOf(e, ways[index].look), gap: 0 }] : [],
+    );
+    copySpots(
+      scene,
+      texts,
+      ways.map(({ passes }) => ({ line: passes, head: 13 })),
+      scene.titleBox ? [scene.titleBox] : [],
+    ).forEach((spot, i) => {
+      if (spot) Object.assign(ways[texts[i].index], { at: spot.at, kept: spot.at });
+    });
+    scene.edges.forEach((e, i) => {
+      const { look, from, to, curved, around, router, written, line, passes, kept, at } = ways[i],
+        { color, width, head, size, dashed } = look,
+        [exitX, exitY] = from,
+        [entryX, entryY] = to,
+        label = closest(passes, at),
         x = curved
           ? Math.round((closest(line, label.point).at * 2 - 1) * 1000) / 1000
           : round((label.at * 2 - 1) * 10) / 10,
-        // a spot on the line is written as such; only the text of one of two arrows may be beside its own
-        target = kept && Math.hypot(kept[0] - label.point[0], kept[1] - label.point[1]) > 10 ? kept : label.point,
-        offset = (curved || kept) && pointAt(line, (x + 1) / 2).map((v, k) => round(target[k] - v)),
+        offset = (curved || kept) && pointAt(line, (x + 1) / 2).map((v, k) => round(at[k] - v)),
         shape = router
           ? router[0]
           : `edgeStyle=none;${curved ? 'curved=1' : around ? 'rounded=1;arcSize=60' : 'rounded=1'}`;

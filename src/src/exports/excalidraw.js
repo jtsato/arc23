@@ -13,6 +13,7 @@
     legendParts,
     crossesRect,
     textSpot,
+    copySpots,
     EXCALIDRAW_STYLES,
   } = Arc23;
 
@@ -258,48 +259,27 @@
     };
     // the line of an arrow in the copy
     const lineOf = e => (e.bent ? e.pts : e.long ? elbowPath(e)[0] : e.elbow);
-    // the texts not attached to their arrows, each with the line of its arrow
-    const loose = [];
-    // no loose points in the middle: the arrow follows when the box moves. Only a straight arrow that the person curved needs them
-    scene.edges.forEach(e => {
+    // how an arrow is copied: its points, and whether it has right angles and goes around a box with fixed segments. line
+    // is where it passes, and middle where Excalidraw shows an attached text: the middle point, or the middle of the
+    // middle segment, which in a bent arrow is on its curve
+    const wayOf = e => {
       const { bent } = e,
         elbowed = e.long && !bent,
-        apart = spaced(e),
         [elbow, around] = elbowed ? elbowPath(e) : [e.elbow, false],
+        // no loose points in the middle: the arrow follows when the box moves. Only a straight arrow that the person
+        // curved needs them
         p = bent ? some(e.pts) : elbow,
-        { color: c, head, line: fields } = copy.arrow(e, theme),
-        z = p.length - 1;
-      const bd = (q, [x, y]) => {
-        const n = box[q];
-        return {
-          elementId: n.id,
-          focus: 0,
-          gap: 7,
-          mode: 'orbit',
-          fixedPoint: [(x - n.x) / n.width, (y - n.y) / n.height].map(v =>
-            e.long || q === levelId ? v : Math.min(0.9, Math.max(0.1, v)),
-          ),
-        };
-      };
-      const a = poly('arrow', p, c, 0, {
-        elbowed,
-        roundness: bent ? { type: 2 } : null,
-        ...fields,
-        ...(elbowed ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
-        startBinding: bd(e.a, p[0]),
-        endBinding: bd(e.b, p[z]),
-      });
-      if (around) a.fixedSegments = fixedSegments(a.points);
-      for (const q of new Set([e.a, e.b])) box[q].boundElements.push({ id: a.id, type: 'arrow' });
-      const line = bent ? e.pts : p;
-      // where Excalidraw shows an attached text: the middle point, or the middle of the middle segment, which in a
-      // bent arrow is on its curve
-      const i = Math.floor(z / 2),
+        z = p.length - 1,
+        i = Math.floor(z / 2),
         j = z % 2 ? i + 1 : i,
-        [mx, my] = bent
+        middle = bent
           ? e.pts[Math.round((((i + j) / 2) * (e.pts.length - 1)) / z)]
           : [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2];
-      // where a text goes, by the middle of it, and whether loose or attached to its arrow
+      return { p, elbowed, around, middle, line: bent ? e.pts : p, look: copy.arrow(e, theme) };
+    };
+    const ways = scene.edges.map(wayOf);
+    // where the text of an arrow goes, by the middle of it, and whether loose or attached to its arrow
+    const textOf = (e, { elbowed, line, middle: [mx, my], look: { head } }) => {
       const placed = words => {
         const [w, half] = halfSize(words);
         // a text that left the border of the frame stays where it went if the line of the copy passes there, which in
@@ -320,21 +300,69 @@
           ? { words, half, at: e.labelAt, loose: true }
           : { words, half, at: [mx, my], loose: false };
       };
-      if (e.text.length) {
-        // the blocks are kept apart, unless it makes the text hide more of the head of the arrow, where each of the two
-        // would be
-        const close = e.text.join('\n');
-        let found = placed(apart);
-        if (apart !== close) {
-          const tight = placed(close);
-          if (headShown(line, head, found) < headShown(line, head, tight)) found = tight;
-        }
-        const t = styled(found.words, found.at[0], found.at[1] - found.half, 15, c);
-        if (found.loose) loose.push([t, line]);
-        else {
-          Object.assign(t, { containerId: a.id, verticalAlign: 'middle' });
-          a.boundElements.push({ id: t.id, type: 'text' });
-        }
+      // the blocks are kept apart, unless it makes the text hide more of the head of the arrow, where each of the two
+      // would be
+      const apart = spaced(e),
+        close = e.text.join('\n'),
+        found = placed(apart);
+      if (apart === close) return found;
+      const tight = placed(close);
+      return headShown(line, head, found) < headShown(line, head, tight) ? tight : found;
+    };
+    const texts = scene.edges.map((e, i) => (e.text.length ? textOf(e, ways[i]) : null)),
+      written = scene.edges.flatMap((e, index) => {
+        const t = texts[index];
+        // without the empty lines between its blocks, a text takes less room
+        if (!t) return [];
+        const tight = halfSize(e.text.join('\n'));
+        return [{ e, index, at: t.at, size: halfSize(t.words), tight, gap: t.loose ? 0 : 5 }];
+      });
+    // one that would be over something else there comes loose, at a better spot
+    copySpots(
+      scene,
+      written,
+      ways.map(({ line, look }) => ({ line, head: look.head })),
+      titles.map(t => [t.x, t.y, t.x + t.width, t.y + t.height]),
+    ).forEach((spot, i) => {
+      if (!spot) return;
+      const { index, tight, e } = written[i],
+        words = spot.size === tight ? e.text.join('\n') : texts[index].words;
+      texts[index] = { words, half: spot.size[1], at: spot.at, loose: true };
+    });
+    // the texts not attached to their arrows, each with the line of its arrow
+    const loose = [];
+    scene.edges.forEach((e, index) => {
+      const { p, elbowed, around, line, look } = ways[index],
+        { color: c, line: fields } = look;
+      const bd = (q, [x, y]) => {
+        const n = box[q];
+        return {
+          elementId: n.id,
+          focus: 0,
+          gap: 7,
+          mode: 'orbit',
+          fixedPoint: [(x - n.x) / n.width, (y - n.y) / n.height].map(v =>
+            e.long || q === levelId ? v : Math.min(0.9, Math.max(0.1, v)),
+          ),
+        };
+      };
+      const a = poly('arrow', p, c, 0, {
+        elbowed,
+        roundness: e.bent ? { type: 2 } : null,
+        ...fields,
+        ...(elbowed ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
+        startBinding: bd(e.a, p[0]),
+        endBinding: bd(e.b, p.at(-1)),
+      });
+      if (around) a.fixedSegments = fixedSegments(a.points);
+      for (const q of new Set([e.a, e.b])) box[q].boundElements.push({ id: a.id, type: 'arrow' });
+      const found = texts[index];
+      if (!found) return;
+      const t = styled(found.words, found.at[0], found.at[1] - found.half, 15, c);
+      if (found.loose) loose.push([t, line]);
+      else {
+        Object.assign(t, { containerId: a.id, verticalAlign: 'middle' });
+        a.boundElements.push({ id: t.id, type: 'text' });
       }
     });
     // Excalidraw clears the line behind an attached text only. A loose one that lies over its line gets a background,

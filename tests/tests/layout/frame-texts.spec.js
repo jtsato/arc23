@@ -1,6 +1,6 @@
 // The text of an arrow that crosses the frame is whole on one side of its border, outside if it can, on its own arrow
 // and over nothing else, no other arrow either. With no clean spot on either side, it stays.
-import { test, expect, render, measure, modelPath, model, newFolder, TOOL } from '../../helpers.js';
+import { test, expect, render, measure, modelPath, model, newFolder, MODELS, STYLES, TOOL } from '../../helpers.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -303,3 +303,178 @@ test('the copy to Excalidraw puts a moved text where the screen has it', async (
   expect(text.containerId).toBeFalsy();
   expect(text.y).toBeGreaterThan(frame.y + frame.height);
 });
+
+// Every copy of every level, as the two sites draw it: the line of each arrow and the rectangle of its text. Gives what
+// each text is over: the border of the frame, a box, the title, another text or the head of another arrow. And whether it
+// is away from its own arrow, or nearer to another one, which it would be read as the text of
+const copiesOf = (editor, text, style, kind) =>
+  editor.page.evaluate(
+    ([text, style, kind]) => {
+      const meet = (a, b) => a[0] + 1 < b[2] && b[0] + 1 < a[2] && a[1] + 1 < b[3] && b[1] + 1 < a[3],
+        around = ([x, y], w, h) => [x - w, y - h, x + w, y + h],
+        lengths = p => p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1])),
+        found = [];
+      // the points of a line, 2 px from one another
+      const dots = line =>
+        line.slice(1).flatMap((q, i) => {
+          const p = line[i],
+            n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2) || 1;
+          return Array.from({ length: n + 1 }, (_, k) => [0, 1].map(j => p[j] + ((q[j] - p[j]) * k) / n));
+        });
+      const passes = (points, r) => points.some(([x, y]) => x > r[0] && x < r[2] && y > r[1] && y < r[3]);
+      // how far a line is from the middle of a text, and from its nearest side
+      const farFrom = (line, [x0, y0, x1, y1]) => {
+        const all = dots(line),
+          away = (x, y) => Math.hypot(x, y);
+        return [
+          Math.min(...all.map(([x, y]) => away(x - (x0 + x1) / 2, y - (y0 + y1) / 2))),
+          Math.min(...all.map(([x, y]) => away(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)))),
+        ];
+      };
+      const excalidraw = (copy, scene) => {
+        const { elements } = JSON.parse(copy),
+          arrows = elements.filter(e => e.type === 'arrow'),
+          size = t => [t.width / 2, t.height / 2],
+          words = t => t.replace(/\n+/g, ' ');
+        // the title as it is copied
+        const title = elements.find(t => t.type === 'text' && !t.containerId && !t.groupIds.length && t.fontSize > 15);
+        if (title) scene.titleBox = [title.x, title.y, title.x + title.width, title.y + title.height];
+        return scene.edges.map((e, i) => {
+          const a = arrows[i],
+            p = a.points.map(([x, y]) => [a.x + x, a.y + y]),
+            line = a.roundness ? e.pts : p,
+            attached = elements.find(t => t.containerId === a.id),
+            k = Math.floor((p.length - 1) / 2),
+            z = p.length % 2 ? k : k + 1;
+          if (attached) return { line, r: around([0, 1].map(j => (p[k][j] + p[z][j]) / 2), ...size(attached)) };
+          const far = t => Math.min(...line.map(q => Math.hypot(q[0] - t.x - t.width / 2, q[1] - t.y - t.height / 2))),
+            t = elements
+              .filter(t => t.type === 'text' && !t.containerId && t.fontSize === 15 && words(t.text) === e.text.join(' '))
+              .sort((t, u) => far(t) - far(u))[0];
+          return { line, r: t && [t.x, t.y, t.x + t.width, t.y + t.height] };
+        });
+      };
+      const drawio = (copy, scene) => {
+        const d = window.drawioDoc(copy),
+          number = (e, k) => +(e?.getAttribute(k) || 0),
+          boxes = {};
+        for (const c of d.querySelectorAll('mxCell[vertex]')) {
+          const g = c.querySelector('mxGeometry'),
+            [px, py] = boxes[c.getAttribute('parent')] || [0, 0];
+          boxes[c.id] = [number(g, 'x') + px, number(g, 'y') + py, number(g, 'width'), number(g, 'height')];
+          boxes[c.id].turned = c.getAttribute('style').includes('direction=south');
+        }
+        return [...d.querySelectorAll('mxCell[edge][source]')].map((c, i) => {
+          const s = Object.fromEntries(c.getAttribute('style').split(';').map(v => v.split('='))),
+            g = c.querySelector('mxGeometry'),
+            { text, isTech, shift } = scene.edges[i],
+            end = (id, x, y) => {
+              const [bx, by, w, h] = boxes[id],
+                [u, v] = boxes[id].turned ? [1 - y, x] : [x, y];
+              return [bx + u * w, by + v * h];
+            },
+            a = end(c.getAttribute('source'), +s.exitX, +s.exitY),
+            b = end(c.getAttribute('target'), +s.entryX, +s.entryY),
+            step = Math.sign(b[0] - a[0]) * s.segment,
+            y = (a[1] + b[1]) / 2,
+            between =
+              s.edgeStyle === 'orthogonalEdgeStyle'
+                ? [[a[0], y], [b[0], y]]
+                : s.edgeStyle === 'entityRelationEdgeStyle'
+                  ? [[a[0] + step, a[1]], [b[0] - step, b[1]]]
+                  : [...g.querySelectorAll('Array mxPoint')].map(q => [number(q, 'x'), number(q, 'y')]),
+            p = [a, ...between, b],
+            steps = lengths(p);
+          let line = p;
+          if (s.curved === '1') {
+            line = [a];
+            between.forEach((q, k) => {
+              const from = line.at(-1),
+                to = k === between.length - 1 ? b : [0, 1].map(j => (q[j] + between[k + 1][j]) / 2);
+              for (let t = 0.125; t <= 1; t += 0.125)
+                line.push([0, 1].map(j => (1 - t) ** 2 * from[j] + 2 * t * (1 - t) * q[j] + t * t * to[j]));
+            });
+          }
+          let left = ((number(g, 'x') + 1) / 2) * steps.reduce((l, v) => l + v, 0),
+            k = 0;
+          while (k < steps.length - 1 && left > steps[k]) left -= steps[k++];
+          const offset = g.querySelector('mxPoint[as="offset"]'),
+            at = [0, 1].map(
+              j => p[k][j] + ((p[k + 1][j] - p[k][j]) * left) / (steps[k] || 1) + number(offset, 'xy'[j]),
+            ),
+            font = scene.style.id === 'sketch' ? 15 : 13;
+          return {
+            line,
+            r:
+              text.length &&
+              around(
+                at,
+                Math.max(...text.map((t, j) => Arc23.emWidth(t) * (isTech[j] ? 12 : font))) / 2,
+                text.length * font * 0.6 + shift.at(-1),
+              ),
+          };
+        });
+      };
+      for (const direction of ['horizontal', 'vertical']) {
+        const model = Arc23.parse(text);
+        model.directions.clear();
+        for (const level of Arc23.levelsOf(model)) {
+          const scene = Arc23.compose(model, level, 1200, 750, direction, style);
+          scene.content = scene.bounds;
+          const copy = Arc23.EXPORT_LIST.find(x => x.id === kind).copy({ scene, model, level }),
+            f = scene.frame,
+            texts = (kind === 'drawio' ? drawio : excalidraw)(copy, scene),
+            tips = texts.map(({ line }) => {
+              const all = dots(line);
+              return all.filter(q => Math.hypot(q[0] - line.at(-1)[0], q[1] - line.at(-1)[1]) < 14);
+            });
+          texts.forEach(({ r, line }, i) => {
+            const e = scene.edges[i];
+            if (!e.text.length) return;
+            const over = [];
+            if (!r) over.push('lost');
+            else {
+              if (f && meet(r, f) && !(r[0] >= f[0] && r[1] >= f[1] && r[2] <= f[2] && r[3] <= f[3])) over.push('frame');
+              if (scene.nodes.some(n => meet(r, [n.x, n.y, n.x + Arc23.BOX_WIDTH, n.y + Arc23.BOX_HEIGHT]))) over.push('box');
+              if (scene.titleBox && !scene.nodes.every(n => n.ext) && meet(r, scene.titleBox)) over.push('title');
+              if (texts.some((q, j) => j !== i && q.r && meet(r, q.r))) over.push('text');
+              if (tips.some((q, j) => j !== i && passes(q, r))) over.push('head');
+              if (!passes(dots(line), [r[0] - 20, r[1] - 20, r[2] + 20, r[3] + 20])) over.push('away');
+              const own = farFrom(line, r),
+                isNearer = q => farFrom(q.line, r).some((d, k) => d < own[k] - 2);
+              if (texts.some((q, j) => j !== i && isNearer(q))) over.push('other');
+            }
+            for (const o of over) found.push(`${direction} ${level} ${e.a} > ${e.b}: ${o}`);
+          });
+        }
+      }
+      return found;
+    },
+    [text, style, kind],
+  );
+
+// where the text is larger than the room between the boxes and the frame, or the text of another arrow or a spot nearer to
+// another arrow takes that room: it covers only the border, or the edges of the two boxes of an arrow shorter than it
+const NO_ROOM = {
+  'digital-bank': ['vertical bank.transfers bank.transfers.network > payments: frame'],
+  'example digital-bank': ['vertical bank bank.gateway > bank.accounts: box'],
+  'long-texts': ['horizontal core partner > core.gateway: frame'],
+  store: ['vertical store.orders store.orders.repo > store.db: frame'],
+  'whole-system': ['vertical library library > archive: frame'],
+};
+const ALL = [
+  ...MODELS.map(name => [name, model(name)]),
+  ...fs
+    .readdirSync(path.join(TOOL, 'example'))
+    .filter(f => f.endsWith('.arc'))
+    .map(f => ['example ' + f.slice(0, -4), fs.readFileSync(path.join(TOOL, 'example', f), 'utf8')]),
+];
+for (const kind of ['excalidraw', 'drawio'])
+  for (const style of [...STYLES, 'c4-classic'])
+    test(`in the copy to ${kind} in ${style}, each text is beside its arrow and over nothing else`, async ({ editor }) => {
+      await editor.open('a = web "A"', { style });
+      for (const [name, text] of ALL) {
+        const found = await copiesOf(editor, text, style, kind);
+        expect.soft(found.filter(x => !NO_ROOM[name]?.includes(x)), name).toEqual([]);
+      }
+    });

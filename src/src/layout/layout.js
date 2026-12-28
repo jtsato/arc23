@@ -6,6 +6,7 @@
     frameMargins,
     boundsOf,
     offFrame,
+    titleSpot,
     titleOf,
     looseBoxes,
     cover,
@@ -37,6 +38,11 @@
     const scene = arrange(view, horizontal);
     // the last thing, when nothing else will change the frame
     if (scene.frame && scene.edges) offFrame(scene, view);
+    if (scene.frame && scene.edges && scene.titleAt !== null) {
+      const [x, y, w, h] = titleSpot(view, scene.titleAt, scene.titleBase);
+      // for the copies, which keep their texts off the title
+      scene.titleBox = [x - w, y - h, x + w, y + h];
+    }
     return scene;
   }
 

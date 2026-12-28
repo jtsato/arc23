@@ -92,3 +92,29 @@ test('a text that leaves its first spot is never nearer to another arrow than to
   assert.deepEqual(wrong, []);
   assert.ok(moved > 5, `only ${moved} moved`);
 });
+// a copy has larger letters, and more texts to move
+test('a text that moves in a copy is never nearer to another arrow than to its own', () => {
+  let moved = 0;
+  const wrong = [];
+  eachScene((scene, where) => {
+    const lines = scene.edges.map(e => e.pts),
+      written = scene.edges.flatMap((e, index) => {
+        if (!e.text.length) return [];
+        const w = Math.max(...e.text.map(t => Arc23.emWidth(t))) * 7.5;
+        return [{ e, index, at: e.labelAt, size: [w, e.text.length * 9.5 + e.shift.at(-1)], gap: 0 }];
+      });
+    Arc23.copySpots(
+      scene,
+      written,
+      lines.map(line => ({ line, head: 15 })),
+      [],
+    ).forEach((spot, i) => {
+      if (!spot) return;
+      moved++;
+      const { e, index } = written[i];
+      if (nearer(lines, index, spot.at, spot.size).length) wrong.push(`${where}: ${e.a} > ${e.b}`);
+    });
+  });
+  assert.deepEqual(wrong, []);
+  assert.ok(moved > 200, `only ${moved} moved`);
+});

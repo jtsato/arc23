@@ -99,7 +99,7 @@ for (const [style, arrows] of [
   ['c4', 'curved'],
   ['c4-classic', 'straight'],
 ])
-  test(`in the copy, a text of an arrow comes loose if, and only if, it would cover the title of the frame, in ${style} with ${arrows} arrows`, async ({
+  test(`in the copy, a text of an arrow comes loose only where it would be over something else, and always off the title of the frame, in ${style} with ${arrows} arrows`, async ({
     editor,
   }) => {
     const folder = path.join(newFolder(), 'arc23');
@@ -155,13 +155,14 @@ for (const [style, arrows] of [
           if (!e.text) return [];
           const a = arrowsDrawn[i],
             // the line of the copy passes through a loose text, or by its side, where one of a pair of arrows has it
-            onLine = t => through(a, [t.x - 5, t.y - 5, t.x + t.width + 5, t.y + t.height + 5]),
+            onLine = t => through(a, [t.x - 16, t.y - 16, t.x + t.width + 16, t.y + t.height + 16]),
             attached = elements.find(t => t.type === 'text' && t.containerId === a.id),
             t =
               attached ||
               loose.find(t => t.text === e.text && Math.abs(t.x + t.width / 2 - e.at[0]) < 1) ||
-              // one that left the border of the frame is on the line of the copy, which may not be that of the screen
-              (e.moved && loose.find(t => t.text === e.text && onLine(t)));
+              // one that moved is on the line of the copy, or beside it
+              loose.find(t => t.text.replace(/\n+/g, '\n') === e.text && onLine(t));
+          expect(t, `${level}, ${e.text}: beside its arrow`).toBeTruthy();
           return [{ ...e, a, t, r: attached ? attachedRect(a, t) : rect(t) }];
         });
         const boxes = elements.filter(
@@ -172,7 +173,39 @@ for (const [style, arrows] of [
             !/t\d+$/.test(e.groupIds[0]) &&
             (style === 'sketch' ? e.width === 204 && e.height === 158 : e.strokeColor === 'transparent'),
         );
-        for (const { beside, a, t, r, text } of texts) {
+        // where the copy would rather have each text, and what it would be over there
+        const frame = arrowsDrawn.length && elements.find(e => e.type === 'rectangle' && !e.groupIds.length),
+          usual = texts.map(u =>
+            u.beside
+              ? [u.at[0] - u.t.width / 2, u.at[1] - u.t.height / 2, u.at[0] + u.t.width / 2, u.at[1] + u.t.height / 2]
+              : attachedRect(u.a, u.t),
+          ),
+          tip = a => {
+            const [[fx, fy], [x, y]] = a.points.slice(-2),
+              d = Math.hypot(x - fx, y - fy) || 1,
+              back = [x - ((x - fx) / d) * 25, y - ((y - fy) / d) * 25];
+            return [
+              a.x + Math.min(x, back[0]) - 10,
+              a.y + Math.min(y, back[1]) - 10,
+              a.x + Math.max(x, back[0]) + 10,
+              a.y + Math.max(y, back[1]) + 10,
+            ];
+          },
+          acrossFrame = r => {
+            const f = rect(frame);
+            return meet(r, f) && !(r[0] > f[0] + 1 && r[1] > f[1] + 1 && r[2] < f[2] - 1 && r[3] < f[3] - 1);
+          },
+          disturbs = u => {
+            const r = attachedRect(u.a, u.t);
+            return (
+              acrossFrame(r) ||
+              boxes.some(b => meet(r, rect(b, b.x - 2, b.y - 2)) || meet(r, rect(b, b.x + 2, b.y + 2))) ||
+              texts.some((q, i) => q !== u && (meet(r, usual[i]) || meet(r, q.r))) ||
+              arrowsDrawn.some(q => meet(r, tip(q)))
+            );
+          };
+        for (const u of texts) {
+          const { beside, a, t, r, text } = u;
           const where = `${level}, ${text}`,
             covers = titles.some(title => meet(attachedRect(a, t), rect(title)));
           for (const title of titles) expect(meet(r, rect(title)), `${where}: over the title`).toBe(false);
@@ -191,17 +224,18 @@ for (const [style, arrows] of [
               expect(at, where).toBeLessThan(elements.indexOf(t));
               for (const b of [...boxes, ...titles])
                 expect(meet(rect(behind), rect(b)), `${where}: background over a box or the title`).toBe(false);
-              for (const u of texts)
-                if (u.t !== t) expect(meet(rect(behind), u.r), `${where}: background over ${u.text}`).toBe(false);
+              for (const q of texts)
+                if (q.t !== t) expect(meet(rect(behind), q.r), `${where}: background over ${q.text}`).toBe(false);
             }
           }
           if (beside) continue;
-          expect(!t.containerId, `${where}: loose`).toBe(covers);
+          if (covers) expect(!t.containerId, `${where}: loose`).toBe(true);
           if (t.containerId) continue;
+          expect(covers || disturbs(u), `${where}: loose for nothing`).toBe(true);
           freed++;
           for (const b of boxes) expect(meet(r, rect(b)), `${where}: over a box`).toBe(false);
-          for (const u of texts)
-            if (u.t !== t) expect(meet(r, u.r), `${where}: over ${u.text}`).toBe(false);
+          for (const q of texts)
+            if (q.t !== t) expect(meet(r, q.r), `${where}: over ${q.text}`).toBe(false);
         }
         for (const e of elements) {
           if (e.containerId) expect(E.get(e.containerId)?.boundElements.map(b => b.id)).toContain(e.id);

@@ -10,6 +10,7 @@
     headOf,
     crossesRect,
     boundsOf,
+    awayFrom,
     belongsTo,
   } = Arc23;
 
@@ -116,6 +117,130 @@
       }
     }
   };
+
+  // For a copy, whose arrows may take another way and whose texts have other sizes: moves the texts that would be over the
+  // border of the frame, a box, a title, another text or the head of an arrow. Each one goes to the clean spot nearest to
+  // it, on its arrow or beside it, and with none to the one that disturbs the reading least. It never goes where another
+  // arrow is nearer than its own. A text over the line of another arrow can still be read, and does not move for that.
+  // lines has, for each arrow, its line in the copy and the length of its head. written has, for each text, its arrow e,
+  // the index of that arrow in lines, its middle (at), half its size, [w, h], half of a smaller one if it can take less
+  // room (tight), and how much of the line around it the copy leaves out (gap). titles are rectangles. Gives the new
+  // middle and size of each text, or null for the ones that stay
+  const COVERS = { box: 600, text: 400, head: 300, away: 200, frame: 100, ownHead: 60, line: 30, beside: 10 };
+  function copySpots(scene, written, lines, titles) {
+    const { frame, nodes } = scene,
+      meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
+      rect = ([x, y], [w, h]) => [x - w, y - h, x + w, y + h],
+      boxes = nodes.map(n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT]),
+      // in a level with nothing inside, the frame is a box with texts of its own
+      empty = frame && (scene.own || nodes.every(n => n.ext)),
+      // the two strokes of the head of the line of an arrow, and the rectangle around them
+      headOn = (line, length) => {
+        const [x, y] = line.at(-1),
+          // the points of a curve are closer than the head is long
+          back = line.findLast(p => Math.hypot(p[0] - x, p[1] - y) >= length * 0.6) || line[0],
+          angle = Math.atan2(y - back[1], x - back[0]),
+          ends = [0.4, -0.4].map(a => [x - length * Math.cos(angle + a), y - length * Math.sin(angle + a)]);
+        const strokes = [ends[0], [x, y], ends[1]];
+        return { strokes, box: boundsOf(strokes.map(([u, v]) => [u, v, u, v])) };
+      },
+      heads = lines.map(({ line, head }) => headOn(line, head)),
+      paths = lines.map(({ line }) => line),
+      reaches = paths.map(line => boundsOf(line.map(([x, y]) => [x, y, x, y]))),
+      wider = (r, d) => [r[0] - d, r[1] - d, r[2] + d, r[3] + d],
+      now = written.map(t => rect(t.at, t.size));
+    if (empty) boxes.push(frame);
+    boxes.push(...titles);
+    // gap is the one of a text where the copy would put it, and undefined for a new spot, which keeps a pixel from a box
+    const cost = (r, i, most, gap) => {
+      const { e, index } = written[i],
+        isNew = gap === undefined,
+        kept = isNew ? wider(r, 1) : r,
+        before = wider(now[i], -3);
+      let c = 0;
+      // the more of a box it covers, the worse
+      for (const b of boxes)
+        if (meet(kept, b)) c += COVERS.box + 40 * Math.min(kept[2] - b[0], b[2] - kept[0], kept[3] - b[1], b[3] - kept[1]);
+      if (c >= most) return c;
+      // no text goes over another one, or over the head of another arrow, unless it is there already
+      now.forEach((q, j) => {
+        if (j !== i && meet(r, q)) c += isNew && !meet(before, q) ? Infinity : COVERS.text;
+      });
+      heads.forEach(({ strokes, box }, j) => {
+        const near = j === index ? wider(r, gap || 0) : r;
+        // one line of text over a short arrow always covers some of its own head; the text of a gathered one is taller
+        if (!meet(near, box) || (!isNew && !crossesRect(strokes, near))) return;
+        if (j === index) c += e.shift[e.shift.length - 1] ? COVERS.head : COVERS.ownHead;
+        else c += isNew && !meet(before, box) ? Infinity : COVERS.head;
+      });
+      const whole = wider(r, 1);
+      if (frame && !empty && meet(whole, frame)) {
+        const [x0, y0, x1, y1] = frame;
+        if (whole[0] < x0 || whole[1] < y0 || whole[2] > x1 || whole[3] > y1) c += COVERS.frame;
+      }
+      for (let j = 0; j < lines.length && c < most; j++)
+        if (j !== index && meet(r, wider(reaches[j], 1)) && crossesRect(paths[j], r)) c += COVERS.line;
+      return c;
+    };
+    // where the copy would put it. A pixel over something is not seen, except on the border of the frame. When the copy
+    // draws its arrow another way, that arrow may pass away from there, or farther than another one
+    const costAsIs = ({ index, at, size, gap }, i) => {
+      const r = rect(at, size),
+        isOn = awayFrom(paths[index], ...at) < 2,
+        isBeside = isOn || (crossesRect(paths[index], wider(r, 15)) && belongsTo(index, paths, reaches, r));
+      return cost(wider(r, -1), i, Infinity, gap) + (isBeside ? 0 : COVERS.away);
+    };
+    const spots = written.map(() => null);
+    const place = (text, i) => {
+      const { index, at, size, tight } = text,
+        line = paths[index];
+      let best = spots[i] ? cost(now[i], i, Infinity) : costAsIs(text, i),
+        spot = null;
+      if (best < COVERS.frame) return;
+      const attempt = (x, y, half, beside) => {
+        const r = rect([x, y], half);
+        // farther counts less than anything that it covers
+        const from = (beside ? COVERS.beside : 0) + Math.min(9, Math.hypot(x - at[0], y - at[1]) / 100);
+        if (from >= best) return;
+        const c = from + cost(r, i, best);
+        // never where it would be read as the text of another arrow
+        if (c < best && belongsTo(index, paths, reaches, r)) [best, spot] = [c, { at: [x, y], size: half }];
+      };
+      const halves = tight ? [size, tight] : [size];
+      for (const half of halves)
+        if (best >= COVERS.frame)
+          along(line, 6, (x, y, move, across) => {
+            attempt(x, y, half, false);
+            // beside a slanted stretch, less than the first ones may already be clear of it
+            for (const room of [-20, -8, 4, 12])
+              for (const side of [-1, 1]) {
+                const [u, v] = move(side * (across(half) + room));
+                if (!crossesRect(line, rect([u, v], half))) attempt(u, v, half, true);
+              }
+          });
+      // all of these are over something: a finer search, of the spots where the middle of the text is off the line too
+      if (best >= COVERS.frame)
+        for (const half of halves)
+          if (best >= COVERS.frame)
+            along(line, 2, (x, y) => {
+              const [w, h] = half;
+              for (let d = 2; d <= w + 2; d += 2) for (const s of [-d, d]) attempt(x + s, y, half, true);
+              for (let d = 2; d <= h + 2; d += 2) for (const s of [-d, d]) attempt(x, y + s, half, true);
+            });
+      if (!spot) return;
+      spots[i] = spot;
+      now[i] = rect(spot.at, spot.size);
+    };
+    // the first ones were placed without knowing where the last ones would go
+    for (let k = 0; k < 2; k++) written.forEach(place);
+    // what was in the way of a text may have moved too: then this one goes back
+    written.forEach((text, i) => {
+      if (!spots[i] || costAsIs(text, i) >= COVERS.frame) return;
+      spots[i] = null;
+      now[i] = rect(text.at, text.size);
+    });
+    return spots;
+  }
 
   // A text over a side of the frame goes to another point of its own arrow, where it is whole on one side: outside if it
   // can, or else inside. It only goes to a clean spot, over no box, title, text, head or other arrow; the text of one of
@@ -435,5 +560,5 @@
     return { labels, firstLabel, titleAt: titleAt === null ? null : titleAt + (labels[0][0] - before) };
   }
 
-  Object.assign(Arc23, { textBlocks, textLines, textHeight, headRoom, textSpot, titleSpot, offFrame, placeLabels });
+  Object.assign(Arc23, { textBlocks, textLines, textHeight, headRoom, textSpot, copySpots, titleSpot, offFrame, placeLabels });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

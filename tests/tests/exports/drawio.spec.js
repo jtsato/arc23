@@ -315,6 +315,15 @@ const arrows = async editor => {
           .getAttribute('value')
           .replace(/<br>/g, ' ')
           .replace(/<[^>]*>/g, ''),
+        // about half the size of the text
+        half: (lines => [Math.max(...lines.map(l => Arc23.emWidth(l))) * 7, lines.length * 8.5])(
+          c
+            .getAttribute('value')
+            .replace(/<\/div>/g, '<br>')
+            .split('<br>')
+            .map(l => l.replace(/<[^>]*>/g, ''))
+            .filter(Boolean),
+        ),
         offset: [number(offset, 'x'), number(offset, 'y')],
         screen: path
           .getAttribute('d')
@@ -333,6 +342,30 @@ const arrows = async editor => {
   }
   return { boxes, list };
 };
+// The text of an arrow is on its line, or near it where on the line it would touch another arrow or its text, a box or a side of the frame
+const textFollows = (list, i, boxes) => {
+  const line = a => (a.style.curved === '1' ? curvedLine(a.points) : a.points),
+    a = list[i],
+    at = textAt(a.points, a.x, a.offset),
+    rectOf = ([x, y], [w, h], by = 0) => [x - w - by, y - h - by, x + w + by, y + h + by],
+    meet = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+  if (toLine(at, line(a)) < 1.5) return true;
+  const [x0, y0, x1, y1] = rectOf(at, a.half, 20),
+    isNear = line(a).some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1),
+    // the point of its line nearest to it
+    on = line(a).reduce((p, q) => (Math.hypot(q[0] - at[0], q[1] - at[1]) < Math.hypot(p[0] - at[0], p[1] - at[1]) ? q : p));
+  const r = rectOf(on, a.half),
+    isInside = b => r[0] > b[0] && r[1] > b[1] && r[2] < b[2] && r[3] < b[3],
+    others = list.filter((q, j) => j !== i),
+    passes = q => line(q).some(([x, y]) => x > r[0] && x < r[2] && y > r[1] && y < r[3]);
+  return (
+    isNear &&
+    (others.some(q => passes(q) || meet(r, rectOf(textAt(q.points, q.x, q.offset), q.half))) ||
+      Object.values(boxes)
+        .map(([x, y, w, h]) => [x, y, x + w, y + h])
+        .some(b => meet(r, b) && !isInside(b)))
+  );
+};
 const isStraight = p => p.every(q => toSegment(q, p[0], p.at(-1)) < 1);
 // known limit: after a long drag, draw.io rounds the corners, and these texts, away from the middle, leave the line
 const AWAY_FROM_MIDDLE = ['Assists customers through the', 'Routes balance requests to the', 'Manages money in the'];
@@ -344,9 +377,10 @@ test('with curved arrows in C4, the text of one that touches a queue is on its l
   fs.writeFileSync(colors, fs.readFileSync(colors, 'utf8').replace("c4Arrows: 'straight'", "c4Arrows: 'curved'"));
   await editor.open(model('round-trip'), { style: 'c4', url: pathToFileURL(path.join(folder, 'editor.html')).href });
   await editor.enter('Shop');
-  const curved = (await arrows(editor)).list.filter(a => a.style.curved === '1');
+  const { boxes, list } = await arrows(editor),
+    curved = list.filter(a => a.style.curved === '1');
   expect(curved.length).toBeGreaterThan(0);
-  for (const a of curved) expect(toLine(textAt(a.points, a.x, a.offset), curvedLine(a.points))).toBeLessThan(1.5);
+  for (const a of curved) expect(textFollows(list, list.indexOf(a), boxes), a.text).toBe(true);
 });
 
 for (const [name, ...levels] of [
@@ -385,7 +419,8 @@ for (const [name, ...levels] of [
           single++;
           expect(a.written, `${where}: no points, so that a drag draws it again`).toBe(0);
           // a box dragged far: the router finds new points, and the line still goes through the text, which is two lines high
-          // or more, so 16 from its middle
+          // or more, so 16 from its middle. A text beside its line counts from how far it was
+          const before = toLine(textAt(a.points, a.x, a.offset), line);
           for (const [dx, dy] of [
             [150, 200],
             [-100, -250],
@@ -393,12 +428,11 @@ for (const [name, ...levels] of [
             const [from, to] = [a.points[0], a.points.at(-1)],
               points = routed(a.style, [from, [to[0] + dx, to[1] + dy]]);
             const away = name === 'digital-bank' && AWAY_FROM_MIDDLE.some(t => a.text.startsWith(t));
-            expect(toLine(textAt(points, a.x, a.offset), curvedLine(points)), `${where}: dragged`).toBeLessThan(
-              away ? 40 : 16,
-            );
+            const after = toLine(textAt(points, a.x, a.offset), curvedLine(points));
+            expect(after - before, `${where}: dragged`).toBeLessThan(away ? 40 : 16);
           }
         }
-        expect(toLine(textAt(a.points, a.x, a.offset), line), `${where}: text on the line`).toBeLessThan(1.5);
+        expect(textFollows(list, i, boxes), `${where}: text on the line`).toBe(true);
         for (const [id, [x, y, w, h]] of Object.entries(boxes))
           if (id.startsWith('box-') && !a.ends.includes(id) && !(w > 400))
             expect(
