@@ -315,7 +315,16 @@
         state.press.first = true;
         drawOverlay();
       }
-    } else if (state.press) state.press.multi = true;
+    } else if (state.press) {
+      state.press.multi = true;
+      // from here on it is a zoom: when one finger lifts, the other one moves the screen, and neither takes a box along
+      // nor draws the rectangle again
+      state.press.pan = true;
+      if (state.press.lasso) {
+        state.press.lasso = false;
+        drawOverlay();
+      }
+    }
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
   });
 
@@ -362,7 +371,7 @@
       return;
     }
     if (state.press?.done) return;
-    // with Select, dragging the background draws a rectangle; with two fingers, it is a zoom again
+    // with Select, dragging the background draws a rectangle, which a second finger ends
     if (state.press?.lasso && pointers.size === 1) {
       const [a, b] = toScene(...state.press.start),
         [c, d] = toScene(...q),
@@ -390,11 +399,6 @@
       );
       pointers.set(e.pointerId, q);
       return;
-    }
-    if (state.press?.lasso && pointers.size > 1) {
-      state.press.lasso = false;
-      state.press.done = true;
-      drawOverlay();
     }
     if (state.press?.end) {
       const s = selectedArrow();
