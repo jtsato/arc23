@@ -29,7 +29,7 @@ The user allowed it on 2026-12-27, only for these versions and for the site in o
 4. An item that depends on another goes up only after the CI of the other passed.
 5. A canceled CI is not a broken CI. With several pushes in a row, GitHub may cancel the run that was waiting and test only the newest commit, which includes the earlier ones.
 6. Before a push, bring the `main` of GitHub: the pipeline may have pushed an "Update example images" commit.
-7. At the end of each version, run the full suite, change the number, wait for the CI to pass and check the number on the site. Only then start the next version. Tell the user the items and the commits, without waiting for an answer. In 51, 52 and 53, also send the comparison of the images and the times.
+7. At the end of each version, run the full suite, change the number, with the date and time of that moment in GMT-3, as in `v57 · 2026-12-27 13:25 (GMT-3)`, wait for the CI to pass and check the number on the site. Only then start the next version. Tell the user the items and the commits, without waiting for an answer. In 51, 52 and 53, also send the comparison of the images and the times.
 8. In 54, do the same at the end of part A, except the number, which changes only at the end of part B.
 
 Still stop before the push and ask the user when:

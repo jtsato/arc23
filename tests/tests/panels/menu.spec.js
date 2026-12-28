@@ -19,7 +19,7 @@ test('the items, in order, and nothing else', async ({ editor }) => {
   await editor.open(S);
   await editor.button('Menu').click();
   const items = await shown(menu(editor, 'Menu'));
-  expect(items.pop()).toMatch(/^Arc23, version \d/);
+  expect(items.pop()).toMatch(/^Arc23 v\d+ · \d{4}-\d\d-\d\d \d\d:\d\d \(GMT-3\)$/);
   expect(items).toEqual([
     'New',
     'Open file…',
@@ -198,7 +198,7 @@ test('keyboard: arrows, Enter and Esc, one level at a time', async ({ editor }) 
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   // the arrows also open it, and go around the ends
   await press(editor, 'ArrowDown', 'ArrowUp');
-  await expect(editor.menuItem(/^Arc23, version/)).toBeFocused();
+  await expect(editor.menuItem(/^Arc23 v\d/)).toBeFocused();
   await press(editor, 'Home', 'End', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');
   await expect(editor.page.getByRole('heading', { level: 1 })).toHaveText('Digital Bank');
   await expect(menu(editor, 'Menu')).toBeHidden();
@@ -460,3 +460,22 @@ test('in high contrast, the chosen language shows', async ({ editor }) => {
   expect(await dot('English')).not.toBe(screen);
   expect(await dot('Português')).not.toBe(await dot('English'));
 });
+
+for (const locale of ['en-US', 'pt-BR'])
+  for (const width of [1280, 390])
+    test.describe(`the version, ${locale}, ${width} px`, () => {
+      test.use({ locale, viewport: { width, height: 844 } });
+      test('has its date and time, in one line, the same in both languages', async ({ page }) => {
+        await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+        await page.locator('#menu-button').click();
+        const version = page.locator('#version');
+        await expect(version).toHaveText(/^Arc23 v\d+ · \d{4}-\d\d-\d\d \d\d:\d\d \(GMT-3\)$/);
+        const [lines, cut] = await version.evaluate(e => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return [new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, e.scrollWidth > e.clientWidth];
+        });
+        expect(lines).toBe(1);
+        expect(cut).toBe(false);
+      });
+    });

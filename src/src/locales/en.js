@@ -23,7 +23,7 @@
     'menu.language': 'Language',
     'menu.back': 'Back',
     'menu.manual': 'Language manual',
-    'menu.version': 'Arc23, version {version}',
+    'menu.version': 'Arc23 {version}',
 
     'change.title': 'Change to {cloud}',
     'change.changed': ['{n} box changed', '{n} boxes changed'],
