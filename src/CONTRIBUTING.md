@@ -173,6 +173,7 @@ Copy the file of another cloud. The language, the command line, the toolbar, Mor
 | `id` | The name in the code, in `clouds.js` and in what the browser keeps. It never changes |
 | `name`, `fullName`, `manualName` | The short name, the one in the list of the toolbar and the title in the manual |
 | `place` | Its position in every list of clouds, the lowest first |
+| `color`, `glow` | Its color on the screen, each with a `light` and a `dark` one: of its name in the toolbar and of the effect of a change of cloud, and of the light of that effect. `color` needs a contrast of 4.5 with the buttons of the toolbar, also under the mouse. Not blue, which is for what is selected. Optional: without them, the cloud is as neutral as Generic |
 | `toolbar` | Its types in the toolbar, in the place of `service`, `database`, `queue`, `gateway`, `files`, `warehouse` and `nosql` |
 | `kinds` | Its types. Each has a `name`, a `role` of `colors.js`, an `icon` of `icons/`, a `shape` of `notations/shapes` and, when there is one, the `fullName` of the product. `like` is the type of `dsl/reference` that lends it the description and the example, and nothing else |
 | `aliases` | Other names accepted in a model. Optional |

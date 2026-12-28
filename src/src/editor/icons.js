@@ -28,7 +28,6 @@
     arrow: '<path d="M4 20L19 5M10 5h9v9"/>',
     dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
     'screen-and-phone': '<path d="M11 15H3V5h15v3M7 19h4M9 15v4"/><rect x="14" y="11" width="7" height="10" rx="1.5"/>',
-    shapes: '<path d="M12 3l4.5 7.5h-9zM4 14h6.5v6.5H4z"/><circle cx="17" cy="17.2" r="3.4"/>',
     'arrow-from-line': '<path d="M4 4v16M9 12h11M15 7l5 5-5 5"/>',
     'arrow-to-line': '<path d="M20 4v16M4 12h11M10 7l5 5-5 5"/>',
     bin: '<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 3v7m4-7v7"/>',

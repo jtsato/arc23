@@ -172,17 +172,26 @@
     tipOf = b;
     tip.innerHTML = escapeXml(b.getAttribute('aria-label') || b.textContent) + (key ? `<kbd>${key}</kbd>` : '');
     tip.hidden = false;
-    // beside the button, or under it where the toolbar lies down, and never past the edge
-    const lying = isNarrow(),
+    // beside the button, or under it where the buttons are in a row, as the toolbar that lies down, and never past the edge
+    const row = b.closest('.popup.row'),
+      lying = row || isNarrow(),
       origin = $('canvas').getBoundingClientRect(),
       r = b.getBoundingClientRect(),
       inside = (v, room) => Math.max(4, Math.min(v, room - 4));
-    tip.classList.toggle('under', lying);
+    const left = lying ? r.x + r.width / 2 - origin.x - tip.offsetWidth / 2 : r.right - origin.x + 8,
+      under = r.bottom - origin.y + 8,
+      // over a row with no room under it, as the tip may not cover the other buttons
+      over = row && under + tip.offsetHeight > origin.height - 4;
+    tip.classList.toggle('under', !!lying && !over);
+    tip.classList.toggle('over', !!over);
+    // and beside the toolbar that stands, the one of a row does not start before the row
     tip.style.left =
-      inside(lying ? r.x + r.width / 2 - origin.x - tip.offsetWidth / 2 : r.right - origin.x + 8, origin.width - tip.offsetWidth) + 'px';
+      inside(row && !isNarrow() ? Math.max(left, row.getBoundingClientRect().x - origin.x) : left, origin.width - tip.offsetWidth) + 'px';
     tip.style.top =
-      inside(lying ? r.bottom - origin.y + 8 : r.y + r.height / 2 - origin.y - tip.offsetHeight / 2, origin.height - tip.offsetHeight) +
-      'px';
+      inside(
+        over ? r.y - origin.y - 8 - tip.offsetHeight : lying ? under : r.y + r.height / 2 - origin.y - tip.offsetHeight / 2,
+        origin.height - tip.offsetHeight,
+      ) + 'px';
   };
 
   // puts the tip beside its button again, when the toolbar moved under it
@@ -192,24 +201,17 @@
 
   const toolbar = $('toolbar');
   new ResizeObserver(placeTip).observe($('canvas'));
-  toolbar.addEventListener('pointerover', e => {
-    const b = e.target.closest('button');
-    if (b && e.pointerType !== 'touch') showTip(b);
-  });
   const leave = e => {
     if (e.pointerType === 'touch' || tipOf?.contains(e.relatedTarget) || $('tip').contains(e.relatedTarget)) return;
     // back to the button that has the focus of the keyboard
-    const focused = toolbar.querySelector(':focus-visible');
+    const focused = document.querySelector('#toolbar :focus-visible, .popup.row :focus-visible');
     focused ? showTip(focused) : hideTip();
   };
-  toolbar.addEventListener('pointerout', leave);
   $('tip').addEventListener('pointerout', leave);
   toolbar.addEventListener('focusin', e => {
     lastButton = e.target.closest('button') || lastButton;
     placeStop();
-    if (e.target.matches(':focus-visible')) showTip(e.target);
   });
-  toolbar.addEventListener('focusout', hideTip);
   // all four arrows, so that it is the same where the toolbar lies down
   toolbar.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
@@ -223,32 +225,45 @@
   });
   // Tab scrolls the focused button into view after it got the focus
   toolbar.addEventListener('scroll', () => (tipOf === document.activeElement ? placeTip() : hideTip()));
-  toolbar.addEventListener('pointerdown', e => {
-    const b = e.target.closest('button');
-    hideTip();
-    held = false;
-    if (b && e.pointerType === 'touch')
-      holding = setTimeout(() => {
-        showTip(b);
-        // with no tip, as on More types with its list open, the click stays
-        held = tipOf === b;
-      }, HOLD_MS);
-  });
-  for (const type of ['pointerup', 'pointercancel'])
-    toolbar.addEventListener(type, e => {
-      if (e.pointerType === 'touch') hideTip();
+  // what shows and hides the tips of a group of buttons: the toolbar, and the row that a button of it opens
+  const giveTips = group => {
+    group.addEventListener('pointerover', e => {
+      const b = e.target.closest('button');
+      if (b && e.pointerType !== 'touch') showTip(b);
     });
-  // holding a finger would open the menu of the browser
-  toolbar.addEventListener('contextmenu', e => e.preventDefault());
-  toolbar.addEventListener(
-    'click',
-    e => {
-      // the click that ends a hold; the one of a key has no count
-      if (held && e.detail) e.stopImmediatePropagation();
+    group.addEventListener('pointerout', leave);
+    group.addEventListener('focusin', e => {
+      if (e.target.matches(':focus-visible')) showTip(e.target);
+    });
+    group.addEventListener('focusout', hideTip);
+    group.addEventListener('pointerdown', e => {
+      const b = e.target.closest('button');
+      hideTip();
       held = false;
-    },
-    true,
-  );
+      if (b && e.pointerType === 'touch')
+        holding = setTimeout(() => {
+          showTip(b);
+          // with no tip, as on More types with its list open, the click stays
+          held = tipOf === b;
+        }, HOLD_MS);
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      group.addEventListener(type, e => {
+        if (e.pointerType === 'touch') hideTip();
+      });
+    // holding a finger would open the menu of the browser
+    group.addEventListener('contextmenu', e => e.preventDefault());
+    group.addEventListener(
+      'click',
+      e => {
+        // the click that ends a hold; the one of a key has no count
+        if (held && e.detail) e.stopImmediatePropagation();
+        held = false;
+      },
+      true,
+    );
+  };
+  giveTips(toolbar);
   // the keys go on to the editor, which does with them what it always did
   document.addEventListener(
     'keydown',
@@ -353,21 +368,28 @@
   };
 
   // A button of the toolbar that opens a small menu beside it, or under it where the toolbar lies down. The items are of
-  // whoever asks for it. Esc, Tab or a press anywhere else closes it
-  const popupMenu = (button, id) => {
+  // whoever asks for it. Esc, Tab or a press anywhere else closes it. row: the items are buttons side by side, with a tip,
+  // and all four arrows go through them. Only the items are asked for by their role: there may be a title with them
+  const popupMenu = (button, id, { row = false } = {}) => {
     const list = document.createElement('div');
     button.setAttribute('aria-haspopup', 'menu');
     button.setAttribute('aria-expanded', false);
     button.setAttribute('aria-controls', id);
     list.id = id;
-    list.className = 'float popup';
+    list.className = row ? 'float popup row' : 'float popup';
     list.hidden = true;
     list.setAttribute('role', 'menu');
+    if (row) {
+      list.setAttribute('aria-orientation', 'horizontal');
+      giveTips(list);
+    }
     $('canvas').append(list);
+    const itemsOf = () => [...list.querySelectorAll('[role^=menuitem]')];
 
     const toggle = on => {
       list.hidden = !on;
       button.setAttribute('aria-expanded', on);
+      if (list.contains(tipOf) || tipOf === button) hideTip();
       if (!on) return;
       toggleTypes(false);
       const origin = $('canvas').getBoundingClientRect(),
@@ -376,7 +398,7 @@
         inside = (v, room) => Math.max(4, Math.min(v, room - 4));
       list.style.left = inside((lying ? r.left : r.right + 8) - origin.left, origin.width - list.offsetWidth) + 'px';
       list.style.top = inside((lying ? r.bottom + 8 : r.top) - origin.top, origin.height - list.offsetHeight) + 'px';
-      (list.querySelector('[aria-checked=true]') || list.firstElementChild).focus();
+      (list.querySelector('[aria-checked=true]') || itemsOf()[0]).focus();
     };
 
     const close = () => {
@@ -388,9 +410,10 @@
     // a press between the items would take the focus, and Esc, out of the list
     list.addEventListener('mousedown', e => e.preventDefault());
     list.addEventListener('keydown', e => {
-      const items = [...list.children],
+      const items = itemsOf(),
         at = items.indexOf(document.activeElement),
-        to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
+        beside = row && { ArrowRight: at + 1, ArrowLeft: at - 1 },
+        to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1, ...beside }[e.key];
       // Tab leaves from the button, so that the list does not stay open behind
       if (e.key === 'Tab') return close();
       if (e.key !== 'Escape' && to === undefined) return;

@@ -6,6 +6,8 @@
     fullName: 'Microsoft Azure',
     manualName: 'Azure',
     place: 3,
+    color: { light: '#007a87', dark: '#55d6e4' },
+    glow: { light: '#1fc6d8', dark: '#55d6e4' },
     // in the place of service, database, queue, gateway, files, warehouse and nosql
     toolbar: ['containerapps', 'azuresql', 'servicebus', 'apim', 'blobstorage', 'synapse', 'cosmosdb'],
     // prettier-ignore

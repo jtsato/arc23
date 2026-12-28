@@ -6,6 +6,8 @@
     fullName: 'Amazon Web Services (AWS)',
     manualName: 'AWS',
     place: 2,
+    color: { light: '#b05100', dark: '#ffa64d' },
+    glow: { light: '#ff9429', dark: '#ffa64d' },
     // in the place of service, database, queue, gateway, files, warehouse and nosql
     toolbar: ['fargate', 'rds', 'sqs', 'apigateway', 's3', 'redshift', 'dynamodb'],
     // prettier-ignore

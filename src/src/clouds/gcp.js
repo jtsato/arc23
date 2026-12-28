@@ -6,6 +6,8 @@
     fullName: 'Google Cloud (GCP)',
     manualName: 'Google Cloud',
     place: 1,
+    color: { light: '#1a7f3c', dark: '#74dd90' },
+    glow: { light: '#3fce6b', dark: '#74dd90' },
     // in the place of service, database, queue, gateway, files, warehouse and nosql
     toolbar: ['cloudrun', 'cloudsql', 'pubsub', 'apigee', 'storage', 'bigquery', 'firestore'],
     // prettier-ignore

@@ -3,7 +3,7 @@
 (Arc23 => {
   const { editor, CLOUD_LIST, escapeXml, interfaceIcon, parse } = Arc23;
 
-  const { state, $, source, t, onLanguage, putTypes, fitToolbar, GENERIC, popupMenu, readRecent, readSavedData, save } = editor;
+  const { state, $, source, isNarrow, t, onLanguage, putTypes, fitToolbar, GENERIC, popupMenu, readRecent, readSavedData, save } = editor;
 
   // the choices, by drawing; in memory where the browser keeps nothing
   let memory = {};
@@ -37,18 +37,25 @@
   selector.type = 'button';
   selector.id = 'cloud';
   $('toolbar').querySelector('hr').after(selector);
-  const { list, close } = popupMenu(selector, 'clouds');
+  const { list, close } = popupMenu(selector, 'clouds', { row: true });
 
   const cloud = () => CLOUD_LIST.find(c => c.id === chosen);
 
+  // a color of a cloud, in the light and in the dark theme. It follows a change of theme by itself, also in the effect
+  const themed = c => c && `light-dark(${c.light}, ${c.dark})`;
+
+  // what a cloud shows in its button and in the row that it opens: its short name or, in Generic, a cloud of nobody
+  const faceOf = c => (c?.name ? escapeXml(c.name) : interfaceIcon('cloud'));
+
   const label = () => {
-    selector.innerHTML = cloud()?.name || interfaceIcon('shapes');
+    selector.innerHTML = faceOf(cloud());
     selector.setAttribute('aria-label', t('cloud.selector', { name: cloud()?.name || t('cloud.generic') }));
     list.setAttribute('aria-label', t('cloud.list'));
     list.innerHTML = [{ id: '', fullName: t('cloud.generic') }, ...CLOUD_LIST]
       .map(
         c =>
-          `<button type="button" role="menuitemradio" tabindex="-1" data-cloud="${c.id}" aria-checked="${c.id === chosen}">${escapeXml(c.fullName)}</button>`,
+          // Generic and a cloud with no color do not take the one of the chosen cloud, which is around them
+          `<button type="button" role="menuitemradio" tabindex="-1" data-cloud="${c.id}" aria-label="${escapeXml(c.fullName)}" aria-checked="${c.id === chosen}" style="--cloud: ${themed(c.color) || 'initial'}">${faceOf(c)}</button>`,
       )
       .join('');
   };
@@ -56,57 +63,162 @@
   // the types of a cloud between the ones that are in every toolbar, each in the position of the generic one most like it
   const typesOf = c => (c ? { toolbar: ['person', 'system', 'client', ...c.toolbar, 'external'] } : GENERIC);
 
-  // The effect of a change of cloud: from the first to the last, each old icon goes down and out, and the new one comes from
-  // above. The buttons are the new ones from the start: only the drawings move. Times in ms, distances in px
-  const NEXT = 35,
+  // the button takes the color of its cloud, and so does the effect. Generic has none: toolbar.css says what it uses
+  const paint = () => {
+    const { color, glow } = cloud() || {};
+    for (const [name, value] of [
+      ['--cloud', themed(color)],
+      ['--cloud-glow', themed(glow || color)],
+    ])
+      value ? $('canvas').style.setProperty(name, value) : $('canvas').style.removeProperty(name);
+  };
+
+  // The effect of a change of cloud: a band of light goes along the types, and as it passes each old icon goes down and out,
+  // and the new one comes from above, larger and in the color of the cloud for a moment. Some leave a star. The buttons are
+  // the new ones from the start. Times in ms, distances in px
+  const PASS = 620,
+    BAND = 96,
+    BEFORE = 90,
     LEAVE = 150,
     WAIT = 70,
-    ENTER = 240,
-    FADE = 300,
-    FAR = 8,
-    reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    ENTER = 420,
+    FAR = 16,
+    STAR = 460,
+    STAR_WAIT = 20,
+    // the center of each star in its button, at the right and at the left. With its whole size it stays in the toolbar
+    STAR_PLACES = [
+      [34, 30],
+      [6, 7],
+      [34, 34],
+      [6, 7],
+    ],
+    BUTTON_COLOR = 300,
+    STILL = 700,
+    reducedMotion = matchMedia('(prefers-reduced-motion: reduce)'),
+    forcedColors = matchMedia('(forced-colors: active)');
   let moving = [];
 
   const typeButtons = () => [...$('toolbar').querySelectorAll('[data-kind],#client')];
-  // after the copy of the old one, during the effect
-  const iconOf = b => b.querySelector('svg:last-of-type');
+  // not the copy of the old one, which is in its own place during the effect
+  const iconOf = b => b.querySelector(':scope > svg');
 
-  // Client is not made again, so its icon and its copy would go on moving
+  // Client is not made again, so what the effect puts in it would stay
   const endEffect = () => {
     moving.forEach(a => a.cancel());
     moving = [];
-    $('toolbar')
-      .querySelectorAll('.old-icon')
+    $('canvas')
+      .querySelectorAll('.old-icon,.glow,.star')
       .forEach(i => i.remove());
   };
 
-  const move = (icon, frames, options) => {
-    const a = icon.animate(frames, options);
+  const move = (element, frames, options) => {
+    const a = element.animate(frames, options);
     moving.push(a);
     return a;
   };
 
-  // `old` has the icons there were, in the same positions. The types with no room take no part
-  const showChange = old => {
+  // something that is there only during its animation, for the eye
+  const passing = (className, html = '') => {
+    const e = document.createElement('span');
+    e.className = className;
+    e.setAttribute('aria-hidden', true);
+    e.innerHTML = html;
+    return e;
+  };
+
+  // The band goes over the toolbar and not in it, where it would count as something to scroll to. The first size is the one
+  // it was made for: with another one, the types may be somewhere else
+  const showGlow = (boxes, lying, length) => {
+    const glow = passing('glow', '<i></i>'),
+      origin = $('canvas').getBoundingClientRect(),
+      { left, top, right, bottom } = { ...boxes[0].toJSON(), right: boxes.at(-1).right, bottom: boxes.at(-1).bottom };
+    glow.style.left = left - origin.left + 'px';
+    glow.style.top = top - origin.top + 'px';
+    glow.style.width = right - left + 'px';
+    glow.style.height = bottom - top + 'px';
+    $('canvas').append(glow);
+    let sizes = 0;
+    const watch = new ResizeObserver(() => sizes++ && glow.remove());
+    watch.observe($('toolbar'));
+    move(
+      glow.firstChild,
+      { transform: [-BAND, length].map(at => `translate${lying ? 'X' : 'Y'}(${at}px)`) },
+      { duration: PASS, fill: 'both' },
+    ).finished.then(
+      () => glow.remove(),
+      () => {},
+    ).finally(() => watch.disconnect());
+  };
+
+  // which of the types have a star: from the first to the last, at most four, and one for each two types
+  const starsOf = n => {
+    const stars = Math.min(4, Math.floor(n / 2));
+    return Array.from({ length: stars }, (_, i) => (i ? Math.ceil((i * (n - 1)) / (stars - 1)) : 0));
+  };
+
+  // `old` has the icons there were, in the same positions, and `before` the cloud there was. The types with no room take no part
+  const showChange = (old, before) => {
     const shown = typeButtons()
-      .map((b, i) => [b, iconOf(b), old[i]])
-      .filter(([b]) => !b.hidden);
-    if (reducedMotion.matches) return shown.forEach(([, icon]) => move(icon, { opacity: [0, 1] }, { duration: FADE }));
+        .map((b, i) => [b, iconOf(b), old[i]])
+        .filter(([b]) => !b.hidden),
+      forced = forcedColors.matches,
+      // with the colors of the system, no other. A frame that does not say the color has the one of the button
+      color = forced ? {} : { color: 'var(--tint)' };
+    if (reducedMotion.matches)
+      return shown.forEach(([, icon]) =>
+        move(icon, [{ opacity: 0, ...color }, { opacity: 1, ...color, offset: 0.35 }, { opacity: 1, ...color, offset: 0.55 }, { opacity: 1 }], {
+          duration: STILL,
+        }),
+      );
+    if (!forced) {
+      const was = themed(before?.color);
+      move(selector, [{ color: was || 'var(--ink)', borderColor: was || 'var(--neutral)' }, {}], { duration: BUTTON_COLOR });
+    }
+    if (!shown.length) return;
+    // along the toolbar, which stands or lies down
+    const boxes = shown.map(([b]) => b.getBoundingClientRect()),
+      lying = isNarrow(),
+      [start, end] = lying ? ['left', 'right'] : ['top', 'bottom'],
+      length = boxes.at(-1)[end] - boxes[0][start],
+      stars = forced ? [] : starsOf(shown.length);
+    if (!forced) showGlow(boxes, lying, length);
     shown.forEach(([b, icon, was], i) => {
-      const copy = was.cloneNode(true),
-        delay = i * NEXT;
-      copy.classList.add('old-icon');
+      const middle = (boxes[i][start] + boxes[i][end]) / 2 - boxes[0][start],
+        // when the center of the band is at the middle of the button
+        passes = (PASS * (middle + BAND / 2)) / (length + BAND),
+        delay = Math.max(0, passes - BEFORE),
+        copy = passing('old-icon', was.outerHTML),
+        star = stars.indexOf(i);
       b.prepend(copy);
       move(
-        copy,
+        copy.firstChild,
         { opacity: [1, 0], transform: ['none', `translateY(${FAR}px)`] },
         { delay, duration: LEAVE, easing: 'ease-in', fill: 'forwards' },
       ).onfinish = () => copy.remove();
       move(
         icon,
-        { opacity: [0, 1], transform: [`translateY(${-FAR}px)`, 'none'] },
-        { delay: delay + WAIT, duration: ENTER, easing: 'ease-out', fill: 'backwards' },
+        [
+          { opacity: 0, transform: `translateY(${-FAR}px) scale(0.8)`, ...color, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+          { opacity: 1, transform: 'translateY(0px) scale(1.18)', ...color, offset: 0.5, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'translateY(0px) scale(1)' },
+        ],
+        { delay: delay + WAIT, duration: ENTER, fill: 'backwards' },
       );
+      if (star < 0) return;
+      const spark = passing('star'),
+        [x, y] = STAR_PLACES[star];
+      spark.style.left = x + 'px';
+      spark.style.top = y + 'px';
+      icon.after(spark);
+      move(
+        spark,
+        [
+          { opacity: 0, transform: 'scale(0) rotate(-30deg)' },
+          { opacity: 1, transform: 'scale(1.15) rotate(0deg)', offset: 0.4 },
+          { opacity: 0, transform: 'scale(0.2) rotate(40deg)' },
+        ],
+        { delay: passes + STAR_WAIT, duration: STAR, easing: 'ease-out', fill: 'both' },
+      ).onfinish = () => spark.remove();
     });
   };
 
@@ -114,17 +226,19 @@
     endEffect();
     chosen = id;
     label();
+    paint();
     putTypes(typesOf(cloud()));
   };
 
   // puts the toolbar in a cloud, or in Generic with '', and keeps that choice for the drawing
   const setCloud = id => {
-    const old = id !== chosen && typeButtons().map(iconOf);
+    const old = id !== chosen && typeButtons().map(iconOf),
+      before = cloud();
     keepChoice(id);
     choose(id);
     // it says which types have room
     fitToolbar();
-    if (old) showChange(old);
+    if (old) showChange(old, before);
   };
 
   // when a drawing opens, and only then, the toolbar takes its cloud. Who calls it fits the toolbar after it

@@ -291,7 +291,7 @@ test('More types shows the types of the cloud first, and the generic ones stay i
   await expect(editor.code).toHaveValue(/= database /);
 });
 
-test('by keyboard: the list takes the focus, the arrows move, and Esc only closes it', async ({ editor }) => {
+test('by keyboard: the row takes the focus, the arrows move, and Esc only closes it', async ({ editor }) => {
   await openEmpty(editor, 'a = system "A" {\n b = web "B"\n}\n');
   await editor.enter('A');
   await selector(editor).focus();
@@ -304,8 +304,24 @@ test('by keyboard: the list takes the focus, the arrows move, and Esc only close
   await expect(selector(editor)).toHaveAttribute('aria-expanded', 'false');
   expect(await editor.level()).toBe('Overview > A');
   await editor.page.keyboard.press('Enter');
-  await editor.page.keyboard.press('ArrowDown');
-  await expect(item('Google Cloud (GCP)')).toBeFocused();
+  await expect(editor.page.locator('#clouds')).toHaveAttribute('aria-orientation', 'horizontal');
+  // both ways, around the ends
+  for (const [key, name] of [
+    ['ArrowRight', CLOUD_NAMES[1]],
+    ['ArrowDown', CLOUD_NAMES[2]],
+    ['ArrowLeft', CLOUD_NAMES[1]],
+    ['ArrowUp', CLOUD_NAMES[0]],
+    ['ArrowLeft', CLOUD_NAMES[3]],
+    ['ArrowRight', CLOUD_NAMES[0]],
+    ['End', CLOUD_NAMES[3]],
+    ['Home', CLOUD_NAMES[0]],
+    ['ArrowDown', CLOUD_NAMES[1]],
+  ]) {
+    await editor.page.keyboard.press(key);
+    await expect(item(name)).toBeFocused();
+    // the whole name shows
+    await expect(editor.page.locator('#tip')).toHaveText(name);
+  }
   await editor.page.keyboard.press('Enter');
   await expect(selector(editor)).toBeFocused();
   await isCloud(editor, 'GCP');
@@ -321,7 +337,9 @@ test('in Portuguese, with the names of the products as they are', async ({ edito
   await editor.page.getByRole('menuitemradio', { name: 'Português' }).click();
   await expect(selector(editor)).toHaveAccessibleName('Nuvem: Genérico');
   await selector(editor).click();
-  await expect(editor.page.locator('#clouds button')).toHaveText(['Genérico', ...CLOUD_NAMES.slice(1)]);
+  await expect(editor.page.locator('#clouds button')).toHaveText(['', 'GCP', 'AWS', 'Azure']);
+  for (const [i, name] of ['Genérico', ...CLOUD_NAMES.slice(1)].entries())
+    await expect(editor.page.locator('#clouds button').nth(i)).toHaveAccessibleName(name);
   await editor.page.getByRole('menuitemradio', { name: 'Google Cloud (GCP)' }).click();
   await expect(editor.button('Cloud Run')).toBeVisible();
   await choose(editor, 'Genérico');
@@ -594,10 +612,15 @@ test('in high contrast, only the chosen cloud is checked, and the mark of the se
   await editor.open('');
   await editor.page.emulateMedia({ forcedColors: 'active' });
   await selector(editor).click();
-  const after = (l, p) => l.evaluate((e, p) => getComputedStyle(e, '::after')[p], p),
-    item = name => editor.page.getByRole('menuitemradio', { name });
-  expect(await after(item('Google Cloud (GCP)'), 'visibility')).toBe('visible');
-  expect(await after(item('Generic'), 'visibility')).toBe('hidden');
+  const after = (l, p) => l.evaluate((e, p) => getComputedStyle(e, '::after')[p], p);
+  expect(
+    await editor.page.locator('#clouds button').evaluateAll(l => l.map(b => [b.getAttribute('aria-checked'), getComputedStyle(b).borderTopWidth])),
+  ).toEqual([
+    ['false', '1px'],
+    ['true', '2px'],
+    ['false', '1px'],
+    ['false', '1px'],
+  ]);
   // borders would be painted all around: a square
   expect(await after(selector(editor), 'borderTopWidth')).toBe('0px');
   expect(await after(selector(editor), 'clipPath')).toContain('polygon');
@@ -666,7 +689,7 @@ const moving = async ({ page }, reducedMotion = 'no-preference') => {
     window.started_ = 0;
     Element.prototype.animate = function (...how) {
       const a = animate.apply(this, how);
-      if (this.closest('#toolbar')) {
+      if (this.closest('#toolbar,.glow')) {
         a.pause();
         window.started_++;
       }
@@ -675,45 +698,107 @@ const moving = async ({ page }, reducedMotion = 'no-preference') => {
   });
 };
 const started = e => e.page.evaluate(() => window.started_);
-// each icon of the toolbar that moves, in order: [button, whether it is the copy, delay, duration, opacity, transform]
+// each icon of the toolbar that moves, in order: [button, whether it is the copy, delay, duration, opacity, transform, color,
+// speed]. The times are rounded to a tenth
 const effect = e =>
   e.page.evaluate(() =>
     [...document.querySelectorAll('#toolbar svg')].flatMap(i =>
       i.getAnimations().map(a => {
-        const b = i.parentElement,
-          { delay, duration } = a.effect.getTiming(),
-          of = p => a.effect.getKeyframes().map(k => k[p]);
-        return [b.dataset.kind || b.id, i.matches('.old-icon'), delay, duration, of('opacity').join(), of('transform').join()];
+        const b = i.closest('button'),
+          { delay, duration, easing } = a.effect.getTiming(),
+          frames = a.effect.getKeyframes(),
+          of = p => frames.map(k => k[p]).filter(v => v !== undefined).join();
+        return [
+          b.dataset.kind || b.id,
+          !!i.closest('.old-icon'),
+          Math.round(delay * 10) / 10,
+          duration,
+          of('opacity'),
+          of('transform'),
+          of('color'),
+          [easing, ...frames.slice(0, -1).map(k => k.easing)].join(' '),
+        ];
       }),
     ),
   );
-const goTo = (e, ms) =>
-  e.page.evaluate(ms => {
-    for (const i of document.querySelectorAll('#toolbar svg')) i.getAnimations().forEach(a => (a.currentTime = ms));
-  }, ms);
-const finish = e =>
-  e.page.evaluate(() => {
-    for (const i of document.querySelectorAll('#toolbar svg')) i.getAnimations().forEach(a => a.finish());
-  });
+// everything of the effect that is running: the icons, the light, the stars and the button of the cloud
+const eachMove = (e, does, ms) =>
+  e.page.evaluate(
+    ([does, ms]) => {
+      for (const a of document.querySelector('#canvas').getAnimations({ subtree: true }))
+        if (a.effect.target.closest('#toolbar,.glow')) does === 'goTo' ? (a.currentTime = ms) : a[does]();
+    },
+    [does, ms],
+  );
+const goTo = (e, ms) => eachMove(e, 'goTo', ms);
+const finish = e => eachMove(e, 'finish');
 const copies = e => e.page.locator('#toolbar .old-icon');
+const glow = e => e.page.locator('.glow');
+const stars = e => e.page.locator('.star');
 // nothing moves, and each type has a single icon, as it is without the effect
 const isWhole = async e => {
   await expect(copies(e)).toHaveCount(0);
+  await expect(glow(e)).toHaveCount(0);
+  await expect(stars(e)).toHaveCount(0);
   await expect.poll(() => effect(e)).toEqual([]);
   expect(
     await e.page.locator(TYPES).evaluateAll(l =>
       l.map(b => {
-        const { opacity, transform } = getComputedStyle(b.querySelector('svg'));
-        return [b.querySelectorAll('svg').length, opacity, transform].join();
+        const { opacity, transform, color } = getComputedStyle(b.querySelector('svg')),
+          normal = color === getComputedStyle(b).color && color === getComputedStyle(document.querySelector('[data-tool=more]')).color;
+        return [b.querySelectorAll('svg').length, opacity, transform, normal].join();
       }),
     ),
-  ).toEqual(Array(11).fill('1,1,none'));
+  ).toEqual(Array(11).fill('1,1,none,true'));
 };
+// when the center of the light is at the middle of a button, of `n` buttons of 40 px
+const passes = (i, n) => (620 * (i * 40 + 20 + 48)) / (n * 40 + 96);
+const tenth = ms => Math.round(ms * 10) / 10;
 const cascade = kinds =>
-  kinds.flatMap((k, i) => [
-    [k, true, i * 35, 150, '1,0', 'none,translateY(8px)'],
-    [k, false, i * 35 + 70, 240, '0,1', 'translateY(-8px),none'],
-  ]);
+  kinds.flatMap((k, i) => {
+    const delay = Math.max(0, passes(i, kinds.length) - 90);
+    return [
+      [k, true, tenth(delay), 150, '1,0', 'none,translateY(16px)', '', 'ease-in linear'],
+      [
+        k,
+        false,
+        tenth(delay + 70),
+        420,
+        '0,1,1',
+        'translateY(-16px) scale(0.8),translateY(0px) scale(1.18),translateY(0px) scale(1)',
+        'var(--tint),var(--tint)',
+        'linear cubic-bezier(0.2, 0.8, 0.3, 1) ease-in-out',
+      ],
+    ];
+  });
+// the colors of each cloud, in the light and in the dark theme: of its name, its icons and its stars, and of its light
+const COLORS = {
+  '': [['#6a6a75', '#b9b9c4'], ['#a9a9b5', '#b9b9c4']],
+  gcp: [['#1a7f3c', '#74dd90'], ['#3fce6b', '#74dd90']],
+  aws: [['#b05100', '#ffa64d'], ['#ff9429', '#ffa64d']],
+  azure: [['#007a87', '#55d6e4'], ['#1fc6d8', '#55d6e4']],
+};
+const rgb = hex => `rgb(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+const THEMES = ['light', 'dark'];
+const setTheme = async (e, theme) => {
+  if ((await e.page.locator('html').getAttribute('data-theme')) !== theme) await e.page.locator('#theme').click();
+  await expect(e.page.locator('html')).toHaveAttribute('data-theme', theme);
+};
+// the name, or the cloud of Generic, and the border of the button of the cloud, and its corner, at rest and away from the mouse
+const buttonColors = e =>
+  selector(e).evaluate(b => {
+    const s = getComputedStyle(b);
+    return [s.color, s.borderTopColor, s.borderLeftColor, getComputedStyle(b, '::after').backgroundColor];
+  });
+const NEUTRAL = [
+  ['#1b1b1f', '#6a6a75'],
+  ['#ededf0', '#b9b9c4'],
+];
+const colorsOf = (id, theme) => {
+  const at = THEMES.indexOf(theme),
+    [name, border] = id ? [COLORS[id][0][at], COLORS[id][0][at]] : NEUTRAL[at];
+  return [name, border, border, name].map(rgb);
+};
 const AWS = ['person', 'system', 'client', 'fargate', 'rds', 'sqs', 'apigateway', 's3', 'redshift', 'dynamodb', 'external'];
 
 for (const [from, id] of [
@@ -725,16 +810,16 @@ for (const [from, id] of [
   }) => {
     await openEmpty(editor);
     await choose(editor, from);
-    const icons = () => editor.page.locator(TYPES).evaluateAll(l => l.map(b => b.querySelector('svg:last-of-type').innerHTML)),
+    const icons = () => editor.page.locator(TYPES).evaluateAll(l => l.map(b => b.querySelector(':scope > svg').innerHTML)),
       old = await icons();
     await moving(editor);
     await choose(editor, CLOUD_NAMES[2]);
     const seen = await effect(editor);
     expect(seen).toEqual(cascade(await kinds(editor)));
-    // 0.66 s from the first to the last
-    expect(Math.max(...seen.map(([, , delay, duration]) => delay + duration))).toBe(660);
+    // 1.02 s up to the last star
+    expect(await stars(editor).evaluateAll(l => l.map(i => i.getAnimations()[0].effect.getComputedTiming().endTime).at(-1))).toBeCloseTo(1021.3, 0);
     // each copy is of the icon that was there, and not of the new one, which changes in four of them from Generic
-    expect(await copies(editor).evaluateAll(l => l.map(i => i.innerHTML))).toEqual(old);
+    expect(await copies(editor).evaluateAll(l => l.map(i => i.firstChild.innerHTML))).toEqual(old);
     expect((await icons()).filter((s, i) => s !== old[i])).toHaveLength(id ? 0 : 4);
     await finish(editor);
     await isWhole(editor);
@@ -744,10 +829,9 @@ test('the effect ends by itself, with nothing left', { tag: '@browsers' }, async
   await openEmpty(editor);
   await moving(editor);
   await choose(editor, CLOUD_NAMES[2]);
-  expect(await started(editor)).toBe(22);
-  await editor.page.evaluate(() => {
-    for (const i of document.querySelectorAll('#toolbar svg')) i.getAnimations().forEach(a => a.play());
-  });
+  // two icons in each button, the light, four stars and the button of the cloud
+  expect(await started(editor)).toBe(28);
+  await eachMove(editor, 'play');
   await isWhole(editor);
 });
 
@@ -801,18 +885,23 @@ test('three changes with no wait leave the last cloud, whole', async ({ editor }
     // only the last change moves, Client too, which is always the same button
     expect(await effect(editor)).toEqual(cascade(await kinds(editor)));
   }
-  expect(await started(editor)).toBe(66);
+  expect(await started(editor)).toBe(84);
   await isCloud(editor, 'Azure');
   await finish(editor);
   await isWhole(editor);
 });
 
-test('with reduced motion, the new icons only fade in, all together', { tag: '@browsers' }, async ({ editor }) => {
+test('with reduced motion, the new icons only pass by the color of the cloud, all together', { tag: '@browsers' }, async ({ editor }) => {
   await openEmpty(editor);
   await moving(editor, 'reduce');
   await choose(editor, CLOUD_NAMES[2]);
-  expect(await effect(editor)).toEqual(AWS.map(k => [k, false, 0, 300, '0,1', ',']));
-  await expect(copies(editor)).toHaveCount(0);
+  expect(await effect(editor)).toEqual(
+    AWS.map(k => [k, false, 0, 700, '0,1,1,1', '', 'var(--tint),var(--tint),var(--tint)', 'linear linear linear linear']),
+  );
+  for (const none of [copies(editor), glow(editor), stars(editor)]) await expect(none).toHaveCount(0);
+  // the button of the cloud has its new color at once
+  expect(await started(editor)).toBe(11);
+  expect(await buttonColors(editor)).toEqual(colorsOf('aws', 'light'));
   await finish(editor);
   await isWhole(editor);
   // the choice of the system is read at each change
@@ -885,8 +974,20 @@ for (const [width, height] of [
         return [t.scrollHeight - t.clientHeight, t.scrollWidth - t.clientWidth, ...boxes];
       });
     const seen = [];
-    for (const ms of [0, 100, 149, 300, 499, 659]) {
+    // the stars are fewer with the types, and stay in the toolbar with their light.
+    const sparks = Math.min(4, Math.floor(there.length / 2));
+    await expect(stars(editor)).toHaveCount(sparks);
+    for (const ms of [0, 100, 149, 300, 499, 659, 900, 1015]) {
       await goTo(editor, ms);
+      expect(
+        await page.evaluate(() => {
+          const r = document.querySelector('#toolbar').getBoundingClientRect();
+          return [...document.querySelectorAll('.star,.glow')].filter(e => {
+            const b = e.getBoundingClientRect();
+            return b.left < r.left || b.top < r.top || b.right > r.right || b.bottom > r.bottom;
+          }).length;
+        }),
+      ).toBe(0);
       seen.push(await size());
     }
     await finish(editor);
@@ -932,4 +1033,327 @@ test('with the toolbar out of the page during the effect, nothing is left', asyn
   await finish(editor);
   await editor.button('Side by side').click();
   await isWhole(editor);
+});
+
+for (const theme of THEMES)
+  test(`the light and the stars have the color of the cloud that comes, ${theme}`, { tag: '@browsers' }, async ({ editor }) => {
+    const { page } = editor,
+      at = THEMES.indexOf(theme);
+    await openEmpty(editor);
+    await choose(editor, CLOUD_NAMES[3]);
+    await setTheme(editor, theme);
+    await moving(editor);
+    for (const [i, id] of ['', 'gcp', 'aws', 'azure'].entries()) {
+      await choose(editor, CLOUD_NAMES[i]);
+      const [tint, light] = COLORS[id].map(c => rgb(c[at]));
+      // in the 1st, the 5th, the 8th and the 11th, at the right and at the left, 20 ms after the light
+      expect(
+        await stars(editor).evaluateAll(l =>
+          l.map(s => {
+            const b = s.parentElement,
+              { delay, duration, easing } = s.getAnimations()[0].effect.getTiming(),
+              { left, width, backgroundColor } = getComputedStyle(s);
+            return [
+              [...document.querySelectorAll('#toolbar [data-kind],#client')].indexOf(b),
+              Math.round(delay * 10) / 10,
+              duration,
+              easing,
+              parseFloat(left) > 20,
+              width,
+              backgroundColor,
+            ];
+          }),
+        ),
+      ).toEqual([0, 4, 7, 10].map((n, j) => [n, tenth(passes(n, 11) + 20), 460, 'ease-out', j % 2 === 0, '17px', tint]));
+      // the light goes over the eleven buttons, and only over them, at one speed
+      const band = await glow(editor).evaluate(g => {
+        const i = g.firstChild,
+          a = i.getAnimations()[0],
+          { duration, easing } = a.effect.getTiming(),
+          s = getComputedStyle(i),
+          all = [...document.querySelectorAll('#toolbar [data-kind],#client')].map(b => b.getBoundingClientRect()),
+          r = g.getBoundingClientRect(),
+          middle = ms => {
+            a.currentTime = ms;
+            const b = i.getBoundingClientRect();
+            return b.top + b.height / 2 - r.top;
+          };
+        return {
+          over: [r.left - all[0].left, r.top - all[0].top, r.right - all[10].right, r.bottom - all[10].bottom].map(Math.round),
+          how: [duration, easing, s.height, s.opacity, s.pointerEvents, getComputedStyle(g).overflow],
+          image: s.backgroundImage,
+          way: [0, 310, 619.99].map(middle).map(Math.round),
+        };
+      });
+      expect(band.over).toEqual([0, 0, 0, 0]);
+      expect(band.how).toEqual([620, 'linear', '96px', theme === 'light' ? '0.5' : '0.4', 'none', 'hidden']);
+      expect(band.image).toContain(light);
+      expect(band.way).toEqual([-48, 220, 488]);
+      // half way, an icon is in the color of the cloud
+      await goTo(editor, 70 + 210);
+      await expect(page.locator('#toolbar [data-kind=person] > svg')).toHaveCSS('color', tint);
+      await finish(editor);
+      await isWhole(editor);
+    }
+  });
+
+test('another theme in the middle of the effect leaves no wrong color', { tag: '@browsers' }, async ({ editor }) => {
+  await openEmpty(editor);
+  await moving(editor);
+  await choose(editor, CLOUD_NAMES[1]);
+  await goTo(editor, 280);
+  const icon = editor.page.locator('#toolbar [data-kind=person] > svg');
+  for (const theme of ['dark', 'light', 'dark']) {
+    await setTheme(editor, theme);
+    const tint = rgb(COLORS.gcp[0][THEMES.indexOf(theme)]);
+    await expect(icon).toHaveCSS('color', tint);
+    await expect(stars(editor).first()).toHaveCSS('background-color', tint);
+  }
+  await finish(editor);
+  await isWhole(editor);
+  expect(await buttonColors(editor)).toEqual(colorsOf('gcp', 'dark'));
+});
+
+test('in high contrast the icons change with no light, no star and no color', async ({ editor }) => {
+  await openEmpty(editor);
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    await choose(editor, CLOUD_NAMES[1]);
+    await editor.page.emulateMedia({ forcedColors: 'active' });
+    await moving(editor, reducedMotion);
+    await choose(editor, CLOUD_NAMES[2]);
+    const seen = await effect(editor);
+    expect(seen).toHaveLength(reducedMotion === 'reduce' ? 11 : 22);
+    expect(seen.map(m => m[6]).join('')).toBe('');
+    await expect(glow(editor)).toHaveCount(0);
+    await expect(stars(editor)).toHaveCount(0);
+    const [cloud, other] = await editor.page
+      .locator('#cloud, #toolbar [data-tool=more]')
+      .evaluateAll(l => l.map(b => getComputedStyle(b).color));
+    expect(cloud).toBe(other);
+    await finish(editor);
+    await isWhole(editor);
+    await editor.page.reload();
+  }
+});
+
+for (const theme of THEMES)
+  test(`the button of the cloud has the color of its cloud, ${theme}`, { tag: '@browsers' }, async ({ editor }) => {
+    const { page } = editor,
+      ids = ['', 'gcp', 'aws', 'azure'],
+      kind = ['service', 'cloudrun', 'fargate', 'containerapps'],
+      // at rest: neither the mouse nor the focus on it
+      rest = async () => {
+        await page.mouse.move(0, 0);
+        await selector(editor).evaluate(b => b.blur());
+      };
+    await openEmpty(editor);
+    await setTheme(editor, theme);
+    // with no wait: only a change of cloud goes from one color to the other
+    await moving(editor);
+    for (const [i, id] of ids.entries()) {
+      // the drawing of another cloud
+      await openFile(editor, `a = ${kind[i]} "A"\n`);
+      await isCloud(editor, BARS[i][1]);
+      await rest();
+      expect(await buttonColors(editor), `${id}, another drawing`).toEqual(colorsOf(id, theme));
+      expect(await started(editor)).toBe(0);
+    }
+    // the page that opens
+    for (const [i, id] of ids.entries()) {
+      await choose(editor, CLOUD_NAMES[i]);
+      await page.reload();
+      await isCloud(editor, BARS[i][1]);
+      await rest();
+      expect(await buttonColors(editor), `${id}, the page`).toEqual(colorsOf(id, theme));
+    }
+    // a change of cloud, from the color there was to the new one, in 300 ms
+    await moving(editor);
+    for (const [i, id] of ids.entries()) {
+      const before = await buttonColors(editor);
+      await choose(editor, CLOUD_NAMES[i]);
+      await rest();
+      expect(
+        await selector(editor).evaluate(b => b.getAnimations().map(a => a.effect.getTiming().duration)),
+        id,
+      ).toEqual([300]);
+      expect(await buttonColors(editor), `${id}, at the start`).toEqual(before);
+      await goTo(editor, 300);
+      expect(await buttonColors(editor), `${id}, at the end`).toEqual(colorsOf(id, theme));
+      await finish(editor);
+    }
+  });
+
+for (const theme of THEMES)
+  test(`the name of the cloud is easy to read in every state of its button, ${theme}`, async ({ editor }) => {
+    const { page } = editor;
+    await openEmpty(editor);
+    await setTheme(editor, theme);
+    // the contrast of the name with what is behind it, which is of the button or of the toolbar
+    const contrast = (button = selector(editor)) =>
+      button.evaluate(b => {
+        const light = c =>
+            c
+              .match(/[\d.]+/g)
+              .slice(0, 3)
+              .map(v => v / 255)
+              .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0),
+          own = getComputedStyle(b).backgroundColor,
+          behind = /, 0\)$/.test(own) ? getComputedStyle(document.querySelector('#toolbar')).backgroundColor : own,
+          [x, y] = [light(getComputedStyle(b).color), light(behind)].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
+      });
+    for (const [i, name] of CLOUD_NAMES.entries()) {
+      await choose(editor, name);
+      const seen = {},
+        look = async state => (seen[state] = await contrast());
+      await page.mouse.move(0, 0);
+      await selector(editor).evaluate(b => b.blur());
+      await look('normal');
+      await selector(editor).hover();
+      await look('mouse');
+      await page.mouse.move(0, 0);
+      await selector(editor).focus();
+      await look('focus');
+      await selector(editor).press('Enter');
+      await expect(selector(editor)).toHaveAttribute('aria-expanded', 'true');
+      await look('open');
+      // open, it is as before: with the color of what is selected
+      expect(await buttonColors(editor)).toEqual(
+        [...(theme === 'light' ? ['#1467b8', '#dcdce2', '#dcdce2', '#1467b8'] : ['#6db3f2', '#3a3a42', '#3a3a42', '#6db3f2'])].map(rgb),
+      );
+      await selector(editor).hover();
+      await look('open, mouse');
+      // the names in the row, at rest, under the mouse and with the focus
+      const options = page.locator('#clouds button');
+      await page.mouse.move(0, 0);
+      for (const [j, option] of (await options.all()).entries()) {
+        const at = `row, ${CLOUD_NAMES[j]}`;
+        seen[at] = await contrast(option);
+        await option.hover();
+        seen[at + ', mouse'] = await contrast(option);
+        await page.mouse.move(0, 0);
+        await option.focus();
+        seen[at + ', focus'] = await contrast(option);
+      }
+      await page.keyboard.press('Escape');
+      for (const [state, c] of Object.entries(seen)) expect(c, `${BARS[i][1]}, ${state}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+const faces = e =>
+  e.page.locator('#clouds button').evaluateAll(l =>
+    l.map(b => {
+      const s = getComputedStyle(b);
+      return [b.textContent, b.querySelectorAll('svg').length, s.color, s.borderTopWidth, s.width, s.height].join();
+    }),
+  );
+const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+const within = (a, w, h) => a.x >= 0 && a.y >= 0 && a.x + a.width <= w && a.y + a.height <= h;
+
+for (const theme of THEMES)
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    // so low that the name goes over the row
+    [1440, 280],
+    [390, 844],
+    [320, 480],
+  ])
+    test(`the row of clouds, ${theme}, at ${width} x ${height}: beside its button, on the screen, each cloud with its face`, async ({
+      editor,
+    }) => {
+      const { page } = editor,
+        row = page.locator('#clouds'),
+        options = row.locator('button'),
+        tip = page.locator('#tip');
+      let chosen = 0;
+      await openEmpty(editor);
+      await setTheme(editor, theme);
+      await page.setViewportSize({ width, height });
+      await editor.painted();
+      for (const [i, name] of CLOUD_NAMES.entries()) {
+        await selector(editor).click();
+        await page.mouse.move(0, 0);
+        await expect(options).toHaveCount(4);
+        // the short names, each in its color, and the simple cloud. The chosen one has the thicker border
+        expect(await faces(editor)).toEqual(
+          ['', 'gcp', 'aws', 'azure'].map((id, j) =>
+            [id && BARS[j][1], id ? 0 : 1, colorsOf(id, theme)[0], j === chosen ? '2px' : '1px', '40px', '40px'].join(),
+          ),
+        );
+        const box = await row.boundingBox(),
+          button = await selector(editor).boundingBox(),
+          bar = await page.locator('#toolbar').boundingBox();
+        expect(within(box, width, height)).toBe(true);
+        expect(apart(box, bar)).toBe(true);
+        // beside the toolbar that stands, and under the one that lies down
+        if (width > 860) expect(box.x - button.x - button.width).toBeLessThan(20);
+        else expect(box.y - bar.y - bar.height).toBeLessThan(20);
+        const tops = await options.evaluateAll(l => l.map(b => b.getBoundingClientRect().top));
+        expect(new Set(tops).size).toBe(1);
+        // the whole name, with the mouse, over no option
+        for (const [j, option] of (await options.all()).entries()) {
+          await expect(option).toHaveAccessibleName(CLOUD_NAMES[j]);
+          await option.hover();
+          await expect(tip).toHaveText(CLOUD_NAMES[j]);
+          const t = await tip.boundingBox();
+          expect(within(t, width, height)).toBe(true);
+          for (const other of await options.all()) expect(apart(t, await other.boundingBox())).toBe(true);
+        }
+        await options.nth(i).click();
+        await expect(row).toBeHidden();
+        await expect(selector(editor)).toBeFocused();
+        await isCloud(editor, BARS[i][1]);
+        chosen = i;
+      }
+    });
+
+test('the cloud that is already chosen only closes the row', { tag: '@browsers' }, async ({ editor }) => {
+  await openEmpty(editor);
+  await choose(editor, CLOUD_NAMES[2]);
+  await moving(editor);
+  await choose(editor, CLOUD_NAMES[2]);
+  await expect(editor.page.locator('#clouds')).toBeHidden();
+  await expect(selector(editor)).toBeFocused();
+  await isCloud(editor, 'AWS');
+  expect(await started(editor)).toBe(0);
+});
+
+test('a press outside closes the row, and so does Tab, which leaves from the button', { tag: '@browsers' }, async ({ editor }) => {
+  await openEmpty(editor);
+  const row = editor.page.locator('#clouds');
+  await selector(editor).click();
+  await editor.drawing.click({ position: { x: 400, y: 500 } });
+  await expect(row).toBeHidden();
+  await selector(editor).focus();
+  await editor.page.keyboard.press('Enter');
+  await editor.page.keyboard.press('Tab');
+  await expect(row).toBeHidden();
+  await expect(selector(editor)).toHaveAttribute('aria-expanded', 'false');
+  await expect(editor.page.locator('#tip')).toBeHidden();
+});
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('the row opens and chooses with a tap, and a finger held on a cloud only shows its name', async ({ editor }) => {
+    const { page } = editor;
+    await openEmpty(editor);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await selector(editor).tap();
+    const aws = page.locator('#clouds [data-cloud=aws]');
+    await expect(aws).toBeVisible();
+    const press = type => aws.dispatchEvent(type, { pointerType: 'touch', bubbles: true });
+    await press('pointerdown');
+    await expect(page.locator('#tip')).toHaveText(CLOUD_NAMES[2]);
+    await press('pointerup');
+    await expect(page.locator('#tip')).toBeHidden();
+    // the click that ends the hold
+    await aws.dispatchEvent('click', { detail: 1 });
+    await isCloud(editor, 'Generic');
+    await aws.tap();
+    await expect(page.locator('#clouds')).toBeHidden();
+    await isCloud(editor, 'AWS');
+  });
 });
