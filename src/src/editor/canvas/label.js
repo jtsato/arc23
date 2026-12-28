@@ -96,9 +96,12 @@
   const labelBox = id => {
     // the drawing is being made again: the box that leaves comes back in it, and keepFocus says so after it
     if (state.rebuilding && !id) return;
-    if (id !== labeled) closed = false;
+    const another = id !== labeled;
+    if (another) closed = false;
     labeled = id;
     placeLabel();
+    // a long text starts at its top, and not where the one of another box was left
+    if (another) label.firstElementChild.scrollTop = 0;
   };
 
   // the pointer may go over the label, and the box is still the one it is on

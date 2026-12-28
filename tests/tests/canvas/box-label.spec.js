@@ -414,6 +414,21 @@ test('with no technology or description it has only the title, and a very long t
   expect({ inside, scrolls }).toEqual({ inside: true, scrolls: true });
 });
 
+test('a long text opens at its start, also after another one was scrolled', async ({ editor }) => {
+  const long = 'A very long sentence that never seems to end. '.repeat(60).trim();
+  await openForty(editor, 'sketch', FORTY.replace(/(s[12] = service "[^"]*") "[^"]*"/g, `$1 "${long}"`));
+  const texts = label(editor).locator('div').first(),
+    scrolled = () => texts.evaluate(e => e.scrollTop);
+  await editor.page.keyboard.press('Tab');
+  await boxOf(editor, 'shop.s1').focus();
+  await expect(label(editor)).toContainText('Service 1');
+  await texts.evaluate(e => (e.scrollTop = 200));
+  expect(await scrolled()).toBe(200);
+  await boxOf(editor, 'shop.s2').focus();
+  await expect(label(editor)).toContainText('Service 2');
+  expect(await scrolled()).toBe(0);
+});
+
 test('a screen reader hears nothing of the label: the box already has its texts', async ({ editor }) => {
   await openForty(editor, 'c4');
   await editor.page.keyboard.press('Tab');
