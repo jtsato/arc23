@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 58
+
+- In a small drawing, below 50% of zoom, resting on a box shows its texts in a size that can be read
+- Changing the cloud asks less: a technology that is already the name of the new product is not asked about, and **Change all** answers the rest at once. A drawing fitted to the screen stays clear of the panel
+- The editor makes the drawing once on opening, and not three times
+
 ## 57
 
 - **Auto-arrange** acts at once, with no question, and says what it removed. One undo brings it back

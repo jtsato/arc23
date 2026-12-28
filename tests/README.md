@@ -70,6 +70,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `box-names` | A new box whose title would take the name of another |
 | `center` | The drawing in the middle after each change, Auto-arrange and what it says, and the zoom menu |
 | `accessible-names` | The name of each box and of the zoom has the text seen in them |
+| `box-label` | The label with the texts of a box below 50% of zoom: its place, `Esc`, the pointer over it, and when it does not show |
 | `empty-level` | What an empty level says on screen, and that no image or copy has it |
 | `pinch` | Two fingers with each tool, on the background and on a box. Only in Chromium, which can send real touches |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
@@ -114,6 +115,7 @@ What is of the whole screen.
 | `marks` | What does not depend only on color: the outlines, the code, the tool in use, the search and the legend |
 | `open` | The page opens with no JavaScript error, at the first visit and at the next ones |
 | `page` | Levels, styles, zoom, opening, downloading, saving, phone and the language of the screen |
+| `opening` | The drawing is made once on opening, on a computer and on a phone, however the page opens |
 | `screen` | Hand, screen modes, trail, legend, direction, dark theme and every shortcut in the list |
 | `sizes` | The sizes of the buttons, icons, lists and groups of the screen |
 | `storage` | What is saved in the browser: the same keys and values, with a full or blocked storage, and what version 50 saved |
@@ -125,7 +127,7 @@ The clouds.
 
 | File | What it checks |
 | --- | --- |
-| `change-cloud` | The menu, the panel and the undo of Change cloud |
+| `change-cloud` | The menu, the panel, Change all, the fit beside the panel and the undo of Change cloud |
 | `clouds` | The types of each cloud in the toolbar, its selector, and the room on the screen |
 | `new-cloud` | An invented cloud, added to a copy of the tool with its own file and its line, appears in every place it should |
 
