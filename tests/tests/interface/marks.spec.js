@@ -1,5 +1,5 @@
 // Not relying only on color: each state has a mark of its own, by shape, style of line or width.
-import { test, expect } from '../../helpers.js';
+import { test, expect, titleOf } from '../../helpers.js';
 
 const TEXT = 'a = service "Alpha"\nb = database "Beta"\nc = queue "Gamma"\na -> b "Reads"\na --> c "Sends"';
 
@@ -119,7 +119,7 @@ for (const scheme of ['light', 'dark']) {
       await keyboard.press('Enter');
       await expect(editor.page.locator('#overlay rect.mark-found')).toHaveCount(2);
       for (let i = 0; i < 40; i++) {
-        if ((await editor.page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === reach) return;
+        if (titleOf(await editor.page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === reach) return;
         // Tab in the code indents: after Esc it leaves the field
         if (await editor.code.evaluate(e => e === document.activeElement)) await keyboard.press('Escape');
         await keyboard.press('Tab');

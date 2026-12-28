@@ -180,7 +180,7 @@ test('changing the style does not change the code', async ({ editor }) => {
 
 test('zoom, fit and move the screen', async ({ editor }) => {
   await editor.open(model('store'));
-  const zoom = editor.button('Zoom options'),
+  const zoom = editor.page.locator('#zoom-level'),
     v = () => editor.drawing.getAttribute('viewBox'),
     z0 = await zoom.innerText(),
     v0 = await v();

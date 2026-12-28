@@ -46,7 +46,7 @@ for (const name of ['Hand', 'Select', 'Connect'])
         () => blank(editor),
       ]) {
         // back to the whole diagram, where the points are free of the toolbar and the panel
-        await editor.button('Zoom options').click();
+        await editor.page.locator('#zoom-level').click();
         await editor.page.getByRole('menuitem', { name: 'Fit to screen' }).click();
         const v = await view(editor);
         await pull(editor, await start(), button, async p => {

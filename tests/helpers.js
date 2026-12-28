@@ -82,6 +82,9 @@ const noteCopies = page =>
       });
   });
 
+// the title of a box, from its name: the title and, after a comma, the other texts seen in it
+export const titleOf = name => name?.split(', ')[0] ?? null;
+
 export class Editor {
   constructor(page) {
     this.page = page;
@@ -150,7 +153,8 @@ export class Editor {
     return this.lines(/^(direction\b|[\w.]+ (below|above|right-of|left-of) )/);
   }
   box(title) {
-    return this.drawing.getByRole('button', { name: title, exact: true });
+    const exact = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+    return this.drawing.getByRole('button', { name: new RegExp(`^${exact}(, |$)`) });
   }
   // The focus of a box, with the rest faded and the pulses, comes only after the mouse or the keyboard stays on it.
   // waitFocus lets that wait go by on the clock of the page: its timer is set after the one of the tool and is as long,
@@ -166,7 +170,7 @@ export class Editor {
     return this.drawing.locator(`.g[data-a="${from}"][data-b="${to}"]`);
   }
   async titles() {
-    return this.drawing.getByRole('button').evaluateAll(l => l.map(n => n.getAttribute('aria-label')).sort());
+    return this.drawing.getByRole('button').evaluateAll(l => l.map(n => n.getAttribute('aria-label'))).then(l => l.map(titleOf).sort());
   }
   async level() {
     const steps = await this.page.getByRole('navigation', { name: 'Levels' }).locator('.level-step').allInnerTexts();

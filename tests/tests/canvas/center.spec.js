@@ -116,7 +116,7 @@ test('Auto-arrange asks first: cancelling changes nothing, confirming rearranges
 
 test('zoom menu: the five options, with their shortcuts', async ({ editor }) => {
   await editor.open(model('store'));
-  const z = editor.button('Zoom options'),
+  const z = editor.page.locator('#zoom-level'),
     i = editor.page.getByRole('menuitem'),
     v = () => editor.drawing.getAttribute('viewBox'),
     v0 = await v();

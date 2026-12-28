@@ -9,13 +9,26 @@
     // the view that slideTo goes to, until it arrives
     sliding = null;
 
+  // Whoever uses the voice says what is seen in the button, so its name has the percentage. The title is the same, or a
+  // screen reader would read both
+  const nameZoom = () => {
+    const button = $('zoom-level');
+    button.title = button.ariaLabel = `${t('bar.zoomOptions')}: ${button.textContent.trim()}`;
+  };
+  nameZoom();
+  onLanguage(nameZoom);
+
   const showView = v => {
     state.view = v;
     const box = v.join(' ');
     // the boxes move away from under a still mouse
     if (box !== drawing.getAttribute('viewBox')) editor.dropMouseFocus?.();
     drawing.setAttribute('viewBox', box);
-    $('zoom-level').textContent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
+    const percent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
+    // not in every step of an animation, but only when it changes
+    if ($('zoom-level').textContent === percent) return;
+    $('zoom-level').textContent = percent;
+    nameZoom();
   };
 
   const setView = v => {
@@ -235,6 +248,37 @@
     animateTo(state.view, 0);
   };
 
+  // The style names each box by its title. Its name gets the other texts seen in it too, in their order: whoever uses the
+  // voice says what is on the screen. Read from the drawing, they are right in every style and in every language. A title
+  // broken in lines, or that ends in an ellipsis for lack of room, is still said whole, and once
+  function nameBoxes() {
+    const joined = text => text.replace(/\s+/g, '');
+    for (const box of drawing.querySelectorAll('.n')) {
+      const title = box.getAttribute('aria-label'),
+        whole = joined(title);
+      let name = title,
+        seen = '',
+        between = ', ';
+      for (const text of box.querySelectorAll('text'))
+        for (const line of text.childElementCount ? text.children : [text]) {
+          const words = line.textContent.trim();
+          if (!words) continue;
+          if (seen !== whole) {
+            const start = seen + joined(words);
+            if (whole.startsWith(start)) {
+              seen = start;
+              continue;
+            }
+            seen = whole;
+            if (words.endsWith('…') && whole.startsWith(start.slice(0, -1))) continue;
+          }
+          name += (text.nextElementSibling?.matches('.opener') ? ', ' : between) + words;
+          between = ' ';
+        }
+      box.setAttribute('aria-label', name);
+    }
+  }
+
   function build() {
     // a slide ends here: whoever draws again keeps state.view, which would be a point of the way
     endSlide();
@@ -271,6 +315,7 @@
       drawing.innerHTML =
         paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
       editor.boxTheFrame();
+      nameBoxes();
     });
     updateCanvasClass();
     // the page follows the theme of the drawing (base.css), and the icon shows it

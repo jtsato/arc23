@@ -1,5 +1,5 @@
 // The diagram with the keyboard, and the focus, which always shows.
-import { test, expect, model, handFrames } from '../../helpers.js';
+import { test, expect, model, handFrames, titleOf } from '../../helpers.js';
 
 // a in the middle, linked to the four around it. "far" is on the right too, with no link
 const S = `a = service "Middle"
@@ -19,7 +19,7 @@ u above a
 d below a
 far right-of r
 `;
-const focused = e => e.page.evaluate(() => document.activeElement.getAttribute('aria-label')),
+const focused = e => e.page.evaluate(() => document.activeElement.getAttribute('aria-label')).then(titleOf),
   ring = e => e.drawing.locator('.focus-ring'),
   press = async (e, ...keys) => {
     for (const k of keys) await e.page.keyboard.press(k);
@@ -192,7 +192,7 @@ const at = async (e, level, title) => {
   await showsRing(e, title);
 };
 // the first box of the level, in the order of Tab
-const firstBox = e => e.drawing.locator('.n').first().getAttribute('aria-label');
+const firstBox = e => e.drawing.locator('.n').first().getAttribute('aria-label').then(titleOf);
 const pressed = (e, name) => expect(e.button(name)).toHaveAttribute('aria-pressed', 'true');
 
 for (const tool of ['the hand', 'Select'])

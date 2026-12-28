@@ -1,7 +1,7 @@
 // The button of the hand in the toolbar. With the hand, a box with something inside opens with one click anywhere on it.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { test, expect, Editor, STYLES, TOOL, handFrames, cursorName } from '../../helpers.js';
+import { test, expect, Editor, STYLES, TOOL, handFrames, cursorName, titleOf } from '../../helpers.js';
 
 // B is alone inside A, so it shows where A was: the second click of a double click would fall on it
 const NESTED = 'a = system "A" {\n b = system "B" {\n  c = web "C"\n }\n}\n';
@@ -28,7 +28,7 @@ const hover = async (page, p) => {
 const view = editor => editor.drawing.getAttribute('viewBox');
 // the box of that title under a point
 const boxAt = (page, p) =>
-  page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('.n')?.getAttribute('aria-label'), p);
+  page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('.n')?.getAttribute('aria-label'), p).then(titleOf);
 
 for (const style of STYLES)
   test(`${style}: the magnifier is on the whole box that has something inside, and one click there opens it`, async ({
@@ -183,14 +183,14 @@ test('the click that closes a menu does not open the box under it', async ({ edi
   const page = editor.page;
   for (const [button, menu] of [
     ['Menu', '#menu'],
-    ['Zoom options', '#zoom-menu'],
+    [/^Zoom options/, '#zoom-menu'],
     ['More types', '#types'],
   ]) {
     await editor.button(button).click();
     await expect(page.locator(menu)).toBeVisible();
     await page.mouse.click(...(await at(editor, 'A', 0.9, 0.5)));
     await expect(page.locator(menu)).toBeHidden();
-    expect(await editor.level(), button).toBe('Overview');
+    expect(await editor.level(), menu).toBe('Overview');
   }
   await page.mouse.click(...(await at(editor, 'A', 0.9, 0.5)));
   await levelIs(editor, 'Overview > A');

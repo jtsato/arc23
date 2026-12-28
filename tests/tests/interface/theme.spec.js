@@ -298,7 +298,7 @@ for (const theme of SYSTEM)
         await page.locator('#style-button').click();
         await readable('styles');
         await press('Escape');
-        await editor.button('Zoom options').click();
+        await editor.page.locator('#zoom-level').click();
         await readable('zoom');
         await press('Escape');
         await editor.button('Keyboard shortcuts').click();

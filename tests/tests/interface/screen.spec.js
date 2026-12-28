@@ -1,5 +1,5 @@
 // What people see and use around the diagram: hand, code, path, legend, direction and shortcuts.
-import { test, expect, model, STYLES, TOOL } from '../../helpers.js';
+import { test, expect, model, STYLES, TOOL, titleOf } from '../../helpers.js';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -1012,7 +1012,7 @@ const UNSHOWN = {
   },
   Space: async e => {
     await PROOFS.Tab(e);
-    const title = await e.drawing.locator('.n:focus').getAttribute('aria-label');
+    const title = titleOf(await e.drawing.locator('.n:focus').getAttribute('aria-label'));
     for (let i = 0; title !== 'Shop' && i < 5 && !(await e.box('Shop').evaluate(b => b === document.activeElement)); i++)
       await e.page.keyboard.press('Tab');
     await e.page.keyboard.press('Space');
