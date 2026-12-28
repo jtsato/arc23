@@ -221,14 +221,15 @@ for (const locale of ['en-US', 'pt-BR'])
       });
     });
 
-// the fonts of other systems are wider, and the bands may take three rows. Where a font is missing, the spacing stands for it
+// the fonts of other systems are wider, and the bands may take three rows. After each font comes the one as wide as it on
+// Linux. The spacing is over a font of known width: over one already as wide as Verdana, the bands would take four rows
 for (const locale of ['en-US', 'pt-BR'])
   for (const [name, css] of [
     ['the normal font', ''],
-    ['Verdana', 'font-family: Verdana'],
-    ['Verdana spaced by 0.35px', 'font-family: Verdana; letter-spacing: 0.35px'],
-    ['Courier New', 'font-family: "Courier New"'],
-    ['letters spaced by 1.5px', 'letter-spacing: 1.5px'],
+    ['Verdana', 'font-family: Verdana, "DejaVu Sans"'],
+    ['Verdana spaced by 0.35px', 'font-family: Verdana, "DejaVu Sans"; letter-spacing: 0.35px'],
+    ['Courier New', 'font-family: "Courier New", "Liberation Mono"'],
+    ['letters spaced by 1.5px', 'font-family: Arial, "Liberation Sans"; letter-spacing: 1.5px'],
   ])
     test.describe(`${locale}, ${name}`, () => {
       test.use({ locale });
