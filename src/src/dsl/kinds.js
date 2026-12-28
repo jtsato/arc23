@@ -7,7 +7,7 @@
   // prettier-ignore
   const KINDS = {
     person: { role: 'people', icon: 'person', shape: 'person' },
-    system: { role: 'compute', icon: 'servers', shape: 'box' },
+    system: { role: 'system', icon: 'servers', shape: 'box' },
     web: { role: 'entry', icon: 'browser', shape: 'web' },
     mobile: { role: 'entry', icon: 'phone', shape: 'mobile' },
     gateway: { role: 'entry', icon: 'fork', shape: 'box' },

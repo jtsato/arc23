@@ -17,6 +17,29 @@ test('in Sketch, people have a role of their own, and authentication is in Suppo
   assert.equal(items[0].color, Arc23.ROLE_COLORS.people[2]);
 });
 
+test('in Sketch, a system has a role and a color of its own, apart from what is inside it', () => {
+  const { items, svg } = sketchLegendOf('u = person "U"\ns = system "S"\nx = external "X"\nc = service "C"');
+  assert.deepEqual(items.map(i => i.name), ['People', 'System', 'Compute', 'External']);
+  assert.deepEqual([items[1].key, items[1].icons, items[1].color], ['role.system', ['system'], '#00245a']);
+  assert.match(svg, />System</);
+  const M = Arc23.parse('s = system "S"'),
+    borders = theme => [...Arc23.renderSvg(M, '', 'auto', 'sketch', theme).matchAll(/class="hit"[^>]* stroke="(#\w+)"/g)].map(m => m[1]);
+  assert.deepEqual([borders('light'), borders('dark')], [['#00245a'], ['#d2eafc']]);
+  // no type of a cloud, nor an external system, takes the role
+  assert.deepEqual(Object.keys(Arc23.KIND_ROLES).filter(k => Arc23.KIND_ROLES[k] === 'system'), ['system']);
+});
+
+test('in Sketch, the frame is dashed and neutral at every level, also at an empty one', () => {
+  const M = Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8') + '\nempty = system "Empty"\nbase = database "Base"'),
+    levels = Arc23.levelsOf(M).filter(Boolean).concat('empty', 'base');
+  assert.ok(levels.length > 3);
+  for (const level of levels)
+    for (const [theme, color] of [['light', '#000000'], ['dark', '#ffffff']]) {
+      const [frame] = Arc23.renderSvg(M, level, 'auto', 'sketch', theme).match(/<rect [^>]*rx="34"[^>]*>/);
+      assert.match(frame, new RegExp(`stroke="${color}" stroke-width="1.8" stroke-dasharray="16 8"/>$`), `${level} in ${theme}`);
+    }
+});
+
 test('the Sketch title is centered, with no background in the frame', () => {
   const x = Arc23.renderSvg(Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8')), 'ecommerce', 'horizontal', 'sketch');
   assert.match(x, /rx="34" fill="none"/);
@@ -66,7 +89,7 @@ test('the Sketch legend chooses one icon per role in catalog order', () => {
 });
 
 test('each Sketch role has its first present icon; mixed Support has a legend-only lifebuoy', () => {
-  const roles = ['person', 'gateway', 'service', 'database', 'queue', 'component', 'external', 'ai'];
+  const roles = ['person', 'system', 'gateway', 'service', 'database', 'queue', 'component', 'external', 'ai'];
   const { items, svg } = sketchLegendOf(roles.map((kind, i) => `n${i} = ${kind} "N${i}"`).join('\n'));
   assert.deepEqual(items.map(i => i.icons[0]), roles);
   assert.equal((svg.match(/class="legend-icon"/g) || []).length, roles.length);

@@ -4,6 +4,7 @@ const files = [
   'assets/font',
   'icons/pen',
   'icons/people',
+  'icons/system',
   'icons/entry',
   'icons/compute',
   'icons/data',

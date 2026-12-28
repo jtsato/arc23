@@ -105,3 +105,71 @@ test('the lifebuoy is used only for mixed Support, in the image and both copies'
   expect((image.match(/<ellipse/g) || []).length).toBe(2);
   expect(image).toContain(`stroke="${result.drawioColor}"`);
 });
+
+const SHOP = 's = system "Shop" {\n  w = web "Site"\n  q = queue "Orders"\n  w --> q "Sends"\n}\nx = external "Mail"\ns.w --> x "Calls"';
+
+test('the sample of the asynchronous arrow has the color of the arrow, in both themes', { tag: '@browsers' }, async ({ editor }) => {
+  await editor.open(SHOP);
+  await editor.enter('Shop');
+  const colors = () =>
+    editor.page.evaluate(() => {
+      const probe = document.createElement('i');
+      probe.style.color = document.querySelector('#drawing .g path[stroke-dasharray]').closest('[stroke]').getAttribute('stroke');
+      document.body.append(probe);
+      const arrow = getComputedStyle(probe).color;
+      probe.remove();
+      return [getComputedStyle(document.querySelector('#legend-items i.dashed')).borderTopColor, arrow];
+    });
+  const seen = [];
+  for (let i = 0; i < 2; i++) {
+    const [sample, arrow] = await colors();
+    expect(sample).toBe(arrow);
+    seen.push(arrow);
+    await editor.page.locator('#theme').click();
+  }
+  expect(seen.sort()).toEqual(['rgb(172, 92, 16)', 'rgb(255, 179, 80)']);
+});
+
+test('the legend of the Overview names the role of the systems, in both languages', async ({ editor }) => {
+  await editor.open(SHOP);
+  const names = editor.page.locator('#legend-items > span');
+  await expect(names).toHaveText(['System', 'External', 'Asynchronous']);
+  await editor.page.locator('#menu-button').click();
+  await editor.page.locator('#menu-preferences').click();
+  await editor.page.getByRole('menuitemradio', { name: 'Português' }).click();
+  await expect(names).toHaveText(['Sistema', 'Externo', 'Assíncrona']);
+});
+
+test('the copies of Sketch have a dashed black frame and navy systems, whatever the theme', async ({ editor }) => {
+  await editor.open(SHOP);
+  const copies = () =>
+      editor.page.evaluate(() => {
+        const [excalidraw, drawio] = ['excalidraw', 'drawio'].map(id => Arc23.EXPORT_LIST.find(x => x.id === id).copy(Arc23.editor.state)),
+          cell = new DOMParser().parseFromString(drawio, 'text/xml').querySelector('mxCell[id="box-s"]');
+        return {
+          excalidraw: JSON.parse(excalidraw)
+            .elements.filter(e => e.type === 'rectangle')
+            .map(e => [e.strokeColor, e.strokeStyle]),
+          drawio: Object.fromEntries(cell.getAttribute('style').split(';').map(v => v.split('='))),
+        };
+      }),
+    inBothThemes = async check => {
+      for (let i = 0; i < 2; i++) {
+        check(await copies());
+        await editor.page.locator('#theme').click();
+      }
+    };
+  await inBothThemes(({ excalidraw, drawio }) => {
+    expect(excalidraw).toContainEqual(['#00245a', 'solid']);
+    expect(excalidraw.filter(([, line]) => line === 'dashed')).toEqual([]);
+    expect(drawio).toMatchObject({ strokeColor: '#00245a' });
+    expect(drawio.dashed).toBeUndefined();
+  });
+  await editor.enter('Shop');
+  await inBothThemes(({ excalidraw, drawio }) => {
+    expect(excalidraw.filter(([, line]) => line === 'dashed')).toEqual([['#000000', 'dashed']]);
+    expect(excalidraw.map(([color]) => color)).not.toContain('#00245a');
+    // draw.io draws each dash times the width of the line: 16 and 8, as on the screen
+    expect(drawio).toMatchObject({ strokeColor: '#000000', dashed: '1', dashPattern: '8 4', strokeWidth: '2' });
+  });
+});

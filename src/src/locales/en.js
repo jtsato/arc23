@@ -150,6 +150,7 @@
     'legend.externalSystem': 'External System',
     'legend.async': 'Asynchronous',
     'role.people': 'People',
+    'role.system': 'System',
     'role.entry': 'Entry',
     'role.compute': 'Compute',
     'role.data': 'Data',

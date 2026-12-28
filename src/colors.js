@@ -1,12 +1,13 @@
 // Team colors. The page, the pipeline images and the copy to Excalidraw all use this file.
 //
-// Ready-made names: blue, pink, green, orange, red, purple, cyan, yellow, gray.
+// Ready-made names: blue, pink, green, orange, red, purple, cyan, yellow, gray, navy.
 // A hexadecimal code also works, such as '#0a7d5c'. If it is hard to read on the background, its tone is adjusted.
 
 const COLORS = {
   // Sketch style: the color says the role of the box. The tone follows the light or dark theme
   sketch: {
     people: 'cyan', // who uses it
+    system: 'navy', // a whole system
     entry: 'blue', // where people arrive
     compute: 'pink', // where the code runs
     data: 'green', // where things are stored

@@ -3,7 +3,6 @@
   const { DRAWINGS, line, ellipse, rect } = Arc23;
 
   Object.assign(DRAWINGS, {
-    servers: [rect(2, 3, 20, 7), rect(2, 14, 20, 7), line([6, 6.5], [8, 6.5]), line([6, 17.5], [8, 17.5])],
     cube: [
       line([12, 1.5], [21.5, 6.8], [21.5, 17.2], [12, 22.5], [2.5, 17.2], [2.5, 6.8], [12, 1.5]),
       line([2.5, 6.8], [12, 12.2], [21.5, 6.8]),

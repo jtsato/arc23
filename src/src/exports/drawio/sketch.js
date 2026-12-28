@@ -3,7 +3,8 @@
   const { KIND_COLORS, MESSAGE_COLORS, BOX_WIDTH, BOX_HEIGHT, fitFontSize, sketchTextLines } = Arc23;
 
   const INK = '#1b1b1f',
-    GRAY = '#5d5d68';
+    GRAY = '#5d5d68',
+    FRAME = '#000000';
 
   Object.assign((Arc23.DRAWIO_STYLES ??= {}), {
     sketch: {
@@ -11,10 +12,11 @@
       frame(id, { scene, node }, { vertex, html }) {
         const [x0, y0, x1, y1] = scene.frame,
           width = Math.max(node.title.length * 12, 180);
+        // draw.io multiplies the dashes by the width of the line: these are the 16 and 8 of the drawing
         vertex(
           id,
           '',
-          `rounded=1;absoluteArcSize=1;arcSize=68;fillColor=none;strokeColor=${KIND_COLORS[node.kind][2]};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
+          `rounded=1;absoluteArcSize=1;arcSize=68;fillColor=none;dashed=1;dashPattern=8 4;strokeColor=${FRAME};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
           [x0, y0, x1 - x0, y1 - y0],
         );
         vertex(

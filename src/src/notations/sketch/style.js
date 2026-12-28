@@ -26,6 +26,7 @@
     light: {
       tone: 2,
       background: '#ffffff',
+      frame: '#000000',
       box: '#fafafa',
       text: '#1b1b1f',
       muted: '#5d5d68',
@@ -35,6 +36,7 @@
     dark: {
       tone: 0,
       background: '#121212',
+      frame: '#ffffff',
       box: '#17171a',
       text: '#f2f2f2',
       muted: '#a3a3a8',
@@ -83,9 +85,10 @@
       o = [],
       theme = themeColors(scene),
       empty = frame && scene.nodes.every(n => n.ext);
+    // neutral and dashed, so that it is not taken for one more box
     if (frame)
       o.push(
-        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="34" fill="none" stroke="${KIND_COLORS[model.nodes.get(level).kind][theme.tone]}" stroke-width="1.8"/>`,
+        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="34" fill="none" stroke="${theme.frame}" stroke-width="1.8" stroke-dasharray="16 8"/>`,
       );
     scene.edges.forEach((e, i) => {
       const h = arrowHead(e.pts),
@@ -121,7 +124,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   const sketchPaints = (model, scene) => id => {
     const theme = themeColors(scene),
       color = KIND_COLORS[model.nodes.get(id).kind][theme.tone];
-    return { fill: theme.box, stroke: color, text: theme.text, frame: color };
+    return { fill: theme.box, stroke: color, text: theme.text, frame: theme.frame };
   };
 
   // the order in which the types lend their icon to their role: these before the others, which follow the order of the lists

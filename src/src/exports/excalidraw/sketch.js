@@ -3,14 +3,15 @@
   const { ICONS, KIND_COLORS, MESSAGE_COLORS, BOX_WIDTH, BOX_HEIGHT, fitFontSize, sketchTextLines } = Arc23;
 
   const GRAY = '#5c636a',
-    INK = '#1e1e1e';
+    INK = '#1e1e1e',
+    FRAME = '#000000';
 
   Object.assign((Arc23.EXCALIDRAW_STYLES ??= {}), {
     sketch: {
       frame({ scene, node }, { el, text, radius }) {
         const f = scene.frame;
         return [
-          el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], KIND_COLORS[node.kind][1], 0, { ...radius(26), roughness: 0 }),
+          el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], FRAME, 0, { ...radius(26), roughness: 0, strokeStyle: 'dashed' }),
           [text(node.title, scene.titleAt, scene.titleBase + 18, 22, INK, 0)],
         ];
       },

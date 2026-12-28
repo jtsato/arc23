@@ -175,7 +175,7 @@ The name on the screen is the one in the menus of the editor. The role gives the
 | Type | Name on the screen | Role in Sketch | Example |
 | --- | --- | --- | --- |
 | `person` | Person | People | `customer = person "Customer"` |
-| `system` | System | Compute | `store = system "Online Store"` |
+| `system` | System | System | `store = system "Online Store"` |
 | `web` | Web app | Entry | `site = web "Web App"` |
 | `mobile` | Mobile app | Entry | `app = mobile "Mobile App"` |
 | `gateway` | API Gateway | Entry | `gateway = gateway "API Gateway"` |

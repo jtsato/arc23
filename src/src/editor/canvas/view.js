@@ -403,7 +403,7 @@
       { look } = state.scene.style.legend,
       nameOf = x => (x.key ? t(x.key) : x.name),
       sample = x => {
-        if (x.dashed) return '<i class="dashed" aria-hidden="true"></i>';
+        if (x.dashed) return `<i class="dashed" style="border-color:${x.color}" aria-hidden="true"></i>`;
         if (look !== 'icons') return `<i style="background:${x.color}"></i>`;
         const kind = x.icons[0],
           label = kind === null ? '' : kindLabel(kind), name = nameOf(x),

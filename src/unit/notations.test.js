@@ -30,6 +30,23 @@ test('a colors.js from before the role of people gives no warning, and one with 
   assert.ok(x.includes('#00ffcc') && x.includes('People'));
 });
 
+test('a colors.js from before the role of systems gives no warning, and one with it is followed', () => {
+  const drawn = c => {
+    const core = coreWith(c);
+    return { warnings: core.warnings, svg: core.renderSvg(core.parse('s = system "S"'), '') };
+  };
+  const before = drawn("sketch:{people:'cyan',compute:'yellow'}");
+  assert.deepEqual(before.warnings, []);
+  assert.ok(before.svg.includes('#00245a') && !before.svg.includes('#6f5310'), 'the color of Compute is not of the systems');
+  const own = drawn("sketch:{system:'green'}");
+  assert.deepEqual(own.warnings, []);
+  assert.ok(own.svg.includes('#005b3b') && !own.svg.includes('#00245a'));
+  // a team may still put the systems with what runs
+  const together = drawn("sketch:{compute:'yellow'},roles:{system:'compute'}");
+  assert.deepEqual(together.warnings, []);
+  assert.ok(together.svg.includes('#6f5310') && together.svg.includes('>Compute<'));
+});
+
 test('a wrong color stops the pipeline with a clear message', () => {
   const { r } = withColors("{sketch:{data:'greenish',info:'blue'}}");
   assert.equal(r.status, 1);

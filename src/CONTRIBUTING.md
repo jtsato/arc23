@@ -99,7 +99,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `clouds/gcp`, `clouds/aws`, `clouds/azure` | Each cloud: its names, its place in the lists, its toolbar and its types. The fields are in [A cloud](#a-cloud) |
 | `clouds/equivalences` | Change cloud: the table of what matches what between the clouds, and the change of kinds in the text |
 | `icons/pen` | What the drawings are made of: lines, ellipses, rectangles and arcs |
-| `icons/people`, `icons/entry`, `icons/compute`, `icons/data`, `icons/messaging`, `icons/support`, `icons/components` | The drawings, by the role of who uses them; the ones of external systems are with the components. Each one is named for what it shows, such as `padlock`, and not for a product. One drawing serves every type and every cloud that asks for it by its name |
+| `icons/people`, `icons/system`, `icons/entry`, `icons/compute`, `icons/data`, `icons/messaging`, `icons/support`, `icons/components` | The drawings, by the role of who uses them; the ones of external systems are with the components. Each one is named for what it shows, such as `padlock`, and not for a product. One drawing serves every type and every cloud that asks for it by its name |
 | `assets/font` | The font of Sketch, inside a script: a page opened from the folder cannot fetch a file |
 
 ### The editor

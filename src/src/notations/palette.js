@@ -29,6 +29,7 @@
     cyan: ['#13dedb', '#29777d', '#29777d'],
     yellow: ['#ffec57', '#6f5310', '#6f5310'],
     gray: ['#a2adb3', '#363e4b', '#363e4b'],
+    navy: ['#d2eafc', '#00245a', '#00245a'],
   };
 
   // the message in English, for the command line, and its key and values, for the screen
@@ -41,6 +42,7 @@
     DEFAULTS = {
       sketch: {
         people: 'cyan',
+        system: 'navy',
         entry: 'blue',
         compute: 'pink',
         data: 'green',
@@ -154,6 +156,7 @@
 
   const ROLE_NAMES = {
     people: 'People',
+    system: 'System',
     entry: 'Entry',
     compute: 'Compute',
     data: 'Data',
