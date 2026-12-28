@@ -104,6 +104,51 @@ test('undo and redo go back letter by letter', { tag: '@browsers' }, async ({ ed
   }
 });
 
+// The message of a change that was undone would ask for one more undo. At once: the message leaves by itself some seconds
+// later, so nothing here waits for it
+for (const [how, undo, redo] of [
+  ['the buttons', e => e.undo(), e => e.button('Redo').click()],
+  ['the keyboard', e => e.page.keyboard.press('Control+z'), e => e.page.keyboard.press('Control+Shift+Z')],
+])
+  test(`undo and redo with ${how} take away the message of before`, { tag: '@browsers' }, async ({ editor }) => {
+    const { page, toast } = editor,
+      text = model('hints');
+    await editor.open(text);
+    await editor.enter('Shop');
+    await editor.autoArrange();
+    await undo(editor);
+    expect(await toast.isHidden()).toBe(true);
+    expect(await editor.text()).toBe(text);
+    // any other message, and with redo
+    await page.keyboard.press('Shift+Digit2');
+    await expect(toast).toHaveText('Select a box or an arrow first.');
+    await redo(editor);
+    expect(await toast.isHidden()).toBe(true);
+    expect(await editor.hints()).toEqual([]);
+    // with nothing more to redo, nothing changes, and neither does the message
+    await page.keyboard.press('Shift+Digit2');
+    await page.keyboard.press('Control+Shift+Z');
+    await expect(toast).toBeVisible();
+    // what to do with the tool in use goes on being so
+    await editor.button('Connect').click();
+    await undo(editor);
+    await expect(toast).toHaveText('Click the source box, then the target box.');
+  });
+
+test('an error that comes back with undo stays in sight', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.write(BASE.replace('user = person', 'user = robot'));
+  // apart from what was written before, so that Undo takes only the next change back
+  await editor.page.waitForTimeout(1000);
+  await editor.write(BASE);
+  await expect(editor.status).not.toContainText('robot');
+  await editor.undo();
+  await expect(editor.status).toContainText('Line 9: unknown type "robot"');
+  await editor.waitDrawing();
+  await expect(editor.status).toContainText('Line 9: unknown type "robot"');
+  await expect(editor.status).toBeVisible();
+});
+
 test('code with an error shows the line, keeps the drawing and protects the text', async ({ editor }) => {
   await editor.open(BASE);
   const broken = BASE.replace('user = person', 'user = robot');

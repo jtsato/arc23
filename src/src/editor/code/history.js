@@ -1,7 +1,7 @@
 // Undo and redo.
 (Arc23 => {
   const { editor } = Arc23;
-  const { state, $, source } = editor;
+  const { state, $, source, endNotice } = editor;
 
   const undoStack = [];
 
@@ -33,6 +33,8 @@
     // what was just typed is a step too, and ends what there was to redo
     record(true);
     if (!undoStack[state.undoIndex + step] && undoStack[state.undoIndex + step] !== '') return;
+    // before the change, so that a message that comes from it stays
+    endNotice();
     state.undoIndex += step;
     editor.replaceSource(undoStack[state.undoIndex]);
     state.undoTime = -1e9;

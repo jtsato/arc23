@@ -49,7 +49,10 @@
     source = $('source'),
     main = document.querySelector('main');
 
-  let toastTimer, toastMessage;
+  let toastTimer,
+    toastMessage,
+    // it stays while something is being done, as connecting: it says what to do now, and not what was done
+    toastKept = false;
 
   // the message is a function, when it has to be written again in another language
   const textOf = m => (typeof m === 'function' ? m() : m);
@@ -57,9 +60,17 @@
   const toast = (message, keep, ms = 4500) => {
     clearTimeout(toastTimer);
     toastMessage = message;
+    toastKept = keep;
     $('toast').textContent = textOf(message);
     $('toast').hidden = !message;
     if (message && !keep) toastTimer = setTimeout(() => ($('toast').hidden = true), ms);
+  };
+
+  // what was done is not so any more, as after undo: the message that told it goes at once
+  const endNotice = () => {
+    if (toastKept) return;
+    clearTimeout(toastTimer);
+    $('toast').hidden = true;
   };
 
   onLanguage(() => {
@@ -107,6 +118,7 @@
     source,
     main,
     toast,
+    endNotice,
     textOf,
     isNarrow,
     isMac,
