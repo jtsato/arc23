@@ -28,7 +28,7 @@
     toolButton = id => `<button type="button" data-tool="${id}">${buttonContent(id)}</button>`;
 
   // the buttons of the types, from the most used to the least used, with the pair of each one in the same position in every
-  // cloud. 'client' is not a type: its button opens a menu with the types in CLIENT_KINDS
+  // cloud. 'client' is not a type: its button opens a row with the types in CLIENT_KINDS
   const GENERIC = {
     toolbar: ['person', 'system', 'client', 'service', 'database', 'queue', 'gateway', 'files', 'warehouse', 'nosql', 'external'],
   };
@@ -173,7 +173,7 @@
     tip.innerHTML = escapeXml(b.getAttribute('aria-label') || b.textContent) + (key ? `<kbd>${key}</kbd>` : '');
     tip.hidden = false;
     // beside the button, or under it where the buttons are in a row, as the toolbar that lies down, and never past the edge
-    const row = b.closest('.popup.row'),
+    const row = b.closest('.popup'),
       lying = row || isNarrow(),
       origin = $('canvas').getBoundingClientRect(),
       r = b.getBoundingClientRect(),
@@ -204,7 +204,7 @@
   const leave = e => {
     if (e.pointerType === 'touch' || tipOf?.contains(e.relatedTarget) || $('tip').contains(e.relatedTarget)) return;
     // back to the button that has the focus of the keyboard
-    const focused = document.querySelector('#toolbar :focus-visible, .popup.row :focus-visible');
+    const focused = document.querySelector('#toolbar :focus-visible, .popup :focus-visible');
     focused ? showTip(focused) : hideTip();
   };
   $('tip').addEventListener('pointerout', leave);
@@ -367,22 +367,20 @@
     addBox(kind);
   };
 
-  // A button of the toolbar that opens a small menu beside it, or under it where the toolbar lies down. The items are of
-  // whoever asks for it. Esc, Tab or a press anywhere else closes it. row: the items are buttons side by side, with a tip,
-  // and all four arrows go through them. Only the items are asked for by their role: there may be a title with them
-  const popupMenu = (button, id, { row = false } = {}) => {
+  // A button of the toolbar that opens a row of buttons beside it, or under it where the toolbar lies down. The items are of
+  // whoever asks for it, by their role: there may be a title with them. tips: they show less than their name. All four arrows
+  // go through them, and Esc, Tab or a press anywhere else closes the row
+  const popupMenu = (button, id, { tips = false } = {}) => {
     const list = document.createElement('div');
     button.setAttribute('aria-haspopup', 'menu');
     button.setAttribute('aria-expanded', false);
     button.setAttribute('aria-controls', id);
     list.id = id;
-    list.className = row ? 'float popup row' : 'float popup';
+    list.className = 'float popup';
     list.hidden = true;
     list.setAttribute('role', 'menu');
-    if (row) {
-      list.setAttribute('aria-orientation', 'horizontal');
-      giveTips(list);
-    }
+    list.setAttribute('aria-orientation', 'horizontal');
+    if (tips) giveTips(list);
     $('canvas').append(list);
     const itemsOf = () => [...list.querySelectorAll('[role^=menuitem]')];
 
@@ -412,8 +410,7 @@
     list.addEventListener('keydown', e => {
       const items = itemsOf(),
         at = items.indexOf(document.activeElement),
-        beside = row && { ArrowRight: at + 1, ArrowLeft: at - 1 },
-        to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1, ...beside }[e.key];
+        to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: -1 }[e.key];
       // Tab leaves from the button, so that the list does not stay open behind
       if (e.key === 'Tab') return close();
       if (e.key !== 'Escape' && to === undefined) return;
@@ -442,7 +439,7 @@
   const labelClients = () => {
     clientMenu.list.setAttribute('aria-label', t('tool.client'));
     clientMenu.list.innerHTML = CLIENT_KINDS.map(
-      k => `<button type="button" role="menuitem" tabindex="-1" data-client="${k}">${escapeXml(t('tool.' + k))}</button>`,
+      k => `<button type="button" role="menuitem" tabindex="-1" data-client="${k}">${kindIcon(k)}${escapeXml(t('tool.' + k))}</button>`,
     ).join('');
   };
   labelClients();

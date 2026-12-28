@@ -670,7 +670,7 @@ for (const [w, h] of [
     ).toBeLessThanOrEqual(0);
   });
 
-test('the toolbar has eleven buttons of types, with Mobile inside Client', async ({ editor }) => {
+test('the toolbar has eleven buttons of types, with App inside Client', async ({ editor }) => {
   await editor.open(S);
   await editor.generic();
   await expect(editor.page.locator('#toolbar [data-kind], #client')).toHaveText([
@@ -687,7 +687,7 @@ test('the toolbar has eleven buttons of types, with Mobile inside Client', async
     'External',
   ]);
   await editor.button('Client').click();
-  await editor.page.getByRole('menuitem', { name: 'Mobile' }).click();
+  await editor.page.getByRole('menuitem', { name: 'App', exact: true }).click();
   expect(await editor.lines(/= mobile/)).toEqual(['mobileApp = mobile "Mobile app"']);
 });
 

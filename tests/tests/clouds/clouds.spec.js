@@ -132,7 +132,7 @@ for (const [cloud, type] of [
     await expect(editor.code).toHaveValue(new RegExp(`= ${type} `));
   });
 
-test('Client opens a menu beside it, and Web and Mobile add their type, keeping no choice', async ({ editor }) => {
+test('Client opens a row beside it, and Web and App add their type, keeping no choice', async ({ editor }) => {
   await openEmpty(editor);
   const button = client(editor),
     menu = editor.page.locator('#clients'),
@@ -142,7 +142,7 @@ test('Client opens a menu beside it, and Web and Mobile add their type, keeping 
   await expect(button).toHaveAttribute('aria-haspopup', 'menu');
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
-  await expect(menu.getByRole('menuitem')).toHaveText(['Web', 'Mobile']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['Web', 'App']);
   const [a, b] = [await button.boundingBox(), await menu.boundingBox()];
   expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
   expect(b.y).toBe(a.y);
@@ -150,7 +150,7 @@ test('Client opens a menu beside it, and Web and Mobile add their type, keeping 
   await button.click();
   await expect(menu).toBeHidden();
   await button.click();
-  await item(editor, 'Mobile').click();
+  await item(editor, 'App').click();
   await expect(menu).toBeHidden();
   await expect(editor.code).toHaveValue(/= mobile "Mobile app"/);
   expect(await icon()).toBe(was);
@@ -164,7 +164,7 @@ test('Client opens a menu beside it, and Web and Mobile add their type, keeping 
   await expect(editor.code).toHaveValue(/= mobile "Mobile app"/);
 });
 
-test('Client by keyboard: the arrows move, Enter chooses, Esc and Tab only close the menu', async ({ editor }) => {
+test('Client by keyboard: the arrows move, Enter chooses, Esc and Tab only close the row', { tag: '@browsers' }, async ({ editor }) => {
   await openEmpty(editor, 'a = system "A" {\n b = web "B"\n}\n');
   await editor.enter('A');
   const button = client(editor),
@@ -173,12 +173,16 @@ test('Client by keyboard: the arrows move, Enter chooses, Esc and Tab only close
   await button.focus();
   await press('Enter');
   await expect(item(editor, 'Web')).toBeFocused();
-  await press('ArrowUp');
-  await expect(item(editor, 'Mobile')).toBeFocused();
+  // both ways, around the ends
+  for (const key of ['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowUp']) {
+    const web = await item(editor, 'Web').evaluate(b => b === document.activeElement);
+    await press(key);
+    await expect(item(editor, web ? 'App' : 'Web')).toBeFocused();
+  }
   await press('Home');
   await expect(item(editor, 'Web')).toBeFocused();
   await press('End');
-  await expect(item(editor, 'Mobile')).toBeFocused();
+  await expect(item(editor, 'App')).toBeFocused();
   await press('ArrowDown');
   await expect(item(editor, 'Web')).toBeFocused();
   await press('Escape');
@@ -1357,3 +1361,75 @@ test.describe('with a finger', () => {
     await isCloud(editor, 'AWS');
   });
 });
+
+for (const locale of ['en-US', 'pt-BR'])
+  for (const theme of THEMES)
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+      // the toolbar lies down
+      [700, 844],
+      [480, 844],
+    ])
+      test.describe(`${locale}, ${theme}, ${width} x ${height}`, () => {
+        test.use({ locale });
+
+        test('the row of Client: beside its button, on the screen, each type with its icon and its name, none marked', async ({ page, editor }) => {
+          await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+          await setTheme(editor, theme);
+          await page.setViewportSize({ width, height });
+          await editor.painted();
+          const row = page.locator('#clients');
+          await client(editor).click();
+          await page.mouse.move(0, 0);
+          await expect(row).toHaveAttribute('aria-orientation', 'horizontal');
+          await expect(row.getByRole('menuitem')).toHaveText(['Web', 'App']);
+          await expect(row.locator('[aria-checked], [role=menuitemradio]')).toHaveCount(0);
+          await expect(row.getByRole('menuitem').first()).toBeFocused();
+          const look = await row.locator('button').evaluateAll(l =>
+            l.map(b => {
+              const s = getComputedStyle(b),
+                r = b.getBoundingClientRect();
+              return { top: r.top, height: r.height, color: s.color, border: s.borderTopColor, whole: b.scrollWidth <= b.clientWidth, icons: b.querySelectorAll('svg').length };
+            }),
+          );
+          const ink = rgb(NEUTRAL[THEMES.indexOf(theme)][0]),
+            rule = rgb(theme === 'light' ? '#dcdce2' : '#3a3a42');
+          for (const b of look) expect(b).toEqual({ top: look[0].top, height: 40, color: ink, border: rule, whole: true, icons: 1 });
+          const icons = await row.locator('svg').evaluateAll(l => l.map(i => i.innerHTML)),
+            box = await row.boundingBox(),
+            bar = await page.locator('#toolbar').boundingBox();
+          expect(within(box, width, height)).toBe(true);
+          expect(apart(box, bar)).toBe(true);
+          // the name is written, so there is no tip to say it again
+          await row.getByRole('menuitem', { name: 'App' }).hover();
+          await expect(page.locator('#tip')).toBeHidden();
+          await row.getByRole('menuitem', { name: 'App' }).click();
+          await expect(row).toBeHidden();
+          await expect(page.locator('#source')).toHaveValue(/= mobile "/);
+          // the icons are the ones of the types
+          await page.keyboard.press('Escape');
+          await page.locator('#toolbar [data-tool=more]').click();
+          expect(await page.locator('#types-list').locator('[data-kind=web] svg, [data-kind=mobile] svg').evaluateAll(l => l.map(i => i.innerHTML))).toEqual(icons);
+        });
+      });
+
+for (const [locale, web, mobile] of [
+  ['en-US', 'Web app', 'Mobile app'],
+  ['pt-BR', 'Aplicativo web', 'Aplicativo de celular'],
+])
+  test.describe(`${locale}, on a phone`, () => {
+    test.use({ locale });
+
+    test('Client has no room, and More types has both types with their whole names, as the panel', async ({ page, editor }) => {
+      await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(client(editor)).toBeHidden();
+      await page.locator('#toolbar [data-tool=more]').click();
+      await expect(page.locator('#types-list [data-kind=web] span')).toHaveText(web);
+      await expect(page.locator('#types-list [data-kind=mobile] span')).toHaveText(mobile);
+      await page.locator('#types-list [data-kind=mobile]').click();
+      await expect(page.locator('#box-kind option:checked')).toHaveText(mobile);
+      await expect(page.locator('#source')).toHaveValue(/= mobile "/);
+    });
+  });

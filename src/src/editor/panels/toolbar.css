@@ -42,7 +42,7 @@
   width: 26px;
   height: 26px;
 }
-/* a button that opens a small menu, the cloud and Client, has the mark of a list in the corner */
+/* a button that opens a row, the cloud and Client, has a mark in the corner */
 #cloud::after,
 #client::after {
   content: "";
@@ -66,8 +66,10 @@
 #cloud[aria-expanded="true"] {
   border-color: var(--rule);
 }
+/* what the cloud and Client open: buttons side by side */
 .popup {
-  display: grid;
+  display: flex;
+  gap: var(--pad);
   padding: var(--pad);
   width: max-content;
   z-index: 5;
@@ -76,40 +78,15 @@
   display: flex;
   align-items: center;
   gap: var(--gap);
-  text-align: left;
-}
-.popup [role="menuitemradio"]::after {
-  content: "";
-  width: 6px;
-  height: 11px;
-  margin-left: auto;
-  border: solid var(--ac);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-  visibility: hidden;
-}
-.popup [aria-checked="true"] {
-  background: var(--sel);
-}
-.popup [aria-checked="true"]::after {
-  visibility: visible;
-}
-/* buttons side by side. The chosen one has a thicker border, in the color of the cloud, and not only its color */
-.popup.row {
-  display: flex;
-  gap: var(--pad);
-}
-.popup.row button {
-  display: grid;
-  place-items: center;
-  width: var(--button);
-  padding: 0;
   border-color: var(--rule);
 }
-.popup.row button::after {
-  content: none;
+#clouds button {
+  justify-content: center;
+  width: var(--button);
+  padding: 0;
 }
-.popup.row [aria-checked="true"] {
+/* the chosen cloud has a thicker border, in its color, and not only its color */
+#clouds [aria-checked="true"] {
   border-width: 2px;
   border-color: var(--tint);
   background: var(--soft);

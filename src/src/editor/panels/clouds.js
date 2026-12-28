@@ -37,7 +37,7 @@
   selector.type = 'button';
   selector.id = 'cloud';
   $('toolbar').querySelector('hr').after(selector);
-  const { list, close } = popupMenu(selector, 'clouds', { row: true });
+  const { list, close } = popupMenu(selector, 'clouds', { tips: true });
 
   const cloud = () => CLOUD_LIST.find(c => c.id === chosen);
 

@@ -96,7 +96,7 @@
     'tool.client': 'Client',
     'tool.system': 'System',
     'tool.web': 'Web',
-    'tool.mobile': 'Mobile',
+    'tool.mobile': 'App',
     'tool.service': 'Service',
     'tool.database': 'Database',
     'tool.queue': 'Queue',
