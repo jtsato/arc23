@@ -220,11 +220,8 @@ export class Editor {
       () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))),
     );
   }
-  // Auto-arrange asks first
   async autoArrange() {
     await this.button('Auto-arrange').click();
-    await this.page.getByRole('dialog').getByRole('button', { name: 'Rearrange' }).click();
-    // the answer of the dialog arrives a moment later
     await expect(this.toast).toContainText('back to the automatic layout');
   }
   undo() {

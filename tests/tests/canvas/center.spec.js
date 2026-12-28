@@ -93,26 +93,32 @@ test('editing a field that rearranges nothing keeps the screen still', async ({ 
   expect(await editor.drawing.getAttribute('viewBox')).toBe(v);
 });
 
-test('Auto-arrange asks first: cancelling changes nothing, confirming rearranges', async ({ editor }) => {
-  const t = model('hints');
-  await editor.open(t);
-  await editor.enter('Shop');
-  const d = editor.page.getByRole('dialog');
-  await editor.button('Auto-arrange').click();
-  await expect(d).toContainText('Rearrange the diagram?');
-  await expect(d).toContainText('This removes 4 positions you chose and the direction.');
-  await d.getByRole('button', { name: 'Cancel' }).click();
-  expect(await editor.text()).toBe(t);
-  await editor.button('Auto-arrange').click();
-  await editor.page.keyboard.press('Escape');
-  await expect(d).toBeHidden();
-  expect(await editor.text()).toBe(t);
-  expect(await editor.level()).toBe('Overview > Shop');
-  await editor.autoArrange();
-  expect(await editor.hints()).toEqual([]);
-  await editor.undo();
-  expect(await editor.text()).toBe(t);
-});
+// what each level loses, and what the message says of it in both languages
+const ARRANGED = [
+  // from the model of the hints: four positions and the direction
+  [model('hints'), 'Shop', '4 positions and the direction removed', '4 posições e a direção removidas'],
+  ['s = system "Shop" {\n  a = web "A"\n  b = service "B"\n\n  a below b\n}\n', 'Shop', '1 position removed', '1 posição removida'],
+  ['s = system "Shop" {\n  a = web "A"\n  b = service "B"\n  c = service "C"\n\n  a below b\n  c below a\n}\n', 'Shop', '2 positions removed', '2 posições removidas'],
+  ['s = system "Shop" {\n  a = web "A"\n  b = service "B"\n\n  direction vertical\n  a below b\n}\n', 'Shop', '1 position and the direction removed', '1 posição e a direção removidas'],
+  ['a = system "A"\nb = system "B"\n\ndirection vertical\n', '', 'direction removed', 'direção removida'],
+];
+for (const [text, level, removed, removida] of ARRANGED)
+  test(`Auto-arrange acts at once, says ${removed}, and one Ctrl+Z brings all back`, { tag: '@browsers' }, async ({ editor }) => {
+    const { page, toast } = editor;
+    await editor.open(text);
+    if (level) await editor.enter(level);
+    await editor.button('Auto-arrange').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await editor.hints()).toEqual([]);
+    const said = level ? [`“${level}” is`, `“${level}” voltou`] : ['The Overview is', 'A Visão geral voltou'];
+    await expect(toast).toHaveText(`${said[0]} back to the automatic layout: ${removed}. Ctrl+Z brings yours back.`);
+    // the message on the screen is written again in the other language
+    await page.evaluate(() => document.querySelector('[data-language=pt]').click());
+    await expect(toast).toHaveText(`${said[1]} à disposição automática: ${removida}. Ctrl+Z traz a sua de volta.`);
+    // with the focus still where the click left it
+    await page.keyboard.press('Control+z');
+    expect(await editor.text()).toBe(text);
+  });
 
 test('zoom menu: the five options, with their shortcuts', async ({ editor }) => {
   await editor.open(model('store'));

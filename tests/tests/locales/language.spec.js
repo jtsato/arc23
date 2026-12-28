@@ -337,8 +337,6 @@ test('no text of the screen is left in English', async ({ editor: { page } }) =>
   await scan('zoom menu');
   await page.keyboard.press('Escape');
   await page.locator('#auto-arrange').click();
-  await scan('question');
-  await page.getByRole('button', { name: 'Reorganizar' }).click();
   await expect(page.locator('#toast')).toContainText('voltou');
   await scan('message');
   await page.locator('#find').click();

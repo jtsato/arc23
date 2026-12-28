@@ -16,7 +16,6 @@
     writeLines,
     trailingComment,
     clearSelection,
-    ask,
   } = editor;
 
   // the sides, in the order of the panel
@@ -77,31 +76,26 @@
     return level ? removeEmptyBlock(out.join('\n'), level) : out.join('\n');
   };
 
-  // removes the hints of a level: the boxes arrange themselves again
-  async function autoArrange(target = state.level) {
+  // removes the hints of a level at once, as undo brings them back: the boxes arrange themselves again
+  function autoArrange(target = state.level) {
     if (!canEdit()) return;
     if (!hasHints(target)) return toast(() => t('msg.alreadyArranged'));
-    const count = state.model.hints.filter(d => d.scope === target).length,
-      level = target && state.model.nodes.get(target).title,
-      removes = !count ? 'Direction' : state.model.directions.has(target) ? 'Both' : 'Positions';
-    if (
-      !(await ask(
-        t('dialog.rearrange'),
-        t('dialog.rearrange' + (target ? '' : 'Overview') + removes, { level, n: count }),
-        t('dialog.rearrangeOk'),
-      )) ||
-      !canEdit()
-    )
-      return;
     const hints = state.model.hints.filter(d => d.scope === target),
+      hasDirection = state.model.directions.has(target),
+      title = target && state.model.nodes.get(target).title,
       lines = sourceLines();
     const drop = new Set(hints.map(d => d.line - 1));
-    if (state.model.directions.has(target)) drop.add(directionLine(target, lines));
+    if (hasDirection) drop.add(directionLine(target, lines));
     const text = withoutHints(lines, drop, target);
     clearSelection();
     state.keptDirection = null;
     smoothly(() => writeLines([text]));
-    toast(() => t(target ? 'msg.arranged' : 'msg.arrangedOverview', { title: level }), false, 7000);
+    const removed = !hints.length ? 'msg.removedDirection' : hasDirection ? 'msg.removedBoth' : 'msg.removedPositions';
+    toast(
+      () => t(target ? 'msg.arranged' : 'msg.arrangedOverview', { title, removed: t(removed, { n: hints.length }) }),
+      false,
+      7000,
+    );
   }
 
   // switches the open level between horizontal and vertical, by writing the direction line

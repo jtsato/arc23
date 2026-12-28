@@ -83,8 +83,6 @@ test('every text the screen uses exists, and every text is used', () => {
   for (const { word } of Arc23.REFERENCE.words) used.add('word.' + word);
   for (const k in Arc23.REFERENCE.kinds) used.add('about.' + k);
   for (const { name } of Arc23.REFERENCE.templates) used.add('template.' + name);
-  for (const level of ['', 'Overview'])
-    for (const k of ['Positions', 'Direction', 'Both']) used.add('dialog.rearrange' + level + k);
   assert.deepEqual(
     [...used].filter(k => !(k in en)),
     [],

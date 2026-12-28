@@ -43,7 +43,6 @@ function editorInNode() {
     undoStack: [],
     $: id => (buttons[id] ??= {}),
     t: key => key,
-    ask: async () => true,
     DIRECTIONS: ['vertical', 'horizontal'],
     toast: () => {},
     smoothly: change => change(),

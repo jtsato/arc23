@@ -225,28 +225,6 @@
     'dialog.deleteRecentText': '“{title}” will be permanently deleted from this browser. This cannot be undone.',
     'dialog.deleteRecentOk': 'Delete drawing',
     'recent.delete': 'Delete {title}',
-    'dialog.rearrange': 'Rearrange the diagram?',
-    'dialog.rearrangePositions': [
-      'The boxes in “{level}” will go back to the automatic layout. This removes {n} position you chose. You can undo it.',
-      'The boxes in “{level}” will go back to the automatic layout. This removes {n} positions you chose. You can undo it.',
-    ],
-    'dialog.rearrangeDirection':
-      'The boxes in “{level}” will go back to the automatic layout. This removes the direction. You can undo it.',
-    'dialog.rearrangeBoth': [
-      'The boxes in “{level}” will go back to the automatic layout. This removes {n} position you chose and the direction. You can undo it.',
-      'The boxes in “{level}” will go back to the automatic layout. This removes {n} positions you chose and the direction. You can undo it.',
-    ],
-    'dialog.rearrangeOverviewPositions': [
-      'The boxes in the Overview will go back to the automatic layout. This removes {n} position you chose. You can undo it.',
-      'The boxes in the Overview will go back to the automatic layout. This removes {n} positions you chose. You can undo it.',
-    ],
-    'dialog.rearrangeOverviewDirection':
-      'The boxes in the Overview will go back to the automatic layout. This removes the direction. You can undo it.',
-    'dialog.rearrangeOverviewBoth': [
-      'The boxes in the Overview will go back to the automatic layout. This removes {n} position you chose and the direction. You can undo it.',
-      'The boxes in the Overview will go back to the automatic layout. This removes {n} positions you chose and the direction. You can undo it.',
-    ],
-    'dialog.rearrangeOk': 'Rearrange',
 
     'search.title': 'Find a box',
     'search.field': 'Find a box in any level',
@@ -374,8 +352,11 @@
     'msg.pastedToOverview': ['{n} person or external system went to the Overview.', '{n} people or external systems went to the Overview.'],
     'msg.undoIt': '{message} Ctrl+Z undoes it.',
     'msg.alreadyArranged': 'This level is already arranged automatically.',
-    'msg.arranged': '“{title}” is back to the automatic layout. Ctrl+Z brings yours back.',
-    'msg.arrangedOverview': 'The Overview is back to the automatic layout. Ctrl+Z brings yours back.',
+    'msg.arranged': '“{title}” is back to the automatic layout: {removed}. Ctrl+Z brings yours back.',
+    'msg.arrangedOverview': 'The Overview is back to the automatic layout: {removed}. Ctrl+Z brings yours back.',
+    'msg.removedPositions': ['{n} position removed', '{n} positions removed'],
+    'msg.removedDirection': 'direction removed',
+    'msg.removedBoth': ['{n} position and the direction removed', '{n} positions and the direction removed'],
     'msg.nowVertical': '“{title}” is now vertical. Ctrl+Z undoes it.',
     'msg.nowHorizontal': '“{title}” is now horizontal. Ctrl+Z undoes it.',
     'msg.overviewVertical': 'The Overview is now vertical. Ctrl+Z undoes it.',

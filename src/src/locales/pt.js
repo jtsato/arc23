@@ -225,28 +225,6 @@
     'dialog.deleteRecentText': '“{title}” será apagado permanentemente deste navegador. Não é possível desfazer esta ação.',
     'dialog.deleteRecentOk': 'Apagar desenho',
     'recent.delete': 'Apagar {title}',
-    'dialog.rearrange': 'Reorganizar o diagrama?',
-    'dialog.rearrangePositions': [
-      'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posição que você escolheu. É possível desfazer.',
-      'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posições que você escolheu. É possível desfazer.',
-    ],
-    'dialog.rearrangeDirection':
-      'As caixas em “{level}” voltarão à disposição automática. Isso remove a direção. É possível desfazer.',
-    'dialog.rearrangeBoth': [
-      'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posição que você escolheu e a direção. É possível desfazer.',
-      'As caixas em “{level}” voltarão à disposição automática. Isso remove {n} posições que você escolheu e a direção. É possível desfazer.',
-    ],
-    'dialog.rearrangeOverviewPositions': [
-      'As caixas na Visão geral voltarão à disposição automática. Isso remove {n} posição que você escolheu. É possível desfazer.',
-      'As caixas na Visão geral voltarão à disposição automática. Isso remove {n} posições que você escolheu. É possível desfazer.',
-    ],
-    'dialog.rearrangeOverviewDirection':
-      'As caixas na Visão geral voltarão à disposição automática. Isso remove a direção. É possível desfazer.',
-    'dialog.rearrangeOverviewBoth': [
-      'As caixas na Visão geral voltarão à disposição automática. Isso remove {n} posição que você escolheu e a direção. É possível desfazer.',
-      'As caixas na Visão geral voltarão à disposição automática. Isso remove {n} posições que você escolheu e a direção. É possível desfazer.',
-    ],
-    'dialog.rearrangeOk': 'Reorganizar',
 
     'search.title': 'Buscar uma caixa',
     'search.field': 'Buscar uma caixa em qualquer nível',
@@ -377,8 +355,11 @@
     ],
     'msg.undoIt': '{message} Ctrl+Z desfaz.',
     'msg.alreadyArranged': 'Este nível já está organizado automaticamente.',
-    'msg.arranged': '“{title}” voltou à disposição automática. Ctrl+Z traz a sua de volta.',
-    'msg.arrangedOverview': 'A Visão geral voltou à disposição automática. Ctrl+Z traz a sua de volta.',
+    'msg.arranged': '“{title}” voltou à disposição automática: {removed}. Ctrl+Z traz a sua de volta.',
+    'msg.arrangedOverview': 'A Visão geral voltou à disposição automática: {removed}. Ctrl+Z traz a sua de volta.',
+    'msg.removedPositions': ['{n} posição removida', '{n} posições removidas'],
+    'msg.removedDirection': 'direção removida',
+    'msg.removedBoth': ['{n} posição e a direção removidas', '{n} posições e a direção removidas'],
     'msg.nowVertical': '“{title}” agora está na vertical. Ctrl+Z desfaz.',
     'msg.nowHorizontal': '“{title}” agora está na horizontal. Ctrl+Z desfaz.',
     'msg.overviewVertical': 'A Visão geral agora está na vertical. Ctrl+Z desfaz.',
