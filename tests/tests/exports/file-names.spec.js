@@ -83,7 +83,7 @@ test('a file from the computer keeps its name, and a new drawing has the one of 
   expect(await names(editor)).toEqual(['outra-loja.arc', 'outra-loja-overview.png']);
 });
 
-test('the browser keeps the same as before, and a drawing kept by an older version gets the name of its title', { tag: '@browsers' }, async ({ editor }) => {
+test('the browser keeps the same as before, and a drawing kept by an older version gets the name of its title', { tag: '@browsers' }, async ({ editor, browserName }) => {
   const { page } = editor,
     kept = [
       { i: 'one', t: drawing('Loja da Ana'), n: 'architecture.arc', q: 1766800000000 },
@@ -112,5 +112,7 @@ test('the browser keeps the same as before, and a drawing kept by an older versi
   await page.getByRole('menuitem', { name: 'Open recent' }).click();
   await page.getByRole('menuitem', { name: /Banco/ }).first().click();
   await expect(page.locator('#title')).toHaveText('Banco');
-  expect(await names(editor)).toEqual(['My bank.arc', 'My bank-overview.png']);
+  // WebKit on Linux gives an underscore for each space of the name it is asked for
+  const given = (await names(editor)).map(n => (browserName === 'webkit' ? n.replaceAll('_', ' ') : n));
+  expect(given).toEqual(['My bank.arc', 'My bank-overview.png']);
 });
