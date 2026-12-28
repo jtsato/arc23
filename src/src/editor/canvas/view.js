@@ -296,6 +296,7 @@
     editor.showCloud?.();
     editor.fitToolbar();
     const bottom = legendSpace();
+    fadeLegend();
     // the room the toolbar takes, at the side or, lying down, at the top
     const bar = $('toolbar').getBoundingClientRect(),
       canvas = $('canvas').getBoundingClientRect(),
@@ -398,6 +399,17 @@
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };
+
+  // on a narrow screen the legend is one row, which scrolls: it fades at a side only while there is more of it there. A
+  // fraction of a pixel left by the rounding is not more
+  const fadeLegend = () => {
+    const l = $('legend-items'),
+      rest = l.scrollWidth - l.clientWidth - l.scrollLeft;
+    l.classList.toggle('more-before', l.scrollLeft > 1);
+    l.classList.toggle('more-after', rest > 1);
+  };
+  $('legend-items').addEventListener('scroll', fadeLegend);
+  new ResizeObserver(fadeLegend).observe($('legend-items'));
 
   const toScene = (x, y) => {
     const p = new DOMPoint(x, y).matrixTransform(drawing.getScreenCTM().inverse());

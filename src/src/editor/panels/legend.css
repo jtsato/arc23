@@ -135,6 +135,18 @@
     flex-wrap: nowrap;
     overflow: auto;
     scrollbar-width: none;
+    --before: 0px;
+    --after: 0px;
+  }
+  /* the side where there is more to see fades (fadeLegend, in canvas/view.js) */
+  #legend-items.more-before {
+    --before: 32px;
+  }
+  #legend-items.more-after {
+    --after: 32px;
+  }
+  #legend-items:is(.more-before, .more-after) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
   }
   #legend-items > span {
     flex: none;

@@ -1,7 +1,7 @@
 // The page: its parts, names of the kinds, messages and questions.
 (Arc23 => {
   const { editor, PRODUCTS, iconSvg, lineIcon, FONT_CSS, VERSION } = Arc23;
-  const { t, onLanguage } = editor;
+  const { t, onLanguage, onPointer } = editor;
 
   const $ = i => document.getElementById(i);
 
@@ -73,9 +73,11 @@
     $('toast').hidden = true;
   };
 
-  onLanguage(() => {
+  const writeAgain = () => {
     if (!$('toast').hidden) $('toast').textContent = textOf(toastMessage);
-  });
+  };
+  onLanguage(writeAgain);
+  onPointer(writeAgain);
 
   const isNarrow = () => main.clientWidth <= 860;
 

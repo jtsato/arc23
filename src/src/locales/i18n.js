@@ -51,7 +51,21 @@
   // until the person chooses, the language of the browser
   let language = find(l => l.id === saved) || languageOf(navigator.language) || 'en';
 
-  const t = (key, values) => translate(language, key, values);
+  // with the finger as the main pointer, as on a phone, there are no keys to speak of. It may change with the page open, as
+  // when a mouse is connected to a tablet
+  const finger = matchMedia('(pointer: coarse)'),
+    byFinger = () => finger.matches,
+    onPointer = f => finger.addEventListener('change', f);
+
+  // a text that speaks of keys may have another one for the finger, with the same key and Finger at its end
+  const forPointer = key => (byFinger() && texts.en[key + 'Finger'] ? key + 'Finger' : key);
+
+  const t = (key, values) => {
+    // how to go back, which many messages say at their end
+    if (key.startsWith('msg.'))
+      values = { undo: translate(language, forPointer('msg.undo')), restore: translate(language, forPointer('msg.restore')), ...values };
+    return translate(language, forPointer(key), values);
+  };
 
   // an error of the core, or a warning about colors.js, in the language of the screen
   const coreText = e => (e.key ? t(e.key, e.values) : e.m);
@@ -87,6 +101,8 @@
     t,
     coreText,
     onLanguage,
+    byFinger,
+    onPointer,
     setLanguage,
     currentLanguage: () => language,
     locale,

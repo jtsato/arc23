@@ -83,6 +83,8 @@ test('every text the screen uses exists, and every text is used', () => {
   for (const { word } of Arc23.REFERENCE.words) used.add('word.' + word);
   for (const k in Arc23.REFERENCE.kinds) used.add('about.' + k);
   for (const { name } of Arc23.REFERENCE.templates) used.add('template.' + name);
+  // the text for the finger goes with the one that speaks of keys
+  for (const k in en) if (k.endsWith('Finger') && used.has(k.replace(/Finger$/, ''))) used.add(k);
   assert.deepEqual(
     [...used].filter(k => !(k in en)),
     [],
@@ -93,6 +95,16 @@ test('every text the screen uses exists, and every text is used', () => {
     [],
     'written and not used',
   );
+});
+
+test('no message speaks of keys to whoever uses the finger', () => {
+  for (const [id, texts] of Object.entries(TEXTS)) {
+    const shown = Object.keys(texts).filter(k => /^(msg|drop|change|status)\./.test(k) && !texts[k + 'Finger']),
+      ofKeys = texts => [texts].flat().some(text => /\b(Ctrl|Shift|Alt|Esc|Tab|Delete|Enter)\b/.test(text));
+    assert.deepEqual(shown.filter(k => ofKeys(texts[k])), [], id);
+    // and the text for the finger is there only where the other one does
+    for (const k of shown.filter(k => k.endsWith('Finger'))) assert.ok(ofKeys(texts[k.replace(/Finger$/, '')]), k);
+  }
 });
 
 test('in English, the page says what its texts say', () => {
