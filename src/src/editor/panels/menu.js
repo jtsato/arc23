@@ -178,8 +178,8 @@
       const target = b.dataset.sibling ?? b.dataset.level;
       closeLevelMenu(false);
       if (state.screenMode === 'code') setScreen('both');
-      const sibling = b.dataset.sibling !== undefined;
-      goTo(target, true, sibling ? () => ($('levels').querySelector('.level-more') || $('levels').querySelector('[aria-current="page"]'))?.focus() : undefined);
+      const focusTrail = () => ($('levels').querySelector('.level-more') || $('levels').querySelector('[aria-current="page"]'))?.focus();
+      goTo(target, true, b.dataset.sibling !== undefined ? { arrived: focusTrail } : {});
     }
   });
   $('levels').addEventListener('focusout', e => {

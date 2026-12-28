@@ -198,11 +198,11 @@
   const goToBox = id => {
     clearSelection();
     hushFocus();
-    goTo(parentId(id), true, (ms = 240, ease) =>
+    const move = (ms = 240, ease) =>
       // the path of levels may take a line more and make the drawing smaller, which fits the level again (start.js): two
       // frames later that is done
-      requestAnimationFrame(() => requestAnimationFrame(() => showFree(id, ms, ease))),
-    );
+      requestAnimationFrame(() => requestAnimationFrame(() => showFree(id, ms, ease)));
+    goTo(parentId(id), true, { move });
   };
 
   // a line that goes away gives the focus to the next one, or to the one before; with none, to Close

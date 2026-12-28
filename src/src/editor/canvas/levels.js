@@ -52,8 +52,8 @@
     Math.abs(zoom) < 0.01 ? progress(k) : Math.expm1(-zoom * progress(k)) / Math.expm1(-zoom);
 
   // Goes to a view of this level, changes the level, and goes from the first view of the other one to its last.
-  // expected is how much the second stage should zoom
-  function twoStages(near, expected, change, after) {
+  // expected is how much the second stage should zoom. arrived and move are the ones of goTo
+  function twoStages(near, expected, change, { arrived, move }) {
     const zoom = zoomBetween(state.view, near),
       curves = levelCurves(zoom, expected),
       [ms1, ms2] = STAGES;
@@ -68,9 +68,11 @@
       () => {
         const [from, to] = change();
         setView(from);
+        arrived?.();
+        if (move) return move(ms2, second);
         // the end callback, even with little to do, lets a click or a key arrive at once
         // the wait of the box with the focus of the keyboard counts from the arrival
-        after ? after(ms2, second) : animateTo(to, ms2, () => editor.countAgain(), second);
+        animateTo(to, ms2, () => editor.countAgain(), second);
       },
       zooming(zoom, curves.first),
     );
@@ -79,13 +81,19 @@
   // how large each level showed, to know how far the way out goes
   const shown = new Map();
 
-  function goTo(target, push = true, after) {
+  // Opens a level, which ends fitted to the screen. Who asks may add, once the level is on the screen or at once when it is
+  // already open:
+  // - arrived(): something else to do, as giving the focus. The screen goes on by itself to the whole level
+  // - move(ms, ease): the way to another place of the level. It takes the place of the second stage, so it moves the
+  //   screen from far away to where it stops
+  function goTo(target, push = true, { arrived, move } = {}) {
     if (state.arrive && target === state.goingTo) return;
     stopAnimation();
     editor.settleDrawing();
     if (target === state.level || (target && !canOpen(state.model.nodes.get(target)))) {
       state.goingTo = state.level;
-      return after?.();
+      arrived?.();
+      return move?.();
     }
     state.found = '';
     state.goingTo = target;
@@ -118,7 +126,7 @@
           const t = state.scene.bounds;
           return [around(t, FAR), t];
         },
-        after,
+        { arrived, move },
       );
     else if (out) {
       // the inverse: back to a little farther; outside, from the box to the whole level
@@ -133,12 +141,13 @@
           const c = state.scene.nodes.find(holds);
           return [c ? [c.x, c.y, BOX_WIDTH, BOX_HEIGHT] : state.scene.bounds, state.scene.bounds];
         },
-        after,
+        { arrived, move },
       );
     } else {
       change();
       setView(state.scene.bounds);
-      after?.();
+      arrived?.();
+      move?.();
     }
   }
 

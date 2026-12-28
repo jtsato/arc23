@@ -1,5 +1,7 @@
 // The trail of levels in the bar: its icon, and the menu with the levels beside the open one.
-import { test, expect, model } from '../../helpers.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test, expect, model, handFrames, TOOL } from '../../helpers.js';
 
 test('overview breadcrumb icon is outlined', async ({ editor }) => {
   await editor.open('a = system "A" {\n b = service "B"\n}\n');
@@ -62,3 +64,56 @@ test('the arrow of the style and the one of the levels have the color of their b
     }
   }
 });
+
+// chooses a level in the menu of the trail
+async function goBeside(editor, title) {
+  await editor.page.locator('.level-more').click();
+  await editor.page.locator('#level-menu').getByRole('menuitemradio', { name: title, exact: true }).click();
+}
+// the view is the one of the zoom that fits the level, and the focus is in the small arrow of the trail
+async function fitted(editor, frames, title) {
+  await expect(editor.page.locator('#levels [aria-current]')).toHaveText(title);
+  await expect(editor.page.locator('.level-more'), title).toBeFocused();
+  const { view } = await frames.look();
+  await editor.page.keyboard.press('Shift+Digit1');
+  await frames.run();
+  const fit = (await frames.look()).view;
+  for (const i of [0, 1, 2, 3]) expect(view[i], title).toBeCloseTo(fit[i], 1);
+}
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`the menu of the trail opens a linked level fitted to the screen, both ways: ${reducedMotion}`, { tag: '@browsers' }, async ({
+    editor,
+  }) => {
+    await editor.open(fs.readFileSync(path.join(TOOL, 'example/digital-bank.arc'), 'utf8'));
+    await editor.enter('Digital Bank');
+    await editor.enter('Accounts');
+    const frames = await handFrames(editor.page);
+    await editor.page.emulateMedia({ reducedMotion });
+    for (const title of ['Transfers', 'Accounts']) {
+      await goBeside(editor, title);
+      if (reducedMotion === 'reduce') expect(await frames.pending(), title).toBe(0);
+      else {
+        // the same two stages of who enters by the box
+        await expect.poll(() => frames.pending(), title).toBeGreaterThan(0);
+        const seen = await frames.run();
+        expect({ change: seen.find(s => s.level !== seen[0].level)?.ms, end: seen.at(-1).ms }, title).toEqual({ change: 335, end: 700 });
+      }
+      await fitted(editor, frames, title);
+    }
+  });
+
+  test(`the menu of the trail opens a level with no link to the open one fitted to the screen: ${reducedMotion}`, async ({ editor }) => {
+    await editor.open(
+      'a = system "First" {\n x = service "X"\n y = service "Y"\n x -> y "Asks"\n}\nb = system "Second" {\n z = service "Z"\n}\n',
+    );
+    await editor.enter('First');
+    const frames = await handFrames(editor.page);
+    await editor.page.emulateMedia({ reducedMotion });
+    for (const title of ['Second', 'First']) {
+      await goBeside(editor, title);
+      await frames.run();
+      await fitted(editor, frames, title);
+    }
+  });
+}

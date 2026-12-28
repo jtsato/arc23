@@ -364,3 +364,16 @@ test('with reduced motion nothing moves', async ({ editor }) => {
   await expect(current(editor)).toHaveAttribute('data-level', '');
   expect(await frames.pending()).toBe(0);
 });
+
+for (const reducedMotion of ['no-preference', 'reduce'])
+  test(`the search goes near the box from a level already open, whatever the level of the box: ${reducedMotion}`, async ({ editor }) => {
+    const frames = await start(editor, STORE);
+    await editor.page.emulateMedia({ reducedMotion });
+    // one level down, in the same level, and back up
+    for (const title of ['REST API', 'Rules engine', 'Cache']) {
+      await find(editor, title);
+      await frames.run();
+      await expect(editor.box(title), title).toBeVisible();
+      await found(editor, title, title);
+    }
+  });

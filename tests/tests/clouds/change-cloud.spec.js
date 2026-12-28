@@ -1,5 +1,5 @@
 // Change cloud: the option of the Menu, the notice and the panel with what to check.
-import { test, expect } from '../../helpers.js';
+import { test, expect, handFrames } from '../../helpers.js';
 
 test.beforeEach(({ page }) => page.setViewportSize({ width: 1440, height: 900 }));
 
@@ -252,6 +252,25 @@ test('in Portuguese', async ({ editor: e }) => {
 });
 
 const rect = l => l.evaluate(n => n.getBoundingClientRect().toJSON());
+for (const reducedMotion of ['no-preference', 'reduce'])
+  test(`a click on a line goes as near its box from another level as from its own: ${reducedMotion}`, async ({ editor: e }) => {
+    await openEmpty(e, MIXED + 'other = system "Other" {\n  store = database "Archive" "" "Oracle"\n}\n');
+    await change(e, 'AWS');
+    const frames = await handFrames(e.page);
+    await e.page.emulateMedia({ reducedMotion });
+    // down from the Overview, to the level beside, and up
+    for (const title of ['Ledger', 'Archive', 'Events']) {
+      await go(e, title).click();
+      await frames.run();
+      await expect(e.box(title)).toBeVisible();
+      const { view } = await frames.look();
+      await go(e, title).click();
+      await frames.run();
+      const own = (await frames.look()).view;
+      for (const i of [0, 1, 2, 3]) expect(view[i], title).toBeCloseTo(own[i], 1);
+    }
+  });
+
 const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
 const inside = (a, b) =>
   a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
