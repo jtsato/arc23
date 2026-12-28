@@ -4,7 +4,7 @@
 
   const {
     state,
-    drawing,
+    drawing: area,
     source,
     animateTo,
     build,
@@ -19,6 +19,10 @@
 
   // the drawing of the first visit
   const FIRST = EXAMPLES[0].text;
+
+  // the size of the area of the drawing at the last time the drawing was made for it
+  let lastWidth = 0,
+    lastHeight = 0;
 
   const start = saved => {
     let text = saved?.t;
@@ -35,17 +39,24 @@
     state.fileName = saved?.n || drawing.n;
     state.savedText = drawing.t;
     editor.replaceSource(text, { cursor: 'start', scrollTop: 0, reveal: false });
+    let wrong = false;
     try {
       state.model = parse(text);
     } catch {
       state.model = parse(FIRST);
+      wrong = true;
     }
     state.level = saved?.level || levelFromHash();
     if (!canOpen(state.model.nodes.get(state.level))) state.level = '';
     setMode('hand');
-    build();
-    animateTo(state.scene.bounds, 0);
+    // update draws the text, unless there is an error in it: then the first drawing shows behind the message
+    if (wrong) {
+      build();
+      animateTo(state.scene.bounds, 0);
+    }
     update();
+    // the observer below draws again only if the area has another size. A hidden one is measured when it shows
+    if (area.clientWidth) [lastWidth, lastHeight] = state.scene.size;
   };
 
   const hot = window.claude?.hot;
@@ -61,12 +72,10 @@
 
   hot?.ready ? hot.ready(start) : start(hot?.data);
 
-  let lastWidth = 0, lastHeight = 0;
-
   // A hidden drawing has no usable dimensions. On reveal, build synchronously before a command uses the scene,
   // and record the dimensions so the observer cannot later replace that command's view.
   const prepareVisibleDrawing = () => {
-    const width = drawing.clientWidth, height = drawing.clientHeight;
+    const width = area.clientWidth, height = area.clientHeight;
     if (!width || !height || !state.model) return false;
     lastWidth = width;
     lastHeight = height;
@@ -76,7 +85,7 @@
   editor.prepareVisibleDrawing = prepareVisibleDrawing;
 
   const resizeObserver = new ResizeObserver(() => {
-    const width = drawing.clientWidth, height = drawing.clientHeight;
+    const width = area.clientWidth, height = area.clientHeight;
     if (!width || !height || !state.model) return;
     if (Math.abs(width - lastWidth) > 1 || Math.abs(height - lastHeight) > 1) {
       prepareVisibleDrawing();
@@ -84,5 +93,5 @@
     }
   });
 
-  resizeObserver.observe(drawing);
+  resizeObserver.observe(area);
 })(globalThis.Arc23);

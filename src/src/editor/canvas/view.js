@@ -279,51 +279,9 @@
     }
   }
 
-  function build() {
-    // a slide ends here: whoever draws again keeps state.view, which would be a point of the way
-    endSlide();
-    editor.followPanel({ redrawn: true });
-    // Measure the drawing as it would be in the split, even while code-only hides the canvas.
-    const hiddenCanvas = document.querySelector('main').classList.contains('screen-code-only');
-    if (hiddenCanvas) document.querySelector('main').classList.remove('screen-code-only');
-    const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
-    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme, false, curvesArrows());
-    state.scene = sceneFor(600, 500);
-    updateLegend(); // the height of the legend counts in the free space
-    const width = drawing.clientWidth || 600,
-      height = drawing.clientHeight || 400;
-    // the toolbar takes the room that the legend leaves, and in a low window it moves the legend
-    editor.showCloud?.();
-    editor.fitToolbar();
-    const bottom = legendSpace();
-    fadeLegend();
-    // the room the toolbar takes, at the side or, lying down, at the top
-    const bar = $('toolbar').getBoundingClientRect(),
-      canvas = $('canvas').getBoundingClientRect(),
-      [left, top] = isNarrow()
-        ? [8, bar.bottom - canvas.top + (hasBands() ? 1 : 6)]
-        : [bar.right - canvas.left + 4, 10],
-      freeWidth = Math.max(80, width - left - 10),
-      // the bands may leave less room; the drawing shrinks to stay clear of them
-      freeHeight = Math.max(hasBands() ? 0.05 : 80, height - top - bottom);
-    state.scene = sceneFor(freeWidth, freeHeight);
-    state.scene.level = state.level;
-    state.scene.content = state.scene.bounds;
-    state.scene.margins = [left, top, bottom];
-    state.scene.bounds = frameView(state.scene.content);
-    if (hiddenCanvas) document.querySelector('main').classList.add('screen-code-only');
-    editor.keepFocus(() => {
-      drawing.innerHTML =
-        paint(state.scene, state.model, state.level, { open: n => t('drawing.open', { n }) }) + '<g id="overlay" pointer-events="none"></g>';
-      editor.boxTheFrame();
-      nameBoxes();
-    });
-    updateCanvasClass();
-    // the page follows the theme of the drawing (base.css), and the icon shows it
-    document.documentElement.dataset.theme = state.theme;
-    $('theme').innerHTML = THEME_ICONS[state.theme];
-    $('theme').title = t(state.theme === 'dark' ? 'theme.toLight' : 'theme.toDark');
-    $('theme').ariaLabel = $('theme').title;
+  // The top bar: the style in use, the title of the drawing and the path of the levels. It comes before the drawing, which
+  // has the room that the bar leaves
+  function showBar() {
     const styleItem = document.querySelector(`#style-menu [data-style="${state.style}"]`),
       styleButton = $('style-button');
     if (styleItem && styleButton) {
@@ -354,6 +312,56 @@
       return `<span class="level-current">${trigger}<button type="button" class="level-more" aria-label="${escapeXml(t('bar.siblings'))}" aria-haspopup="menu" aria-expanded="false" aria-controls="level-menu">${interfaceIcon('chevron')}</button><span id="level-menu" class="float" role="menu" aria-label="${escapeXml(t('bar.siblings'))}" hidden>${items}</span></span>`;
     }).join('<i aria-hidden="true">/</i>');
     fitBar();
+  }
+
+  function build() {
+    // a slide ends here: whoever draws again keeps state.view, which would be a point of the way
+    endSlide();
+    editor.followPanel({ redrawn: true });
+    showBar();
+    // Measure the drawing as it would be in the split, even while code-only hides the canvas.
+    const hiddenCanvas = document.querySelector('main').classList.contains('screen-code-only');
+    if (hiddenCanvas) document.querySelector('main').classList.remove('screen-code-only');
+    const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
+    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme, false, curvesArrows());
+    state.scene = sceneFor(600, 500);
+    updateLegend(); // the height of the legend counts in the free space
+    const width = drawing.clientWidth || 600,
+      height = drawing.clientHeight || 400;
+    // the toolbar takes the room that the legend leaves, and in a low window it moves the legend
+    editor.showCloud?.();
+    editor.fitToolbar();
+    const bottom = legendSpace();
+    fadeLegend();
+    // the room the toolbar takes, at the side or, lying down, at the top
+    const bar = $('toolbar').getBoundingClientRect(),
+      canvas = $('canvas').getBoundingClientRect(),
+      [left, top] = isNarrow()
+        ? [8, bar.bottom - canvas.top + (hasBands() ? 1 : 6)]
+        : [bar.right - canvas.left + 4, 10],
+      freeWidth = Math.max(80, width - left - 10),
+      // the bands may leave less room; the drawing shrinks to stay clear of them
+      freeHeight = Math.max(hasBands() ? 0.05 : 80, height - top - bottom);
+    state.scene = sceneFor(freeWidth, freeHeight);
+    state.scene.level = state.level;
+    state.scene.content = state.scene.bounds;
+    state.scene.margins = [left, top, bottom];
+    // the area it was made for
+    state.scene.size = [width, height];
+    state.scene.bounds = frameView(state.scene.content);
+    if (hiddenCanvas) document.querySelector('main').classList.add('screen-code-only');
+    editor.keepFocus(() => {
+      drawing.innerHTML =
+        paint(state.scene, state.model, state.level, { open: n => t('drawing.open', { n }) }) + '<g id="overlay" pointer-events="none"></g>';
+      editor.boxTheFrame();
+      nameBoxes();
+    });
+    updateCanvasClass();
+    // the page follows the theme of the drawing (base.css), and the icon shows it
+    document.documentElement.dataset.theme = state.theme;
+    $('theme').innerHTML = THEME_ICONS[state.theme];
+    $('theme').title = t(state.theme === 'dark' ? 'theme.toLight' : 'theme.toDark');
+    $('theme').ariaLabel = $('theme').title;
     // drawing again, as when the screen changes size, does not erase the message of an error in the text
     if (!state.errorLine) {
       const [kind, message] = warningDetails.length
