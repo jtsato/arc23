@@ -34,6 +34,7 @@
     'change.reasonTechnology': 'Not changed: the technology says “{tech}”',
     'change.anyway': 'Change anyway',
     'change.keep': 'Keep',
+    'change.all': 'Change all',
     'change.close': 'Close',
     'change.notice': ['{n} box changed to {cloud}.', '{n} boxes changed to {cloud}.'],
     'change.nothing': 'Nothing to change to {cloud}.',

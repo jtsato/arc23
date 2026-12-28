@@ -249,7 +249,7 @@ test('a change of cloud takes out a technology that only repeats the old product
         `a = ${to} "A" "B" { // ${written}${end}}`,
       );
   // the name among other words, or written in another way, stays as it is
-  for (const written of ['Cloud Run, Java', 'Java on Cloud Run', 'Cloud Run ', 'Fargate'])
+  for (const written of ['Cloud Run, Java', 'Java on Cloud Run', 'Cloud Run ', 'Fargate Spot'])
     assert.equal(Arc23.convertCloud(`a = cloudrun "A" "" "${written}"`, 'aws').src, `a = fargate "A" "" "${written}"`);
   // a box that does not change keeps it
   assert.equal(Arc23.convertCloud('a = cloudrun "A" "" "Cloud Run"', 'gcp').src, 'a = cloudrun "A" "" "Cloud Run"');
@@ -346,4 +346,31 @@ test('a type of clouds.js that is not a text warns and is ignored, in both table
   assert.deepEqual(core.CONCEPTS, Arc23.CONCEPTS);
   assert.deepEqual(core.GENERIC_TARGETS, Arc23.GENERIC_TARGETS);
   for (const kind of ['queue', 'pubsub']) assert.equal(convert(kind, 'aws', core).changed[0].to, 'sqs');
+});
+
+test('a technology that is exactly the name of the product of destination changes the box and goes away', () => {
+  for (const [cloud, targets] of Object.entries({
+    gcp: { files: 'storage', database: 'cloudsql', service: 'cloudrun', ai: 'agentplatform' },
+    aws: { files: 's3', database: 'rds', service: 'fargate', ai: 'sagemaker' },
+    azure: { files: 'blobstorage', database: 'azuresql', service: 'containerapps', ai: 'foundry' },
+  }))
+    for (const [from, to] of Object.entries(targets)) {
+      const { name, fullName = name } = Arc23.PRODUCTS[to];
+      for (const written of [name, fullName, name.toUpperCase()])
+        for (const end of ['\n', '\r\n']) {
+          const r = Arc23.convertCloud(`a = ${from} "A" "B" "${written}" { // ${written}${end}}`, cloud);
+          assert.equal(r.src, `a = ${to} "A" "B" { // ${written}${end}}`);
+          // nothing to answer nor to check: the person wrote the product
+          assert.deepEqual([r.changed, r.approximate, r.held], [[{ id: 'a', from, to }], [], []]);
+        }
+      // no guess: a variation still waits for an answer, or stays as a language does
+      const other = Arc23.convertCloud(`a = ${from} "A" "" "${name} Standard"`, cloud);
+      if (from === 'service') assert.equal(other.src, `a = ${to} "A" "" "${name} Standard"`);
+      else assert.deepEqual(other.held, [{ id: 'a', from, to, reason: 'technology' }]);
+    }
+  // the product of another cloud, or another one of the same cloud, still waits
+  for (const written of ['S3 Standard', 'Cloud Storage', 'Redshift'])
+    assert.equal(Arc23.convertCloud(`a = files "A" "" "${written}"`, 'aws').held.length, 1, written);
+  // a box of another cloud that already names its destination does not repeat it either
+  assert.equal(Arc23.convertCloud('a = cloudrun "A" "" "AWS Fargate"', 'aws').src, 'a = fargate "A" ""');
 });

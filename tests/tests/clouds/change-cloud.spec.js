@@ -1,5 +1,5 @@
 // Change cloud: the option of the Menu, the notice and the panel with what to check.
-import { test, expect, handFrames } from '../../helpers.js';
+import { test, expect, handFrames, model } from '../../helpers.js';
 
 test.beforeEach(({ page }) => page.setViewportSize({ width: 1440, height: 900 }));
 
@@ -217,7 +217,8 @@ test('by the keyboard: the submenu, the lines, the buttons and Esc', async ({ ed
   await e.page.keyboard.press('ArrowDown');
   await e.page.keyboard.press('Enter');
   await expect(panel(e)).toBeFocused();
-  // Close, then the first line
+  // Close and Change all, then the first line
+  await e.page.keyboard.press('Tab');
   await e.page.keyboard.press('Tab');
   await e.page.keyboard.press('Tab');
   await expect(go(e, 'Events')).toBeFocused();
@@ -248,6 +249,7 @@ test('in Portuguese', async ({ editor: e }) => {
   await expect(go(e, 'Jobs')).toContainText('a tecnologia diz “GKE”');
   await expect(row(e, 'Jobs').getByRole('button', { name: 'Trocar mesmo assim' })).toBeVisible();
   await expect(row(e, 'Jobs').getByRole('button', { name: 'Manter' })).toBeVisible();
+  await expect(panel(e).getByRole('button', { name: 'Trocar todas', exact: true })).toBeVisible();
   await expect(panel(e).getByRole('button', { name: 'Fechar' })).toBeVisible();
 });
 
@@ -394,3 +396,227 @@ test('a technology written after Change anyway does not take the box out of the 
   await e.write('a = fargate "Jobs" "" "Java"\n');
   await expect(counts(e)).toHaveText(/^1 box changed/);
 });
+
+const all = e => e.page.locator('#change-cloud-all');
+const BANK = model('digital-bank');
+const said = e => e.page.locator('#change-cloud-status');
+
+for (const [cloud, asked, approximate] of [
+  ['GCP', 6, 0],
+  ['AWS', 5, 1],
+  ['Azure', 6, 1],
+])
+  test(`Change all answers every line of the digital bank, and one Ctrl+Z undoes it: ${cloud}`, { tag: '@browsers' }, async ({
+    editor: e,
+  }) => {
+    await e.open(BANK);
+    const before = await e.text();
+    await change(e, cloud);
+    await expect(rows(e)).toHaveCount(asked);
+    await expect(row(e, 'Statements')).toHaveCount(cloud === 'AWS' ? 0 : 1);
+    const changed = await e.text();
+    if (cloud === 'AWS') expect(changed).toMatch(/= s3 "Statements" "[^"]*"\s*\n/);
+    await expect(all(e)).toHaveText('Change all');
+    await all(e).click();
+    await expect(all(e)).toBeHidden();
+    // what is only told stays in the list
+    await expect(rows(e)).toHaveCount(approximate);
+    await expect(counts(e)).toHaveText(new RegExp(`· ${approximate} approximate · 0 not changed$`));
+    expect(await e.text()).not.toMatch(/Kong|Keycloak|XGBoost|PostgreSQL"|Kafka"/);
+    await e.page.keyboard.press('Control+z');
+    await expect(e.code).toHaveValue(changed);
+    await expect(rows(e)).toHaveCount(asked);
+    await expect(all(e)).toBeVisible();
+    await e.page.keyboard.press('Control+z');
+    await expect(e.code).toHaveValue(before);
+    await expect(panel(e)).toBeHidden();
+  });
+
+test('Change all by the keyboard: before the list, and the focus goes to what is left or to Close', async ({ editor: e }) => {
+  await openEmpty(e, MIXED);
+  await change(e, 'AWS');
+  await expect(panel(e)).toBeFocused();
+  await expect(said(e)).toHaveText('');
+  await e.page.keyboard.press('Tab');
+  await e.page.keyboard.press('Tab');
+  await expect(all(e)).toBeFocused();
+  await e.page.keyboard.press('Enter');
+  await expect(rows(e)).toHaveCount(1);
+  await expect(go(e, 'Events')).toBeFocused();
+  // what a screen reader hears
+  await expect(said(e)).toHaveRole('status');
+  await expect(said(e)).toHaveText('3 boxes changed · 1 approximate · 0 not changed');
+  await e.page.keyboard.press('Control+z');
+  await expect(said(e)).toHaveText('1 box changed · 1 approximate · 2 not changed');
+  // the button is not in the way of the focus when Redo takes it out
+  await all(e).focus();
+  await e.page.keyboard.press('Control+Shift+z');
+  await expect(all(e)).toBeHidden();
+  await expect(go(e, 'Events')).toBeFocused();
+});
+
+test('Change all with one line only leaves the list empty and the focus on Close', async ({ editor: e }) => {
+  await openEmpty(e, 'a = database "A" "" "Oracle"\n');
+  await change(e, 'GCP');
+  await expect(rows(e)).toHaveCount(1);
+  // the space bar presses a button that was reached with Tab
+  await e.page.keyboard.press('Tab');
+  await e.page.keyboard.press('Tab');
+  await e.page.keyboard.press('Space');
+  await expect(e.code).toHaveValue('a = cloudsql "A" ""\n');
+  await expect(rows(e)).toHaveCount(0);
+  await expect(panel(e).getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(said(e)).toHaveText('1 box changed · 0 approximate · 0 not changed');
+});
+
+test('Change all leaves what was kept, and is not there with nothing to answer', async ({ editor: e }) => {
+  await openEmpty(e, MIXED);
+  await change(e, 'AWS');
+  const changed = await e.text();
+  await keep(e, 'Jobs').click();
+  await all(e).click();
+  await expect(e.code).toHaveValue(changed.replace('database "Ledger" "" "Oracle"', 'rds "Ledger" ""'));
+  await expect(counts(e)).toHaveText('2 boxes changed · 1 approximate · 1 not changed');
+  // only an approximate one, which has no answer to give
+  await e.write('a = bigtable "A"\n');
+  await change(e, 'AWS');
+  await expect(rows(e)).toHaveCount(1);
+  await expect(all(e)).toBeHidden();
+});
+
+const view = e => e.drawing.evaluate(d => d.getAttribute('viewBox').split(' ').map(Number));
+const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1);
+// every box shows whole, apart from the panel and from the toolbar
+const allShow = async e => {
+  const boxes = await e.drawing.locator('.n').evaluateAll(l => l.map(n => n.getBoundingClientRect().toJSON()));
+  const [area, p, bar] = [await rect(e.drawing), await rect(sheet(e)), await rect(e.page.locator('#toolbar'))];
+  return boxes.length > 0 && boxes.every(b => inside(b, area) && apart(b, p) && apart(b, bar));
+};
+
+for (const [width, height] of [
+  [390, 844],
+  [1280, 800],
+])
+  test(`a fitted drawing fits to what the panel leaves free, and comes back, at ${width}x${height}`, { tag: '@browsers' }, async ({
+    editor: e,
+  }) => {
+    await e.page.setViewportSize({ width, height });
+    await e.open(BANK);
+    await e.page.locator('#screen-diagram').click();
+    await e.enter('Digital Bank');
+    await e.page.keyboard.press('Shift+1');
+    await expect(e.box('Statements')).toBeVisible();
+    await change(e, 'AWS');
+    await expect(panel(e)).toBeVisible();
+    await expect.poll(() => allShow(e)).toBe(true);
+    // also after an answer, which draws again
+    await rows(e).first().getByRole('button', { name: 'Change anyway' }).click();
+    await expect(rows(e)).toHaveCount(4);
+    await expect.poll(() => allShow(e)).toBe(true);
+    const free = await view(e);
+    await panel(e).getByRole('button', { name: 'Close' }).click();
+    await expect.poll(async () => (await view(e))[2] < free[2] - 1).toBe(true);
+  });
+
+test('a drawing that the person moved stays where it is when the panel opens, answers and closes', async ({ editor: e }) => {
+  await e.open(BANK);
+  await e.button('Zoom in').click();
+  await e.page.waitForTimeout(500);
+  const before = await view(e);
+  await change(e, 'AWS');
+  await expect(panel(e)).toBeVisible();
+  expect(near(await view(e), before)).toBe(true);
+  await all(e).click();
+  await expect(all(e)).toBeHidden();
+  expect(near(await view(e), before)).toBe(true);
+  await panel(e).getByRole('button', { name: 'Close' }).click();
+  await e.page.waitForTimeout(400);
+  expect(near(await view(e), before)).toBe(true);
+});
+
+const HELD = 'x = bigtable "Events"\na = database "A" "" "Oracle"\nb = database "B" "" "Oracle"\nc = database "C" "" "Oracle"\n';
+const overview = async e => {
+  await e.page.waitForTimeout(400);
+  expect(new URL(e.page.url()).hash).not.toMatch(/bank|backend/);
+};
+
+for (const [name, button, left] of [
+  ['Change all', e => all(e), 1],
+  ['Change anyway', e => anyway(e, 'A'), 3],
+  ['Keep', e => keep(e, 'A'), 3],
+])
+  test(`a double click on ${name} answers once, and a later click works`, { tag: '@browsers' }, async ({ editor: e }) => {
+    await openEmpty(e, HELD);
+    await change(e, 'AWS');
+    const view0 = await view(e);
+    await button(e).dblclick();
+    await e.page.waitForTimeout(400);
+    // Change anyway and Keep take one line out, and the next box still waits
+    await expect(rows(e)).toHaveCount(left);
+    if (name !== 'Change all') await expect(anyway(e, 'B')).toBeVisible();
+    expect(near(await view(e), view0)).toBe(true);
+    await e.page.waitForTimeout(600);
+    await go(e, 'Events').click();
+    await expect.poll(async () => near(await view(e), view0)).toBe(false);
+  });
+
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
+])
+  test(`what is left of a press on Change all opens no level, at ${width}x${height}`, { tag: '@browsers' }, async ({ editor: e }) => {
+    await e.page.setViewportSize({ width, height });
+    await e.open(BANK);
+    await e.page.locator('#screen-diagram').click();
+    await change(e, 'AWS');
+    await all(e).dblclick();
+    await expect(all(e)).toBeHidden();
+    await overview(e);
+    await e.page.keyboard.press('Control+z');
+    await expect(rows(e)).toHaveCount(5);
+    // Enter held down
+    await all(e).focus();
+    await e.page.keyboard.down('Enter');
+    await e.page.keyboard.down('Enter');
+    await e.page.keyboard.down('Enter');
+    await e.page.keyboard.up('Enter');
+    await expect(go(e, 'Fraud Score')).toBeFocused();
+    await overview(e);
+    await e.page.keyboard.press('Enter');
+    await expect(e.page).toHaveURL(/#.*bank/);
+  });
+
+test('with too little room beside the panel, the view stays', async ({ editor: e }) => {
+  await e.open(BANK);
+  await e.page.locator('#screen-both').click();
+  await e.enter('Digital Bank');
+  await e.page.setViewportSize({ width: 700, height: 500 });
+  await e.page.waitForTimeout(300);
+  await e.page.keyboard.press('Shift+1');
+  await e.page.waitForTimeout(500);
+  const before = await view(e);
+  await change(e, 'AWS');
+  await expect(panel(e)).toBeVisible();
+  expect(near(await view(e), before)).toBe(true);
+});
+
+for (const [width, height] of [
+  [390, 844],
+  [1280, 800],
+])
+  test(`Properties closes when the panel opens with nothing changed, at ${width}x${height}`, { tag: '@browsers' }, async ({
+    editor: e,
+  }) => {
+    await e.page.setViewportSize({ width, height });
+    await openEmpty(e, 'a = database "A" "" "Oracle"\n');
+    await e.page.locator('#screen-diagram').click();
+    await e.useSelect();
+    await e.box('A').click();
+    await expect(e.panel).toBeVisible();
+    await change(e, 'AWS');
+    await expect(panel(e)).toBeFocused();
+    await expect(e.panel).toBeHidden();
+    // nothing over the button, and the drawing is fitted beside the panel
+    await all(e).click({ trial: true });
+    await expect.poll(() => allShow(e)).toBe(true);
+  });

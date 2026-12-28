@@ -260,6 +260,12 @@ main:has(#panel:not([hidden])) #change-cloud {
   font-size: 13px;
   color: var(--dim);
 }
+#change-cloud-all {
+  align-self: flex-start;
+  flex: none;
+  margin-top: 8px;
+  font-size: 14px;
+}
 #change-cloud-list {
   list-style: none;
   margin: 8px 0 0;

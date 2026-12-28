@@ -12,6 +12,11 @@
     record,
     clearSelection,
     animateTo,
+    headedTo,
+    fitView,
+    isFitted,
+    freePart,
+    isNarrow,
     sceneBox,
     drawOverlay,
     hushFocus,
@@ -66,12 +71,44 @@
     state.undoTime = -1e9;
   };
 
-  const changeCloud = cloud => {
+  // where fitFree left the drawing
+  let freeFit = null;
+
+  const isFreeFit = () => !!freeFit && headedTo().every((v, i) => Math.abs(v - freeFit[i]) < 1);
+
+  // A change of the text with the panel on the screen after it. The drawing is fitted again if it was fitted, and stays
+  // where the person left it if not
+  const keepingView = change => {
+    const view = headedTo(),
+      { level } = state,
+      fitted = isFitted() || isFreeFit();
+    change();
+    if (!shown || state.level !== level) return;
+    if (fitted) fitFree();
+    else animateTo(view, 0);
+  };
+
+  // The properties close, as they do when a box changes: on a narrow screen they would cover this panel. There the drawing
+  // that they had raised comes back at the end of the task, and only then it is known whether it was fitted
+  const closeProperties = () => {
+    const raised = !$('panel').hidden && isNarrow();
+    clearSelection();
+    if (raised)
+      queueMicrotask(() => {
+        animateTo(headedTo(), 0);
+        if (shown && isFitted()) fitFree();
+      });
+  };
+
+  const changeCloud = cloud => keepingView(() => convert(cloud));
+
+  const convert = cloud => {
     if (!settle()) return;
     const before = source.value,
       r = Arc23.convertCloud(before, cloud),
       n = r.changed.length;
     close();
+    if (n || r.held.length) closeProperties();
     if (n) rewrite(r.src);
     setCloud(cloud);
     if (!r.approximate.length && !r.held.length) {
@@ -88,6 +125,7 @@
       held: r.held,
       kept: new Set(),
     };
+    $('change-cloud-status').textContent = '';
     render();
     $('change-cloud').hidden = false;
     $('change-cloud').focus();
@@ -113,6 +151,14 @@
 
   let written = '';
 
+  // the held boxes as they were found, and the ones of them still with an answer to give
+  const stillHeld = () =>
+      shown.held.filter(h => {
+        const n = state.model.nodes.get(h.id);
+        return n?.kind === h.from && n.ownTech;
+      }),
+    waitingHeld = () => stillHeld().filter(h => !shown.kept.has(h.id));
+
   // whether the generic type goes to a type of the cloud that is only close to it
   const isClose = h => Arc23.GENERIC_TARGETS[h.from][shown.cloud].startsWith('≈');
 
@@ -123,8 +169,8 @@
     const { nodes } = state.model,
       cloud = nameOf(shown.cloud),
       done = shown.held.filter(h => nodes.get(h.id)?.kind === h.to),
-      still = shown.held.filter(h => nodes.get(h.id)?.kind === h.from && nodes.get(h.id).ownTech),
-      waiting = still.filter(h => !shown.kept.has(h.id)),
+      still = stillHeld(),
+      waiting = waitingHeld(),
       approximate = [...shown.approximate.filter(c => nodes.get(c.id)?.kind === c.to), ...done.filter(isClose)];
     const lines = [
       ...approximate.map(c => [c, c.reason === 'generic' ? t('change.reasonGeneric', { cloud }) : t('change.reasonApproximate')]),
@@ -137,7 +183,18 @@
     ].join(' · ');
     const html = lines.map(([entry, reason, held], i) => line(entry, i, reason, held)).join('');
     $('change-cloud-title').textContent = t('change.title', { cloud });
+    // a screen reader hears what a change did. When the panel opens, the counts are already its description
+    if (!$('change-cloud').hidden && $('change-cloud-counts').textContent !== counts)
+      $('change-cloud-status').textContent = counts;
     $('change-cloud-counts').textContent = counts;
+    const all = $('change-cloud-all'),
+      losesFocus = !waiting.length && document.activeElement === all;
+    all.hidden = !waiting.length;
+    writeList(html);
+    if (losesFocus) focusLine(0);
+  };
+
+  const writeList = html => {
     // the same list stays, with the focus where it is
     if (html === written) return;
     const focused = document.activeElement?.dataset.key;
@@ -146,8 +203,17 @@
     if (focused) [...$('change-cloud-list').querySelectorAll('[data-key]')].find(b => b.dataset.key === focused)?.focus();
   };
 
+  // the focus on a line, or on the last one; with none, on Close
+  const focusLine = i => {
+    const items = $('change-cloud-list').children;
+    (items[Math.min(i, items.length - 1)]?.querySelector('.go') || $('change-cloud-close')).focus();
+  };
+
   const close = () => {
     if (!shown) return;
+    // the part under the panel is free again
+    if (isFreeFit()) animateTo(fitView(), 160);
+    freeFit = null;
     const hadFocus = $('change-cloud').contains(document.activeElement);
     shown = null;
     $('change-cloud').hidden = true;
@@ -158,8 +224,15 @@
   const checkChangeCloud = () => {
     if (!shown) return;
     if (state.currentId !== shown.drawing || source.value === shown.before) close();
-    else render();
+    else {
+      render();
+      // a new text fits the drawing to the whole screen
+      if (isFitted()) fitFree();
+    }
   };
+
+  // the panel is at the right, or a sheet at the bottom
+  const isSheet = (panel, d) => panel.width >= d.width - 2;
 
   // the part of the drawing that the panel and the toolbar leave free, on the screen
   const freeArea = () => {
@@ -170,10 +243,39 @@
     // the toolbar stands at the left, or lies at the top
     if (bar.width > bar.height) top = bar.bottom;
     else left = bar.right;
-    // the panel is at the right, or a sheet at the bottom
-    if (panel.width >= d.width - 2) bottom = panel.top;
+    if (isSheet(panel, d)) bottom = panel.top;
     else right = panel.left;
     return { d, x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
+  };
+
+  // the view with the middle of an area of the drawing at a point of the screen, and this width
+  const viewAt = ([left, top, width, height], { d, x, y }, w) => {
+    const unit = w / d.width;
+    return [left + width / 2 - (x - d.left) * unit, top + height / 2 - (y - d.top) * unit, w, d.height * unit];
+  };
+
+  const MIN_ROOM = 80;
+
+  // Fits the drawing to what the panel leaves of the part that the toolbar, the legend and the properties leave. With less
+  // than MIN_ROOM pixels in one direction, the boxes would be under the panel or too small to see: the view stays
+  const fitFree = () => {
+    const d = drawing.getBoundingClientRect(),
+      panel = $('change-cloud').getBoundingClientRect(),
+      free = freePart(),
+      { content } = state.scene;
+    // the drawing is hidden, with only the code on the screen
+    if (!d.width || !panel.width) return;
+    if (isSheet(panel, d)) free.bottom = Math.max(free.bottom, d.bottom - panel.top + 8);
+    else free.right = Math.max(free.right, d.right - panel.left + 8);
+    const width = d.width - free.left - free.right,
+      height = d.height - free.top - free.bottom;
+    freeFit = null;
+    if (Math.min(width, height) < MIN_ROOM) return;
+    const zoom = Math.min(width / content[2], height / content[3], 1.5),
+      middle = { d, x: d.left + free.left + width / 2, y: d.top + free.top + height / 2 };
+    freeFit = viewAt(content, middle, d.width / zoom);
+    animateTo(freeFit, 0);
+    editor.followPanel({ refitted: true });
   };
 
   const showFree = (id, ms, ease) => {
@@ -181,17 +283,12 @@
     if (!q) return;
     state.found = id;
     drawOverlay();
-    const { d, x, y, width, height } = freeArea(),
+    const area = freeArea(),
+      { d, width, height } = area,
       // never so close that the box does not fit in the free part
       fits = d.width * Math.max(BOX_WIDTH / Math.max(width - 16, 16), BOX_HEIGHT / Math.max(height - 16, 16)),
-      w = Math.max(fits, Math.min(state.scene.bounds[2], BOX_WIDTH * 6)),
-      unit = w / d.width;
-    animateTo(
-      [q.x + BOX_WIDTH / 2 - (x - d.left) * unit, q.y + BOX_HEIGHT / 2 - (y - d.top) * unit, w, d.height * unit],
-      ms,
-      () => {},
-      ease,
-    );
+      w = Math.max(fits, Math.min(state.scene.bounds[2], BOX_WIDTH * 6));
+    animateTo(viewAt([q.x, q.y, BOX_WIDTH, BOX_HEIGHT], area, w), ms, () => {}, ease);
   };
 
   // as a result of the search: to its level and close enough to read, with the box in the middle of the free part
@@ -205,15 +302,22 @@
     goTo(parentId(id), true, { move });
   };
 
-  // a line that goes away gives the focus to the next one, or to the one before; with none, to Close
+  // a line that goes away gives the focus to the next one, or to the one before
   const takeOut = (button, action) => {
     const i = [...$('change-cloud-list').children].indexOf(button.closest('li'));
     action();
     if (!shown) return;
     render();
-    const items = $('change-cloud-list').children;
-    (items[Math.min(i, items.length - 1)]?.querySelector('.go') || $('change-cloud-close')).focus();
+    focusLine(i);
   };
+
+  // Changes the held boxes with these names, in one step of Undo. What was typed just before may have changed them
+  const answer = ids =>
+    keepingView(() => {
+      if (!settle() || !shown) return;
+      const entries = stillHeld().filter(h => ids.includes(h.id));
+      if (entries.length) rewrite(entries.reduce((text, h) => Arc23.changeAnyway(text, h.id, h.to), source.value));
+    });
 
   $('change-cloud-list').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -222,16 +326,51 @@
     if (go) return goToBox(go);
     takeOut(b, () => {
       if (keep) return shown.kept.add(keep);
-      const entry = shown.held.find(h => h.id === anyway);
-      // what was typed just before may have changed the box
-      if (settle() && state.model.nodes.get(anyway)?.kind === entry.from)
-        rewrite(Arc23.changeAnyway(source.value, anyway, entry.to));
+      answer([anyway]);
     });
   });
 
+  $('change-cloud-all').onclick = () => {
+    answer(waitingHeld().map(h => h.id));
+    // not every browser gives the focus to a button that is clicked
+    if (shown && $('change-cloud-all').hidden) focusLine(0);
+  };
+
   $('change-cloud-close').onclick = close;
 
+  // An answer moves the list, or takes the panel from under the pointer. What is left of the same press, which is the
+  // second click of a double click or Enter held down, is not for what came to that place
+  const isAnswer = target => !!target.closest?.('#change-cloud-all, #change-cloud [data-anyway], #change-cloud [data-keep]');
+  let answered = null,
+    heldEnter = false;
+
+  addEventListener(
+    'click',
+    e => {
+      if (answered && e.detail > 1) {
+        e.preventDefault();
+        return e.stopImmediatePropagation();
+      }
+      answered = e.detail && isAnswer(e.target) ? { x: e.clientX, y: e.clientY, at: e.timeStamp } : null;
+    },
+    true,
+  );
+  // the drawing acts on the press, which does not say its number
+  drawing.addEventListener(
+    'pointerdown',
+    e => {
+      if (answered && e.timeStamp - answered.at < 500 && Math.hypot(e.clientX - answered.x, e.clientY - answered.y) < 10)
+        e.stopImmediatePropagation();
+    },
+    true,
+  );
+  drawing.addEventListener('dblclick', e => answered && e.stopImmediatePropagation(), true);
+
   $('change-cloud').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (!e.repeat) heldEnter = isAnswer(e.target);
+      else if (heldEnter) e.preventDefault();
+    }
     if (e.key !== 'Escape') return;
     e.stopPropagation();
     close();

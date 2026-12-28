@@ -34,6 +34,7 @@
     'change.reasonTechnology': 'Não mudou: a tecnologia diz “{tech}”',
     'change.anyway': 'Trocar mesmo assim',
     'change.keep': 'Manter',
+    'change.all': 'Trocar todas',
     'change.close': 'Fechar',
     'change.notice': ['{n} caixa mudou para {cloud}.', '{n} caixas mudaram para {cloud}.'],
     'change.nothing': 'Nada a trocar para {cloud}.',

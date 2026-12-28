@@ -202,12 +202,15 @@
       let to,
         reason,
         generic = false,
-        repeated = false; // the technology only says the name of a product that the box no longer is
+        repeated = false; // the technology only says the name of the product that the box was, or of the one it becomes
       if (Object.hasOwn(generics, from)) {
         const target = read(generics[from][cloud]);
         to = target.kind;
-        let holds = !!ownTech;
-        if (ownTech && KEEPS_TECHNOLOGY.includes(from)) {
+        // the person already wrote the name of the product that the box becomes: there is nothing to ask or to check
+        const named = isNameOf(ownTech, to);
+        repeated = named;
+        let holds = !!ownTech && !named;
+        if (holds && KEEPS_TECHNOLOGY.includes(from)) {
           // a product of this generic type, in any cloud, goes away; any other product holds the box; a language stays
           repeated = Object.values(generics[from]).some(entry => isNameOf(ownTech, read(entry).kind));
           holds = !repeated && Object.keys(PRODUCTS).some(kind => isNameOf(ownTech, kind));
@@ -216,7 +219,7 @@
           held.push({ id, from, to, reason: 'technology' });
           continue;
         }
-        if (target.close) reason = 'approximate';
+        if (target.close && !named) reason = 'approximate';
       } else if (Object.hasOwn(HOME, from)) {
         const { concept, close } = HOME[from],
           entry = concepts[concept][cloud];
@@ -224,7 +227,7 @@
         to = targetOf(from, cloud);
         if (generic) reason = 'generic';
         else {
-          repeated = isNameOf(ownTech, from);
+          repeated = isNameOf(ownTech, from) || isNameOf(ownTech, to);
           // ≈ in the table, or a line of the team that does not lead back to the same type
           const back = Object.keys(CLOUD_KINDS).find(c => Object.hasOwn(CLOUD_KINDS[c], from));
           if (close || read(entry).close || targetOf(to, back) !== from) reason = 'approximate';
