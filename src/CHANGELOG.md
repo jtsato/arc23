@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 62
+
+- **System Landscape**: with two or more systems at the top, the Overview has a frame around the company, named after the title of the diagram. Systems and loose boxes are inside; people and external systems stay outside. With one system, nothing changes
+- New type **Staff** (`staff`): someone who works in the company, drawn like a person and inside the frame
+
 ## 61
 
 - **Copy to draw.io** in C4 Model Classic: the drawing now looks made with the C4 library of draw.io, with its shapes, sizes, colors, arrows, title and legend table. The other styles copy as before
