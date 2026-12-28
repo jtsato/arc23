@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 60
+
+- The Internet Banking example of the C4 model, by Simon Brown (CC BY 4.0), is in **Menu > Examples**, with the texts of the site and its three levels
+- The clouds are in the order AWS, Azure and GCP, everywhere
+- **Generic** is now **Cloud-agnostic**, and **Change the cloud of the drawing** can take a drawing to it. The panel lists what would not come back as it was
+
 ## 59
 
 - The editor opens with **Select**, and goes back to it. On touch, it is still the hand. `H` turns the hand on

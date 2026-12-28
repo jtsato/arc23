@@ -29,7 +29,7 @@ There is no `npm install`, account or server. To update, replace the folder with
 
 ## First steps
 
-1. Open `arc23/editor.html` in the browser. It starts with an example, and the menu has two others.
+1. Open `arc23/editor.html` in the browser. It starts with an example, and the menu has three others.
 2. In the menu, at the top left, choose **New**.
 3. Click a type in the toolbar to add a box, and write its name.
 4. Click **Connect**, then the source and the target, and complete the sentence.

@@ -70,9 +70,9 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 ## 12. The cloud is in the name of the kind, with no frame or mark
 
-**Context:** a cloud frame would have to go around boxes that do not run in it, such as a self-hosted authentication service. GCP, AWS and Azure live side by side, and teams want to take a model from one cloud to another.
+**Context:** a cloud frame would have to go around boxes that do not run in it, such as a self-hosted authentication service. AWS, Azure and GCP live side by side, and teams want to take a model from one cloud to another.
 **Decision:** every kind of a cloud belongs to it by its name, such as `cloudrun` or `sqs`. There is no word, frame or mark for the cloud. Changing clouds rewrites the kinds in the text, through a neutral concept, with a table that the team can change.
-**Consequence:** there are no two ways to say the same kind, and clouds mix in one drawing with no extra rule. Where the box runs shows in the technology text, as in "Keycloak, Cloud Run". A change back may give another kind where the pair is only approximate.
+**Consequence:** there are no two ways to say the same kind, and clouds mix in one drawing with no extra rule. Where the box runs shows in the technology text, as in "Keycloak, Cloud Run". A change back may give another kind where the pair is only approximate. A drawing can also leave the clouds, for the generic kinds, and what would not come back is listed.
 
 ## 13. The images are generated and committed by the pipeline
 

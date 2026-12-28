@@ -189,6 +189,7 @@ The examples of the Menu.
 | --- | --- |
 | `new-example` | An invented example, added to a copy of the tool with its own file and its line, appears in every place it should |
 | `always-on-agent` | The example in the Menu, and its levels whole on the screen |
+| `internet-banking` | The example in the Menu, its levels and long titles whole on the screen, and its images by the command line |
 
 ### `tool/`
 
