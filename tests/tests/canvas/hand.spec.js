@@ -297,7 +297,7 @@ for (const [locale, name, description] of [
             await page.locator('#screen-' + mode).click();
             await editor.painted();
             const where = `${width} x ${height}, ${mode}`,
-              select = page.locator('#toolbar button').nth(1);
+              select = page.locator('#toolbar button').first();
             await expect(select, where).toHaveAccessibleName(name);
             await expect(select, where).toHaveAccessibleDescription(description);
             await expect(select, where).toBeInViewport({ ratio: 1 });

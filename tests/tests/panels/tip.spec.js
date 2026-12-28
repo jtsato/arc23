@@ -53,7 +53,7 @@ test('it shows with the focus of the keyboard, and Esc closes it and still goes 
   await editor.open('a = system "A" {\n  b = web "B"\n}\n');
   await editor.enter('A');
   await editor.generic();
-  await button(editor, 'Select').focus();
+  await button(editor, 'Hand').focus();
   await editor.page.keyboard.press('ArrowDown');
   await expect(button(editor, 'Connect')).toBeFocused();
   await expect(tip(editor)).toHaveText('ConnectL');
@@ -91,7 +91,7 @@ test('the shortcut of a tool closes the tip', async ({ editor }) => {
 
 test('the mouse passing over another tool gives the tip back to the focused one', async ({ editor }) => {
   await editor.open('');
-  await button(editor, 'Select').focus();
+  await button(editor, 'Hand').focus();
   await editor.page.keyboard.press('ArrowDown');
   await button(editor, 'Person').hover();
   await expect(tip(editor)).toHaveText('Person');

@@ -179,10 +179,31 @@ test('another language and another style keep the stop of the toolbar', async ({
   await expect(more(page)).toHaveAttribute('aria-keyshortcuts', 'A');
 });
 
+test('Select comes first, then Hand and Connect, on the screen and with the arrows', { tag: '@browsers' }, async ({ editor }) => {
+  const { page } = editor;
+  await editor.open('');
+  for (const [width, side] of [
+    [1440, 'y'],
+    [390, 'x'],
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    const places = [];
+    await editor.button('Select').focus();
+    for (const name of ['Select', 'Hand', 'Connect']) {
+      await expect(editor.button(name)).toBeFocused();
+      places.push((await editor.button(name).boundingBox())[side]);
+      await page.keyboard.press('ArrowDown');
+    }
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    await page.keyboard.press('Home');
+    await expect(editor.button('Select')).toBeFocused();
+  }
+});
+
 test('the space bar presses a button reached with the arrows, also after a click', async ({ editor }) => {
   const { page } = editor;
   await editor.open('');
-  await editor.button('Select').click();
+  await editor.button('Hand').click();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Space');
   await expect(editor.button('Connect')).toHaveAttribute('aria-pressed', 'true');

@@ -37,7 +37,7 @@
   const CLIENT_KINDS = ['web', 'mobile'];
 
   // one of them is always marked: the tool in use. setMode marks it, also when the editor opens
-  const MODES = ['hand', 'select', 'connect'];
+  const MODES = ['select', 'hand', 'connect'];
 
   $('toolbar').innerHTML = MODES.map(toolButton).join('') + '<hr>' + toolButton('more');
 
