@@ -318,6 +318,8 @@
     'msg.undoFinger': 'Use Undo to go back.',
     'msg.restore': 'Ctrl+Z brings yours back.',
     'msg.restoreFinger': 'Use Undo to bring yours back.',
+    // in the drawing: what invites to a click. The rest of it is notation, in English
+    'drawing.open': ['Open: {n} part', 'Open: {n} parts'],
     'msg.selectFirst': 'Select a box or an arrow first.',
     'msg.levelCopiedExcalidraw': 'Level copied. Paste it into Excalidraw.',
     'msg.levelCopiedDrawio': 'Level copied. Paste it into draw.io.',

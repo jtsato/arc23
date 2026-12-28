@@ -314,7 +314,7 @@
     if (hiddenCanvas) document.querySelector('main').classList.add('screen-code-only');
     editor.keepFocus(() => {
       drawing.innerHTML =
-        paint(state.scene, state.model, state.level, true) + '<g id="overlay" pointer-events="none"></g>';
+        paint(state.scene, state.model, state.level, { open: n => t('drawing.open', { n }) }) + '<g id="overlay" pointer-events="none"></g>';
       editor.boxTheFrame();
       nameBoxes();
     });

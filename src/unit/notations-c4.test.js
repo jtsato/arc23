@@ -273,3 +273,15 @@ test('in C4, a level with nothing inside shows its long title whole', () => {
         assert.ok(texts.join(' ').includes(title), `${title}, ${shape}, ${style}: ${texts}`);
       }
 });
+
+test('the page gives the text that invites to open a box, and the images have none', () => {
+  const m = Arc23.parse('a = system "A" {\n  b = web "B"\n  c = web "C"\n}'),
+    open = n => `Abrir <&>: ${n}`;
+  for (const style of ['sketch', 'c4', 'c4-classic']) {
+    const scene = Arc23.compose(m, '', 1200, 750, 'auto', style, 'light');
+    const svg = Arc23.paint(scene, m, '', { open });
+    assert.ok(svg.includes(`>${Arc23.escapeXml(open(2))}<`), style);
+    assert.doesNotMatch(svg, /Open|parts?\b/, style);
+    assert.doesNotMatch(Arc23.renderSvg(m, '', 'auto', style), /Open|Abrir|partes/, style);
+  }
+});

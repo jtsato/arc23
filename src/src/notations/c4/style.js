@@ -217,7 +217,7 @@
       const c = colorOf(n.id),
         cx = n.x + BOX_WIDTH / 2,
         k = shapeOf(n.kind),
-        ab = n.kids && interactive ? `Open: ${n.kids} ${n.kids > 1 ? 'parts' : 'part'}` : '';
+        ab = n.kids && interactive ? interactive.open(n.kids) : '';
       o.push(
         `<g class="n${n.kids ? ' in' : ''}" data-id="${n.id}" ${interactive ? `tabindex="0" role="button" aria-label="${escapeXml(n.title)}"` : ''}>${shapeParts(
           k,

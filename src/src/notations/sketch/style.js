@@ -76,7 +76,8 @@
     return sketchContent(n, KIND_COLORS[n.kind][theme.tone], theme, lines, apart);
   }
 
-  // returns the inside of the SVG; interactive = clickable boxes, for the page
+  // returns the inside of the SVG; interactive is for the page only: the boxes are clickable, and its open(n) gives
+  // the text that invites to open a box, in the language of the screen, which a style does not know
   function paintSketch(scene, model, level, interactive) {
     const frame = scene.frame,
       o = [],
@@ -111,7 +112,7 @@
       o.push(`<g class="n${n.kids ? ' in' : ''}" data-id="${n.id}" ${interactive ? `tabindex="0" role="button" aria-label="${escapeXml(n.title)}"` : ''}>${n.kids ? `<rect ${boxAttrs(7)} fill="${theme.background}" stroke="${c}" stroke-opacity=".55" stroke-width="1.6"/>` : ''}
 <rect class="hit" ${boxAttrs(0)} fill="${n.ext ? theme.background : theme.box}" stroke="${c}" stroke-width="2.2"/>
 ${sketchContent(n, c, theme, sketchTextLines(n))}
-${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13" fill="${c}">${interactive ? 'Open: ' : ''}${n.kids} ${n.kids > 1 ? 'parts' : 'part'}${interactive ? '' : ' inside'}</text>${interactive ? `<rect class="opener" x="${cx - 62}" y="${n.y + 124}" width="124" height="29" fill="transparent"/>` : ''}` : ''}</g>`);
+${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13" fill="${c}">${interactive ? escapeXml(interactive.open(n.kids)) : `${n.kids} ${n.kids > 1 ? 'parts' : 'part'} inside`}</text>${interactive ? `<rect class="opener" x="${cx - 62}" y="${n.y + 124}" width="124" height="29" fill="transparent"/>` : ''}` : ''}</g>`);
     }
     return o.join('');
   }

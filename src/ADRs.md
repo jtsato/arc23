@@ -47,8 +47,8 @@ One decision per item: the context, what was decided and what it brings. When a 
 ## 8. Everything in English, except the content and the interface in Portuguese
 
 **Context:** mixed languages clash with the technical names, and whatever is only in Portuguese keeps out whoever does not read it.
-**Decision:** the language of the model, file names, code, comments, tests, documentation, examples, pipelines, labels and legends are in English. The interface is in English and in Portuguese. Titles and sentences stay in the language of whoever writes them.
-**Consequence:** a model is written with English words, whatever the language of the screen. Every text of the screen has to be kept in two languages.
+**Decision:** the language of the model, file names, code, comments, tests, documentation, examples, pipelines, labels and legends are in English. The interface is in English and in Portuguese. In the drawing, what invites to a click is interface, as "Open: 3 parts" in a box with something inside; what is notation, as the terms of C4 and the legends of the images, is in English. Titles and sentences stay in the language of whoever writes them.
+**Consequence:** a model is written with English words, whatever the language of the screen. Every text of the screen has to be kept in two languages. The images, the copies and the command line have no invitation to click, so they are the same in both. A style receives the text of the invitation ready, as it does not know the languages (ADR 33).
 
 ## 9. Changing owner does not change the kind
 

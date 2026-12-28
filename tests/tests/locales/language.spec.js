@@ -245,7 +245,7 @@ test('a type is found by its name in either language and in the code', async ({ 
   }
 });
 
-test('the drawing, the exports and the code are the same in both languages', async ({ editor: { page } }) => {
+test('the drawing, but for its invitation to click, the exports and the code are the same in both languages', async ({ editor: { page } }) => {
   await open(page);
   const results = async (menu, exportItem, png, excalidraw, copy) => {
     const run = async name => {
@@ -272,8 +272,41 @@ test('the drawing, the exports and the code are the same in both languages', asy
   const english = await results('Menu', 'Export', 'PNG image', 'Copy to Excalidraw', 'Copy model code');
   await choose(page, 'Português', 'Preferences');
   const portuguese = await results('Menu', 'Exportar', 'Imagem PNG', 'Copiar para o Excalidraw', 'Copiar código do modelo');
+  // the invitation is a text of the screen, seen in the box and said in its name
+  expect(english.drawing).toMatch(/>Open: \d+ parts</);
+  expect(portuguese.drawing).toMatch(/>Abrir: \d+ partes</);
+  expect(english.drawing).toMatch(/ aria-label="[^"]*, Open: \d+ parts"/);
+  expect(portuguese.drawing).toMatch(/ aria-label="[^"]*, Abrir: \d+ partes"/);
+  portuguese.drawing = portuguese.drawing
+    .replace(/>Abrir: (\d+) parte(s?)</g, '>Open: $1 part$2<')
+    .replace(/( aria-label="[^"]*, )Abrir: (\d+) parte(s?)"/g, '$1Open: $2 part$3"');
   expect(portuguese).toEqual(english);
 });
+
+for (const style of ['sketch', 'c4', 'c4-classic'])
+  test(`in ${style}, a box with something inside invites to open it in the language of the screen`, async ({ editor }) => {
+    const { page } = editor,
+      texts = id => page.locator(`#drawing .n[data-id=${id}]`);
+    await editor.open('one = system "One" {\n  a = web "A"\n}\nthree = system "Three" {\n  b = web "B"\n  c = web "C"\n  d = web "D"\n}\n', { style });
+    await expect(texts('one')).toContainText('Open: 1 part');
+    await expect(texts('three')).toContainText('Open: 3 parts');
+    await page.evaluate(() => document.querySelector('[data-language=pt]').click());
+    await expect(texts('one')).toContainText('Abrir: 1 parte');
+    await expect(texts('one')).not.toContainText('partes');
+    await expect(texts('three')).toContainText('Abrir: 3 partes');
+    await expect(page.locator('#drawing')).not.toContainText('Open:');
+    // whole, inside its box
+    expect(
+      await texts('three').evaluate(g => {
+        const text = [...g.querySelectorAll('text, tspan')].filter(t => t.textContent.trim() === 'Abrir: 3 partes').at(-1).getBoundingClientRect(),
+          box = g.querySelector('.hit, .shape, rect, path').getBoundingClientRect();
+        return text.left > box.left && text.right < box.right && text.bottom < box.bottom;
+      }),
+    ).toBe(true);
+    // the same click opens it
+    await texts('three').click(await editor.point('Three'));
+    await expect(page.locator('.level-step').last()).toHaveText('Three');
+  });
 
 test('no text of the screen is left in English', async ({ editor: { page } }) => {
   const unknown = new Set();
