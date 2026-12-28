@@ -115,7 +115,7 @@ test('the four bars have eleven buttons of types, the pair of each one in the sa
       .evaluateAll(l => l.map(b => b.getAttribute('aria-label') || b.textContent));
   for (const [i, [, short, types]] of BARS.entries()) {
     await choose(editor, CLOUD_NAMES[i]);
-    expect(await names()).toEqual(['Hand', 'Select', 'Connect', 'Toolbar types: ' + short, ...types, 'More types']);
+    expect(await names()).toEqual(['Select', 'Hand', 'Connect', 'Toolbar types: ' + short, ...types, 'More types']);
   }
 });
 
@@ -434,7 +434,7 @@ for (const locale of ['en-US', 'pt-BR'])
           await editor.painted();
           const there = page.locator('#toolbar button').filter({ visible: true });
           expect(await there.evaluateAll(l => l.map(b => b.dataset.tool || b.dataset.kind || b.id)), mode + cloud).toEqual(
-            ['hand', 'select', 'connect', 'cloud', 'system', service, database, 'more'],
+            ['select', 'hand', 'connect', 'cloud', 'system', service, database, 'more'],
           );
           for (const b of await there.all()) await expect(b).toBeInViewport({ ratio: 1 });
           await page.locator('#toolbar [data-tool=more]').click();
@@ -867,7 +867,7 @@ test('during the effect, the buttons are already the ones of the new cloud', asy
 test('the focus of the keyboard on a type stays in its position during the effect', async ({ editor }) => {
   await openEmpty(editor);
   await moving(editor);
-  await editor.button('Hand').focus();
+  await editor.button('Select').focus();
   for (let i = 0; i < 8; i++) await editor.page.keyboard.press('ArrowDown');
   await expect(editor.button('Database')).toBeFocused();
   await editor.page.evaluate(() => globalThis.Arc23.editor.setCloud('aws'));
