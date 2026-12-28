@@ -116,11 +116,10 @@
   // Complete, standalone SVG of a level, with the font embedded
   function renderSvg(model, level, direction = 'auto', style = DEFAULT_STYLE, theme, curved) {
     const scene = compose(model, level, 1200, 750, direction, style, theme, false, curved),
-      { font, css, minWidth, title: titleOf } = scene.style.image,
-      [x, y, w0, h0] = scene.bounds.map(v => +v.toFixed(1)),
-      w = Math.max(w0, minWidth),
-      [legend, legendHeight] = drawnLegend(scene, model, level, x, y + h0, w),
-      h = h0 + legendHeight;
+      { font, css, title: titleOf } = scene.style.image,
+      bounds = scene.bounds.map(v => +v.toFixed(1)),
+      [x, y] = bounds,
+      { svg: legend, width: w, height: h } = drawnLegend(scene, model, level, bounds);
     const title = titleOf(model, level);
     const description = describe(scene, model, level);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}" role="img" aria-label="${escapeXml(title)}" aria-description="${escapeXml(description)}" font-family="${font}">

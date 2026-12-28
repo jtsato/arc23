@@ -10,7 +10,7 @@
     shapeParts,
     roundedPolygon,
     themeColors,
-    legendParts,
+    legendAround,
     crossesRect,
     textSpot,
     copySpots,
@@ -374,30 +374,12 @@
       el('rectangle', t.x, t.y, t.width, t.height, 'transparent', 't' + i, { backgroundColor: '#ffffff', roughness: 0 });
       elements.push(t);
     });
-    // the legend of the images, below the drawing and as one group, in the colors of the copy
+    // the legend of the images, in the same place and as one group, in the colors of the copy
     const legendTheme = copy.legendTheme?.(theme) ?? theme,
       // wide enough for the fonts of Excalidraw
       textWidth = (s, size) => s.length * size * 0.6,
       // content: what is drawn. The bounds of the scene on the screen are the view
-      [left, top, width, height] = scene.content,
-      { parts: imageParts } = legendParts(
-        scene,
-        model,
-        levelId,
-        left,
-        top + height,
-        Math.max(width, scene.style.image.minWidth),
-        textWidth,
-        legendTheme,
-      ),
-      scale = copy.legendScale ?? 1,
-      parts = scale === 1 ? imageParts : imageParts.map(p => ({
-        ...p,
-        x: left + 20 + (p.x - left - 20) * scale,
-        y: top + height + (p.y - top - height) * scale,
-        size: p.size * scale,
-        ...(p.type === 'band' ? { w: p.w * scale, h: p.h * scale, pad: p.pad * scale } : {}),
-      })),
+      { parts } = legendAround(scene, model, levelId, scene.content, textWidth, legendTheme, copy.legendScale),
       flat = { roughness: 0 },
       LEGEND = 'legend';
     const draw = {

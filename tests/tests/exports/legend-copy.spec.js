@@ -82,8 +82,32 @@ const DRAWN = () => {
 };
 test.beforeEach(({ editor }) => editor.page.addInitScript(DRAWN));
 
-for (const style of STYLES)
-  test(`both copies have the legend below the drawing, in one group, in ${style}`, async ({ editor }) => {
+// Excalidraw in C4 Classic: only the title of the level is below, and the rest is at the right of all that is drawn, from
+// its top. No text or box is under it
+const expectAtTheRight = (elements, grouped, [x, y, , h], where) => {
+  const drawn = elements.filter(e => !grouped.includes(e)),
+    [title, legend] = grouped.filter(e => e.type === 'text'),
+    column = grouped.filter(e => e !== title),
+    apart = (a, b) => a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
+  expect(legend.text, where).toBe('Legend');
+  expect(title.x - x, where).toBeCloseTo(20, 0);
+  expect(title.y - y - h, where).toBeGreaterThanOrEqual(0);
+  expect(title.y - y - h, where).toBeLessThan(10);
+  const left = Math.min(...column.map(e => e.x)),
+    boxes = drawn.filter(e => e.type === 'rectangle' || e.type === 'arrow');
+  expect(Math.max(...boxes.map(e => rectOf(e)[2])), where).toBeLessThan(left);
+  // one expect for all: there are many pairs
+  const covered = [title, ...drawn].filter(o => column.some(e => !apart(rectOf(e), rectOf(o))));
+  expect(covered.map(o => o.text ?? o.type), `${where}: under the legend`).toEqual([]);
+  expect(legend.y - y, where).toBeGreaterThanOrEqual(0);
+  expect(legend.y - y, where).toBeLessThan(30);
+  const bands = column.filter(e => e.type === 'rectangle');
+  expect(new Set(bands.map(e => e.x)).size, where).toBe(1);
+  for (let i = 1; i < bands.length; i++) expect(bands[i].y, where).toBeGreaterThan(rectOf(bands[i - 1])[3]);
+};
+
+for (const style of [...STYLES, 'c4-classic'])
+  test(`both copies have the legend ${style === 'c4-classic' ? 'in its place' : 'below the drawing'}, in one group, in ${style}`, async ({ editor }) => {
     await editor.open('a = web "A"', { style: style === 'sketch' ? 'sketch' : 'c4' });
     if (style === 'c4-classic') await editor.setStyle('c4-classic');
     let levels = 0;
@@ -105,9 +129,11 @@ for (const style of STYLES)
         expect(grouped.filter(e => e.type === 'arrow' || e.startBinding), where).toEqual([]);
         for (const e of excalidraw)
           if (!grouped.includes(e)) expect(rectOf(e)[3], `${where}: ${e.type} ${e.text || ''}`).toBeLessThan(bottom);
-        for (const e of grouped) expect(rectOf(e)[1], `${where}: ${e.type}`).toBeGreaterThanOrEqual(bottom);
+        const beside = style === 'c4-classic';
+        if (beside) expectAtTheRight(excalidraw, grouped, bounds, where);
+        else for (const e of grouped) expect(rectOf(e)[1], `${where}: ${e.type}`).toBeGreaterThanOrEqual(bottom);
         // as close to the drawing as in the images
-        if (grouped.length) expect(Math.min(...grouped.map(e => rectOf(e)[1])) - bottom, where).toBeLessThan(10);
+        if (grouped.length && !beside) expect(Math.min(...grouped.map(e => rectOf(e)[1])) - bottom, where).toBeLessThan(10);
         if (grouped.length)
           expect(Math.min(...grouped.map(e => rectOf(e)[0])) - bounds[0], where).toBeCloseTo(
             style === 'sketch' ? 22 : 20,

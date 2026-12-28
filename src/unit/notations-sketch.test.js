@@ -121,7 +121,7 @@ test('the legend change leaves the drawings and C4 image unchanged', () => {
     expected = {
       sketch: ['e48df9323618a94cc7bcbe43d03ed07a778e1de1f97afe63905c37224441d15d'],
       c4: ['27abe1aab19baac70410863cefbe1dbb931298cae2ca3eb472c5347a6c748eed', 'acad4f6bf8da49c91d9edc95a75d521590662b4fa6c7c5a4ecfe2338102624ab'],
-      'c4-classic': ['fc6dbe8e7212a45f7b0bcbc60b203248f23f9a11518853244ba9c8cbdc405e29', '3f8d7b6a361051ade9866099ef9ddd5e77e2cc45addfb706be7ebb993b3137b7'],
+      'c4-classic': ['fc6dbe8e7212a45f7b0bcbc60b203248f23f9a11518853244ba9c8cbdc405e29', '641d15d4a0c5204a025616b4cad2d918321bb0f0f8a56ec58668bae5b95536e7'],
     };
   for (const [style, [drawing, image]] of Object.entries(expected)) {
     const scene = Arc23.compose(model, '', 1200, 750, 'auto', style);

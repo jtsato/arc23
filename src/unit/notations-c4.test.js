@@ -118,6 +118,54 @@ test('the C4 Classic legend always has the five bands, in order, with the colors
   assert.ok(types.includes('shape') && types.includes('relationship') && types.includes('swatch'));
 });
 
+test('in the image, the C4 Classic legend is at the right of the drawing, stacked, and the title of the level below it', () => {
+  const models = [
+    'a = web "A"',
+    '',
+    'a = system "A" {\n}\nb = external "B"\nb -> a "Calls the"',
+    's = system "A very long title of a system that goes on and on, much wider than its drawing" {\n a = web "A"\n}',
+    's = system "S" {\n a = web "A"\n b = service "B"\n c = database "C"\n d = queue "D"\n a -> b\n b -> c\n c -> d\n}',
+    fs.readFileSync(EXAMPLE, 'utf8'),
+  ];
+  for (const text of models) {
+    const model = Arc23.parse(text);
+    for (const level of Arc23.levelsOf(model))
+      for (const direction of ['auto', 'horizontal', 'vertical'])
+        for (const theme of ['light', 'dark']) {
+          const where = `${text.slice(0, 30)}, ${level}, ${direction}, ${theme}`,
+            [x0, y0, w0, h0] = Arc23.compose(model, level, 1200, 750, direction, 'c4-classic', theme).bounds,
+            svg = Arc23.renderSvg(model, level, direction, 'c4-classic', theme),
+            [x, y, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number),
+            texts = [...svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-size="19" font-weight="700" fill="[^"]+">([^<]+)</g)].slice(-7),
+            [title, legend] = texts.map(([, a, b, t]) => ({ x: +a, y: +b, text: t })),
+            bands = [...svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="28" rx="2"/g)].map(m => m.slice(1).map(Number)),
+            near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.11, `${where}: ${what}, ${a} and ${b}`);
+          assert.equal(title.text, Arc23.c4Title(model, level).replace(/&/g, '&amp;'), where);
+          near(title.x, x0 + 20, 'the title starts with the drawing');
+          near(title.y, y0 + h0 + 24, 'the title is below the drawing');
+          assert.equal(legend.text, 'Legend', where);
+          assert.equal(bands.length, 5, where);
+          assert.ok(legend.x >= x0 + w0 + 19.9, `${where}: at the right of the drawing`);
+          near(legend.y, y0 + 34, 'from the top of the drawing');
+          for (const [i, [bx, by, bw]] of bands.entries()) {
+            assert.equal(bx, legend.x, where);
+            near(by, legend.y + 18 + 30 * i, 'the bands are stacked');
+            assert.ok(bx + bw <= x + w - 19 && by + 28 <= y + h - 19, `${where}: the band is inside the image`);
+          }
+          // the title of the level goes under the legend or ends before it
+          const end = title.x + title.text.length * 19 * 0.6;
+          assert.ok(end <= legend.x || title.y - 19 >= bands[4][1] + 28, `${where}: the legend covers the title`);
+          assert.ok(end <= x + w && title.y + 5 <= y + h, `${where}: the title is inside the image`);
+        }
+  }
+  // the place of the legend in C4 does not change: below the drawing, in an image with room for it
+  const model = Arc23.parse('a = web "A"'),
+    svg = Arc23.renderSvg(model, '', 'auto', 'c4'),
+    [x0, y0, , h0] = Arc23.compose(model, '', 1200, 750, 'auto', 'c4').bounds;
+  assert.ok(svg.includes(`viewBox="${x0} ${y0} 560 `));
+  assert.ok([...svg.matchAll(/<rect x="[^"]+" y="([^"]+)" width="16"/g)].every(m => +m[1] > y0 + h0));
+});
+
 test('the C4 Classic bands have bold large letters for a contrast of at least 3', () => {
   const luminance = h =>
       [1, 3, 5]

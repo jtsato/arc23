@@ -30,42 +30,37 @@
   const classicLegend = () =>
     Object.entries(CLASSIC_COLORS).map(([name, [color, text]]) => ({ name, key: CLASSIC_NAMES[name], color, text }));
 
-  // The drawing title, the title of the legend, and the five types as stacked bands with their names
-  // inside. The size of the letters, bold, is large enough for the minimum contrast of 3 with the white on the container
-  // blue and on the gray. The images and copies stay in English.
+  // The title of the legend and the five types as stacked bands with their names inside. The size of the letters, bold, is
+  // large enough for the minimum contrast of 3 with the white on the container blue and on the gray. The images and copies
+  // stay in English.
   const CLASSIC_BAND = { size: 19, height: 28, gap: 2, padX: 10 };
 
+  const boldTitle = (text, x, y, theme) => ({ type: 'text', x, y, size: 19, color: theme.label, text, bold: true });
+
+  // the legend with its title at the height y; gives its parts, the width of the bands and where they end
+  function bandParts(x, y, textWidth, theme) {
+    const { size, height: h, gap, padX: pad } = CLASSIC_BAND,
+      items = classicLegend(),
+      w = Math.max(...items.map(i => textWidth(i.name, size))) + 2 * pad;
+    let top = y + 18;
+    const bands = items.map(({ name, color, text }) => {
+      const band = { type: 'band', name, x, y: top, w, h, pad, size, color, textColor: text, text: name };
+      top += h + gap;
+      return band;
+    });
+    return { parts: [boldTitle('Legend', x, y, theme), ...bands], width: w, bottom: top - gap };
+  }
+
+  // the title of the drawing and, under it, the legend
   function classicParts(scene, model, level, x, y, w, textWidth, theme) {
-    const items = classicLegend(),
-      title = (text, top) => ({
-        type: 'text',
-        x: x + 20,
-        y: y + top,
-        size: 19,
-        color: theme.label,
-        text,
-        bold: true,
-      }),
-      parts = [title(c4Title(model, level), 24), title('Legend', 52)],
-      width = Math.max(...items.map(i => textWidth(i.name, CLASSIC_BAND.size))) + 2 * CLASSIC_BAND.padX;
-    let top = y + 70;
-    for (const item of items) {
-      parts.push({
-        type: 'band',
-        name: item.name,
-        x: x + 20,
-        y: top,
-        w: width,
-        h: CLASSIC_BAND.height,
-        pad: CLASSIC_BAND.padX,
-        size: CLASSIC_BAND.size,
-        color: item.color,
-        textColor: item.text,
-        text: item.name,
-      });
-      top += CLASSIC_BAND.height + CLASSIC_BAND.gap;
-    }
-    return { parts, height: top - CLASSIC_BAND.gap + 14 - y };
+    const { parts, bottom } = bandParts(x + 20, y + 52, textWidth, theme);
+    return { parts: [boldTitle(c4Title(model, level), x + 20, y + 24, theme), ...parts], height: bottom + 14 - y };
+  }
+
+  // the legend alone, for the right of a drawing, as in C4-PlantUML: its first line begins where the drawing does
+  function classicBeside(textWidth, theme) {
+    const { parts, width, bottom } = bandParts(20, 34, textWidth, theme);
+    return { parts, width: width + 40, height: bottom + 20 };
   }
 
   (Arc23.STYLE_LIST ??= []).push({
@@ -76,7 +71,13 @@
     icon: 'boxes-filled',
     paints: classicPaints,
     fillsEmpty: true,
-    legend: { look: 'bands', items: classicLegend, parts: classicParts, textWidth: (t, size) => t.length * size * 0.66 },
+    legend: {
+      look: 'bands',
+      items: classicLegend,
+      parts: classicParts,
+      beside: classicBeside,
+      textWidth: (t, size) => t.length * size * 0.66,
+    },
     texts: {},
   });
 

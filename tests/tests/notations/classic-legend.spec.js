@@ -395,6 +395,71 @@ test('C4 Classic images, PNG and copies have the five bands in English and the d
   expect(drawioTexts).toContain('Containers: Shop');
 });
 
+for (const locale of ['en-US', 'pt-BR'])
+  test.describe(locale, () => {
+    test.use({ locale });
+    test('in the image the legend is at the right of the drawing and covers nothing', { tag: '@browsers' }, async ({ editor }) => {
+      const { page } = editor;
+      await page.goto(URL);
+      const texts = [
+        MODEL,
+        'a = web "A"',
+        'a = system "A" {\n}\nb = external "B"\nb -> a "Calls the"',
+        's = system "WWWW Um título muito comprido, bem mais largo que o desenho do nível" {\n a = web "Página"\n}',
+        ...['ecommerce', 'digital-bank', 'internet-banking'].map(n => fs.readFileSync(path.join(TOOL, 'example', n + '.arc'), 'utf8')),
+      ];
+      const found = await page.evaluate(
+        ({ texts, names }) => {
+          const wrong = [];
+          let levels = 0;
+          for (const text of texts) {
+            const model = Arc23.parse(text);
+            for (const level of Arc23.levelsOf(model))
+              for (const direction of ['auto', 'horizontal', 'vertical'])
+                for (const theme of ['light', 'dark']) {
+                  levels++;
+                  const where = [text.slice(0, 20), level, direction, theme].join(', '),
+                    host = document.createElement('div');
+                  host.style.cssText = 'position:absolute;left:0;top:0';
+                  host.innerHTML = Arc23.renderSvg(model, level, direction, 'c4-classic', theme);
+                  document.body.append(host);
+                  const svg = host.querySelector('svg'),
+                    // of a rectangle of the page, as the texts of a box may be moved
+                    rect = e => e.getBoundingClientRect(),
+                    all = [...svg.children].filter(e => ['g', 'text', 'rect', 'path'].includes(e.tagName)).slice(1),
+                    legendAt = all.findLastIndex(e => e.textContent === 'Legend'),
+                    legend = all.slice(legendAt).map(rect),
+                    title = all[legendAt - 1],
+                    // the frame is an empty rectangle, but the legend is not inside it either
+                    drawing = all.slice(0, legendAt),
+                    page = rect(svg);
+                  if (legend.length !== 11) wrong.push(where + ': the legend has ' + legend.length);
+                  if (!/^(System Context|Containers|Components)/.test(title.textContent)) wrong.push(where + ': title ' + title.textContent);
+                  for (const a of legend) {
+                    if (a.right > page.right || a.bottom > page.bottom) wrong.push(where + ': legend outside the image');
+                    for (const e of drawing) {
+                      const b = rect(e);
+                      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+                        wrong.push(where + ': legend over ' + (e.textContent || e.tagName));
+                    }
+                  }
+                  for (const e of drawing) if (rect(e).right > page.right + 1) wrong.push(where + ': cut ' + e.textContent);
+                  const boxes = drawing.filter(e => e.matches('.n, .g, rect')).map(e => rect(e).right);
+                  if (legend[0].left < Math.max(...boxes)) wrong.push(where + ': not at the right');
+                  const written = all.slice(legendAt + 1).filter(e => e.tagName === 'text').map(e => e.textContent);
+                  if (written.join() !== names.join()) wrong.push(where + ': ' + written);
+                  host.remove();
+                }
+          }
+          return { wrong, levels };
+        },
+        { texts, names: NAMES },
+      );
+      expect(found.wrong).toEqual([]);
+      expect(found.levels).toBeGreaterThan(80);
+    });
+  });
+
 test('both editable copies contain all five bands and titles at every level', async ({ editor }) => {
   await editor.open(MODEL, { style: 'c4-classic' });
   for (const [level, title] of [['', 'System Context'], ['s', 'Containers: Shop'], ['s.c', 'Components: Orders']]) {
