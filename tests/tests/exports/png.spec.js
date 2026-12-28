@@ -31,13 +31,13 @@ test(
   async ({ editor }) => {
     await editor.open(model('ecommerce'));
     let d = await download(editor);
-    expect(d.suggestedFilename()).toBe('architecture-overview.png');
-    await expect(editor.toast).toHaveText('Image downloaded as architecture-overview.png.');
+    expect(d.suggestedFilename()).toBe('e-commerce-platform-overview.png');
+    await expect(editor.toast).toHaveText('Image downloaded as e-commerce-platform-overview.png.');
     expect((await read(editor.page, await d.path())).corner, 'light until the person chooses').toBe('#ffffff');
     await editor.page.locator('#theme').click();
     await editor.enter('E-commerce Platform');
     d = await download(editor);
-    expect(d.suggestedFilename()).toBe('architecture-ecommerce.png');
+    expect(d.suggestedFilename()).toBe('e-commerce-platform-ecommerce.png');
     const sketch = await read(editor.page, await d.path());
     // the browser may round the color of the very first point by one
     expect(['#121212', '#111111']).toContain(sketch.corner);
