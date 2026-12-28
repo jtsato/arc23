@@ -79,15 +79,18 @@ test('it changes every level and every cloud, and only the types', { tag: '@brow
 test(
   'one Ctrl+Z undoes all, keeping what was typed just before, and Redo does it again',
   { tag: '@browsers' },
-  async ({ editor: e, browserName }) => {
+  async ({ editor: e }) => {
     await openEmpty(e, SURE);
     const typed = SURE + 'extra = lambda "Extra"\n';
-    // In Chromium the Menu is used while the text still waits for its drawing, and the change has to keep it as a step.
-    // In the other browsers the clicks are slower and the drawing may come first: what was typed less than 900 ms after
-    // the last change then joins it in one step of Undo, so there this timer lets that time go by
-    if (browserName !== 'chromium') await e.page.evaluate(() => new Promise(r => setTimeout(r, 900)));
-    await e.code.fill(typed);
-    await change(e, 'AWS');
+    // The Menu is used while the text still waits for its drawing, and the change has to keep it as a step. All in the
+    // same instant: on a slow machine the drawing would come first, and what was typed less than 900 ms after the last
+    // change joins it in one step of Undo
+    await e.page.evaluate(text => {
+      const source = document.querySelector('#source');
+      source.value = text;
+      source.dispatchEvent(new Event('input'));
+      for (const next of ['#menu-button', '#menu-cloud', '[data-change-cloud="aws"]']) document.querySelector(next).click();
+    }, typed);
     const changed = typed.replace('cloudrun', 'fargate').replace('cloudsql', 'rds');
     await expect(e.code).toHaveValue(changed);
     await e.button('Undo').click();
