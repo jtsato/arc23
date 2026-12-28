@@ -166,6 +166,12 @@
   width: var(--button);
   padding: 0;
 }
+/* the copy of an icon that leaves when the cloud changes: over the new one, taking no room */
+#toolbar .old-icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
 #toolbar [aria-pressed="true"],
 #toolbar [aria-expanded="true"] {
   background: var(--sel);

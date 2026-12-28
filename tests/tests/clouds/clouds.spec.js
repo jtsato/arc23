@@ -656,3 +656,280 @@ test('the same size gives the same place to undo and redo, whatever was before',
   expect(await at(1440, 420)).toEqual(low);
   expect(await at(1440, 700)).toEqual(high);
 });
+
+// The effect of a change of cloud. The configuration of the tests asks for reduced motion: `moving` turns it on. Every
+// animation of the toolbar stands still as it starts, and the test says at which time it is, whatever the speed of the machine
+const moving = async ({ page }, reducedMotion = 'no-preference') => {
+  await page.emulateMedia({ reducedMotion });
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    window.started_ = 0;
+    Element.prototype.animate = function (...how) {
+      const a = animate.apply(this, how);
+      if (this.closest('#toolbar')) {
+        a.pause();
+        window.started_++;
+      }
+      return a;
+    };
+  });
+};
+const started = e => e.page.evaluate(() => window.started_);
+// each icon of the toolbar that moves, in order: [button, whether it is the copy, delay, duration, opacity, transform]
+const effect = e =>
+  e.page.evaluate(() =>
+    [...document.querySelectorAll('#toolbar svg')].flatMap(i =>
+      i.getAnimations().map(a => {
+        const b = i.parentElement,
+          { delay, duration } = a.effect.getTiming(),
+          of = p => a.effect.getKeyframes().map(k => k[p]);
+        return [b.dataset.kind || b.id, i.matches('.old-icon'), delay, duration, of('opacity').join(), of('transform').join()];
+      }),
+    ),
+  );
+const goTo = (e, ms) =>
+  e.page.evaluate(ms => {
+    for (const i of document.querySelectorAll('#toolbar svg')) i.getAnimations().forEach(a => (a.currentTime = ms));
+  }, ms);
+const finish = e =>
+  e.page.evaluate(() => {
+    for (const i of document.querySelectorAll('#toolbar svg')) i.getAnimations().forEach(a => a.finish());
+  });
+const copies = e => e.page.locator('#toolbar .old-icon');
+// nothing moves, and each type has a single icon, as it is without the effect
+const isWhole = async e => {
+  await expect(copies(e)).toHaveCount(0);
+  await expect.poll(() => effect(e)).toEqual([]);
+  expect(
+    await e.page.locator(TYPES).evaluateAll(l =>
+      l.map(b => {
+        const { opacity, transform } = getComputedStyle(b.querySelector('svg'));
+        return [b.querySelectorAll('svg').length, opacity, transform].join();
+      }),
+    ),
+  ).toEqual(Array(11).fill('1,1,none'));
+};
+const cascade = kinds =>
+  kinds.flatMap((k, i) => [
+    [k, true, i * 35, 150, '1,0', 'none,translateY(8px)'],
+    [k, false, i * 35 + 70, 240, '0,1', 'translateY(-8px),none'],
+  ]);
+const AWS = ['person', 'system', 'client', 'fargate', 'rds', 'sqs', 'apigateway', 's3', 'redshift', 'dynamodb', 'external'];
+
+for (const [from, id] of [
+  ['Generic', ''],
+  ['Google Cloud (GCP)', 'gcp'],
+])
+  test(`from ${from} to AWS, the eleven icons change one after the other, and only they`, { tag: '@browsers' }, async ({
+    editor,
+  }) => {
+    await openEmpty(editor);
+    await choose(editor, from);
+    const icons = () => editor.page.locator(TYPES).evaluateAll(l => l.map(b => b.querySelector('svg:last-of-type').innerHTML)),
+      old = await icons();
+    await moving(editor);
+    await choose(editor, CLOUD_NAMES[2]);
+    const seen = await effect(editor);
+    expect(seen).toEqual(cascade(await kinds(editor)));
+    // 0.66 s from the first to the last
+    expect(Math.max(...seen.map(([, , delay, duration]) => delay + duration))).toBe(660);
+    // each copy is of the icon that was there, and not of the new one, which changes in four of them from Generic
+    expect(await copies(editor).evaluateAll(l => l.map(i => i.innerHTML))).toEqual(old);
+    expect((await icons()).filter((s, i) => s !== old[i])).toHaveLength(id ? 0 : 4);
+    await finish(editor);
+    await isWhole(editor);
+  });
+
+test('the effect ends by itself, with nothing left', { tag: '@browsers' }, async ({ editor }) => {
+  await openEmpty(editor);
+  await moving(editor);
+  await choose(editor, CLOUD_NAMES[2]);
+  expect(await started(editor)).toBe(22);
+  await editor.page.evaluate(() => {
+    for (const i of document.querySelectorAll('#toolbar svg')) i.getAnimations().forEach(a => a.play());
+  });
+  await isWhole(editor);
+});
+
+test('during the effect, the buttons are already the ones of the new cloud', async ({ editor }) => {
+  await openEmpty(editor);
+  await moving(editor);
+  // a click on a type marks Select
+  const names = async () => (await editor.page.locator('#toolbar').ariaSnapshot()).replace(/ \[pressed\]/g, '');
+  await choose(editor, CLOUD_NAMES[2]);
+  await expect(selector(editor)).toBeFocused();
+  await goTo(editor, 200);
+  const during = await names();
+  for (const name of BARS[2][2]) await expect(editor.button(name)).toHaveCount(1);
+  // the copy is there only for the eye: it is not read, takes no click, and the name is still the last of the button
+  await expect(copies(editor)).toHaveCount(11);
+  for (const copy of await copies(editor).all()) {
+    await expect(copy).toHaveAttribute('aria-hidden', 'true');
+    await expect(copy).toHaveCSS('pointer-events', 'none');
+  }
+  expect(await editor.page.locator(TYPES).evaluateAll(l => l.map(b => b.lastChild.textContent))).toEqual(BARS[2][2]);
+  // a click adds the type of the new cloud
+  await editor.page.locator('#toolbar [data-kind=rds]').click();
+  await expect(editor.code).toHaveValue(/= rds /);
+  await finish(editor);
+  await isWhole(editor);
+  expect(await names()).toBe(during);
+});
+
+test('the focus of the keyboard on a type stays in its position during the effect', async ({ editor }) => {
+  await openEmpty(editor);
+  await moving(editor);
+  await editor.button('Hand').focus();
+  for (let i = 0; i < 8; i++) await editor.page.keyboard.press('ArrowDown');
+  await expect(editor.button('Database')).toBeFocused();
+  await editor.page.evaluate(() => globalThis.Arc23.editor.setCloud('aws'));
+  await expect(copies(editor)).toHaveCount(11);
+  await expect(editor.button('RDS')).toBeFocused();
+  await editor.page.keyboard.press('ArrowUp');
+  await expect(editor.button('Fargate')).toBeFocused();
+  await finish(editor);
+  await isWhole(editor);
+  await expect(editor.button('Fargate')).toBeFocused();
+});
+
+test('three changes with no wait leave the last cloud, whole', async ({ editor }) => {
+  await openEmpty(editor);
+  await moving(editor);
+  for (const name of CLOUD_NAMES.slice(1)) {
+    await choose(editor, name);
+    await goTo(editor, 200);
+    // only the last change moves, Client too, which is always the same button
+    expect(await effect(editor)).toEqual(cascade(await kinds(editor)));
+  }
+  expect(await started(editor)).toBe(66);
+  await isCloud(editor, 'Azure');
+  await finish(editor);
+  await isWhole(editor);
+});
+
+test('with reduced motion, the new icons only fade in, all together', { tag: '@browsers' }, async ({ editor }) => {
+  await openEmpty(editor);
+  await moving(editor, 'reduce');
+  await choose(editor, CLOUD_NAMES[2]);
+  expect(await effect(editor)).toEqual(AWS.map(k => [k, false, 0, 300, '0,1', ',']));
+  await expect(copies(editor)).toHaveCount(0);
+  await finish(editor);
+  await isWhole(editor);
+  // the choice of the system is read at each change
+  await editor.page.emulateMedia({ reducedMotion: 'no-preference' });
+  await choose(editor, CLOUD_NAMES[1]);
+  await expect(copies(editor)).toHaveCount(11);
+});
+
+test('Menu > Change cloud has the effect too', async ({ editor }) => {
+  await openEmpty(editor, GCP);
+  await choose(editor, CLOUD_NAMES[1]);
+  await moving(editor);
+  await editor.menu('Change cloud', /AWS/);
+  await isCloud(editor, 'AWS');
+  expect(await effect(editor)).toEqual(cascade(AWS));
+  await finish(editor);
+  await isWhole(editor);
+});
+
+test('opening the page or a drawing, another language and the same cloud move nothing', async ({ editor }) => {
+  // also before the page opens
+  await editor.page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    window.started_ = 0;
+    Element.prototype.animate = function (...how) {
+      if (this.closest('#toolbar')) window.started_++;
+      return animate.apply(this, how);
+    };
+  });
+  await editor.page.emulateMedia({ reducedMotion: 'no-preference' });
+  await editor.open();
+  await isCloud(editor, 'GCP');
+  await newDrawing(editor);
+  await isCloud(editor, 'Generic');
+  await openFile(editor, 'a = lambda "A"\n');
+  await isCloud(editor, 'AWS');
+  await choose(editor, CLOUD_NAMES[2]);
+  await editor.menu('Preferences');
+  await editor.page.getByRole('menuitemradio', { name: 'Português' }).click();
+  await expect(selector(editor)).toHaveAccessibleName('Nuvem: AWS');
+  expect(await started(editor)).toBe(0);
+});
+
+test('a drawing that opens during the effect ends it, also in Client', async ({ editor }) => {
+  await openEmpty(editor);
+  await moving(editor);
+  await choose(editor, CLOUD_NAMES[2]);
+  await expect(copies(editor)).toHaveCount(11);
+  await openFile(editor, GCP);
+  await isCloud(editor, 'GCP');
+  await isWhole(editor);
+});
+
+for (const [width, height] of [
+  [1440, 500],
+  [1440, 900],
+  [390, 844],
+])
+  test(`at ${width} x ${height}, only the types on the screen move, and the toolbar keeps its size`, async ({ editor }) => {
+    const { page } = editor;
+    await page.setViewportSize({ width, height });
+    await openEmpty(editor);
+    await moving(editor);
+    await choose(editor, CLOUD_NAMES[2]);
+    const there = await kinds(editor);
+    expect(await effect(editor)).toEqual(cascade(there));
+    const size = () =>
+      page.locator('#toolbar').evaluate(t => {
+        const boxes = [t, ...t.querySelectorAll('button')].map(e => Object.values(e.getBoundingClientRect().toJSON()).join());
+        return [t.scrollHeight - t.clientHeight, t.scrollWidth - t.clientWidth, ...boxes];
+      });
+    const seen = [];
+    for (const ms of [0, 100, 149, 300, 499, 659]) {
+      await goTo(editor, ms);
+      seen.push(await size());
+    }
+    await finish(editor);
+    await isWhole(editor);
+    const after = await size();
+    expect(after.slice(0, 2)).toEqual([0, 0]);
+    for (const s of seen) expect(s).toEqual(after);
+  });
+
+test('a window that changes size during the effect leaves nothing dimmed or twice', async ({ editor }) => {
+  const { page } = editor;
+  await openEmpty(editor);
+  await moving(editor);
+  await choose(editor, CLOUD_NAMES[2]);
+  await expect(copies(editor)).toHaveCount(11);
+  await goTo(editor, 200);
+  // some types leave during it
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await expect(page.locator('#toolbar [data-kind=s3]')).toBeHidden();
+  await finish(editor);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(page.locator('#toolbar [data-kind=s3]')).toBeVisible();
+  await isWhole(editor);
+  // and some come back during it, whole
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await expect(page.locator('#toolbar [data-kind=s3]')).toBeHidden();
+  await choose(editor, CLOUD_NAMES[1]);
+  await goTo(editor, 200);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(page.locator('#toolbar [data-kind=storage]')).toBeVisible();
+  expect((await effect(editor)).map(([k]) => k)).not.toContain('storage');
+  await finish(editor);
+  await isWhole(editor);
+});
+
+test('with the toolbar out of the page during the effect, nothing is left', async ({ editor }) => {
+  await openEmpty(editor);
+  await moving(editor);
+  await choose(editor, CLOUD_NAMES[2]);
+  await expect(copies(editor)).toHaveCount(11);
+  await editor.button('Code only').click();
+  await expect(selector(editor)).toBeHidden();
+  await finish(editor);
+  await editor.button('Side by side').click();
+  await isWhole(editor);
+});

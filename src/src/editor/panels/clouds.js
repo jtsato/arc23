@@ -56,7 +56,62 @@
   // the types of a cloud between the ones that are in every toolbar, each in the position of the generic one most like it
   const typesOf = c => (c ? { toolbar: ['person', 'system', 'client', ...c.toolbar, 'external'] } : GENERIC);
 
+  // The effect of a change of cloud: from the first to the last, each old icon goes down and out, and the new one comes from
+  // above. The buttons are the new ones from the start: only the drawings move. Times in ms, distances in px
+  const NEXT = 35,
+    LEAVE = 150,
+    WAIT = 70,
+    ENTER = 240,
+    FADE = 300,
+    FAR = 8,
+    reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let moving = [];
+
+  const typeButtons = () => [...$('toolbar').querySelectorAll('[data-kind],#client')];
+  // after the copy of the old one, during the effect
+  const iconOf = b => b.querySelector('svg:last-of-type');
+
+  // Client is not made again, so its icon and its copy would go on moving
+  const endEffect = () => {
+    moving.forEach(a => a.cancel());
+    moving = [];
+    $('toolbar')
+      .querySelectorAll('.old-icon')
+      .forEach(i => i.remove());
+  };
+
+  const move = (icon, frames, options) => {
+    const a = icon.animate(frames, options);
+    moving.push(a);
+    return a;
+  };
+
+  // `old` has the icons there were, in the same positions. The types with no room take no part
+  const showChange = old => {
+    const shown = typeButtons()
+      .map((b, i) => [b, iconOf(b), old[i]])
+      .filter(([b]) => !b.hidden);
+    if (reducedMotion.matches) return shown.forEach(([, icon]) => move(icon, { opacity: [0, 1] }, { duration: FADE }));
+    shown.forEach(([b, icon, was], i) => {
+      const copy = was.cloneNode(true),
+        delay = i * NEXT;
+      copy.classList.add('old-icon');
+      b.prepend(copy);
+      move(
+        copy,
+        { opacity: [1, 0], transform: ['none', `translateY(${FAR}px)`] },
+        { delay, duration: LEAVE, easing: 'ease-in', fill: 'forwards' },
+      ).onfinish = () => copy.remove();
+      move(
+        icon,
+        { opacity: [0, 1], transform: [`translateY(${-FAR}px)`, 'none'] },
+        { delay: delay + WAIT, duration: ENTER, easing: 'ease-out', fill: 'backwards' },
+      );
+    });
+  };
+
   const choose = id => {
+    endEffect();
     chosen = id;
     label();
     putTypes(typesOf(cloud()));
@@ -64,9 +119,12 @@
 
   // puts the toolbar in a cloud, or in Generic with '', and keeps that choice for the drawing
   const setCloud = id => {
+    const old = id !== chosen && typeButtons().map(iconOf);
     keepChoice(id);
     choose(id);
+    // it says which types have room
     fitToolbar();
+    if (old) showChange(old);
   };
 
   // when a drawing opens, and only then, the toolbar takes its cloud. Who calls it fits the toolbar after it
