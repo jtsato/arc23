@@ -72,7 +72,7 @@ The complete language and the list of kinds are in the [manual of the language](
 
 | To | Do this |
 | --- | --- |
-| Move around | Drag the screen. The editor opens with the hand, which never changes the drawing |
+| Move around | Drag the screen with the hand (`H`), with the space bar held or with the right button. On touch, the editor opens with the hand |
 | Open a level, and go back | Click the box. `Esc` goes back |
 | Edit or move | Turn **Select** on, then click or drag |
 | Find a box | `Ctrl+K` |

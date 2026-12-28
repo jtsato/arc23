@@ -2,6 +2,13 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 59
+
+- The editor opens with **Select**, and goes back to it. On touch, it is still the hand. `H` turns the hand on
+- In Sketch, the frame of a level is dashed, black or white by the theme, and systems have a color of their own, navy, with the role **System** in the legend and in `colors.js`. The copies to Excalidraw and draw.io follow. In the legend, the sample of **Asynchronous** has the color of the arrow
+- With **Select**, a double click on **Open** no longer reaches the next level, and dragging right after the click that opens a level no longer takes a box of the level left behind
+- `Esc` or the Back button with the mouse button held on a box no longer gives errors
+
 ## 58
 
 - In a small drawing, below 50% of zoom, resting on a box shows its texts in a size that can be read

@@ -143,7 +143,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 ## 24. The colors are chosen for color blindness
 
 **Context:** some pairs, such as red and green, look almost the same to color-blind people, and in C4 the color says who owns the box.
-**Decision:** the nine tones are picked together, with a minimum difference in the three kinds of color blindness and enough contrast for text. A test keeps both.
+**Decision:** the ten tones are picked together, with a minimum difference in the three kinds of color blindness and enough contrast for text. A test keeps both.
 **Consequence:** changing one tone alone may bring it close to another, and the test fails.
 
 ## 25. Convention before flexibility

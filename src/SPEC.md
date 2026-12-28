@@ -54,7 +54,7 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Wit
 | Inside a container | `[Component: technology]` |
 | Person, anywhere | `[Person]` |
 
-**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. A box shows up to two lines below the title: if the description takes both, no technology. The legend has one 20 px icon per role, in the role's color, chosen from the first kind present in the fixed legend order. Support uses a lifebuoy when its kinds have different icons. A dashed line, **Asynchronous**, appears when there is such an arrow. Icon colors follow the theme, on screen and in images. Copies use the same light colors as their own boxes, independent of the drawing theme.
+**Sketch:** handwriting, curved arrows, one icon per kind and one color per role. A box shows up to two lines below the title: if the description takes both, no technology. The legend has one 20 px icon per role, in the role's color, chosen from the first kind present in the fixed legend order. Support uses a lifebuoy when its kinds have different icons. A dashed line, **Asynchronous**, appears when there is such an arrow, in its color. The frame of a level is dashed and neutral, black in the light theme and white in the dark one. Icon colors follow the theme, on screen and in images. Copies use the same light colors as their own boxes, independent of the drawing theme.
 
 **Titles in C4 and C4 Classic:** a title that does not fit in two lines takes the largest letters that show it whole in up to three. The type and at least one line of the description stay. Only a title too long even for the smallest letters, 10 px, ends in an ellipsis. The box keeps its size.
 
@@ -71,8 +71,9 @@ Everything done in the diagram becomes text, and can be undone.
 
 ### Tools and selection
 
-- **Hand:** how the editor opens, with its button marked in the toolbar. Dragging moves the screen, even over a box. One click on a box with something inside opens it (the magnifier shows it); on any other, two clicks. The second click of a double click on such a box is ignored, so it never enters two levels.
-- **Select:** a click opens the properties, a double click opens the box, dragging moves it. Its button again, `V` or the button of the hand goes back to the hand. Adding a box or connection turns it on.
+- **Hand:** `H` or its button. Dragging moves the screen, even over a box. One click on a box with something inside opens it (the magnifier shows it); on any other, two clicks. The second click of a double click on such a box is ignored, so it never enters two levels.
+- **Select:** how the editor opens, with its button marked in the toolbar. `V` or its button. A click opens the properties, a double click or one click on the text **Open** opens the box, dragging moves it. Adding a box or connection turns it on.
+- **The tool to go back to:** **Select** or, where the main pointer is the finger, the hand, which is then also how the editor opens. The editor goes back to it on opening another drawing, with `Esc` on the Overview or in **Connect**, and when the active tool is chosen again, by its button or key. Choosing **Select** again keeps the selection. A pointer that changes with the page open does not change the tool in use, only this one.
 - **Space bar:** held, gives the hand; released, goes back to the previous tool with the same selection. A tool chosen while it is held stays. While held, a click opens no box. With the focus on a box, it does what `Enter` does.
 - **Right or middle button:** dragging moves the screen, with any tool, from any point, changing neither tool nor selection. A click does nothing. On a Mac, `Ctrl` and click is the right button. The browser menu does not open over the drawing, except by the keyboard.
 - **Two fingers:** zoom until they lift, with **Hand** or **Select**, on the background or on a box, which stays where it is.
@@ -87,7 +88,7 @@ Everything done in the diagram becomes text, and can be undone.
 - **Search:** `Ctrl+K`, or the magnifier in the top bar, looks in every level by title, name, description and technology, ignoring accents. A result opens its level, highlights the box in the middle and gives it the focus, so `Enter` opens it. From code only, search reveals the drawing alongside the code.
 - **Trail:** the diagram title opens the Overview; the following steps show the open path. A level with eligible siblings has a menu to switch between them, in model order. The chosen level opens fitted to the screen, with the same movement as entering by its box, and the focus stays in the small arrow of the trail. The menus and the style selector work with the keyboard.
 - **Details:** in the panel of an empty box, opens its level (also a double click or `Enter`); people and external systems do not open. Nothing is written until something is added, and the level stays open after its last box is deleted. While empty, the box counts in the legend, and the frame shows what the box shows from outside, always with the technology, and acts as a box (select, edit, connect, delete, focus and pulse). On screen, under these data, it says that there is nothing yet and that a box comes from the toolbar; no image or copy has it, and a screen reader hears it once, on entering the level. Its panel has no **Position**, which is about the level above. It cannot be dragged, a box dropped on it goes inside, and deleting it goes up a level. With the first box inside, it is a normal frame.
-- **Esc:** closes what is open, leaves **Connect** or clears the selection; else goes up a level, keeping the tool. On the Overview, goes back to the hand. Held down, goes up one level only and keeps **Select**.
+- **Esc:** closes what is open, leaves **Connect** or clears the selection; else goes up a level, keeping the tool. On the Overview, goes back to **Select**, or to the hand on touch. Held down, goes up one level only and keeps the tool.
 - **Logo:** goes to the Overview (the Back button of the browser undoes it); there, it fits the drawing to the screen. It hides when the name and the path need the room. It is `src/assets/logo.svg`, embedded in the page, in the bar and in the tab icon.
 - **Entering and leaving a level:** two stages, 335 and 365 ms, both ways, also through several levels. Any click, key or wheel turn arrives at once. No animation with reduced motion, or to a system not on the screen.
 - **Center:** when a change rearranges the boxes, the drawing goes back to the middle of the free area. Editing a field that moves nothing keeps the screen still.
@@ -192,9 +193,9 @@ The options are in the [README](../README.md#command-line).
 
 ## Colors
 
-`colors.js` takes `blue`, `pink`, `green`, `orange`, `red`, `purple`, `cyan`, `yellow`, `gray` or a code such as `#0a7d5c`. A code hard to read on the background has its tone adjusted. The ready-made tones shown side by side can be told apart with any color blindness, which a test measures. C4 Classic keeps the C4 blues. A code of the team is not checked.
+`colors.js` takes `blue`, `pink`, `green`, `orange`, `red`, `purple`, `cyan`, `yellow`, `gray`, `navy` or a code such as `#0a7d5c`. A code hard to read on the background has its tone adjusted. The ready-made tones shown side by side can be told apart with any color blindness, which a test measures. C4 Classic keeps the C4 blues. A code of the team is not checked.
 
-- `sketch`: the color of each role: `people`, `entry`, `compute`, `data`, `messaging`, `component`, `external`, `support`.
+- `sketch`: the color of each role: `people`, `system`, `entry`, `compute`, `data`, `messaging`, `component`, `external`, `support`.
 - `c4`: the color of people, of the first detailed system, and an ordered list for the others.
 - `roles`: changes the role of a kind in Sketch.
 - `c4Arrows`: `'straight'` (default) or `'curved'`, for C4 and C4 Classic in every drawing, image and copy. Arrows between aligned boxes stay straight, and those around a box still go around it. **Menu > Preferences > Curved arrows in C4** changes it for the drawings, PNG and copies of that browser. Pipeline images follow only `colors.js`.

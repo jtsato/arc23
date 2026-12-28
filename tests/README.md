@@ -85,6 +85,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `paste-names` | Pasting beside a box of the same name |
 | `right-button` | Moving the screen with the right or the middle button, and the menu of the browser |
 | `selection` | Selecting several boxes, copying, pasting and deleting |
+| `start-tool` | The tool that the editor opens with and goes back to, with the mouse and with the finger, and the keys `H` and `V` |
 | `trail` | The trail of levels in the bar: its icon, and the menu of the levels beside the open one, which open fitted to the screen |
 
 ### `panels/`
@@ -143,7 +144,7 @@ The styles, with their legends and options.
 | `level-legend` | The box of an empty level in the legend |
 | `new-style` | An invented style, added to a copy of the tool with its own file and its line, appears in every place it should |
 | `sketch-legend-png` | The same icons, in the PNG |
-| `sketch-legend` | The icons of the legend of Sketch, on screen and in the image |
+| `sketch-legend` | The legend of Sketch, on screen and in the image: its icons, the role of the systems and the color of the asynchronous sample; and the frame and the systems in the copies |
 | `style-names` | The names of the styles in both languages, and only their icons when the bar has no room |
 
 ### `layout/`
