@@ -211,3 +211,125 @@ test('an arrow that groups several connections lets you choose which one to edit
   await q.selectOption({ index: 1 });
   await expect(editor.panel.getByLabel('Sentence')).toHaveValue('Checks the balance in');
 });
+
+// every way of connecting two boxes that are on the screen
+const CONNECT = {
+  click: async (editor, from, to) => {
+    await editor.button('Connect').click();
+    await editor.box(from).click(await editor.point(from));
+    await editor.box(to).click(await editor.point(to));
+  },
+  drag: async (editor, from, to) => {
+    await editor.button('Connect').click();
+    const b = await editor.box(to).boundingBox();
+    await editor.drag(editor.box(from), b.x + 20, b.y + 20);
+  },
+  keyboard: async (editor, from, to) => {
+    await editor.box(from).focus();
+    await editor.page.keyboard.press('l');
+    await editor.page.keyboard.press('Enter');
+    await editor.box(to).focus();
+    await editor.page.keyboard.press('Enter');
+  },
+  panel: async (editor, from, to) => {
+    await editor.select(from);
+    await editor.panel.getByRole('button', { name: 'Connect' }).click();
+    await editor.box(to).click(await editor.point(to));
+  },
+};
+const REPEATED = `web = system "Web"
+shop = system "Shop" {
+  api = service "API"
+  db = database "Database"
+  api -> db "Reads the"
+}
+web -> shop "Sells through the"
+`;
+
+for (const [way, connect] of Object.entries(CONNECT))
+  test(`connecting the same boxes again goes to the connection with no sentence: ${way}`, { tag: '@browsers' }, async ({ editor }) => {
+    const { page } = editor,
+      sentence = editor.panel.getByLabel('Sentence');
+    await editor.open(REPEATED);
+    for (const [from, to, line] of [
+      ['Web', 'Shop', 'web -> shop'],
+      ['API', 'Database', 'api -> db'],
+    ]) {
+      if (from === 'API') await editor.enter('Shop');
+      const before = await editor.text();
+      await connect(editor, from, to);
+      await expect(sentence).toBeFocused();
+      const once = await editor.text();
+      expect(await editor.lines(new RegExp(`^${line}$`))).toEqual([line]);
+      await page.keyboard.press('Escape');
+      await expect(editor.panel).toBeHidden();
+      await connect(editor, from, to);
+      await expect(sentence).toBeFocused();
+      await expect(sentence).toHaveValue('');
+      expect(await editor.text()).toBe(once);
+      // the second time is not a step of undo
+      await editor.undo();
+      expect(await editor.text()).toBe(before);
+    }
+  });
+
+for (const [title, level, from, to, before, after] of [
+  [
+    'its names written with other paths',
+    'Shop',
+    'API',
+    'Database',
+    'shop = system "Shop" {\n  api = service "API"\n  db = database "Database"\n}\nshop.api -> shop.db\n',
+    'shop.api -> shop.db "Reads"',
+  ],
+  [
+    'a whole system at one end, from the Overview',
+    '',
+    'Shop',
+    'Email',
+    'mail = external "Email"\nshop = system "Shop" {\n  api = service "API"\n}\nshop.api -> mail "Sends"\nshop -> mail\n',
+    'shop -> mail "Reads"',
+  ],
+  [
+    'a whole system at one end, from its frame',
+    'Shop',
+    'Shop',
+    'Email',
+    'mail = external "Email"\nshop = system "Shop"\nshop -> mail\n',
+    'shop -> mail "Reads"',
+  ],
+  [
+    'an arrow that gathers several, one with no sentence',
+    '',
+    'Shop',
+    'Email',
+    'mail = external "Email"\nshop = system "Shop" {\n  api = service "API"\n  db = database "Database"\n}\nshop.api -> mail "Sends"\nshop.db -> mail\n',
+    'shop.db -> mail "Reads"',
+  ],
+  [
+    'only a protocol',
+    '',
+    'Shop',
+    'Email',
+    'mail = external "Email"\nshop = system "Shop"\nshop -> mail "" "SMTP"\n',
+    'shop -> mail "Reads" "SMTP"',
+  ],
+])
+  test(`Connect finds the connection with no sentence: ${title}`, async ({ editor }) => {
+    await editor.open(before);
+    if (level) await editor.enter(level);
+    await CONNECT.keyboard(editor, from, to);
+    await expect(editor.panel.getByLabel('Sentence')).toBeFocused();
+    expect(await editor.text()).toBe(before);
+    await editor.page.keyboard.type('Reads');
+    expect(await editor.lines(/Reads/)).toEqual([after]);
+    expect((await editor.lines()).length).toBe(before.trim().split('\n').length);
+  });
+
+test('Connect still writes a line when the others say something, go the other way or are asynchronous', async ({ editor }) => {
+  await editor.open('a = system "A"\nb = system "B"\na -> b "One"\na -> b "Two"\nb -> a\na --> b\n');
+  await CONNECT.click(editor, 'A', 'B');
+  await expect(editor.panel.getByLabel('Sentence')).toBeFocused();
+  await editor.page.keyboard.type('Three');
+  expect(await editor.lines(/-> [ab]\b/)).toEqual(['a -> b "One"', 'a -> b "Two"', 'b -> a', 'a --> b', 'a -> b "Three"']);
+});

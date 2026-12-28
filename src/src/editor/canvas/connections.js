@@ -120,10 +120,27 @@
   // 1: x is y or is inside it; -1: y is inside x; 0: unrelated
   const nesting = (x, y) => (x === y || x.startsWith(y + '.') ? 1 : y.startsWith(x + '.') ? -1 : 0);
 
+  // the connection from one box to the other that still waits for its sentence, or the one that their arrow on the screen
+  // gathers, from or to a part of them. An asynchronous one is another arrow
+  const unfinishedLink = (from, to) => {
+    const unfinished = r => !r.dash && !r.label;
+    return (
+      state.model.rels.find(r => r.a === from && r.b === to && unfinished(r)) ||
+      state.scene.edges.filter(e => e.a === from && e.b === to).flatMap(e => e.rels).find(unfinished)
+    );
+  };
+
+  const askSentence = line => {
+    select({ type: 'arrow', line }, true);
+    toast(() => t('msg.completeSentence'));
+  };
+
   function connect(from, to) {
     state.linkFrom = null;
     editor.setMode('select');
     if (from === to || !canEdit()) return;
+    const unfinished = unfinishedLink(from, to);
+    if (unfinished) return askSentence(unfinished.line);
     // there was already a less detailed connection between the same blocks: it now names the parts, with its sentence and protocol
     const existing = state.model.rels.find(r => {
       const p = nesting(from, r.a),
@@ -167,8 +184,7 @@
     state.selection = null;
     editor.replaceSource(lines.join('\n'));
     update();
-    select({ type: 'arrow', line: at + 1 }, true);
-    toast(() => t('msg.completeSentence'));
+    askSentence(at + 1);
   }
 
   Object.assign(editor, { refineLink, endProblem, moveEnd, connect });

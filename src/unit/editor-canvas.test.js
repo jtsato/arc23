@@ -316,7 +316,7 @@ test('an empty { } goes away when the last position does, and a block with somet
 });
 
 function scopeEditor(text, model, level = 's') {
-  const source = { value: text }, notices = [], state = { model, level, scene: { nodes: [], horizontal: true }, selection: null };
+  const source = { value: text }, notices = [], state = { model, level, scene: { nodes: [], edges: [], horizontal: true }, selection: null };
   const editor = {
     state, source, toast: f => notices.push(f()), smoothly: f => f(),
     selectedArrow: () => state.model.rels.find(r => r.line === state.selection?.line),

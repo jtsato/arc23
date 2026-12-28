@@ -7,7 +7,7 @@ const test = require('node:test'),
 function textEditor(text, id = null, level = '') {
   const events = {}, notices = [], source = { value: text }, meta = { dataset: {} };
   const panel = { addEventListener: (name, fn) => { events[name] = fn; }, querySelector: () => meta };
-  const state = { model: Arc23.parse(text), level, scene: { nodes: [] }, newBox: id, selection: id && { type: 'box', id } };
+  const state = { model: Arc23.parse(text), level, scene: { nodes: [], edges: [] }, newBox: id, selection: id && { type: 'box', id } };
   const editor = {
     state, source, $: () => panel, onLanguage() {}, parentId: id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
     t: (key, values) => ({ key, values }), toast: fn => notices.push(fn()), kindName: () => 'Service', select: s => { state.selection = s; },
