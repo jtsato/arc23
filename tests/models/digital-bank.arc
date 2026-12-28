@@ -1,6 +1,6 @@
 title "Digital Bank"   // made-up example
 
-// Box:        name = kind "Title" "Description" "Technology"
+// Box.......: name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
 
 customer = person "Customer" "Has an account and a card"

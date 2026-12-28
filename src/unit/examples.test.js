@@ -25,6 +25,20 @@ test('the examples of the editor are the ones in the example folder', () => {
   assert.deepEqual(Array.from(core.EXAMPLES, e => e.text), Arc23.EXAMPLES.map(() => 'title "A `b` ${c} $& \\n"\n'));
 });
 
+test('the help at the top of the examples has its two lines in columns, joined by dots', () => {
+  const HELP = [
+    '// Box.......: name = kind "Title" "Description" "Technology"',
+    '// Connection: source -> target "Sentence that links the two" "Protocol"',
+  ];
+  for (const { id, text } of Arc23.EXAMPLES) {
+    const lines = text.split('\n'),
+      at = lines.indexOf(HELP[0]);
+    assert.ok(at > 0, id);
+    assert.equal(lines[at + 1], HELP[1], id);
+    assert.doesNotMatch(text, /^\/\/ Box: /m, id);
+  }
+});
+
 test('in the examples, arrow texts are not behind boxes or over other texts', () => {
   for (const name of ['ecommerce', 'digital-bank', 'always-on-agent']) {
     const M = Arc23.parse(fs.readFileSync(path.join(TOOL, 'example', name + '.arc'), 'utf8'));

@@ -2,7 +2,7 @@
 // storage that is blocked, full or has something else in it stops nothing.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { test, expect, TOOL } from '../../helpers.js';
+import { test, expect, model, TOOL } from '../../helpers.js';
 
 const URL_ = pathToFileURL(path.join(TOOL, 'editor.html')).href,
   SHOP = 'title "Loja"\nloja = system "Loja" {\n  api = fargate "API"\n}\n',
@@ -120,6 +120,24 @@ test('with other values in the storage, the editor opens as for the first time',
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('#style-menu [aria-checked=true]')).toHaveAttribute('data-style', 'sketch');
   await expect(page.locator('#clouds [aria-checked=true]')).toHaveAttribute('data-cloud', 'gcp');
+});
+
+// the text of an example may change from one version to the next. Whoever has the old one open has it as a drawing of
+// their own: it opens as it was, and stays in the list when the new one opens
+test('an example kept with the text of an older version opens the same, and is not lost', async ({ editor }) => {
+  const { page } = editor,
+    now = model('../../src/example/ecommerce'),
+    old = now.replace('// Box.......: ', '// Box:        ');
+  expect(old).not.toBe(now);
+  await visit(page, { 'desenhos-v1': JSON.stringify([{ i: 'old', t: old, n: 'architecture.arc', q: 1766800000000 }]) });
+  await expect(editor.code).toHaveValue(old);
+  await editor.menu('Examples', 'E-commerce');
+  await expect(editor.code).toHaveValue(now);
+  await page.locator('#menu-button').click();
+  await page.locator('#menu-recent').click();
+  await expect(page.locator('#recent [data-recent]')).toHaveCount(2);
+  await page.locator('#recent [data-recent=old]').click();
+  await expect(editor.code).toHaveValue(old);
 });
 
 for (const [what, script] of [
