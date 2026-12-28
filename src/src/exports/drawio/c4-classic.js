@@ -5,7 +5,7 @@
 // written as in tests/c4.drawio, the library saved by draw.io, and a test compares every object of the copy with it.
 // Whatever the copy changes in a template has its reason beside it, at the word "Exception".
 (Arc23 => {
-  const { DRAWIO_STYLES, BOX_WIDTH, BOX_HEIGHT, c4Type, convertCloud, shapeOf, crossesRect, escapeXml, drawioWidth: widthOf } = Arc23;
+  const { DRAWIO_STYLES, BOX_WIDTH, BOX_HEIGHT, c4Type, convertCloud, shapeOf, isLandscape, crossesRect, escapeXml, drawioWidth: widthOf } = Arc23;
 
   // ---------- the templates
 
@@ -186,7 +186,7 @@
 
   // the types are the ones of the library, which gives the title of a System Context the one of a boundary
   const TITLE = {
-    types: { 'System Context': 'ContainerScopeBoundary', Containers: 'ContainerDiagramTitle', Components: 'ContainerDiagramTitle' },
+    types: { 'System Context': 'ContainerScopeBoundary', 'System Landscape': 'ContainerScopeBoundary', Containers: 'ContainerDiagramTitle', Components: 'ContainerDiagramTitle' },
     size: [260, 40],
     label:
       '<font style="font-size: 16px"><b><div style="text-align: left">%c4Name%</div></b></font><div style="text-align: left">%c4Description%</div>',
@@ -410,7 +410,8 @@
       scale: SCALE,
       frame(id, { scene, model, node, lines }, { vertex, round }) {
         const [x0, y0, x1, y1] = scene.frame,
-          { type } = templateOf(model, node),
+          // Exception: the library has no boundary of a company. The one of a system takes the word
+          type = node.id ? templateOf(model, node).type : c4Type(model, node),
           // the title is at the corner, as in the library: the name and, under it, the type, which may be the wider one
           wide = Math.max(widthOf(node.title, 16, 'bold'), widthOf(`[${type}]`, 11)),
           corner = [x0, y1 - 50 / SCALE, x0 + (20 + wide) / SCALE, y1],
@@ -436,7 +437,7 @@
           '1',
           {
             c4Name: node.title,
-            c4Type: type === 'Software System' ? 'SystemScopeBoundary' : 'ContainerScopeBoundary',
+            c4Type: type === 'Software System' || !node.id ? 'SystemScopeBoundary' : 'ContainerScopeBoundary',
             c4Application: type,
             // not in the label, which has no place for it, but in the fields that a double click edits
             ...(node.tech && { c4Technology: node.tech }),
@@ -505,7 +506,7 @@
       // the title of the diagram below the drawing and, at its right, the legend, in the place of the ones of the images
       below({ model, level }, [x, y, width], { vertex, add }) {
         const node = level && model.nodes.get(level),
-          kind = !level ? 'System Context' : node.kind === 'system' ? 'Containers' : 'Components',
+          kind = !level ? (isLandscape(model) ? 'System Landscape' : 'System Context') : node.kind === 'system' ? 'Containers' : 'Components',
           name = [`[${kind}]`, level ? node.title : model.title].filter(Boolean).join(' '),
           description = (node && node.description) || '',
           [legendWidth, legendHeight] = LEGEND.size,

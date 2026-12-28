@@ -1,6 +1,6 @@
 // Changes to the text of a model: moving, copying and pasting boxes.
 (Arc23 => {
-  const { parse, findName, shortestName } = Arc23;
+  const { parse, isPerson, findName, shortestName } = Arc23;
 
   const indentOf = l => l.match(/^\s*/)[0],
     // the line up to its comment, and the comment
@@ -95,7 +95,7 @@
     if (!n) undefinedName(id);
     if (to && !model.nodes.has(to)) undefinedName(to);
     if (inside(to)) fail('error.insideItself', 'a box cannot go inside itself');
-    if (to && n.kind === 'person') fail('error.peopleOverview', 'people always stay in the Overview');
+    if (to && isPerson(n.kind)) fail('error.peopleOverview', 'people always stay in the Overview');
     const links = model.rels.filter(r => inside(r.a) !== inside(r.b)).length;
     if (parentId(id) === to) return { src, id, links, hints: 0 };
     const baseName = id.split('.').pop(),
@@ -360,7 +360,7 @@
       },
       tops = [...pasted.nodes.values()].filter(n => !parentOf(n.id));
     if (!tops.length) fail('error.nothingToPaste', 'there are no boxes to paste');
-    const targetOf = n => (n.kind === 'person' || n.kind === 'external' || !model.nodes.has(to) ? '' : to),
+    const targetOf = n => (isPerson(n.kind) || n.kind === 'external' || !model.nodes.has(to) ? '' : to),
       names = new Map(),
       used = new Set(model.nodes.keys()),
       join = (to, x) => (to ? to + '.' : '') + x;

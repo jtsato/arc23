@@ -123,6 +123,7 @@
     'types.none': 'No type with that name.',
 
     'kind.person': 'Person',
+    'kind.staff': 'Staff',
     'kind.system': 'System',
     'kind.web': 'Web app',
     'kind.mobile': 'Mobile app',
@@ -416,6 +417,7 @@
     'drop.arrowPoints': 'Drop: the arrow points to “{title}”',
     'drop.dragEnd': 'Drag the end onto another box',
     'drop.peopleOutside': 'People always stay outside systems',
+    'drop.outsideFrame': 'People and external systems stay outside the frame of the company',
     'drop.leaves': 'Drop: “{box}” leaves “{from}”',
     'drop.leavesInto': 'Drop: “{box}” leaves “{from}”, into “{to}”',
     'drop.enters': 'Drop: “{box}” enters “{to}”',
@@ -506,6 +508,7 @@
     'word.//': 'A comment, up to the end of the line',
 
     'about.person': 'someone who uses the system',
+    'about.staff': 'someone who works in the company',
     'about.system': 'a whole product or application of yours',
     'about.web': 'an application that runs in the browser',
     'about.mobile': 'an application for phones',

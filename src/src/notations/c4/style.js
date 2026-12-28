@@ -7,6 +7,8 @@
     C4_PERSON_COLORS,
     C4_SYSTEM_COLORS,
     themeColors,
+    isPerson,
+    frameOwner,
     BOX_WIDTH,
     BOX_HEIGHT,
     wrap,
@@ -73,7 +75,7 @@
     for (const n of t)
       m.set(
         n.id,
-        (n.kind === 'person'
+        (isPerson(n.kind)
           ? C4_PERSON_COLORS
           : n === detailed
             ? C4_SYSTEM_COLORS
@@ -82,11 +84,15 @@
     return id => m.get(id.split('.')[0]);
   }
 
-  // how to paint each C4 box: fill, stroke, text and the color of the frame when it is open
+  // how to paint each C4 box: fill, stroke, text and the color of the frame when it is open. The company has no id, and
+  // its frame no owner to take the color of: it is neutral, as the arrows
   const c4Paints = (model, scene) => {
     const theme = themeColors(scene),
       c = ownerColors(model, theme.tone);
-    return id => ({ fill: theme.background, stroke: c(id), text: c(id), frame: c(id) });
+    return id => {
+      const color = id ? c(id) : theme.line;
+      return { fill: theme.background, stroke: color, text: color, frame: color };
+    };
   };
 
   // The size of a title and the height of its line, and the smallest size of a title of more than two lines
@@ -187,7 +193,7 @@
       lineColor = theme.line,
       keep = inSight(scene);
     if (frame) {
-      const n = model.nodes.get(level),
+      const n = frameOwner(model, level),
         c = colorOf(level).frame,
         empty = scene.nodes.every(n => n.ext),
         // the bar of a browser has the corners of its box
@@ -200,7 +206,7 @@
         `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="${filled ? paint.fill : 'none'}" stroke="${paint.stroke}" stroke-width="2"/>`,
       );
       if (empty) o.push(emptyC4(scene, model, n, paint));
-      else
+      else if (scene.titleAt !== null)
         o.push(
           `<text x="${scene.titleAt}" y="${scene.titleBase - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${scene.titleBase - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
         );
@@ -242,9 +248,9 @@
       m = new Map();
     for (const n of boxesOf(scene)) {
       const t = owner(n);
-      m.set(t.kind === 'person' ? 'People' : t.title, c(n.id));
+      m.set(isPerson(t.kind) ? 'People' : t.title, c(n.id));
     }
-    const people = scene.nodes.some(n => owner(n).kind === 'person');
+    const people = scene.nodes.some(n => isPerson(owner(n).kind));
     return [...m].map(([name, color]) => ({ name, color, ...(name === 'People' && people && { key: 'legend.people' }) }));
   }
 
@@ -301,7 +307,7 @@
     box: {
       inset: kind => SHAPE_INSET[shapeOf(kind)] || [0, 0],
       // the arrows enter a person below the head
-      sideDrop: kind => (kind === 'person' ? 5 : 0),
+      sideDrop: kind => (isPerson(kind) ? 5 : 0),
       behind: 0,
     },
     frame: {

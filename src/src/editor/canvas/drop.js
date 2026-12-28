@@ -1,6 +1,6 @@
 // Dropping a box: the best slot, the new position and the change of owner.
 (Arc23 => {
-  const { editor, moveBox, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, compose, boxesMayBe, addBlock } = Arc23;
+  const { editor, moveBox, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose, boxesMayBe, addBlock } = Arc23;
 
   const {
     state,
@@ -15,6 +15,7 @@
     SIDES,
     t,
     coreText,
+    positions,
     hintOf,
     referencesFor,
     hintText,
@@ -183,7 +184,7 @@
       pending = [...target.values()].filter(n => n.id !== root),
       nearest = nearestSpots(pending),
       hints = [],
-      lines = sourceLines();
+      { hints: written, lines } = positions();
     nearest.add(target.get(root));
     while (pending.length) {
       const k = nearest.next();
@@ -194,7 +195,7 @@
       nearest.add(k.z);
     }
     const n = state.model.nodes.get(state.level),
-      levelHints = state.model.hints.filter(d => d.scope === state.level),
+      levelHints = written.filter(d => d.scope === state.level),
       drop = new Set(levelHints.filter(d => target.has(d.x)).map(d => d.line - 1)),
       indent = n ? lines[n.lineIndex].match(/^\s*/)[0] + '  ' : '',
       direction = state.model.directions.has(state.level)
@@ -307,12 +308,13 @@
       from = parentId(id),
       stayedExternal = box.kind === 'external' && to;
     let moved;
-    const lines = sourceLines(),
+    const release = parentId(id) === state.level,
+      lines = release ? positions().lines : sourceLines(),
       shown = new Map(state.scene.nodes.map(x => [x.id, x.title])),
       levelBefore = state.level,
       wasHorizontal = state.scene.horizontal,
       before = new Map(state.scene.nodes.filter(x => !x.ext && x.id !== id).map(x => [x.id, [x.x, x.y]]));
-    if (parentId(id) === state.level) releaseFollowers(lines, id);
+    if (release) releaseFollowers(lines, id);
     try {
       moved = moveBox(lines.filter(l => l !== null).join('\n'), id, to);
     } catch (e) {
@@ -521,13 +523,14 @@
   };
 
   // dropped well outside the frame: leaves its owner. An outer box with its center inside the frame: enters
-  // In the middle of a closed system, or of a box with something inside: enters it
+  // In the middle of a closed system, or of a box with something inside: enters it. In a System Landscape the type says
+  // who is outside the frame: an outer box dropped in it goes back, and an inner one stays inside, wherever it is dropped
   function findOwner(box, px, py, u, v) {
     const frame = state.scene.frame,
       nearMiddle = (n, a, b) =>
         Math.abs(a - n.x - BOX_WIDTH / 2) < BOX_WIDTH * 0.3 && Math.abs(b - n.y - BOX_HEIGHT / 2) < BOX_HEIGHT * 0.3,
       z =
-        box.kind !== 'person' &&
+        !isPerson(box.kind) &&
         state.scene.nodes.find(
           n =>
             n !== box &&
@@ -535,18 +538,18 @@
             (nearMiddle(n, u, v) || nearMiddle(n, px + BOX_WIDTH / 2, py + BOX_HEIGHT / 2)),
         );
     if (z) return { to: z.id, target: z };
-    if (!state.level || !frame) return null;
+    if (!frame) return null;
     if (!box.ext)
-      return px > frame[2] + 30 ||
+      return state.level && (px > frame[2] + 30 ||
         px + BOX_WIDTH < frame[0] - 30 ||
         py > frame[3] + 30 ||
-        py + BOX_HEIGHT < frame[1] - 30
+        py + BOX_HEIGHT < frame[1] - 30)
         ? { to: parentId(state.level), leaves: true }
         : null;
     const a = px + BOX_WIDTH / 2,
       b = py + BOX_HEIGHT / 2;
     return a > frame[0] && a < frame[2] && b > frame[1] && b < frame[3]
-      ? { to: state.level, refused: box.kind === 'person' }
+      ? { to: state.level, refused: !state.level ? 'drop.outsideFrame' : isPerson(box.kind) && 'drop.peopleOutside' }
       : null;
   }
 

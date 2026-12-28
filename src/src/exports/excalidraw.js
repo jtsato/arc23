@@ -15,6 +15,7 @@
     textSpot,
     copySpots,
     EXCALIDRAW_STYLES,
+    frameOwner,
   } = Arc23;
 
   // The translation of a style, in excalidraw/ and with its name. It says:
@@ -173,7 +174,7 @@
     const styled = (...a) => Object.assign(text(...a), copy.font);
     // the lines of the title of the frame, which the texts of the arrows leave clear
     let titles = [];
-    const level = { scene, model, theme, paintOf, node: model.nodes.get(levelId) },
+    const level = { scene, model, theme, paintOf, node: frameOwner(model, levelId) },
       pen = { el, text: styled, radius, drawIcon, drawShape };
     if (scene.frame) [box[levelId], titles] = copy.frame(level, pen);
     scene.nodes.forEach((n, i) => (box[n.id] = copy.box(n, 'g' + i, level, pen)));

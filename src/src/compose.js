@@ -5,6 +5,8 @@
     STYLE_LIST,
     themeColors,
     buildView,
+    landscapeHints,
+    frameOwner,
     layout,
     possibleBoxes,
     drawnLegend,
@@ -29,16 +31,16 @@
     const view = buildView(model, level);
     view.level = level;
     view.style = styleOf(style);
-    view.title = level ? model.nodes.get(level).title : '';
+    const owner = frameOwner(model, level);
+    view.title = owner?.title ?? '';
     // how wide the title of the frame is, so that the arrows and it stay apart
-    if (level) {
-      const n = model.nodes.get(level);
+    if (owner) {
       // with nothing inside, the frame has no title to keep the arrows away from, and does not grow for one
-      view.titleWidth = view.nodes.every(i => i.ext) ? 0 : view.style.frame.title.width(model, n);
+      view.titleWidth = view.nodes.every(i => i.ext) ? 0 : view.style.frame.title.width(model, owner);
     }
     {
       const visible = i => view.nodes.some(n => n.id === i);
-      view.hints = model.hints
+      view.hints = (view.landscape ? landscapeHints(model) : model.hints)
         .filter(d => d.scope === level && visible(d.x) && visible(d.y))
         .map(d => ({ ...d, ys: d.ys.filter(visible) }));
     }
@@ -99,7 +101,7 @@
     const titleOf = id => model.nodes.get(id).title,
       // the sentence of an arrow goes in the middle of another: only a word such as "API" keeps its capital letter
       inline = s => (/^\p{Lu}(?!\p{Lu})/u.test(s) ? s[0].toLowerCase() + s.slice(1) : s),
-      inner = scene.nodes.filter(n => !n.ext).map(n => n.title),
+      inner = scene.nodes.filter(n => !level || !n.ext).map(n => n.title),
       // an arrow that groups several connections becomes one sentence for each
       sentences = scene.edges.flatMap(e =>
         e.rels.map(r => {

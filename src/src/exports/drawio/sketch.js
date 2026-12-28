@@ -19,6 +19,7 @@
           `rounded=1;absoluteArcSize=1;arcSize=68;fillColor=none;dashed=1;dashPattern=8 4;strokeColor=${FRAME};strokeWidth=2;container=1;collapsible=0;pointerEvents=0`,
           [x0, y0, x1 - x0, y1 - y0],
         );
+        if (scene.titleAt === null) return;
         vertex(
           'title',
           html([[node.title, 22, INK]]),

@@ -1,6 +1,6 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
-  const { editor, warningDetails, STYLE_LIST, styleOf, legendItems, legendIconSvg, escapeXml, interfaceIcon, lineIcon, composer, paint } = Arc23;
+  const { editor, warningDetails, isPerson, STYLE_LIST, styleOf, legendItems, legendIconSvg, escapeXml, interfaceIcon, lineIcon, composer, paint } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage, readSaved, save } =
     editor;
 
@@ -407,7 +407,7 @@
         if (look !== 'icons') return `<i style="background:${x.color}"></i>`;
         const kind = x.icons[0],
           label = kind === null ? '' : kindLabel(kind), name = nameOf(x),
-          redundant = !label || label.toLocaleLowerCase() === name.toLocaleLowerCase() || (x.key === 'role.people' && kind === 'person');
+          redundant = !label || label.toLocaleLowerCase() === name.toLocaleLowerCase() || (x.key === 'role.people' && kind !== null && isPerson(kind));
         return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:${x.color}" ${redundant ? 'aria-hidden="true"' : `role="img" aria-label="${escapeXml(label)}"`}>${legendIconSvg(kind, 0, 0, 1)}</svg>`;
       },
       h = l

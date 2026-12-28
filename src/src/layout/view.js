@@ -1,5 +1,64 @@
 // What a level shows: its boxes, the outer ones linked to them and the arrows between them.
 (Arc23 => {
+  const { isPerson } = Arc23;
+
+  // Two or more systems of ours: the Overview is a System Landscape, with a frame around what belongs to the company
+  const isLandscape = model => [...model.nodes.values()].filter(n => n.kind === 'system' && !n.id.includes('.')).length > 1,
+    // who stays outside that frame. Staff, and a loose box, such as a queue that the systems share, are of the company
+    isOutside = n => n.kind === 'person' || n.kind === 'external';
+
+  // what the frame of a level stands for: its box or, in a landscape, the company, which is in no line of the model and
+  // takes the title of the drawing. Without a frame, undefined
+  const frameOwner = (model, level) =>
+    level ? model.nodes.get(level) : isLandscape(model) ? { id: '', title: model.title, tech: '' } : undefined;
+
+  // The outer boxes of a landscape: ext is 1 for the ones linked to the inside or to nobody, and one more for each step
+  // away from it, as in the other levels
+  function markOutside(nodes, edges) {
+    const outer = nodes.filter(isOutside),
+      depth = new Map(nodes.filter(n => !isOutside(n)).map(n => [n.id, 0]));
+    for (let more = true, step = 1; more; step++) {
+      const next = outer.filter(
+        n => !depth.has(n.id) && edges.some(e => (e.a === n.id && depth.has(e.b)) || (e.b === n.id && depth.has(e.a))),
+      );
+      next.forEach(n => depth.set(n.id, step));
+      more = next.length > 0;
+    }
+    outer.forEach(n => (n.ext = depth.get(n.id) ?? 1));
+  }
+
+  // The positions of a landscape. The inner boxes are placed before the outer ones, so no inner box can hang from an
+  // outer one: "shop below customer" is read the other way around, and puts the customer above the shop. When the
+  // customer already hangs from an inner box, the shop hangs from that one. The text stays as it is
+  function landscapeHints(model) {
+    const hints = model.hints.filter(d => !d.scope),
+      opposite = { below: 'above', above: 'below', right: 'left', left: 'right' },
+      isOuter = id => isOutside(model.nodes.get(id)),
+      hintOf = new Map(hints.map(d => [d.x, d])),
+      // the inner box that an outer one hangs from, or the outer one that hangs from nobody
+      anchorOf = id => {
+        while (isOuter(id) && hintOf.has(id)) id = hintOf.get(id).y;
+        return id;
+      },
+      hangsFrom = (id, other, seen = new Set()) => {
+        if (id === other) return true;
+        if (seen.has(id) || !hintOf.has(id)) return false;
+        seen.add(id);
+        const { y, ys } = hintOf.get(id);
+        return [y, ...ys].some(i => hangsFrom(i, other, seen));
+      };
+    return hints.flatMap(d => {
+      if (isOuter(d.x) || ![d.y, ...d.ys].some(isOuter)) return [d];
+      hintOf.delete(d.x);
+      const anchors = [...new Set([d.y, ...d.ys].map(anchorOf))],
+        [y, ...ys] = anchors.filter(i => !isOuter(i) && !hangsFrom(i, d.x)),
+        read = anchors.filter(isOuter).map(x => ({ ...d, x, side: opposite[d.side], y: d.x, ys: [] }));
+      if (y) read.unshift({ ...d, y, ys });
+      read.forEach(q => hintOf.set(q.x, q));
+      return read;
+    });
+  }
+
   function buildView(model, level) {
     const lift = id => {
       if (!level) return [id.split('.')[0], 0];
@@ -17,7 +76,7 @@
     // loose box: outside any system, but not a person, a system or external. What connects to it also shows
     const isTop = level && !level.includes('.'),
       isLoose = i =>
-        isTop && !i.includes('.') && i !== level && !['person', 'system', 'external'].includes(model.nodes.get(i).kind),
+        isTop && !i.includes('.') && i !== level && !isPerson(model.nodes.get(i).kind) && !['system', 'external'].includes(model.nodes.get(i).kind),
       looseLinks = [];
     for (const n of model.nodes.values()) {
       const parent = n.id.includes('.') ? n.id.slice(0, n.id.lastIndexOf('.')) : '';
@@ -73,7 +132,10 @@
     }
     for (const [r, a, b] of looseLinks) if (nodes.has(a[0]) && nodes.has(b[0])) merge(r, a, b, edges);
     for (const [r, o] of whole) merge(r, [r.a === level ? level : o], [r.b === level ? level : o], wholeEdges);
+    const landscape = !level && isLandscape(model);
+    if (landscape) markOutside([...nodes.values()], [...edges.values()]);
     return {
+      landscape,
       nodes: [...nodes.values()],
       edges: [...edges.values()],
       wholeEdges: [...wholeEdges.values()],
@@ -82,5 +144,5 @@
     };
   }
 
-  Object.assign(Arc23, { buildView });
+  Object.assign(Arc23, { buildView, isLandscape, landscapeHints, frameOwner });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

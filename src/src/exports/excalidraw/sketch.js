@@ -12,7 +12,7 @@
         const f = scene.frame;
         return [
           el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], FRAME, 0, { ...radius(26), roughness: 0, strokeStyle: 'dashed' }),
-          [text(node.title, scene.titleAt, scene.titleBase + 18, 22, INK, 0)],
+          scene.titleAt === null ? [] : [text(node.title, scene.titleAt, scene.titleBase + 18, 22, INK, 0)],
         ];
       },
       box(n, g, level, { el, text, radius, drawIcon }) {

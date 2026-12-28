@@ -133,7 +133,8 @@ const nameOf = c => {
   return {
     box: () => `${shape} ${direction} ${fillColor}`,
     boundary: () => c.data.c4Type,
-    title: () => c.data.c4Name.match(/^\[[^\]]+\]/)[0],
+    // the library has no title of a landscape: it takes the one of a system context, with its own word
+    title: () => c.data.c4Name.match(/^\[[^\]]+\]/)[0].replace('[System Landscape]', '[System Context]'),
     arrow: () => (c.data ? `${'c4Description' in c.data} ${'c4Technology' in c.data}` : 'true true'),
     legend: () => (shape === 'partialRectangle' ? c.label : shape),
   }[partOf(c)]();

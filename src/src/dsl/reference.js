@@ -29,6 +29,7 @@
   const kinds = Object.fromEntries(
     [
       ['person', 'customer', 'Customer'],
+      ['staff', 'agent', 'Support Agent'],
       ['system', 'store', 'Online Store'],
       ['web', 'site', 'Web App'],
       ['mobile', 'app', 'Mobile App'],

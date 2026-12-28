@@ -16,6 +16,7 @@
     copySpots,
     emWidth,
     DRAWIO_STYLES,
+    frameOwner,
   } = Arc23;
 
   const round = v => Math.round(v * 10) / 10,
@@ -342,7 +343,7 @@
     // the frame holds its boxes: moving it takes them along
     const frameId = cellId(level);
     const paintOf = scene.style.paints(model, light),
-      drawn = { scene, model, theme, paintOf, node: model.nodes.get(level), lines: scene.edges.map(copied) },
+      drawn = { scene, model, theme, paintOf, node: frameOwner(model, level), lines: scene.edges.map(copied) },
       pen = { vertex, html, iconImage, round, add: cell => cells.push(cell) };
     if (scene.frame) copy.frame(frameId, drawn, pen);
 

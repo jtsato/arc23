@@ -430,7 +430,7 @@ for (const [name, ...levels] of [
         }
         expect(textFollows(list, i, boxes), `${where}: text on the line`).toBe(true);
         for (const [id, [x, y, w, h]] of Object.entries(boxes))
-          if (id.startsWith('box-') && !a.ends.includes(id) && !(w > 400))
+          if (id.startsWith('box-') && id !== 'box-level' && !a.ends.includes(id) && !(w > 400))
             expect(
               line.some(([u, v]) => u > x && u < x + w && v > y && v < y + h),
               `${where}: over ${id}`,

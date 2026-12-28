@@ -5,7 +5,7 @@ const test = require('node:test'),
   { Arc23, TOOL, newFolder, read, kindsOf, CLOUDS, convert } = require('./helpers.js');
 
 const CLOUD_OF = { gcp: kindsOf('gcp'), aws: kindsOf('aws'), azure: kindsOf('azure') },
-  NEVER_CHANGE = 'person system external web mobile component api rules repository publisher integration'.split(' ');
+  NEVER_CHANGE = 'person staff system external web mobile component api rules repository publisher integration'.split(' ');
 
 const kindAfter = (kind, ...clouds) => clouds.reduce((k, cloud) => convert(k, cloud).changed[0]?.to ?? k, kind);
 

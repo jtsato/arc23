@@ -7,6 +7,7 @@
   // prettier-ignore
   const KINDS = {
     person: { role: 'people', icon: 'person', shape: 'person' },
+    staff: { role: 'people', icon: 'person', shape: 'person' },
     system: { role: 'system', icon: 'servers', shape: 'box' },
     web: { role: 'entry', icon: 'browser', shape: 'web' },
     mobile: { role: 'entry', icon: 'phone', shape: 'mobile' },
@@ -47,5 +48,8 @@
   // the drawing of each type
   const ICONS = Object.fromEntries(Object.entries(KINDS).map(([kind, { icon }]) => [kind, DRAWINGS[icon]]));
 
-  Object.assign(Arc23, { KINDS, PRODUCTS, KIND_ALIASES, ICONS });
+  // someone, from outside the company or from inside it
+  const isPerson = kind => KINDS[kind].role === 'people';
+
+  Object.assign(Arc23, { isPerson, KINDS, PRODUCTS, KIND_ALIASES, ICONS });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

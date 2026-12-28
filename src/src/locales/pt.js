@@ -123,6 +123,7 @@
     'types.none': 'Nenhum tipo com esse nome.',
 
     'kind.person': 'Pessoa',
+    'kind.staff': 'Equipe',
     'kind.system': 'Sistema',
     'kind.web': 'Aplicativo web',
     'kind.mobile': 'Aplicativo de celular',
@@ -416,6 +417,7 @@
     'drop.arrowPoints': 'Soltar: a conexão aponta para “{title}”',
     'drop.dragEnd': 'Arraste a ponta até outra caixa',
     'drop.peopleOutside': 'Pessoas sempre ficam fora dos sistemas',
+    'drop.outsideFrame': 'Pessoas e sistemas externos ficam fora da moldura da empresa',
     'drop.leaves': 'Soltar: “{box}” sai de “{from}”',
     'drop.leavesInto': 'Soltar: “{box}” sai de “{from}” e vai para “{to}”',
     'drop.enters': 'Soltar: “{box}” entra em “{to}”',
@@ -506,6 +508,7 @@
     'word.//': 'Um comentário, até o fim da linha',
 
     'about.person': 'alguém que usa o sistema',
+    'about.staff': 'quem trabalha na empresa, com qualquer vínculo',
     'about.system': 'um produto ou aplicação inteira sua',
     'about.web': 'uma aplicação que roda no navegador',
     'about.mobile': 'um aplicativo de celular',

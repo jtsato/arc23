@@ -2,9 +2,10 @@
 import { test, expect, handFrames } from '../../helpers.js';
 
 const S = 'a = system "Full" {\n c = web "C"\n}\ne = web "Empty"\np = person "Buyer"\nx = external "Bank"\na -> e\n';
-// boxes in a row: the panel of Select moves those at the right end to the left
+// boxes in a row: the panel of Select moves those at the right end to the left. Only one is a system, so there is no
+// frame of the company
 const ROW =
-  'a = system "Alpha" {\n x = web "X"\n}\nb = system "Beta"\nc = system "Gamma"\nd = system "Full" {\n w = web "W"\n}\na -> b\nb -> c\nc -> d\n';
+  'a = system "Alpha" {\n x = web "X"\n}\nb = web "Beta"\nc = web "Gamma"\nd = web "Full" {\n w = web "W"\n}\na -> b\nb -> c\nc -> d\n';
 
 async function at(editor, title, x = 0.5, y = 0.5) {
   let b;

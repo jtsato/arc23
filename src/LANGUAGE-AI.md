@@ -7,7 +7,7 @@ You are given this text and a picture of a software architecture. Write it in th
 - Return only the `.arc` text, with no explanation and no code fence.
 - Use the most specific type the picture shows (a product, such as `rds`), and a generic one (`database`) when in doubt.
 - Do not invent boxes, connections or protocols that are not in the picture.
-- Put inside each system what is inside its frame.
+- Put inside each system what is inside its frame. A frame of the whole company, around several systems, is not a box: write the systems at the top, and the frame shows by itself, with the `title`. Who is inside it is `staff`; customers are `person`.
 - Mark with a `//` comment what you could not read.
 
 ## Syntax
@@ -39,6 +39,7 @@ One element on each line:
 
 Cloud-agnostic:
 - person: someone who uses the system
+- staff: someone who works in the company
 - system: a whole product or application of yours
 - web: an application that runs in the browser
 - mobile: an application for phones

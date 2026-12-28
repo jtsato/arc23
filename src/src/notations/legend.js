@@ -1,6 +1,6 @@
 // Legends: the list of colors for the editor and the drawn legend of the images.
 (Arc23 => {
-  const { escapeXml, iconSvg, themeColors, shapeParts, partSvg } = Arc23;
+  const { escapeXml, iconSvg, themeColors, frameOwner, shapeParts, partSvg } = Arc23;
 
   // the boxes that the legend speaks of: the ones of the scene and the one of a level with nothing inside
   const boxesOf = scene => (scene.levelBox ? [scene.levelBox, ...scene.nodes] : scene.nodes);
@@ -54,7 +54,7 @@
       texts = [[title.x - x + Math.ceil(textWidth(title.text, title.size)) + 20, title.y - y - title.size]];
     if (scene.frame && !scene.levelBox && scene.titleAt !== null) {
       const { width, middle, halfHeight } = scene.style.frame.title;
-      texts.push([scene.titleAt - x + width(model, model.nodes.get(level)) + 20, scene.titleBase + middle - halfHeight - y]);
+      texts.push([scene.titleAt - x + width(model, frameOwner(model, level)) + 20, scene.titleBase + middle - halfHeight - y]);
     }
     const tidy = v => +v.toFixed(1);
     // the legend goes after the drawing, and also after a text that it would cover

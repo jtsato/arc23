@@ -9,6 +9,7 @@
     ROLE_NAMES,
     MESSAGE_COLORS,
     themeColors,
+    frameOwner,
     BOX_WIDTH,
     BOX_HEIGHT,
     wrap,
@@ -104,9 +105,9 @@
     });
     // the title comes after the arrows, outlined with the background, in case there is no free place for it
     if (empty) o.push(emptySketch(scene, model.nodes.get(level), theme));
-    else if (frame)
+    else if (frame && scene.titleAt !== null)
       o.push(
-        `<text x="${scene.titleAt}" y="${scene.titleBase + 40}" text-anchor="middle" font-size="22" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(model.nodes.get(level).title)}</text>`,
+        `<text x="${scene.titleAt}" y="${scene.titleBase + 40}" text-anchor="middle" font-size="22" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(frameOwner(model, level).title)}</text>`,
       );
     for (const n of scene.nodes) {
       const c = KIND_COLORS[n.kind][theme.tone],
@@ -128,7 +129,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
   };
 
   // the order in which the types lend their icon to their role: these before the others, which follow the order of the lists
-  const FIRST = ['person', 'web', 'mobile', 'gateway', 'system', 'service', 'function', 'worker'],
+  const FIRST = ['person', 'staff', 'web', 'mobile', 'gateway', 'system', 'service', 'function', 'worker'],
     CATALOG = [...new Set([...FIRST, ...Object.keys(KIND_ROLES)])];
 
   // Follow the catalog order rather than the model order. Support represents a mix with a lifebuoy.

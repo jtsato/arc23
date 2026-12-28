@@ -72,6 +72,25 @@ billing = system "Billing" {
 store.api -> billing.api "Charges through" "HTTPS"
 ```
 
+## Two or more systems
+
+With two or more `system` at the top, the first level is a system landscape: a frame shows by itself around what belongs to the company, with the title of the drawing. Nothing is written for it. Inside are the systems, who works in the company, `staff`, and any other box written at the top, such as a queue that the systems share. A `person` and an `external` stay outside. With one system there is no frame, and `staff` looks like a `person`.
+
+```arc
+title "Bookshop"
+
+reader = person "Reader"
+agent = staff "Support agent"
+store = system "Online Store"
+stock = system "Stock"
+bank = external "Bank"
+
+reader -> store "Buys books in the"
+agent -> store "Looks up orders in the"
+store -> stock "Reserves books in the"
+store -> bank "Charges through the"
+```
+
 ## Positions
 
 Boxes arrange themselves. A position line changes where one box goes in relation to another: `box below other`, with `above`, `below`, `left-of` or `right-of`.
@@ -80,6 +99,7 @@ Boxes arrange themselves. A position line changes where one box goes in relation
 - At the end of the line, `own-column` (with `above` and `below`) or `own-row` (with `left-of` and `right-of`) gives the box a column or a row of its own.
 - A position belongs to the level where it is written. Each box takes one of them there, and they must not contradict each other.
 - Inside a box, a position can also move a box shown outside the frame, one linked to something inside. An inner box cannot be placed by an outer one.
+- In the frame of the company, which shows by itself, it can: `store below reader` puts the reader above the store, outside the frame.
 
 ```arc
 store = system "Store" {
@@ -175,6 +195,7 @@ The name on the screen is the one in the menus of the editor. The role gives the
 | Type | Name on the screen | Role in Sketch | Example |
 | --- | --- | --- | --- |
 | `person` | Person | People | `customer = person "Customer"` |
+| `staff` | Staff | People | `agent = staff "Support Agent"` |
 | `system` | System | System | `store = system "Online Store"` |
 | `web` | Web app | Entry | `site = web "Web App"` |
 | `mobile` | Mobile app | Entry | `app = mobile "Mobile App"` |

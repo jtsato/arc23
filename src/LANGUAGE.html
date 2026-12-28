@@ -36,6 +36,7 @@ th { background: var(--soft); }
 <li><a href="#boxes">Boxes</a></li>
 <li><a href="#connections">Connections</a></li>
 <li><a href="#names-and-paths">Names and paths</a></li>
+<li><a href="#two-or-more-systems">Two or more systems</a></li>
 <li><a href="#positions">Positions</a></li>
 <li><a href="#direction">Direction</a></li>
 <li><a href="#metadata">Metadata</a></li>
@@ -102,6 +103,20 @@ billing = system &quot;Billing&quot; {
 }
 
 store.api -&gt; billing.api &quot;Charges through&quot; &quot;HTTPS&quot;</code></pre>
+<h2 id="two-or-more-systems">Two or more systems</h2>
+<p>With two or more <code>system</code> at the top, the first level is a system landscape: a frame shows by itself around what belongs to the company, with the title of the drawing. Nothing is written for it. Inside are the systems, who works in the company, <code>staff</code>, and any other box written at the top, such as a queue that the systems share. A <code>person</code> and an <code>external</code> stay outside. With one system there is no frame, and <code>staff</code> looks like a <code>person</code>.</p>
+<pre><code>title &quot;Bookshop&quot;
+
+reader = person &quot;Reader&quot;
+agent = staff &quot;Support agent&quot;
+store = system &quot;Online Store&quot;
+stock = system &quot;Stock&quot;
+bank = external &quot;Bank&quot;
+
+reader -&gt; store &quot;Buys books in the&quot;
+agent -&gt; store &quot;Looks up orders in the&quot;
+store -&gt; stock &quot;Reserves books in the&quot;
+store -&gt; bank &quot;Charges through the&quot;</code></pre>
 <h2 id="positions">Positions</h2>
 <p>Boxes arrange themselves. A position line changes where one box goes in relation to another: <code>box below other</code>, with <code>above</code>, <code>below</code>, <code>left-of</code> or <code>right-of</code>.</p>
 <ul>
@@ -109,6 +124,7 @@ store.api -&gt; billing.api &quot;Charges through&quot; &quot;HTTPS&quot;</code>
 <li>At the end of the line, <code>own-column</code> (with <code>above</code> and <code>below</code>) or <code>own-row</code> (with <code>left-of</code> and <code>right-of</code>) gives the box a column or a row of its own.</li>
 <li>A position belongs to the level where it is written. Each box takes one of them there, and they must not contradict each other.</li>
 <li>Inside a box, a position can also move a box shown outside the frame, one linked to something inside. An inner box cannot be placed by an outer one.</li>
+<li>In the frame of the company, which shows by itself, it can: <code>store below reader</code> puts the reader above the store, outside the frame.</li>
 </ul>
 <pre><code>store = system &quot;Store&quot; {
   api = service &quot;API&quot;
@@ -175,6 +191,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <thead><tr><th>Type</th><th>Name on the screen</th><th>Role in Sketch</th><th>Example</th></tr></thead>
 <tbody>
 <tr><td><code>person</code></td><td>Person</td><td>People</td><td><code>customer = person &quot;Customer&quot;</code></td></tr>
+<tr><td><code>staff</code></td><td>Staff</td><td>People</td><td><code>agent = staff &quot;Support Agent&quot;</code></td></tr>
 <tr><td><code>system</code></td><td>System</td><td>System</td><td><code>store = system &quot;Online Store&quot;</code></td></tr>
 <tr><td><code>web</code></td><td>Web app</td><td>Entry</td><td><code>site = web &quot;Web App&quot;</code></td></tr>
 <tr><td><code>mobile</code></td><td>Mobile app</td><td>Entry</td><td><code>app = mobile &quot;Mobile App&quot;</code></td></tr>

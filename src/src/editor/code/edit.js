@@ -1,6 +1,6 @@
 // Changes made in the diagram, written in the text of the model.
 (Arc23 => {
-  const { editor, findName, shortestName } = Arc23;
+  const { editor, isPerson, findName, shortestName } = Arc23;
 
   const {
     state,
@@ -90,7 +90,7 @@
 
   function addBox(kind, parent = state.level) {
     if (!canEdit()) return;
-    if (kind === 'person' || kind === 'external') parent = '';
+    if (isPerson(kind) || kind === 'external') parent = '';
     if (parent && !state.model.nodes.has(parent)) parent = '';
     const lines = sourceLines(),
       owner = state.model.nodes.get(parent),

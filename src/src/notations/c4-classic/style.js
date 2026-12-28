@@ -1,6 +1,6 @@
 // The C4 Model Classic style: C4 Model with the fixed colors of C4-PlantUML, by type, and a legend of bands.
 (Arc23 => {
-  const { C4_STYLE, c4Type, c4Title } = Arc23;
+  const { C4_STYLE, c4Paints, c4Type, c4Title } = Arc23;
 
   // fill, text and, in the dark theme, the color of the open frame
   const CLASSIC_COLORS = {
@@ -21,6 +21,8 @@
   };
 
   const classicPaints = (model, scene) => id => {
+    // the company, around a System Landscape, is of no type of the legend
+    if (!id) return c4Paints(model, scene)(id);
     const [a, b, c] = CLASSIC_COLORS[c4Type(model, model.nodes.get(id))];
     return { fill: a, stroke: b, text: b, frame: scene.theme === 'dark' ? c : a };
   };

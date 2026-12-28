@@ -14,6 +14,7 @@
   // the names that go into the model, when a box is added; kindLabel gives the ones of the screen
   const KIND_NAMES = {
     person: 'Person',
+    staff: 'Staff',
     system: 'System',
     web: 'Web app',
     mobile: 'Mobile app',

@@ -88,7 +88,7 @@
 
   function layoutLayers(view, horizontal) {
     const placedLayers = placeLayers(view, horizontal),
-      { layers, size, mainSize, offset, lastRank, rankStart, toPoint, innerNodes, verticalGap, nodes } = placedLayers;
+      { layers, size, mainSize, offset, lastRank, rankStart, toPoint, verticalGap, nodes } = placedLayers;
     // without hints, the boxes do not move anymore
     if (view.onlyBoxes && !view.hints.length) return { nodes, horizontal };
     const tools = arrowTools(view, nodes),
@@ -103,7 +103,7 @@
         return [b[0] - left, b[1] - top, b[2] + right, b[3] + bottom];
       },
       boxRect = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
-      hasFrame = view.level || (innerNodes.length && nodes.some(n => n.ext));
+      hasFrame = view.level || view.landscape;
     if (!view.hints.length) {
       edges = routeLayers(view, horizontal, placedLayers, swappable, tools);
       if (hasFrame) {

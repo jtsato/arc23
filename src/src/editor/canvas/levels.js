@@ -1,12 +1,12 @@
 // Levels: opening a box, going back and the address of each level.
 (Arc23 => {
-  const { editor, buildView, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { editor, buildView, isPerson, BOX_WIDTH, BOX_HEIGHT } = Arc23;
   const { state, drawing, setView, animateTo, stopAnimation, build } = editor;
 
   const levelHash = l => (l ? 'n-' + l.replace(/\./g, '-') : '');
 
   // a box can be open with nothing inside yet; people and external systems, only if the text puts something in them
-  const canOpen = n => !!n && (n.kids > 0 || !['person', 'external'].includes(n.kind));
+  const canOpen = n => !!n && (n.kids > 0 || !(isPerson(n.kind) || n.kind === 'external'));
 
   // The two stages of entering and of leaving a level, in ms: up to the change of level, and after it
   const STAGES = [335, 365];

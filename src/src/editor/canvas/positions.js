@@ -1,6 +1,6 @@
 // Positions: hints, direction and automatic layout.
 (Arc23 => {
-  const { editor, SIDE_KEYWORDS, slotBeside, addBlock, removeEmptyBlock } = Arc23;
+  const { editor, SIDE_KEYWORDS, parse, isLandscape, landscapeHints, slotBeside, addBlock, removeEmptyBlock } = Arc23;
 
   const {
     state,
@@ -21,11 +21,39 @@
   // the sides, in the order of the panel
   const SIDES = ['below', 'above', 'right', 'left'];
 
-  const hintOf = id => state.model.hints.find(d => d.scope === state.level && d.x === id);
+  // The positions of the drawing and the lines of the text that say them. In a System Landscape, one that puts an inner box
+  // beside an outer one is drawn the other way around (landscapeHints): the panel says what is drawn, and so does the text
+  // from the first position changed there. In every other case, the text as it is
+  let drawn = {};
+  function positions() {
+    const { model, level } = state,
+      text = source.value;
+    if (drawn.model === model && drawn.level === level && drawn.text === text) return { hints: drawn.hints, lines: [...drawn.lines] };
+    const lines = sourceLines();
+    let { hints } = model;
+    if (!level && isLandscape(model)) {
+      const read = landscapeHints(model),
+        turned = hints.filter(d => !d.scope && !read.includes(d));
+      for (const d of turned) {
+        const c = trailingComment(lines[d.line - 1]),
+          said = read.filter(q => q.line === d.line).map(q => hintText(lines, q.x, q.side, q.y, q.ys, q.own));
+        lines[d.line - 1] = said.length ? said.join('\n') + (c ? '  ' + c : '') : c || null;
+      }
+      if (turned.length) {
+        const settled = lines.filter(l => l !== null).join('\n');
+        lines.splice(0, lines.length, ...settled.split('\n'));
+        hints = parse(settled).hints;
+      }
+    }
+    drawn = { model, level, text, hints, lines };
+    return { hints, lines: [...lines] };
+  }
+
+  const hintOf = id => positions().hints.find(d => d.scope === state.level && d.x === id);
 
   // a box that follows another through hints cannot be its reference
   const followersOf = (id, v = new Set()) => {
-    state.model.hints.forEach(d => {
+    positions().hints.forEach(d => {
       if (d.scope === state.level && [d.y, ...d.ys].includes(id) && !v.has(d.x)) {
         v.add(d.x);
         followersOf(d.x, v);
@@ -128,9 +156,10 @@
   const hintText = (lines, box, side, to, others, own) =>
     `${state.level ? lines[state.model.nodes.get(state.level).lineIndex].match(/^\s*/)[0] + '  ' : ''}${state.model.shortName(box, state.level)} ${SIDE_KEYWORDS[side]} ${[to, ...others].map(i => state.model.shortName(i, state.level)).join(', ')}${own ? (AXIS[side][0] ? ' own-column' : ' own-row') : ''}`;
 
-  // whatever was guided by a box is now guided by another one, so that it can move alone
+  // whatever was guided by a box is now guided by another one, so that it can move alone. The lines are the ones of positions()
   function releaseFollowers(lines, box) {
-    const refsOf = new Map(state.model.hints.filter(d => d.scope === state.level).map(d => [d.x, [d.y, ...d.ys]])),
+    const { hints } = positions(),
+      refsOf = new Map(hints.filter(d => d.scope === state.level).map(d => [d.x, [d.y, ...d.ys]])),
       follow = (id, v = new Set([id])) => {
         refsOf.forEach((l, k) => {
           if (l.includes(id) && !v.has(k)) {
@@ -140,7 +169,7 @@
         });
         return v;
       };
-    for (const d of state.model.hints) {
+    for (const d of hints) {
       if (d.scope !== state.level || ![d.y, ...d.ys].includes(box)) continue;
       // looks for the neighbor, or pair of neighbors, that keeps it closest to where it already is
       const z = state.scene.nodes.find(n => n.id === d.x),
@@ -202,10 +231,10 @@
         return null;
       }
     }
-    const lines = sourceLines();
+    const { hints, lines } = positions();
     if (side && release) releaseFollowers(lines, box);
     const hint = hintOf(box),
-      levelHints = state.model.hints.filter(q => q.scope === state.level),
+      levelHints = hints.filter(q => q.scope === state.level),
       level = state.model.nodes.get(state.level),
       indent = level ? lines[level.lineIndex].match(/^\s*/)[0] + '  ' : '',
       newHint = () => hintText(lines, box, side, to, others, own);
@@ -248,6 +277,7 @@
 
   Object.assign(editor, {
     SIDES,
+    positions,
     hintOf,
     referencesFor,
     hasHints,

@@ -485,7 +485,7 @@
         );
         // it leaves the open level, or enters a box of it
         const key = d.refused
-            ? 'drop.peopleOutside'
+            ? d.refused
             : !d.leaves
               ? 'drop.enters'
               : d.to
