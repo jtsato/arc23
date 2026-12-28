@@ -151,3 +151,125 @@ test('the C4 Classic bands have bold large letters for a contrast of at least 3'
     assert.deepEqual(seen, expectedTexts, `${theme}: every bold title and band was checked`);
   }
 });
+
+const LONG_TITLES = ['Personal Banking Customer', 'Amazon Web Services Simple Email Service'],
+  // the first kind of each shape
+  C4_KINDS = [...new Map(Object.keys(Arc23.KINDS).reverse().map(k => [Arc23.shapeOf(k), k]))];
+
+// the rows of the title and the others of a box, as its image has them
+const rowsOf = (kind, title, { description = '', tech = '', style = 'c4', theme = 'light', open = '' } = {}) => {
+  const M = Arc23.parse(`x = ${kind} "${title}" "${description}" "${tech}"`),
+    node = { ...M.nodes.get('x'), x: 0, y: 0 },
+    lines = Arc23.c4TextLines(M, node, open),
+    type = lines.findIndex(([text]) => text.startsWith('['));
+  if (!open) {
+    const svg = Arc23.renderSvg(M, '', 'auto', style, theme),
+      drawn = [...svg.matchAll(/<g class="n"[\s\S]*?<\/g>/g)][0][0].match(/(?<=<text [^>]*>)[^<]*/g);
+    assert.deepEqual(drawn, lines.map(([text]) => Arc23.escapeXml(text)));
+  }
+  return { title: lines.slice(0, type), type: lines[type], others: lines.slice(type + 1), lines };
+};
+const joined = rows => rows.map(([text]) => text).join(' ');
+
+test('in C4, a title of more than two lines shows whole in every shape, with its type and its description', () => {
+  assert.equal(C4_KINDS.length, Object.keys(Arc23.TEXT_AREA).length);
+  for (const [shape, kind] of C4_KINDS)
+    for (const title of [...LONG_TITLES, 'Gestão de Operações Bancárias e Câmbio'])
+      for (const style of ['c4', 'c4-classic'])
+        for (const theme of ['light', 'dark'])
+          for (const description of ['', 'Everything that the bank knows about each one of its customers, in one place'])
+            for (const tech of ['', 'Java']) {
+              const rows = rowsOf(kind, title, { description, tech, style, theme }),
+                where = `${title}, ${shape}, ${style}`;
+              assert.equal(joined(rows.title), title, where);
+              assert.ok(rows.title.length <= 3, where);
+              assert.ok(
+                rows.title.every(([, , size]) => size >= 10 && size <= 17),
+                where,
+              );
+              assert.equal(!!tech, rows.type[0].endsWith('Java]'), where);
+              assert.equal(rows.others.length > 0, !!description, where);
+            }
+});
+
+test('in C4, no word of a title goes away without an ellipsis, in any shape and length', () => {
+  const words = 'The platform of Internationalization that every customer of the bank opens to see orders and invoices'.split(' ');
+  let cut = 0;
+  for (const [shape, kind] of C4_KINDS)
+    for (let from = 0; from < 4; from++)
+      for (let n = 1; n <= 40; n++)
+        for (const open of ['', 'Open: 2 parts']) {
+          const title = Array.from({ length: n }, (_, i) => words[(from + i) % words.length]).join(' '),
+            rows = rowsOf(kind, title, { description: 'What it does', open }),
+            shown = joined(rows.title),
+            where = `${shape}: ${title}`;
+          if (shown !== title) {
+            cut++;
+            assert.ok(shown.endsWith('…') && title.startsWith(shown.slice(0, -1)), where);
+            assert.ok(shown.length > 40, where);
+          }
+          assert.equal(rows.others[0][0], 'What it does', where);
+        }
+  assert.ok(cut > 0);
+});
+
+test('in C4, a word with no spaces longer than the box stays whole, alone or among others', () => {
+  const word = 'CustomerAuthenticationControllerServiceForEveryRegion';
+  for (const [shape, kind] of C4_KINDS)
+    for (const title of [word, `The ${word} of the Bank`]) assert.equal(joined(rowsOf(kind, title).title), title, shape);
+});
+
+// where the texts of a box may be: a little more than the area of the text, up to the outline or the mark of its shape
+test('in C4, the rows of a long title stay inside the shape, even in the wider letters of Linux', () => {
+  // the widths of DejaVu Sans Bold, in thousandths of the size
+  const widths = { a: 675, b: 716, c: 593, e: 678, g: 716, i: 343, k: 665, l: 343, m: 1042, n: 712, o: 687, p: 716 };
+  Object.assign(widths, { r: 493, s: 595, t: 478, u: 712, v: 652, z: 582, ' ': 348 });
+  Object.assign(widths, { A: 774, B: 762, C: 734, E: 683, P: 733, S: 720, W: 1103 });
+  const spare = { person: 12, web: 12, mobile: 6, service: 12, database: 12, bucket: 8, folder: 12, queue: 4, component: 6, box: 14 };
+  for (const [shape, kind] of C4_KINDS)
+    for (const title of LONG_TITLES)
+      for (const description of ['', 'What it does']) {
+        const [top, bottom, side] = Arc23.TEXT_AREA[shape],
+          { title: rows, lines } = rowsOf(kind, title, { description }),
+          where = `${title}, ${shape}`;
+        for (const [text, , size] of rows) {
+          const width = ([...text].reduce((w, c) => w + widths[c], 0) / 1000) * size;
+          assert.ok(width <= Arc23.BOX_WIDTH - 2 * side + 2 * spare[shape], `${where}: ${text} takes ${width}`);
+        }
+        assert.ok(lines[0][1] - lines[0][2] * 0.75 >= top, where);
+        assert.ok(lines.at(-1)[1] <= Arc23.BOX_HEIGHT - bottom, where);
+        for (let i = 1; i < lines.length; i++) assert.ok(lines[i][1] - lines[i - 1][1] >= lines[i][2], where);
+      }
+});
+
+test('in C4, a title of up to two lines stays as it was', () => {
+  const rows = (kind, title) =>
+    rowsOf(kind, title, { description: 'What it does' }).lines.map(([t, y, size]) => [t, +y.toFixed(1), +size.toFixed(1)]);
+  assert.deepEqual(rows('system', 'Payment Platform for Partners'), [
+    ['Payment Platform', 58.2, 17],
+    ['for Partners', 78.2, 17],
+    ['[Software System]', 95.2, 11.5],
+    ['What it does', 111.2, 13],
+  ]);
+  assert.deepEqual(rows('person', 'Personal Banking'), [
+    ['Personal', 90.2, 17],
+    ['Banking', 110.2, 17],
+    ['[Person]', 127.2, 11.5],
+    ['What it does', 143.2, 13],
+  ]);
+  assert.deepEqual(rows('queue', 'Notifications'), [
+    ['Notifications', 68.2, 16.4],
+    ['[Software System]', 85.2, 11.5],
+    ['What it does', 101.2, 13],
+  ]);
+});
+
+test('in C4, a level with nothing inside shows its long title whole', () => {
+  for (const style of ['c4', 'c4-classic'])
+    for (const [shape, kind] of C4_KINDS.filter(([shape]) => shape !== 'person'))
+      for (const title of LONG_TITLES) {
+        const svg = Arc23.renderSvg(Arc23.parse(`x = ${kind} "${title}"`), 'x', 'auto', style),
+          texts = [...svg.matchAll(/<text [^>]*text-anchor="middle"[^>]*font-weight="700"[^>]*>([^<]*)/g)].map(m => m[1]);
+        assert.ok(texts.join(' ').includes(title), `${title}, ${shape}, ${style}: ${texts}`);
+      }
+});

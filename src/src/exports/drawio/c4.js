@@ -72,14 +72,21 @@
     };
 
   // The sizes of the name, of the type and of the description of a box: those of the library, smaller for a word too
-  // wide for the shape, and for a description too long for it
+  // wide for the shape, for a description too long for it, and for a name that leaves no room for the others
   function sizesOf(name, type, description, [width, height]) {
-    const title = fitting(name, 16, width, 'bold'),
-      kind = fitting(type, 11, width),
+    const kind = fitting(type, 11, width),
+      most = fitting(description, 11, width),
       // with the blank line above the description
-      above = heightOf(name, title, width, 'bold') + heightOf(type, kind, width) + 11 * 1.2;
-    let text = fitting(description, 11, width);
-    while (text > 6 && above + heightOf(description, text, width) > height) text = Math.max(6, text - 0.5);
+      fits = (title, text) =>
+        heightOf(name, title, width, 'bold') +
+          heightOf(type, kind, width) +
+          11 * 1.2 +
+          heightOf(description, text, width) <=
+        height;
+    let title = fitting(name, 16, width, 'bold'),
+      text = most;
+    if (!fits(title, Math.min(most, 6))) while (title > 10 && !fits(title, Math.min(most, 9))) title = Math.max(10, title - 0.5);
+    while (text > 6 && !fits(title, text)) text = Math.max(6, text - 0.5);
     return [title, kind, text];
   }
 

@@ -725,3 +725,22 @@ test('in draw.io in C4, a description of a hundred characters stays in every sha
   );
   expect(await overflowing(editor, ROOM)).toEqual([]);
 });
+
+for (const style of ['c4', 'c4-classic'])
+  test(`in draw.io in ${style}, a title of more than two lines stays in every shape, whole in the field`, async ({ editor }) => {
+    const titles = [
+        'Personal Banking Customer',
+        'Amazon Web Services Simple Email Service',
+        'Sistema de Gestão de Operações Bancárias Internacionais e de Câmbio',
+      ],
+      kinds = ['person', 'service', 'database', 'queue', 'storage', 'mobile', 'web', 'files', 'component', 'system'],
+      boxes = kinds.flatMap(kind =>
+        titles.flatMap((title, i) =>
+          ['', 'Keeps the record of every request'].map((text, j) => ({ id: `${kind}${i}${j}`, kind, title, text })),
+        ),
+      );
+    await editor.open(boxes.map(b => `${b.id} = ${b.kind} "${b.title}" "${b.text}"\n`).join(''), { style });
+    expect(await overflowing(editor, ROOM)).toEqual([]);
+    const cells = await objects(editor);
+    for (const { id, title } of boxes) expect(cells['box-' + id].c4Name).toBe(title);
+  });

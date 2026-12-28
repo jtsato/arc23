@@ -240,3 +240,21 @@ for (const style of STYLES)
       for (const name of ['Orders', 'Database', 'Site']) expect(through(a, at(name)), name).toBe(false);
     }
   });
+
+for (const style of ['c4', 'c4-classic'])
+  test(`in the copy in ${style}, a title of more than two lines is whole in every shape`, async ({ editor }) => {
+    const titles = ['Personal Banking Customer', 'Amazon Web Services Simple Email Service'],
+      kinds = ['person', 'service', 'database', 'queue', 'storage', 'mobile', 'web', 'files', 'component', 'system'];
+    for (const title of titles) {
+      await editor.open(kinds.map((kind, i) => `b${i} = ${kind} "${title}" "What it does"\n`).join(''), { style });
+      await editor.menu('Export', 'Copy to Excalidraw');
+      await expect(editor.toast).toHaveText('Level copied. Paste it into Excalidraw.');
+      const groups = new Map();
+      for (const e of JSON.parse(await editor.copied()).elements)
+        if (e.type === 'text' && e.groupIds.length)
+          groups.set(e.groupIds[0], [...(groups.get(e.groupIds[0]) || []), e.text.replace(/\n/g, ' ')]);
+      const boxes = [...groups.values()].map(rows => rows.join(' ')).filter(text => text.includes('What it does'));
+      expect(boxes.length).toBe(kinds.length);
+      for (const text of boxes) expect(text.startsWith(`${title} [`), text).toBe(true);
+    }
+  });

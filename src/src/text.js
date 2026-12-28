@@ -14,11 +14,12 @@
     return o;
   }
 
-  function wrap(s, n) {
+  // breaks between words into lines of at most n, letters or what measure counts. A longer word has a line of its own
+  function wrap(s, n, measure = l => l.length) {
     const o = [''];
     for (const w of s.split(/\s+/)) {
       const l = o[o.length - 1];
-      if (l && (l + ' ' + w).length > n) o.push(w);
+      if (l && measure(l + ' ' + w) > n) o.push(w);
       else o[o.length - 1] = l ? l + ' ' + w : w;
     }
     return o.filter(Boolean);

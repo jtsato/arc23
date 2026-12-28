@@ -10,6 +10,7 @@
     BOX_WIDTH,
     BOX_HEIGHT,
     wrap,
+    emWidth,
     pathData,
     textGaps,
     fitFontSize,
@@ -88,15 +89,40 @@
     return id => ({ fill: theme.background, stroke: c(id), text: c(id), frame: c(id) });
   };
 
+  // The size of a title and the height of its line, and the smallest size of a title of more than two lines
+  const TITLE = { size: 17, line: 20, smallest: 10 };
+
+  // the width of a bold text of 1 px, for the fonts of any computer: capitals and wide letters take more than the others
+  const boldWidth = text => Math.max(text.normalize('NFC').length * 0.6, emWidth(text) * 1.1);
+
+  // The lines of a title in a width and a height: [text, size, height]. One that does not fit in two lines takes the
+  // largest letters that show it whole in up to three. One too long even for the smallest ends in an ellipsis.
+  function titleRows(title, w, room) {
+    const usual = wrap(title, Math.floor(w / 9.4));
+    if (usual.length <= 2) return usual.map(t => [t, fitFontSize(t, TITLE.size, w, 0.6), TITLE.line]);
+    const ratio = TITLE.line / TITLE.size,
+      fitted = [];
+    for (let size = TITLE.size; size >= TITLE.smallest; size -= 0.5) {
+      const lines = wrap(title, w / size, boldWidth);
+      if (lines.length <= 3 && lines.length * size * ratio <= room) fitted.push([lines, size]);
+    }
+    const isWithin = ([lines, size]) => lines.every(t => boldWidth(t) * size <= w);
+    // with a word too wide even for the smallest letters, only the line of that word gets smaller
+    let [lines, size] = fitted.find(isWithin) || fitted[0] || [wrap(title, w / TITLE.smallest, boldWidth), TITLE.smallest];
+    if (lines.length > 3) lines = [...lines.slice(0, 2), lines[2].replace(/[,;:.]+$/, '') + '…'];
+    return lines.map(t => [t, Math.min(size, w / boldWidth(t)), size * ratio]);
+  }
+
   // text lines of a box, already centered: [text, baseline y, size, bold]
   function c4TextLines(model, n, openLabel) {
     const [a, b, p] = TEXT_AREA[shapeOf(n.kind)],
       w = BOX_WIDTH - 2 * p,
-      titleLines = wrap(n.title, Math.floor(w / 9.4)).slice(0, 2),
       type = c4Type(model, n),
       o = [],
-      descriptionLines = wrap(n.description === n.tech ? '' : n.description, Math.floor(w / 6.7));
-    titleLines.forEach(t => o.push([t, fitFontSize(t, 17, w, 0.6), 20, 1]));
+      descriptionLines = wrap(n.description === n.tech ? '' : n.description, Math.floor(w / 6.7)),
+      // what the kind, a line of the description and the open label leave, and never less than two usual lines
+      room = BOX_HEIGHT - a - b - 16 - (descriptionLines.length ? 16 : 0) - (openLabel ? 17 : 0);
+    for (const [t, size, height] of titleRows(n.title, w, Math.max(room, 2 * TITLE.line))) o.push([t, size, height, 1]);
     const typeText = `[${type}${n.tech ? ': ' + n.tech : ''}]`;
     o.push([typeText, fitFontSize(typeText, 11.5, w, 0.55), 16, 0]);
     const fits = Math.max(
