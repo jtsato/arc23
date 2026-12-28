@@ -33,8 +33,8 @@ test('a new example is in the Menu, by its name in each language, and opens as i
   // the drawing of the first visit is still the first of the list
   await expect(page.locator('#title')).toHaveText('E-commerce Platform');
   await editor.menu('Examples');
-  await expect(page.locator('#examples [data-example]')).toHaveText(['E-commerce', 'Digital bank', 'Always-on agent', 'Small clinic']);
-  await expect(page.locator('#examples [data-example] svg')).toHaveCount(4);
+  await expect(page.locator('#examples [data-example]')).toHaveText(['E-commerce', 'Digital bank', 'Always-on agent', 'Internet Banking', 'Small clinic']);
+  await expect(page.locator('#examples [data-example] svg')).toHaveCount(5);
   await page.getByRole('menuitem', { name: 'Small clinic', exact: true }).click();
   await expect(editor.toast).toContainText('Small clinic example opened.');
   await expect(editor.box('Ward')).toBeVisible();
@@ -48,5 +48,5 @@ test('a new example is in the Menu, by its name in each language, and opens as i
   await page.getByRole('menuitemradio', { name: 'Português' }).click();
   await page.keyboard.press('Escape');
   await page.locator('#menu-examples').click();
-  await expect(page.locator('#examples [data-example]')).toHaveText(['E-commerce', 'Banco digital', 'Agente sempre ativo', 'Clínica pequena']);
+  await expect(page.locator('#examples [data-example]')).toHaveText(['E-commerce', 'Banco digital', 'Agente sempre ativo', 'Internet Banking', 'Clínica pequena']);
 });

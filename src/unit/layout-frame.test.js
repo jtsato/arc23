@@ -25,7 +25,7 @@ test('no arrow goes over the title of the frame, which stays inside it', () => {
         );
     count++;
   };
-  for (const name of ['ecommerce', 'digital-bank', 'always-on-agent']) {
+  for (const name of ['ecommerce', 'digital-bank', 'always-on-agent', 'internet-banking']) {
     const M = Arc23.parse(read(`example/${name}.arc`));
     for (const level of Arc23.levelsOf(M).filter(Boolean))
       for (const style of Arc23.STYLES)

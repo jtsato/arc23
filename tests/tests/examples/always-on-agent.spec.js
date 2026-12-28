@@ -18,8 +18,8 @@ for (const [language, examples, name, opened] of [
     await page.locator('#menu-button').click();
     await page.getByRole('menuitem', { name: examples, exact: true }).click();
     const icons = await page.locator('#examples [data-example] svg').evaluateAll(l => l.map(s => s.innerHTML));
-    expect(icons).toHaveLength(3);
-    expect(new Set(icons).size).toBe(3);
+    expect(icons).toHaveLength(4);
+    expect(new Set(icons).size).toBe(4);
     await page.getByRole('menuitem', { name, exact: true }).click();
     await expect(editor.toast).toContainText(opened);
     await expect(editor.code).toHaveValue(TEXT);

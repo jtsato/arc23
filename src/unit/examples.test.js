@@ -8,7 +8,7 @@ const test = require('node:test'),
 test('the examples of the editor are the ones in the example folder', () => {
   // node manual.js writes them
   const file = read(manual.EXAMPLES_FILE).replace(/\r\n/g, '\n');
-  assert.deepEqual(Arc23.EXAMPLES.map(e => e.id), ['ecommerce', 'digital-bank', 'always-on-agent']);
+  assert.deepEqual(Arc23.EXAMPLES.map(e => e.id), ['ecommerce', 'digital-bank', 'always-on-agent', 'internet-banking']);
   assert.equal(new Set(Arc23.EXAMPLES.map(e => e.icon)).size, Arc23.EXAMPLES.length, 'each one with its own icon');
   for (const { id, icon, name, opened, text } of Arc23.EXAMPLES) {
     assert.equal(text, read(`example/${id}.arc`).replace(/\r\n/g, '\n'), id);
@@ -41,7 +41,7 @@ test('the help at the top of the examples has its two lines in columns, joined b
 });
 
 test('in the examples, arrow texts are not behind boxes or over other texts', () => {
-  for (const name of ['ecommerce', 'digital-bank', 'always-on-agent']) {
+  for (const name of ['ecommerce', 'digital-bank', 'always-on-agent', 'internet-banking']) {
     const M = Arc23.parse(fs.readFileSync(path.join(TOOL, 'example', name + '.arc'), 'utf8'));
     for (const style of Arc23.STYLES)
       for (const direction of ['horizontal', 'vertical'])

@@ -10,7 +10,7 @@ const OTHERS = [
   'title "Loose"\ns = system "S" {\n a = web "A"\n b = service "B"\n c = queue "C"\n d = database "D"\n a --> b "Sends a very long sentence that takes several lines below the box of the drawing"\n}\n',
 ];
 const MODEL_TEXTS = [
-  ...['ecommerce', 'digital-bank', 'always-on-agent'].map(example),
+  ...['ecommerce', 'digital-bank', 'always-on-agent', 'internet-banking'].map(example),
   ...MODELS.map(name => model(name)),
   ...OTHERS,
 ];
