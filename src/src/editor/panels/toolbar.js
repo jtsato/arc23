@@ -295,10 +295,12 @@
     typesFrom = from;
   };
 
-  // Esc gives the focus back to where the key was pressed, or to More types. A box may have been drawn again since
+  // Esc gives the focus back to where the key was pressed, or to More types. A box may have been drawn again since, and a
+  // menu has closed: its button is the one to go back to
   const leaveTypes = () => {
     const box = typesFrom?.closest('#drawing .n'),
-      back = box ? boxElement(box.dataset.id) : typesFrom;
+      menu = typesFrom?.closest('[role=menu]'),
+      back = box ? boxElement(box.dataset.id) : menu ? document.querySelector(`[aria-controls="${menu.id}"]`) : typesFrom;
     toggleTypes(false);
     if (back && back !== document.body && back.checkVisibility()) back.focus({ preventScroll: true, focusVisible: true });
     else moreButton.focus();

@@ -282,3 +282,36 @@ test('opened with its button, More types gives the focus back to it', async ({ e
   await page.keyboard.press('Escape');
   await expect(more(page)).toBeFocused();
 });
+
+const MENUS = [
+  ['#cloud', '#clouds'],
+  ['#client', '#clients'],
+  ['#style-button', '#style-menu'],
+];
+for (const [width, height, menus] of [
+  [1440, 900, MENUS],
+  // lying down, with every button, and on a phone, where Client has no room
+  [700, 844, MENUS],
+  [390, 844, MENUS.filter(([id]) => id !== '#client')],
+])
+  test(`A in an open menu opens More types, and Esc goes back to the button of that menu, at ${width} x ${height}`, { tag: '@browsers' }, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(URL);
+    const { keyboard } = page;
+    await expect(bar(page)).toHaveAttribute('aria-orientation', width === 1440 ? 'vertical' : 'horizontal');
+    for (const [id, list] of menus) {
+      await page.locator(id).focus();
+      await keyboard.press('Enter');
+      await expect(page.locator(`${list} :focus`)).toHaveCount(1);
+      await keyboard.press('a');
+      await expect(page.locator(list)).toBeHidden();
+      await expect(search(page)).toBeFocused();
+      await keyboard.press('Escape');
+      await expect(page.locator('#types')).toBeHidden();
+      await expect(page.locator(id)).toBeFocused();
+      await expect(page.locator(id)).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+    }
+  });
