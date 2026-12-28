@@ -2,6 +2,19 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 54
+
+- **Hand** has a button in the toolbar, marked when it is the tool in use. On a phone, the types that stay longest are Service, Database and System
+- The toolbar is a single stop of `Tab`, with the arrow keys, `Home` and `End` inside it, and `A` opens **More types**
+- Closing the properties returns the focus to its box, `Enter` opens the box found by the search, and the list of `G` edits a connection, with `Ctrl+Enter` or a button
+- On a phone, the properties no longer cover the box being edited: the drawing goes up, and comes back when they close
+- No arrow passes behind another box in C4, nor runs along the border of the system in Sketch. In the copy to Excalidraw, the arrows that go around boxes keep their way
+- In the metadata, accents and spaces of a key are corrected, and a key that cannot be corrected waits in its field with the error
+- Positions and direction can be written inside a box with nothing in it
+- The legend of C4 Classic keeps its bands side by side, and no longer takes types off the toolbar
+- The list of shortcuts uses the width of the window. In code only, `Ctrl` with plus, minus and 0 changes the size of the page
+- The site is one file: it opens with one request instead of 93
+
 ## 53
 
 - Nothing changes on the screen. The CSS of the editor is now one file for each part of the screen, beside its code. Opened from the folder, the editor takes about 15 thousandths of a second more

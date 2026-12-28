@@ -72,9 +72,10 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `details` | Opening the inside of a box that has nothing yet |
 | `drag` | Moving boxes, the frame that grows, the empty corners, and 96 random drags: the box stops where the outline showed |
+| `empty-box` | Positions and direction written inside a box with nothing in it |
 | `focus-wait` | The half second before a box gets the focus, and what cancels it, with the clock of the test |
-| `hand` | Opening a box with one click of the hand, without opening it when dragging, and the double click |
-| `keyboard` | Going through the boxes and the levels with the keyboard, and the focus, which always shows |
+| `hand` | The button of the hand, opening a box with one click of the hand, without opening it when dragging, and the double click |
+| `keyboard` | Going through the boxes and the levels with the keyboard, the focus, which always shows, and its return from the panel |
 | `levels` | Entering and leaving a level: the two stages, their speed and what ends them |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
 | `paste-names` | Pasting beside a box of the same name |
@@ -88,12 +89,14 @@ The other parts of the interface: Menu, panel, lists and toolbar.
 
 | File | What it checks |
 | --- | --- |
-| `linked` | The list of connected boxes, with `G` |
+| `linked` | The list of connected boxes, with `G`, and editing a connection from it |
 | `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen |
 | `metadata` | Metadata in the text and compact panel, and nothing in the drawing |
+| `narrow-panel` | The panel on a phone: the drawing goes up with it, and comes back when it closes |
 | `recent` | The list of drawings and the drawing of each tab |
 | `search` | Finding a box and going to it |
 | `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
+| `toolbar` | The toolbar as a single stop of `Tab`, the arrow keys inside it, and `A` for More types |
 | `types` | The marked result in More types |
 
 ### `interface/`

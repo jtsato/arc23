@@ -29,7 +29,7 @@
       linkFrom: null,
       // box just added, still with the name of its kind
       newBox: '',
-      // the panel was opened with Ctrl+Enter, from the box in focus
+      // the box whose list of connected boxes opened the panel of an arrow, or false
       panelFromKeyboard: false,
       // the drawing is being made again, and the focus goes back to its box
       rebuilding: false,

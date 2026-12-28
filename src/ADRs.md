@@ -66,7 +66,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** arrows copied with many points get deformed when someone moves a box.
 **Decision:** the copy uses the connectors of Excalidraw itself, attached to the boxes.
-**Consequence:** the curve is not identical to the one in the editor, but the arrow follows the box.
+**Consequence:** the curve is not identical to the one in the editor, but the arrow follows the box. An arrow that goes around other boxes is an elbow arrow of Excalidraw with its middle segments fixed: without that, Excalidraw would find a way of its own, over the boxes, as soon as one moved.
 
 ## 12. The cloud is in the name of the kind, with no frame or mark
 
@@ -108,7 +108,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 
 **Context:** with the selection always on, it is easy to move a box by accident while navigating, and the panel opens at every click.
 **Decision:** the default only navigates, and a click opens a box with something inside. Selecting and moving need **Select** on.
-**Consequence:** editing costs one more click or key. Whoever does not know it may find it strange that a click does not select, and we chose not to show a message.
+**Consequence:** editing costs one more click or key. Whoever does not know it may find it strange that a click does not select, and we chose not to show a message: the toolbar shows the hand as the tool in use, in a button of its own.
 
 ## 19. Copying boxes takes text of the model
 

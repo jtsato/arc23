@@ -13,7 +13,7 @@ import { Editor, TOOL } from './helpers.js';
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUTPUT = path.resolve(process.argv[2] || path.join(here, '../docs/demo.gif'));
-const SIZE = { width: 960, height: 680 };
+const SIZE = { width: 960, height: 740 };
 const STEP = 50; // time of one frame of a movement, in ms
 
 const browser = await chromium.launch();
@@ -117,7 +117,6 @@ await box('Orders DB');
 await type('Stores orders');
 await hold(700);
 await page.keyboard.press('Escape'); // closes the panel
-await page.keyboard.press('v'); // back to Select
 await drawn();
 await hold(400);
 
