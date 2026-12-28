@@ -45,7 +45,7 @@ const openEmpty = async (e, text) => {
 test('the Menu has Change cloud, with an icon and the three clouds', async ({ editor: e }) => {
   await openEmpty(e, SURE);
   await menu(e);
-  await expect(option(e)).toHaveText('Change cloud');
+  await expect(option(e)).toHaveText('Change the cloud of the drawing');
   await expect(option(e).locator('svg')).toBeVisible();
   await expect(option(e)).toBeEnabled();
   await option(e).click();
@@ -73,7 +73,7 @@ test('it changes every level and every cloud, and only the types', { tag: '@brow
   expect(await e.text()).toBe(
     MIXED.replace('bigtable', 'cosmosdb').replace('sqs "Inbox"', 'servicebus "Inbox"'),
   );
-  await expect(e.page.locator('#cloud')).toHaveAccessibleName('Cloud: Azure');
+  await expect(e.page.locator('#cloud')).toHaveAccessibleName('Toolbar types: Azure');
 });
 
 test(
@@ -104,7 +104,7 @@ test('the toolbar passes to the chosen cloud, also when no box changes', async (
   await openEmpty(e, 'a = lambda "A"\n');
   await e.generic();
   await change(e, 'AWS');
-  await expect(e.page.locator('#cloud')).toHaveAccessibleName('Cloud: AWS');
+  await expect(e.page.locator('#cloud')).toHaveAccessibleName('Toolbar types: AWS');
   await expect(e.page.locator('#toolbar [data-kind="fargate"]')).toBeVisible();
   await expect(e.toast).toHaveText('Nothing to change to AWS.');
   await expect(panel(e)).toBeHidden();
@@ -241,7 +241,7 @@ test('in Portuguese', async ({ editor: e }) => {
   await menu(e);
   await e.page.locator('#menu-preferences').click();
   await e.page.getByRole('menuitemradio', { name: 'Português' }).click();
-  await expect(option(e)).toHaveText('Trocar de nuvem');
+  await expect(option(e)).toHaveText('Trocar a nuvem do desenho');
   await expect(panel(e)).toHaveAccessibleName('Troca para AWS');
   await expect(counts(e)).toHaveText('1 caixa mudou · 1 aproximada · 2 não mudaram');
   await expect(go(e, 'Jobs')).toContainText('Serviço → Fargate');

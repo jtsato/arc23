@@ -66,13 +66,25 @@
 #cloud[aria-expanded="true"] {
   border-color: var(--rule);
 }
-/* what the cloud and Client open: buttons side by side */
-.popup {
+/* what the cloud and Client open: buttons side by side, with a small title above them in the one of the cloud */
+.popup,
+.popup-row {
   display: flex;
   gap: var(--pad);
+}
+.popup {
   padding: var(--pad);
   width: max-content;
   z-index: 5;
+}
+#clouds {
+  flex-direction: column;
+}
+.popup-title {
+  padding: 2px var(--pad) 0;
+  color: var(--dim);
+  font-size: 13px;
+  white-space: nowrap;
 }
 .popup button {
   display: flex;

@@ -317,9 +317,9 @@ for (const theme of SYSTEM)
         await editor.menu('Export', 'Copy to Excalidraw');
         await expect(editor.toast).toBeVisible();
         await readable('message');
-        await editor.menu('Change cloud', 'AWS');
+        await editor.menu('Change the cloud of the drawing', 'AWS');
         await expect(page.locator('#change-cloud')).toBeVisible();
-        await readable('Change cloud');
+        await readable('Change the cloud of the drawing');
         await editor.write(TEXTS + 'shop -> nobody "Uses" // a comment\n');
         await expect(editor.status).toHaveClass('error');
         await press('Control+Home');

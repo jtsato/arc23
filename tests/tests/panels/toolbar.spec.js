@@ -120,7 +120,7 @@ test('the focus stays in its position when a drawing brings another cloud', asyn
   await editor.generic();
   await editor.button('Database').focus();
   await openFile(page, 'a = fargate "A"\n');
-  await expect(page.locator('#cloud')).toHaveAccessibleName('Cloud: AWS');
+  await expect(page.locator('#cloud')).toHaveAccessibleName('Toolbar types: AWS');
   await expect(editor.button('RDS')).toBeFocused();
   await expect(bar(page).locator('[tabindex="0"]')).toHaveText('RDS');
   // Client is the same button in every cloud
@@ -128,13 +128,13 @@ test('the focus stays in its position when a drawing brings another cloud', asyn
   await page.keyboard.press('ArrowUp');
   await expect(editor.button('Client')).toBeFocused();
   await openFile(page, 'a = cloudrun "A"\n');
-  await expect(page.locator('#cloud')).toHaveAccessibleName('Cloud: GCP');
+  await expect(page.locator('#cloud')).toHaveAccessibleName('Toolbar types: GCP');
   await expect(editor.button('Client')).toBeFocused();
   // with the focus somewhere else, only the stop goes to the new button
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Tab');
   await openFile(page, 'a = containerapps "A"\n');
-  await expect(page.locator('#cloud')).toHaveAccessibleName('Cloud: Azure');
+  await expect(page.locator('#cloud')).toHaveAccessibleName('Toolbar types: Azure');
   expect(await inBar(page)).toBeNull();
   await expect(bar(page).locator('[tabindex="0"]')).toHaveText('Container Apps');
 });

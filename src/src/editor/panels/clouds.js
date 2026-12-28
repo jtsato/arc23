@@ -51,13 +51,15 @@
     selector.innerHTML = faceOf(cloud());
     selector.setAttribute('aria-label', t('cloud.selector', { name: cloud()?.name || t('cloud.generic') }));
     list.setAttribute('aria-label', t('cloud.list'));
-    list.innerHTML = [{ id: '', fullName: t('cloud.generic') }, ...CLOUD_LIST]
+    // the title is for the eye, as the name of the list says the same
+    const row = [{ id: '', fullName: t('cloud.generic') }, ...CLOUD_LIST]
       .map(
         c =>
           // Generic and a cloud with no color do not take the one of the chosen cloud, which is around them
           `<button type="button" role="menuitemradio" tabindex="-1" data-cloud="${c.id}" aria-label="${escapeXml(c.fullName)}" aria-checked="${c.id === chosen}" style="--cloud: ${themed(c.color) || 'initial'}">${faceOf(c)}</button>`,
       )
       .join('');
+    list.innerHTML = `<div class="popup-title" aria-hidden="true">${escapeXml(t('cloud.list'))}</div><div class="popup-row" role="none">${row}</div>`;
   };
 
   // the types of a cloud between the ones that are in every toolbar, each in the position of the generic one most like it

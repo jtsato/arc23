@@ -248,7 +248,7 @@ test('Change cloud keeps the cursor at the same point of the text', async ({ edi
   await editor.button('Menu').click();
   await editor.page.locator('#menu-cloud').click();
   await editor.page.locator('#change-cloud-menu').getByRole('menuitem', { name: 'AWS', exact: true }).click();
-  await expect(editor.page.locator('#cloud')).toHaveAccessibleName('Cloud: AWS');
+  await expect(editor.page.locator('#cloud')).toHaveAccessibleName('Toolbar types: AWS');
   const text = await editor.text();
   expect(text).toContain('fargate');
   const c = await caret(editor);

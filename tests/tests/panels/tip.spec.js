@@ -58,7 +58,7 @@ test('it shows with the focus of the keyboard, and Esc closes it and still goes 
   await expect(button(editor, 'Connect')).toBeFocused();
   await expect(tip(editor)).toHaveText('ConnectL');
   await editor.page.keyboard.press('ArrowDown');
-  await expect(tip(editor)).toHaveText('Cloud: Generic');
+  await expect(tip(editor)).toHaveText('Toolbar types: Generic');
   await editor.page.keyboard.press('ArrowDown');
   await expect(tip(editor)).toHaveText('Person');
   await editor.page.keyboard.press('Escape');

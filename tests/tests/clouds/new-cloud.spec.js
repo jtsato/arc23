@@ -48,7 +48,7 @@ test('a new cloud is in the toolbar, in More types, in the panel and in the auto
     'Microsoft Azure',
   ]);
   await page.getByRole('menuitemradio', { name: 'Nimbus Cloud' }).click();
-  await expect(page.locator('#cloud')).toHaveAccessibleName('Cloud: Nimbus');
+  await expect(page.locator('#cloud')).toHaveAccessibleName('Toolbar types: Nimbus');
   await expect(page.locator('#toolbar [data-kind]')).toHaveText(['Person', 'System', 'Nimbus Run', 'Nimbus DB', 'External']);
 
   // More types, with the chosen cloud first
@@ -76,7 +76,7 @@ test('a new cloud is in the toolbar, in More types, in the panel and in the auto
 
   // Change cloud only offers the clouds of its table
   await editor.write('a = service "A"\n');
-  await editor.menu('Change cloud');
+  await editor.menu('Change the cloud of the drawing');
   await expect(page.locator('#change-cloud-menu [data-change-cloud]')).toHaveText(['GCP', 'AWS', 'Azure']);
 });
 

@@ -393,9 +393,11 @@
       const origin = $('canvas').getBoundingClientRect(),
         r = button.getBoundingClientRect(),
         lying = isNarrow(),
-        inside = (v, room) => Math.max(4, Math.min(v, room - 4));
+        inside = (v, room) => Math.max(4, Math.min(v, room - 4)),
+        // a title goes above the line of the button, and the items stay beside it
+        above = itemsOf()[0].offsetTop - list.firstElementChild.offsetTop;
       list.style.left = inside((lying ? r.left : r.right + 8) - origin.left, origin.width - list.offsetWidth) + 'px';
-      list.style.top = inside((lying ? r.bottom + 8 : r.top) - origin.top, origin.height - list.offsetHeight) + 'px';
+      list.style.top = inside((lying ? r.bottom + 8 : r.top - above) - origin.top, origin.height - list.offsetHeight) + 'px';
       (list.querySelector('[aria-checked=true]') || itemsOf()[0]).focus();
     };
 

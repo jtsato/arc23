@@ -15,7 +15,7 @@ const choose = async (e, name) => {
   await selector(e).click();
   await e.page.getByRole('menuitemradio', { name }).click();
 };
-const isCloud = (e, name) => expect(selector(e)).toHaveAccessibleName('Cloud: ' + name);
+const isCloud = (e, name) => expect(selector(e)).toHaveAccessibleName('Toolbar types: ' + name);
 const newDrawing = async e => {
   await e.button('Menu').click();
   await e.menuItem('New').click();
@@ -115,7 +115,7 @@ test('the four bars have eleven buttons of types, the pair of each one in the sa
       .evaluateAll(l => l.map(b => b.getAttribute('aria-label') || b.textContent));
   for (const [i, [, short, types]] of BARS.entries()) {
     await choose(editor, CLOUD_NAMES[i]);
-    expect(await names()).toEqual(['Hand', 'Select', 'Connect', 'Cloud: ' + short, ...types, 'More types']);
+    expect(await names()).toEqual(['Hand', 'Select', 'Connect', 'Toolbar types: ' + short, ...types, 'More types']);
   }
 });
 
@@ -339,7 +339,7 @@ test('in Portuguese, with the names of the products as they are', async ({ edito
   await editor.button('Menu').click();
   await editor.menuItem('Preferences').click();
   await editor.page.getByRole('menuitemradio', { name: 'Português' }).click();
-  await expect(selector(editor)).toHaveAccessibleName('Nuvem: Genérico');
+  await expect(selector(editor)).toHaveAccessibleName('Tipos da barra: Genérico');
   await selector(editor).click();
   await expect(editor.page.locator('#clouds button')).toHaveText(['', 'GCP', 'AWS', 'Azure']);
   for (const [i, name] of ['Genérico', ...CLOUD_NAMES.slice(1)].entries())
@@ -918,7 +918,7 @@ test('Menu > Change cloud has the effect too', async ({ editor }) => {
   await openEmpty(editor, GCP);
   await choose(editor, CLOUD_NAMES[1]);
   await moving(editor);
-  await editor.menu('Change cloud', /AWS/);
+  await editor.menu('Change the cloud of the drawing', /AWS/);
   await isCloud(editor, 'AWS');
   expect(await effect(editor)).toEqual(cascade(AWS));
   await finish(editor);
@@ -945,7 +945,7 @@ test('opening the page or a drawing, another language and the same cloud move no
   await choose(editor, CLOUD_NAMES[2]);
   await editor.menu('Preferences');
   await editor.page.getByRole('menuitemradio', { name: 'Português' }).click();
-  await expect(selector(editor)).toHaveAccessibleName('Nuvem: AWS');
+  await expect(selector(editor)).toHaveAccessibleName('Tipos da barra: AWS');
   expect(await started(editor)).toBe(0);
 });
 
@@ -1432,4 +1432,53 @@ for (const [locale, web, mobile] of [
       await expect(page.locator('#box-kind option:checked')).toHaveText(mobile);
       await expect(page.locator('#source')).toHaveValue(/= mobile "/);
     });
+  });
+
+// the two choices of a cloud say what each one changes: the types that the toolbar offers, or the drawing
+for (const [language, button, title, menu, generic] of [
+  ['en', 'Toolbar types: ', 'Types for new boxes', 'Change the cloud of the drawing', 'Generic'],
+  ['pt', 'Tipos da barra: ', 'Tipos para novas caixas', 'Trocar a nuvem do desenho', 'Genérico'],
+])
+  test.describe(`the names of the two choices of a cloud, in ${language}`, () => {
+    for (const [width, height] of [
+      [1280, 800],
+      [390, 844],
+    ])
+      test(`say what each one changes, whole, at ${width} px`, { tag: '@browsers' }, async ({ editor }) => {
+        const { page } = editor,
+          list = page.locator('#clouds');
+        await page.setViewportSize({ width, height });
+        await editor.open('a = system "A" {\n  b = lambda "B"\n}\n');
+        await page.evaluate(l => document.querySelector(`[data-language=${l}]`).click(), language);
+        // a text of the page, with all of it inside its element and the window
+        const isWhole = async (place, text) => {
+          await expect(place).toHaveText(text);
+          await expect(place).toBeInViewport({ ratio: 1 });
+          expect(await place.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+        };
+        for (const [id, face, name] of [
+          ['', '', generic],
+          ['aws', 'AWS', 'AWS'],
+          ['azure', 'Azure', 'Azure'],
+          ['gcp', 'GCP', 'GCP'],
+        ]) {
+          await selector(editor).click();
+          await expect(list).toHaveAttribute('aria-label', title);
+          await isWhole(list.locator('.popup-title'), title);
+          // above the row, which stays beside the button or under it
+          const at = await list.evaluate(l => {
+            const [title, row, first, button] = ['.popup-title', '.popup-row', '[data-cloud]'].map(s => l.querySelector(s)).concat(document.querySelector('#cloud')).map(e => e.getBoundingClientRect());
+            return { above: title.bottom <= row.top + 1, inRow: Math.abs(first.top - button.top) < 8, under: title.top > button.bottom };
+          });
+          expect(at).toMatchObject({ above: true, [width > 860 ? 'inRow' : 'under']: true });
+          await list.locator(`[data-cloud="${id}"]`).click();
+          await expect(selector(editor)).toHaveAccessibleName(button + name);
+          // what the button shows is as before
+          await expect(selector(editor)).toHaveText(face);
+          await expect(selector(editor).locator('svg')).toHaveCount(face ? 0 : 1);
+        }
+        await page.locator('#menu-button').click();
+        await isWhole(page.locator('#menu-cloud span'), menu);
+        await expect(page.locator('#menu-cloud')).toBeEnabled();
+      });
   });

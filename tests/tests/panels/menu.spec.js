@@ -28,7 +28,7 @@ test('the items, in order, and nothing else', async ({ editor }) => {
     '---',
     'Save model',
     'Export',
-    'Change cloud',
+    'Change the cloud of the drawing',
     '---',
     'Preferences',
     '---',
