@@ -377,3 +377,42 @@ for (const reducedMotion of ['no-preference', 'reduce'])
       await found(editor, title, title);
     }
   });
+
+// what a press began in a level ends with it: the box pressed is not there any more
+for (const motion of ['reduce', 'no-preference'])
+  for (const [way, leave] of [
+    ['Esc', page => page.keyboard.press('Escape')],
+    ['the Back button', page => page.goBack()],
+  ])
+    for (const what of ['a box', 'a box in the air', 'the background'])
+      test(`leaving by ${way} with ${what} pressed ends the gesture, with motion ${motion}`, { tag: '@browsers' }, async ({ editor }) => {
+        const text = 'a = system "A" {\n b = web "B"\n c = web "C"\n}\n',
+          { page } = editor,
+          { mouse } = page;
+        await editor.open(text);
+        await editor.enter('A');
+        await editor.useSelect();
+        await page.emulateMedia({ reducedMotion: motion });
+        const b = await editor.box('B').boundingBox(),
+          d = await editor.drawing.boundingBox(),
+          [x, y] = what === 'the background' ? [d.x + d.width - 60, d.y + 60] : [b.x + b.width * 0.2, b.y + b.height * 0.55];
+        await mouse.move(x, y);
+        await mouse.down();
+        if (what === 'a box in the air') {
+          await mouse.move(x + 40, y + 30, { steps: 3 });
+          await expect(editor.drawing.locator('.n.dragging')).toHaveCount(1);
+        }
+        // the first Esc only puts the box back, or ends the rectangle that a press on the background begins
+        if (way === 'Esc' && what !== 'a box') await page.keyboard.press('Escape');
+        await leave(page);
+        for (let i = 1; i <= 4; i++) await mouse.move(x - i * 15, y + i * 10);
+        await expect.poll(() => editor.level()).toBe('Overview');
+        for (let i = 1; i <= 4; i++) await mouse.move(x - 60 - i * 15, y + i * 10);
+        await expect(editor.drawing.locator('.n.dragging, .lasso')).toHaveCount(0);
+        await expect(editor.toast).toBeHidden();
+        await mouse.up();
+        await expect(editor.panel).toBeHidden();
+        expect(await editor.text()).toBe(text);
+        // and the next press is one as always
+        await editor.select('A');
+      });

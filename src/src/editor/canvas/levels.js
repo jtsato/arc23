@@ -95,6 +95,8 @@
       arrived?.();
       return move?.();
     }
+    // what a button still held had begun is of the level left behind. Every other change of level ends it in update
+    editor.endGesture();
     state.found = '';
     state.goingTo = target;
     editor.focusBox();
