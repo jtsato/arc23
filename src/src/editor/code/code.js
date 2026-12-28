@@ -573,6 +573,7 @@
     main.classList.toggle('screen-diagram-only', mode === 'diagram');
     main.classList.toggle('code-hidden', mode === 'diagram');
     state.screenMode = mode;
+    if (state.scene) editor.sayEmptyLevel();
     for (const [name, button] of Object.entries(screenButtons)) button.setAttribute('aria-pressed', name === mode);
     if (userChoice) save('screenMode', mode);
     if (hadFocus && mode === 'diagram') screenButtons.diagram.focus();

@@ -1,6 +1,6 @@
 // What is selected, and the outlines drawn over the diagram.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { editor, BOX_WIDTH, BOX_HEIGHT, escapeXml, wrapEven } = Arc23;
   const { state, $, drawing, animateTo, slideTo, headedTo, freePart, isNarrow, fitView, isFitted, t, readSaved, save } = editor;
 
   // The frame of an empty level repeats the box of that level, and on screen it is that box (boxTheFrame): everything
@@ -79,6 +79,27 @@
     const parts = [...drawing.children].filter(el => !el.matches('.n, .g, #overlay'));
     border.before(group);
     group.append(...parts);
+    writeEmptyNote(group, bottom);
+  }
+
+  // Under the data of the empty level, what to do in it. It is of the screen only, so the page writes it and not the
+  // styles, and out of the group of the box, as it is no data of it. A screen reader hears it from #level-status
+  function writeEmptyNote(box, bottom) {
+    const LINE = 17,
+      data = [...box.querySelectorAll('text, tspan')].filter(el => el.hasAttribute('y')),
+      last = data.reduce((a, b) => (+b.getAttribute('y') > +a.getAttribute('y') ? b : a)),
+      lines = wrapEven(t('status.emptyLevel'), 32),
+      // near the data, and never under the edge of the frame when they take most of it
+      y = Math.min(+last.getAttribute('y') + 2 * LINE, bottom - 16 - LINE * (lines.length - 1)),
+      note = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    note.setAttribute('class', 'empty-note');
+    note.setAttribute('aria-hidden', 'true');
+    // the color of the data is readable on each style and theme
+    note.setAttribute('fill', last.closest('[fill]').getAttribute('fill'));
+    note.innerHTML = `<text text-anchor="middle" font-size="13">${lines
+      .map((l, i) => `<tspan x="${last.getAttribute('x')}" y="${y + i * LINE}">${escapeXml(l)}</tspan>`)
+      .join('')}</text>`;
+    box.after(note);
   }
 
   // how long, in ms, the mouse or the focus of the keyboard stays on a box before it gets the focus on screen
