@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 55
+
+- Changing the cloud changes the icons of the toolbar one after the other, to show that the types are others. With reduced motion, they only fade in
+
 ## 54
 
 - **Hand** has a button in the toolbar, marked when it is the tool in use. On a phone, the types that stay longest are Service, Database and System
