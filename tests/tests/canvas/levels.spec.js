@@ -413,6 +413,15 @@ for (const motion of ['reduce', 'no-preference'])
         await mouse.up();
         await expect(editor.panel).toBeHidden();
         expect(await editor.text()).toBe(text);
-        // and the next press is one as always
+        // and the next press is one as always, once the way to the other level has ended: a box measured on the way is
+        // clicked in another place
+        let last;
+        await expect
+          .poll(async () => {
+            const before = last;
+            last = JSON.stringify(await editor.box('A').boundingBox());
+            return last === before;
+          })
+          .toBe(true);
         await editor.select('A');
       });
