@@ -225,7 +225,8 @@
     }
   }
 
-  // fades what is not linked to the box, and starts its pulses; with no box, all goes back to normal
+  // fades what is not linked to the box, starts its pulses and, in a small drawing, shows its texts (label.js); with no box,
+  // all goes back to normal
   const showFocus = id => {
     focusedBox = id;
     const near = new Set([id]);
@@ -239,6 +240,7 @@
     });
     drawing.querySelectorAll('.n').forEach(n => n.classList.toggle('faded', !!id && !near.has(n.dataset.id)));
     runPulses();
+    editor.labelBox(id);
   };
 
   // The box the person is on, with the mouse or with the keyboard: it gets the focus on screen after the wait, and the
@@ -286,7 +288,7 @@
 
   reducedMotion.addEventListener('change', runPulses);
 
-  drawing.addEventListener('pointerleave', dropMouseFocus);
+  drawing.addEventListener('pointerleave', e => editor.isOnLabel(e) || dropMouseFocus());
 
   // whoever goes through the boxes with the keyboard sees the same
   const holdBox = (id, ringOnly) => {
@@ -473,14 +475,23 @@
     // other wait
     dropMouseFocus();
     const lit = focusedBox;
-    change();
+    // some browsers tell that a box lost the focus when it leaves the page
+    state.rebuilding = true;
+    try {
+      change();
+    } finally {
+      state.rebuilding = false;
+    }
     if (kept) giveFocus(old, from, moved);
     if (!lit) return;
     if (ringedBox === lit && boxElement(lit)) {
       clearTimeout(waiting);
       waitedBox = lit;
       showFocus(lit);
-    } else if (waitedBox === lit) focusBox();
+    } else {
+      if (waitedBox === lit) focusBox();
+      editor.labelBox(focusedBox);
+    }
   };
 
   // after a new drawing, the focus of the keyboard goes to its box

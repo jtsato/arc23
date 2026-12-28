@@ -24,6 +24,7 @@
     // the boxes move away from under a still mouse
     if (box !== drawing.getAttribute('viewBox')) editor.dropMouseFocus?.();
     drawing.setAttribute('viewBox', box);
+    editor.placeLabel?.();
     const percent = Math.round((drawing.clientWidth / v[2]) * 100) + '%';
     // not in every step of an animation, but only when it changes
     if ($('zoom-level').textContent === percent) return;

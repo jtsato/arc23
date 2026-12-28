@@ -170,7 +170,13 @@ test('the focus stays on the box when the drawing is made again', async ({ edito
   await showsRing(editor, 'Up');
 });
 
+// A window where the level of Digital bank opens with 50% of zoom or more. Below that, a box that keeps the focus for half
+// a second shows its label (box-label.spec.js), and the first Esc only closes it: the tests would depend on the time
+const LARGE = { width: 1920, height: 1080 },
+  hasNoLabel = async e => expect(parseInt(await e.page.locator('#zoom-level').textContent())).toBeGreaterThanOrEqual(50);
+
 test('the focus follows the levels: into the box, and back to it', async ({ editor }) => {
+  await editor.page.setViewportSize(LARGE);
   await editor.open(model('three-levels'));
   await enterDiagram(editor);
   await editor.box('Digital bank').focus();
@@ -179,6 +185,7 @@ test('the focus follows the levels: into the box, and back to it', async ({ edit
   await press(editor, 'Enter');
   await expect.poll(() => editor.level()).toBe('Overview > Digital bank');
   await expect(ring(editor)).toHaveCount(1);
+  await hasNoLabel(editor);
   // Ctrl+Enter turned Select on, which does not keep Esc from going up
   await press(editor, 'Escape');
   await expect.poll(() => editor.level()).toBe('Overview');
@@ -197,6 +204,7 @@ const pressed = (e, name) => expect(e.button(name)).toHaveAttribute('aria-presse
 
 for (const tool of ['the hand', 'Select'])
   test(`Enter opens a box with contents with ${tool}, which stays, and focuses its first box`, async ({ editor }) => {
+    await editor.page.setViewportSize(LARGE);
     await editor.open(model('three-levels'));
     if (tool === 'Select') await editor.useSelect();
     await enterDiagram(editor);
@@ -209,6 +217,7 @@ for (const tool of ['the hand', 'Select'])
       await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'false');
       await expect(editor.button('Connect')).toHaveAttribute('aria-pressed', 'false');
     }
+    await hasNoLabel(editor);
     // one Esc goes up, to the box that was left, and the tool stays
     await press(editor, 'Escape');
     await at(editor, 'Overview', 'Digital bank');
@@ -279,11 +288,13 @@ for (const key of ['Control+Enter', 'Meta+Enter'])
   });
 
 test('the space bar on a focused box does as Enter, and held after a click gives the hand', async ({ editor }) => {
+  await editor.page.setViewportSize(LARGE);
   await editor.open(model('three-levels'));
   await enterDiagram(editor);
   await editor.box('Digital bank').focus();
   await press(editor, 'Space');
   await at(editor, 'Overview > Digital bank', await firstBox(editor));
+  await hasNoLabel(editor);
   await press(editor, 'Escape');
   await at(editor, 'Overview', 'Digital bank');
   // after the mouse, the space bar is for the hand

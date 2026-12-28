@@ -113,7 +113,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/icons` | The icons of the buttons, menus and lists. In `editor.html`, `<ui-icon name="…">` is replaced by its drawing as the page is read. It is the first one to load |
 | `editor/start` | Starts the editor. It is the last one to load |
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
-| `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `positions`, `connections`, `clipboard` and `pulse` (the light on the arrows) |
+| `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `positions`, `connections`, `clipboard`, `pulse` (the light on the arrows) and `label` (the texts of a box in a small drawing) |
 | `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked` and `shortcuts`. `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
 | `editor/base.css` and the other `.css` | The look of the screen. See [The look of the screen](#the-look-of-the-screen) |
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
@@ -131,7 +131,7 @@ Each part has its own file. `editor.html` links them in this order, and a test, 
 | 1 | `base.css` | Colors, sizes, buttons, fields, focus, floating groups, icons, and the places of the code and of the drawing |
 | 2 | `panels/menu.css` | The top bar, with the levels, the screen modes and the styles, and the Menu |
 | 3 | `code/code.css` | The code, its messages, the divider and the autocomplete |
-| 4 | `canvas/canvas.css` | The drawing, its cursors, the pulse of the arrows and the zoom |
+| 4 | `canvas/canvas.css` | The drawing, its cursors, the pulse of the arrows, the label of a box and the zoom |
 | 5 | `panels/toolbar.css` | The toolbar, undo and redo, the menus of the cloud and of Client, and the names of the tools |
 | 6 | `panels/legend.css` | The legend |
 | 7 | `panels/panel.css` | The properties |

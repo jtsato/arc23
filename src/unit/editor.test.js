@@ -121,6 +121,7 @@ test('with only the code on the screen, the zoom keys are of the browser, and th
 // others, why it does not. A new listener makes the test below fail: its key goes in the table, and the number changes here
 const KEY_LISTENERS = {
   keyboard: [4, 'the table itself'],
+  'canvas/label': [1],
   'canvas/levels': [1, 'any key ends the way to another level, and then does what the table says'],
   'canvas/pointer': [1],
   'code/code': [3],

@@ -172,6 +172,7 @@
         { keys: 'A', does: 'keys.types', on: ['a'], when: letter, run: addByKey },
         { keys: 'keys.space', does: 'keys.hand', place: 'hold', code: 'Space', when: givesHand, run: holdHand },
         { keys: 'Esc', does: 'keys.clear', on: ['escape'], run: escape, native: true },
+        { keys: 'Esc', hidden: 'closes the label of a box in a small drawing, and nothing else, as the name of a button', by: 'canvas/label' },
         { keys: '?', does: 'keys.list', on: ['?'], when: outOfField, run: () => editor.openShortcuts() },
         {
           keys: '?',

@@ -176,6 +176,8 @@
         </div>
         <!-- the name of the tool under the pointer or with the focus, which the screen reader takes from the button -->
         <div id="tip" aria-hidden="true" hidden></div>
+        <!-- the texts of a box, in a small drawing, which the screen reader takes from the box -->
+        <div id="box-label" aria-hidden="true" hidden><div></div></div>
         <div id="types" class="float" hidden>
           <input id="types-search" type="search" placeholder="Search types" aria-label="Search types" data-i18n-placeholder="types.search" data-i18n-label="types.search" role="combobox" aria-expanded="true" aria-controls="types-list" autocomplete="off" />
           <div id="types-list" role="listbox" aria-label="Types found" data-i18n-label="types.found"></div>
@@ -311,6 +313,7 @@
     <script src="src/editor/canvas/pulse.js"></script>
     <script src="src/editor/panels/list.js"></script>
     <script src="src/editor/canvas/selection.js"></script>
+    <script src="src/editor/canvas/label.js"></script>
     <script src="src/editor/panels/recent.js"></script>
     <script src="src/editor/code/code.js"></script>
     <script src="src/editor/code/complete.js"></script>

@@ -1018,6 +1018,19 @@ const UNSHOWN = {
     await e.page.keyboard.press('Space');
     await expect.poll(() => e.level()).toBe('Overview > Shop');
   },
+  // it closes the label, and leaves the level as it is
+  'canvas/label Esc': async e => {
+    const label = e.page.locator('#box-label');
+    await e.enter('Shop');
+    await e.page.mouse.move(0, 0);
+    while (parseInt(await e.page.locator('#zoom-level').textContent()) >= 50) await e.page.keyboard.press('Control+-');
+    await e.drawing.locator('.n').first().hover();
+    await e.waitFocus();
+    await expect(label).toBeVisible();
+    await e.page.keyboard.press('Escape');
+    await expect(label).toBeHidden();
+    expect(await e.level()).toBe('Overview > Shop');
+  },
   // the new line keeps the indentation
   'code/code Enter': async e => {
     await e.write('s = system "S" {');
