@@ -3,6 +3,9 @@ title "Always-on agent"
 // https://claude.com/resources/articles/building-always-on-agents
 // The article describes the pattern without naming products. Protocols appear only where it mentions them or the term is direct.
 
+// Box.......: name = kind "Title" "Description" "Technology"
+// Connection: source -> target "Sentence that links the two" "Protocol"
+
 user = person "User" "Talks to it and approves actions"
 sources = external "Event sources" "Webhooks and background jobs"
 

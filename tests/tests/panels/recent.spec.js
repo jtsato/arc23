@@ -46,13 +46,14 @@ test('new, example and switching: nothing is lost, and the open one stays on top
 });
 
 test(
-  'the Menu has the two examples, and one that nobody changed does not stay in the list',
+  'the Menu has the three examples, and one that nobody changed does not stay in the list',
   { tag: '@browsers' },
   async ({ editor }) => {
     await editor.open('title "Mine"\n');
     for (const [item, title] of [
       ['Digital bank', 'Digital Bank'],
       ['E-commerce', 'E-commerce Platform'],
+      ['Always-on agent', 'Always-on agent'],
     ]) {
       await editor.menu('Examples', item);
       await expect(editor.page.getByRole('heading', { level: 1 })).toHaveText(title);

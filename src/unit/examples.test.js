@@ -8,7 +8,8 @@ const test = require('node:test'),
 test('the examples of the editor are the ones in the example folder', () => {
   // node manual.js writes them
   const file = read(manual.EXAMPLES_FILE).replace(/\r\n/g, '\n');
-  assert.deepEqual(Arc23.EXAMPLES.map(e => e.id), ['ecommerce', 'digital-bank']);
+  assert.deepEqual(Arc23.EXAMPLES.map(e => e.id), ['ecommerce', 'digital-bank', 'always-on-agent']);
+  assert.equal(new Set(Arc23.EXAMPLES.map(e => e.icon)).size, Arc23.EXAMPLES.length, 'each one with its own icon');
   for (const { id, icon, name, opened, text } of Arc23.EXAMPLES) {
     assert.equal(text, read(`example/${id}.arc`).replace(/\r\n/g, '\n'), id);
     assert.ok(icon && name.en && name.pt && opened.en && opened.pt, id);

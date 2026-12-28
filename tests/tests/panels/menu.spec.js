@@ -35,7 +35,7 @@ test('the items, in order, and nothing else', async ({ editor }) => {
     'Language manual',
   ]);
   await editor.menuItem('Examples').click();
-  expect(await shown(menu(editor, 'Examples'))).toEqual(['E-commerce', 'Digital bank']);
+  expect(await shown(menu(editor, 'Examples'))).toEqual(['E-commerce', 'Digital bank', 'Always-on agent']);
   await editor.menuItem('Export').click();
   await expect(menu(editor, 'Examples')).toBeHidden();
   expect(await shown(menu(editor, 'Export'))).toEqual([
@@ -183,7 +183,7 @@ test('keyboard: arrows, Enter and Esc, one level at a time', async ({ editor }) 
   await press(editor, 'ArrowDown', 'ArrowRight');
   await expect(editor.menuItem('E-commerce')).toBeFocused();
   await press(editor, 'ArrowUp');
-  await expect(editor.menuItem('Digital bank')).toBeFocused();
+  await expect(editor.menuItem('Always-on agent')).toBeFocused();
   await press(editor, 'ArrowLeft');
   await expect(editor.menuItem('Examples')).toBeFocused();
   await expect(menu(editor, 'Examples')).toBeHidden();
@@ -287,6 +287,7 @@ for (const width of [1440, 390])
       ['new', 'open', 'recent', 'examples', 'download', 'export', 'cloud', 'preferences', 'manual', 'png', 'excalidraw', 'drawio', 'copy'].concat(
         'example-ecommerce',
         'example-digital-bank',
+        'example-always-on-agent',
       ),
     );
     for (const o of withIcon) expect(o.icon, o.id).toEqual([20, 20, 'true']);
