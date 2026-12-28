@@ -2,6 +2,21 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 57
+
+- **Auto-arrange** acts at once, with no question, and says what it removed. One undo brings it back
+- The model and the image are saved with the title of the drawing in their names
+- An empty level says what to do in it, also in **Diagram only**
+- With the finger, the messages say to use Undo and not `Ctrl+Z`, and the help explains the gestures. On a narrow screen, the legend fades where there is more to see
+- With **Select**, two fingers zoom until they lift, and the box under them stays where it is
+- The button of the cloud says that it changes the types of the toolbar, and the Menu says that it changes the cloud of the drawing
+- In Portuguese, a box with something inside says "Abrir: 3 partes". The images stay in English
+- Undo and redo take away the message of the change that they undo
+- **Menu > Examples** has a third example, the always-on agent, and the help at the top of the examples is aligned with dots
+- Screen readers and voice control: the name of each box has all the text seen in it, and the zoom button says its percentage
+- The Menu shows the date and the time of the version
+- The MIT license was removed. The font of Sketch keeps its own
+
 ## 56
 
 - The button of the cloud has the color of its cloud, and opens the clouds side by side. A light and small stars go along the toolbar when the cloud changes

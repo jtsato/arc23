@@ -68,7 +68,10 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system |
 | `box-names` | A new box whose title would take the name of another |
-| `center` | The drawing in the middle after each change, the Auto-arrange question and the zoom menu |
+| `center` | The drawing in the middle after each change, Auto-arrange and what it says, and the zoom menu |
+| `accessible-names` | The name of each box and of the zoom has the text seen in them |
+| `empty-level` | What an empty level says on screen, and that no image or copy has it |
+| `pinch` | Two fingers with each tool, on the background and on a box. Only in Chromium, which can send real touches |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `details` | Opening the inside of a box that has nothing yet |
 | `drag` | Moving boxes, the frame that grows, the empty corners, and 96 random drags: the box stops where the outline showed |
@@ -96,6 +99,7 @@ The other parts of the interface: Menu, panel, lists and toolbar.
 | `recent` | The list of drawings and the drawing of each tab |
 | `search` | Finding a box and going to it |
 | `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
+| `fingers` | The messages, the gestures of the help and the legend, where the pointer is the finger |
 | `toolbar` | The toolbar as a single stop of `Tab`, the arrow keys inside it, and `A` for More types |
 | `types` | The marked result in More types |
 
@@ -163,6 +167,7 @@ The image and the copies to other tools.
 | `legend-copy` | The legend in the copies to Excalidraw and draw.io |
 | `new-export` | Two invented exports, added to a copy of the tool with their files and their lines, appear in every place they should |
 | `png` | The image of the open level, made by the browser |
+| `file-names` | The names of the model and of the image, from the title |
 
 ### `locales/`
 
@@ -180,6 +185,7 @@ The examples of the Menu.
 | File | What it checks |
 | --- | --- |
 | `new-example` | An invented example, added to a copy of the tool with its own file and its line, appears in every place it should |
+| `always-on-agent` | The example in the Menu, and its levels whole on the screen |
 
 ### `tool/`
 
