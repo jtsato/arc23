@@ -26,7 +26,11 @@ const URL_ = pathToFileURL(path.join(TOOL, 'editor.html')).href,
 const kept = page => page.evaluate(() => [{ ...localStorage }, { ...sessionStorage }]);
 
 // opens the page with this in the storage. Only before its first load: what it writes then stays
+// From an address, as in the site: in a page opened from the folder, Chromium on Linux may hand an empty storage to a reload
 async function visit(page, local, session = {}) {
+  await page.route('https://arc23.test/**', route =>
+    route.fulfill({ path: path.join(TOOL, new URL(route.request().url()).pathname.slice(1)) }),
+  );
   await page.addInitScript(
     ([local, session]) => {
       if (sessionStorage.getItem('test')) return;
@@ -35,7 +39,7 @@ async function visit(page, local, session = {}) {
     },
     [local, session],
   );
-  await page.goto(URL_);
+  await page.goto('https://arc23.test/editor.html');
 }
 
 test('the drawings, the recent ones and the choices of version 50 open the same', { tag: '@browsers' }, async ({ editor }) => {
