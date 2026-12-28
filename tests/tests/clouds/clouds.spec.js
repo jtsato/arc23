@@ -37,7 +37,7 @@ test.beforeEach(({ page }) => page.setViewportSize({ width: 1440, height: 1000 }
 const BARS = [
   [
     '',
-    'Generic',
+    'Cloud-agnostic',
     [
       'Person',
       'System',
@@ -49,23 +49,6 @@ const BARS = [
       'Files',
       'Data Warehouse',
       'NoSQL',
-      'External',
-    ],
-  ],
-  [
-    'gcp',
-    'GCP',
-    [
-      'Person',
-      'System',
-      'Client',
-      'Cloud Run',
-      'Cloud SQL',
-      'Pub/Sub',
-      'Apigee',
-      'Cloud Storage',
-      'BigQuery',
-      'Firestore',
       'External',
     ],
   ],
@@ -103,8 +86,25 @@ const BARS = [
       'External',
     ],
   ],
+  [
+    'gcp',
+    'GCP',
+    [
+      'Person',
+      'System',
+      'Client',
+      'Cloud Run',
+      'Cloud SQL',
+      'Pub/Sub',
+      'Apigee',
+      'Cloud Storage',
+      'BigQuery',
+      'Firestore',
+      'External',
+    ],
+  ],
 ];
-const CLOUD_NAMES = ['Generic', 'Google Cloud (GCP)', 'Amazon Web Services (AWS)', 'Microsoft Azure'];
+const CLOUD_NAMES = ['Cloud-agnostic', 'Amazon Web Services (AWS)', 'Microsoft Azure', 'Google Cloud (GCP)'];
 
 test('the four bars have eleven buttons of types, the pair of each one in the same position', async ({ editor }) => {
   await editor.page.setViewportSize({ width: 1440, height: 1100 });
@@ -120,7 +120,7 @@ test('the four bars have eleven buttons of types, the pair of each one in the sa
 });
 
 for (const [cloud, type] of [
-  ['Generic', 'database'],
+  ['Cloud-agnostic', 'database'],
   ['Google Cloud (GCP)', 'cloudsql'],
   ['Amazon Web Services (AWS)', 'rds'],
   ['Microsoft Azure', 'azuresql'],
@@ -228,39 +228,39 @@ test('a drawing opens with the cloud that has the most boxes, and keeps it while
   await editor.open();
   await isCloud(editor, 'GCP');
   await newDrawing(editor);
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await editor.write(GCP);
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await editor.page.reload();
   await isCloud(editor, 'GCP');
   await newDrawing(editor);
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await openFile(editor, model('store'));
   await isCloud(editor, 'GCP');
   await openFile(editor, 'a = system "A"\n');
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await openFile(editor, 'a = fargate "A"\nb = rds "B"\nc = cloudrun "C"\n');
   await isCloud(editor, 'AWS');
   await openFile(editor, 'a = containerapps "A"\n');
   await isCloud(editor, 'Azure');
   await openFile(editor, 'a = fargate "A"\nb = containerapps "B"\n');
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
 });
 
 test('the choice of the person stays with the drawing, also after a reload', async ({ editor }) => {
   await openEmpty(editor, GCP);
-  await choose(editor, 'Generic');
+  await choose(editor, 'Cloud-agnostic');
   await editor.write(GCP + 'c = pubsub "C"\n');
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await editor.page.reload();
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   // another drawing has its own, and going back brings the first one as it was left
   await newDrawing(editor);
   await choose(editor, 'Google Cloud (GCP)');
   await editor.button('Menu').click();
   await editor.menuItem('Open recent').click();
   await editor.page.locator('#recent button').nth(1).click();
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
 });
 
 test('changing the cloud changes the toolbar only: not the model, the drawing, the selection or undo', async ({
@@ -286,11 +286,11 @@ test('More types shows the types of the cloud first, and the generic ones stay i
   await openEmpty(editor);
   const headings = editor.page.locator('#types-list h3');
   await editor.button('More types').click();
-  await expect(headings).toHaveText(['Generic', 'GCP services', 'AWS services', 'Azure services']);
+  await expect(headings).toHaveText(['Cloud-agnostic', 'AWS services', 'Azure services', 'GCP services']);
   await choose(editor, 'Google Cloud (GCP)');
   await expect(editor.page.locator('#types')).toBeHidden();
   await editor.button('More types').click();
-  await expect(headings).toHaveText(['GCP services', 'Generic', 'AWS services', 'Azure services']);
+  await expect(headings).toHaveText(['GCP services', 'Cloud-agnostic', 'AWS services', 'Azure services']);
   await editor.page.locator('#types-list [data-kind=database]').click();
   await expect(editor.code).toHaveValue(/= database /);
 });
@@ -301,8 +301,8 @@ test('by keyboard: the row takes the focus, the arrows move, and Esc only closes
   await selector(editor).focus();
   await editor.page.keyboard.press('Enter');
   const item = name => editor.page.getByRole('menuitemradio', { name });
-  await expect(item('Generic')).toBeFocused();
-  await expect(item('Generic')).toHaveAttribute('aria-checked', 'true');
+  await expect(item('Cloud-agnostic')).toBeFocused();
+  await expect(item('Cloud-agnostic')).toHaveAttribute('aria-checked', 'true');
   await editor.page.keyboard.press('Escape');
   await expect(selector(editor)).toBeFocused();
   await expect(selector(editor)).toHaveAttribute('aria-expanded', 'false');
@@ -328,7 +328,7 @@ test('by keyboard: the row takes the focus, the arrows move, and Esc only closes
   }
   await editor.page.keyboard.press('Enter');
   await expect(selector(editor)).toBeFocused();
-  await isCloud(editor, 'GCP');
+  await isCloud(editor, 'AWS');
   await editor.page.keyboard.press('Enter');
   await editor.page.keyboard.press('Tab');
   await expect(editor.page.locator('#clouds')).toBeHidden();
@@ -339,14 +339,14 @@ test('in Portuguese, with the names of the products as they are', async ({ edito
   await editor.button('Menu').click();
   await editor.menuItem('Preferences').click();
   await editor.page.getByRole('menuitemradio', { name: 'Português' }).click();
-  await expect(selector(editor)).toHaveAccessibleName('Tipos da barra: Genérico');
+  await expect(selector(editor)).toHaveAccessibleName('Tipos da barra: Agnóstico de nuvem');
   await selector(editor).click();
-  await expect(editor.page.locator('#clouds button')).toHaveText(['', 'GCP', 'AWS', 'Azure']);
-  for (const [i, name] of ['Genérico', ...CLOUD_NAMES.slice(1)].entries())
+  await expect(editor.page.locator('#clouds button')).toHaveText(['', 'AWS', 'Azure', 'GCP']);
+  for (const [i, name] of ['Agnóstico de nuvem', ...CLOUD_NAMES.slice(1)].entries())
     await expect(editor.page.locator('#clouds button').nth(i)).toHaveAccessibleName(name);
   await editor.page.getByRole('menuitemradio', { name: 'Google Cloud (GCP)' }).click();
   await expect(editor.button('Cloud Run')).toBeVisible();
-  await choose(editor, 'Genérico');
+  await choose(editor, 'Agnóstico de nuvem');
   for (const name of ['Cliente', 'Arquivos', 'NoSQL']) await expect(editor.button(name)).toBeAttached();
   await client(editor).click();
   await expect(editor.page.locator('#clients')).toHaveAccessibleName('Cliente');
@@ -572,18 +572,18 @@ const BROKEN = 'a = web "A"\n???\n';
 test('a drawing with an error is not counted by the boxes of another one, on a reload', async ({ editor }) => {
   await openEmpty(editor, BROKEN);
   await editor.page.reload();
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await editor.write(GCP);
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
 });
 
-test('a file with an error opens in Generic, and keeps it when the text is fixed', async ({ editor }) => {
+test('a file with an error opens in Cloud-agnostic, and keeps it when the text is fixed', async ({ editor }) => {
   await editor.open(GCP);
   await isCloud(editor, 'GCP');
   await openFile(editor, BROKEN);
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await editor.write(GCP);
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
 });
 
 test('a drawing with an error keeps the cloud chosen for it', async ({ editor }) => {
@@ -592,7 +592,7 @@ test('a drawing with an error keeps the cloud chosen for it', async ({ editor })
   await editor.page.reload();
   await isCloud(editor, 'GCP');
   await newDrawing(editor);
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await editor.button('Menu').click();
   await editor.menuItem('Open recent').click();
   await editor.page.locator('#recent button').nth(1).click();
@@ -621,9 +621,9 @@ test('in high contrast, only the chosen cloud is checked, and the mark of the se
     await editor.page.locator('#clouds button').evaluateAll(l => l.map(b => [b.getAttribute('aria-checked'), getComputedStyle(b).borderTopWidth])),
   ).toEqual([
     ['false', '1px'],
+    ['false', '1px'],
+    ['false', '1px'],
     ['true', '2px'],
-    ['false', '1px'],
-    ['false', '1px'],
   ]);
   // borders would be painted all around: a square
   expect(await after(selector(editor), 'borderTopWidth')).toBe('0px');
@@ -788,7 +788,7 @@ const setTheme = async (e, theme) => {
   if ((await e.page.locator('html').getAttribute('data-theme')) !== theme) await e.page.locator('#theme').click();
   await expect(e.page.locator('html')).toHaveAttribute('data-theme', theme);
 };
-// the name, or the cloud of Generic, and the border of the button of the cloud, and its corner, at rest and away from the mouse
+// the name, or the cloud of Cloud-agnostic, and the border of the button of the cloud, and its corner, at rest and away from the mouse
 const buttonColors = e =>
   selector(e).evaluate(b => {
     const s = getComputedStyle(b);
@@ -806,7 +806,7 @@ const colorsOf = (id, theme) => {
 const AWS = ['person', 'system', 'client', 'fargate', 'rds', 'sqs', 'apigateway', 's3', 'redshift', 'dynamodb', 'external'];
 
 for (const [from, id] of [
-  ['Generic', ''],
+  ['Cloud-agnostic', ''],
   ['Google Cloud (GCP)', 'gcp'],
 ])
   test(`from ${from} to AWS, the eleven icons change one after the other, and only they`, { tag: '@browsers' }, async ({
@@ -817,12 +817,12 @@ for (const [from, id] of [
     const icons = () => editor.page.locator(TYPES).evaluateAll(l => l.map(b => b.querySelector(':scope > svg').innerHTML)),
       old = await icons();
     await moving(editor);
-    await choose(editor, CLOUD_NAMES[2]);
+    await choose(editor, CLOUD_NAMES[1]);
     const seen = await effect(editor);
     expect(seen).toEqual(cascade(await kinds(editor)));
     // 1.02 s up to the last star
     expect(await stars(editor).evaluateAll(l => l.map(i => i.getAnimations()[0].effect.getComputedTiming().endTime).at(-1))).toBeCloseTo(1021.3, 0);
-    // each copy is of the icon that was there, and not of the new one, which changes in four of them from Generic
+    // each copy is of the icon that was there, and not of the new one, which changes in four of them from Cloud-agnostic
     expect(await copies(editor).evaluateAll(l => l.map(i => i.firstChild.innerHTML))).toEqual(old);
     expect((await icons()).filter((s, i) => s !== old[i])).toHaveLength(id ? 0 : 4);
     await finish(editor);
@@ -832,7 +832,7 @@ for (const [from, id] of [
 test('the effect ends by itself, with nothing left', { tag: '@browsers' }, async ({ editor }) => {
   await openEmpty(editor);
   await moving(editor);
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   // two icons in each button, the light, four stars and the button of the cloud
   expect(await started(editor)).toBe(28);
   await eachMove(editor, 'play');
@@ -844,18 +844,18 @@ test('during the effect, the buttons are already the ones of the new cloud', asy
   await moving(editor);
   // a click on a type marks Select
   const names = async () => (await editor.page.locator('#toolbar').ariaSnapshot()).replace(/ \[pressed\]/g, '');
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   await expect(selector(editor)).toBeFocused();
   await goTo(editor, 200);
   const during = await names();
-  for (const name of BARS[2][2]) await expect(editor.button(name)).toHaveCount(1);
+  for (const name of BARS[1][2]) await expect(editor.button(name)).toHaveCount(1);
   // the copy is there only for the eye: it is not read, takes no click, and the name is still the last of the button
   await expect(copies(editor)).toHaveCount(11);
   for (const copy of await copies(editor).all()) {
     await expect(copy).toHaveAttribute('aria-hidden', 'true');
     await expect(copy).toHaveCSS('pointer-events', 'none');
   }
-  expect(await editor.page.locator(TYPES).evaluateAll(l => l.map(b => b.lastChild.textContent))).toEqual(BARS[2][2]);
+  expect(await editor.page.locator(TYPES).evaluateAll(l => l.map(b => b.lastChild.textContent))).toEqual(BARS[1][2]);
   // a click adds the type of the new cloud
   await editor.page.locator('#toolbar [data-kind=rds]').click();
   await expect(editor.code).toHaveValue(/= rds /);
@@ -890,7 +890,7 @@ test('three changes with no wait leave the last cloud, whole', async ({ editor }
     expect(await effect(editor)).toEqual(cascade(await kinds(editor)));
   }
   expect(await started(editor)).toBe(84);
-  await isCloud(editor, 'Azure');
+  await isCloud(editor, 'GCP');
   await finish(editor);
   await isWhole(editor);
 });
@@ -898,7 +898,7 @@ test('three changes with no wait leave the last cloud, whole', async ({ editor }
 test('with reduced motion, the new icons only pass by the color of the cloud, all together', { tag: '@browsers' }, async ({ editor }) => {
   await openEmpty(editor);
   await moving(editor, 'reduce');
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   expect(await effect(editor)).toEqual(
     AWS.map(k => [k, false, 0, 700, '0,1,1,1', '', 'var(--tint),var(--tint),var(--tint)', 'linear linear linear linear']),
   );
@@ -910,19 +910,39 @@ test('with reduced motion, the new icons only pass by the color of the cloud, al
   await isWhole(editor);
   // the choice of the system is read at each change
   await editor.page.emulateMedia({ reducedMotion: 'no-preference' });
-  await choose(editor, CLOUD_NAMES[1]);
+  await choose(editor, CLOUD_NAMES[3]);
   await expect(copies(editor)).toHaveCount(11);
 });
 
 test('Menu > Change cloud has the effect too', async ({ editor }) => {
   await openEmpty(editor, GCP);
-  await choose(editor, CLOUD_NAMES[1]);
+  await choose(editor, CLOUD_NAMES[3]);
   await moving(editor);
   await editor.menu('Change the cloud of the drawing', /AWS/);
   await isCloud(editor, 'AWS');
   expect(await effect(editor)).toEqual(cascade(AWS));
   await finish(editor);
   await isWhole(editor);
+});
+
+test('Menu > Change cloud to Cloud-agnostic has the effect of Cloud-agnostic, with its colors', { tag: '@browsers' }, async ({ editor }) => {
+  await openEmpty(editor, GCP);
+  await choose(editor, CLOUD_NAMES[3]);
+  await moving(editor);
+  await editor.menu('Change the cloud of the drawing', /Cloud-agnostic/);
+  await expect(editor.code).toHaveValue('a = service "A"\nb = database "B"\n');
+  await isCloud(editor, 'Cloud-agnostic');
+  expect(await effect(editor)).toEqual(cascade(await kinds(editor)));
+  const [tint, light] = COLORS[''].map(c => rgb(c[0]));
+  await expect(stars(editor)).toHaveCount(4);
+  await expect(stars(editor).first()).toHaveCSS('background-color', tint);
+  expect(await editor.page.locator('#canvas').evaluate(c => ['--cloud', '--cloud-glow'].map(p => c.style.getPropertyValue(p)))).toEqual(['', '']);
+  expect(await glow(editor).locator('i').evaluate(i => getComputedStyle(i).backgroundImage)).toContain(light);
+  await finish(editor);
+  await isWhole(editor);
+  await editor.page.mouse.move(0, 0);
+  await selector(editor).evaluate(b => b.blur());
+  expect(await buttonColors(editor)).toEqual(colorsOf('', 'light'));
 });
 
 test('opening the page or a drawing, another language and the same cloud move nothing', async ({ editor }) => {
@@ -939,10 +959,10 @@ test('opening the page or a drawing, another language and the same cloud move no
   await editor.open();
   await isCloud(editor, 'GCP');
   await newDrawing(editor);
-  await isCloud(editor, 'Generic');
+  await isCloud(editor, 'Cloud-agnostic');
   await openFile(editor, 'a = lambda "A"\n');
   await isCloud(editor, 'AWS');
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   await editor.menu('Preferences');
   await editor.page.getByRole('menuitemradio', { name: 'Português' }).click();
   await expect(selector(editor)).toHaveAccessibleName('Tipos da barra: AWS');
@@ -952,7 +972,7 @@ test('opening the page or a drawing, another language and the same cloud move no
 test('a drawing that opens during the effect ends it, also in Client', async ({ editor }) => {
   await openEmpty(editor);
   await moving(editor);
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   await expect(copies(editor)).toHaveCount(11);
   await openFile(editor, GCP);
   await isCloud(editor, 'GCP');
@@ -969,7 +989,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await openEmpty(editor);
     await moving(editor);
-    await choose(editor, CLOUD_NAMES[2]);
+    await choose(editor, CLOUD_NAMES[1]);
     const there = await kinds(editor);
     expect(await effect(editor)).toEqual(cascade(there));
     const size = () =>
@@ -1005,7 +1025,7 @@ test('a window that changes size during the effect leaves nothing dimmed or twic
   const { page } = editor;
   await openEmpty(editor);
   await moving(editor);
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   await expect(copies(editor)).toHaveCount(11);
   await goTo(editor, 200);
   // some types leave during it
@@ -1018,7 +1038,7 @@ test('a window that changes size during the effect leaves nothing dimmed or twic
   // and some come back during it, whole
   await page.setViewportSize({ width: 1440, height: 500 });
   await expect(page.locator('#toolbar [data-kind=s3]')).toBeHidden();
-  await choose(editor, CLOUD_NAMES[1]);
+  await choose(editor, CLOUD_NAMES[3]);
   await goTo(editor, 200);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(page.locator('#toolbar [data-kind=storage]')).toBeVisible();
@@ -1030,7 +1050,7 @@ test('a window that changes size during the effect leaves nothing dimmed or twic
 test('with the toolbar out of the page during the effect, nothing is left', async ({ editor }) => {
   await openEmpty(editor);
   await moving(editor);
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   await expect(copies(editor)).toHaveCount(11);
   await editor.button('Code only').click();
   await expect(selector(editor)).toBeHidden();
@@ -1044,10 +1064,10 @@ for (const theme of THEMES)
     const { page } = editor,
       at = THEMES.indexOf(theme);
     await openEmpty(editor);
-    await choose(editor, CLOUD_NAMES[3]);
+    await choose(editor, CLOUD_NAMES[2]);
     await setTheme(editor, theme);
     await moving(editor);
-    for (const [i, id] of ['', 'gcp', 'aws', 'azure'].entries()) {
+    for (const [i, id] of ['', 'aws', 'azure', 'gcp'].entries()) {
       await choose(editor, CLOUD_NAMES[i]);
       const [tint, light] = COLORS[id].map(c => rgb(c[at]));
       // in the 1st, the 5th, the 8th and the 11th, at the right and at the left, 20 ms after the light
@@ -1104,7 +1124,7 @@ for (const theme of THEMES)
 test('another theme in the middle of the effect leaves no wrong color', { tag: '@browsers' }, async ({ editor }) => {
   await openEmpty(editor);
   await moving(editor);
-  await choose(editor, CLOUD_NAMES[1]);
+  await choose(editor, CLOUD_NAMES[3]);
   await goTo(editor, 280);
   const icon = editor.page.locator('#toolbar [data-kind=person] > svg');
   for (const theme of ['dark', 'light', 'dark']) {
@@ -1121,10 +1141,10 @@ test('another theme in the middle of the effect leaves no wrong color', { tag: '
 test('in high contrast the icons change with no light, no star and no color', async ({ editor }) => {
   await openEmpty(editor);
   for (const reducedMotion of ['no-preference', 'reduce']) {
-    await choose(editor, CLOUD_NAMES[1]);
+    await choose(editor, CLOUD_NAMES[3]);
     await editor.page.emulateMedia({ forcedColors: 'active' });
     await moving(editor, reducedMotion);
-    await choose(editor, CLOUD_NAMES[2]);
+    await choose(editor, CLOUD_NAMES[1]);
     const seen = await effect(editor);
     expect(seen).toHaveLength(reducedMotion === 'reduce' ? 11 : 22);
     expect(seen.map(m => m[6]).join('')).toBe('');
@@ -1143,8 +1163,8 @@ test('in high contrast the icons change with no light, no star and no color', as
 for (const theme of THEMES)
   test(`the button of the cloud has the color of its cloud, ${theme}`, { tag: '@browsers' }, async ({ editor }) => {
     const { page } = editor,
-      ids = ['', 'gcp', 'aws', 'azure'],
-      kind = ['service', 'cloudrun', 'fargate', 'containerapps'],
+      ids = ['', 'aws', 'azure', 'gcp'],
+      kind = ['service', 'fargate', 'containerapps', 'cloudrun'],
       // at rest: neither the mouse nor the focus on it
       rest = async () => {
         await page.mouse.move(0, 0);
@@ -1282,7 +1302,7 @@ for (const theme of THEMES)
         await expect(options).toHaveCount(4);
         // the short names, each in its color, and the simple cloud. The chosen one has the thicker border
         expect(await faces(editor)).toEqual(
-          ['', 'gcp', 'aws', 'azure'].map((id, j) =>
+          ['', 'aws', 'azure', 'gcp'].map((id, j) =>
             [id && BARS[j][1], id ? 0 : 1, colorsOf(id, theme)[0], j === chosen ? '2px' : '1px', '40px', '40px'].join(),
           ),
         );
@@ -1315,9 +1335,9 @@ for (const theme of THEMES)
 
 test('the cloud that is already chosen only closes the row', { tag: '@browsers' }, async ({ editor }) => {
   await openEmpty(editor);
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   await moving(editor);
-  await choose(editor, CLOUD_NAMES[2]);
+  await choose(editor, CLOUD_NAMES[1]);
   await expect(editor.page.locator('#clouds')).toBeHidden();
   await expect(selector(editor)).toBeFocused();
   await isCloud(editor, 'AWS');
@@ -1350,12 +1370,12 @@ test.describe('with a finger', () => {
     await expect(aws).toBeVisible();
     const press = type => aws.dispatchEvent(type, { pointerType: 'touch', bubbles: true });
     await press('pointerdown');
-    await expect(page.locator('#tip')).toHaveText(CLOUD_NAMES[2]);
+    await expect(page.locator('#tip')).toHaveText(CLOUD_NAMES[1]);
     await press('pointerup');
     await expect(page.locator('#tip')).toBeHidden();
     // the click that ends the hold
     await aws.dispatchEvent('click', { detail: 1 });
-    await isCloud(editor, 'Generic');
+    await isCloud(editor, 'Cloud-agnostic');
     await aws.tap();
     await expect(page.locator('#clouds')).toBeHidden();
     await isCloud(editor, 'AWS');
@@ -1436,8 +1456,8 @@ for (const [locale, web, mobile] of [
 
 // the two choices of a cloud say what each one changes: the types that the toolbar offers, or the drawing
 for (const [language, button, title, menu, generic] of [
-  ['en', 'Toolbar types: ', 'Types for new boxes', 'Change the cloud of the drawing', 'Generic'],
-  ['pt', 'Tipos da barra: ', 'Tipos para novas caixas', 'Trocar a nuvem do desenho', 'Genérico'],
+  ['en', 'Toolbar types: ', 'Types for new boxes', 'Change the cloud of the drawing', 'Cloud-agnostic'],
+  ['pt', 'Tipos da barra: ', 'Tipos para novas caixas', 'Trocar a nuvem do desenho', 'Agnóstico de nuvem'],
 ])
   test.describe(`the names of the two choices of a cloud, in ${language}`, () => {
     for (const [width, height] of [

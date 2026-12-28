@@ -341,7 +341,8 @@
 
   $('change-cloud-menu').addEventListener('click', e => {
     const cloud = e.target.closest('[data-change-cloud]')?.dataset.changeCloud;
-    if (!cloud) return;
+    // '' is Cloud-agnostic
+    if (cloud === undefined) return;
     toggleMenu(false);
     editor.changeCloud(cloud);
   });

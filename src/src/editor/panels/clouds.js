@@ -17,7 +17,7 @@
     save('clouds', JSON.stringify(memory));
   };
 
-  // the cloud with the most boxes in the text of the drawing; with none, a tie, or an error in it, Generic. The model on
+  // the cloud with the most boxes in the text of the drawing; with none, a tie, or an error in it, Cloud-agnostic. The model on
   // the screen is not asked: with an error, it is of another drawing
   const cloudOfText = () => {
     let kinds;
@@ -44,7 +44,7 @@
   // a color of a cloud, in the light and in the dark theme. It follows a change of theme by itself, also in the effect
   const themed = c => c && `light-dark(${c.light}, ${c.dark})`;
 
-  // what a cloud shows in its button and in the row that it opens: its short name or, in Generic, a cloud of nobody
+  // what a cloud shows in its button and in the row that it opens: its short name or, in Cloud-agnostic, a cloud of nobody
   const faceOf = c => (c?.name ? escapeXml(c.name) : interfaceIcon('cloud'));
 
   const label = () => {
@@ -55,7 +55,7 @@
     const row = [{ id: '', fullName: t('cloud.generic') }, ...CLOUD_LIST]
       .map(
         c =>
-          // Generic and a cloud with no color do not take the one of the chosen cloud, which is around them
+          // Cloud-agnostic and a cloud with no color do not take the one of the chosen cloud, which is around them
           `<button type="button" role="menuitemradio" tabindex="-1" data-cloud="${c.id}" aria-label="${escapeXml(c.fullName)}" aria-checked="${c.id === chosen}" style="--cloud: ${themed(c.color) || 'initial'}">${faceOf(c)}</button>`,
       )
       .join('');
@@ -65,7 +65,7 @@
   // the types of a cloud between the ones that are in every toolbar, each in the position of the generic one most like it
   const typesOf = c => (c ? { toolbar: ['person', 'system', 'client', ...c.toolbar, 'external'] } : GENERIC);
 
-  // the button takes the color of its cloud, and so does the effect. Generic has none: toolbar.css says what it uses
+  // the button takes the color of its cloud, and so does the effect. Cloud-agnostic has none: toolbar.css says what it uses
   const paint = () => {
     const { color, glow } = cloud() || {};
     for (const [name, value] of [
@@ -232,7 +232,7 @@
     putTypes(typesOf(cloud()));
   };
 
-  // puts the toolbar in a cloud, or in Generic with '', and keeps that choice for the drawing
+  // puts the toolbar in a cloud, or in Cloud-agnostic with '', and keeps that choice for the drawing
   const setCloud = id => {
     const old = id !== chosen && typeButtons().map(iconOf),
       before = cloud();

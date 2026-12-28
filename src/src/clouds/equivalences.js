@@ -6,54 +6,54 @@
   // ≈ means close, not the same. A change of cloud never goes straight from a cloud to another: it goes through the concept
   // prettier-ignore
   const CONCEPTS = {
-    'load-balancer':       { gcp: 'loadbalancer',  aws: 'elb',            azure: 'azurelb',          generic: 'gateway' },
-    'cdn':                 { gcp: 'cdn',           aws: 'cloudfront',     azure: 'frontdoor',        generic: 'gateway' },
-    'firewall':            { gcp: 'armor',         aws: 'awswaf',         azure: 'azurewaf',         generic: 'gateway' },
-    'api-management':      { gcp: 'apigee',        aws: 'apigateway',     azure: 'apim',             generic: 'gateway' },
-    'identity':            { gcp: 'identity',      aws: 'cognito',        azure: 'entra',            generic: 'auth' },
-    'containers':          { gcp: 'cloudrun',      aws: 'fargate',        azure: 'containerapps',    generic: 'service' },
-    'functions':           { gcp: 'functions',     aws: 'lambda',         azure: 'azurefunctions',   generic: 'function' },
-    'kubernetes':          { gcp: 'gke',           aws: 'eks',            azure: 'aks',              generic: 'service' },
-    'virtual-machines':    { gcp: 'vm',            aws: 'ec2',            azure: 'azurevm',          generic: 'service' },
-    'stream-processing':   { gcp: 'dataflow',      aws: '≈flink',         azure: '≈streamanalytics', generic: 'worker' },
-    'relational-database': { gcp: 'cloudsql',      aws: 'rds',            azure: 'azuresql',         generic: 'database' },
-    'postgres-database':   { gcp: 'alloydb',       aws: 'aurora',         azure: '≈azuresql',        generic: 'database' },
-    'global-database':     { gcp: 'spanner',       aws: 'auroradsql',     azure: '≈cosmosdb',        generic: 'database' },
-    'document-database':   { gcp: 'firestore',     aws: 'dynamodb',       azure: 'cosmosdb',         generic: 'nosql' },
-    'wide-column':         { gcp: 'bigtable',      aws: '≈dynamodb',      azure: '≈cosmosdb',        generic: 'nosql' },
-    'cache':               { gcp: 'memorystore',   aws: 'elasticache',    azure: 'azureredis',       generic: 'cache' },
-    'object-storage':      { gcp: 'storage',       aws: 's3',             azure: 'blobstorage',      generic: 'files' },
-    'data-warehouse':      { gcp: 'bigquery',      aws: 'redshift',       azure: 'synapse',          generic: 'warehouse' },
-    'messaging':           { gcp: 'pubsub',        aws: 'sqs',            azure: 'servicebus',       generic: 'queue' },
-    'topic':               { gcp: '≈pubsub',       aws: 'sns',            azure: '≈servicebus',      generic: 'queue' },
-    'event-streaming':     { gcp: 'managedkafka',  aws: 'msk',            azure: 'eventhubs',        generic: 'streaming' },
-    'event-routing':       { gcp: 'eventarc',      aws: 'eventbridge',    azure: 'eventgrid',        generic: 'queue' },
-    'task-queue':          { gcp: 'tasks',         aws: '≈sqs',           azure: 'queuestorage',     generic: 'queue' },
-    'scheduler':           { gcp: 'scheduler',     aws: 'eventscheduler', azure: '≈logicapps',       generic: 'worker' },
-    'workflows':           { gcp: 'workflows',     aws: 'stepfunctions',  azure: 'logicapps',        generic: 'worker' },
-    'secrets':             { gcp: 'secrets',       aws: 'secretsmanager', azure: 'keyvault',         generic: 'auth' },
-    'monitoring':          { gcp: 'monitoring',    aws: 'cloudwatch',     azure: 'azuremonitor',     generic: 'service' },
-    'build':               { gcp: 'build',         aws: 'codebuild',      azure: 'azuredevops',      generic: 'worker' },
-    'container-registry':  { gcp: 'registry',      aws: 'ecr',            azure: 'acr',              generic: 'files' },
-    'ai-platform':         { gcp: 'agentplatform', aws: '≈sagemaker',     azure: '≈foundry',         generic: 'ai' },
+    'load-balancer':       { aws: 'elb',            azure: 'azurelb',          gcp: 'loadbalancer',  generic: 'gateway' },
+    'cdn':                 { aws: 'cloudfront',     azure: 'frontdoor',        gcp: 'cdn',           generic: 'gateway' },
+    'firewall':            { aws: 'awswaf',         azure: 'azurewaf',         gcp: 'armor',         generic: 'gateway' },
+    'api-management':      { aws: 'apigateway',     azure: 'apim',             gcp: 'apigee',        generic: 'gateway' },
+    'identity':            { aws: 'cognito',        azure: 'entra',            gcp: 'identity',      generic: 'auth' },
+    'containers':          { aws: 'fargate',        azure: 'containerapps',    gcp: 'cloudrun',      generic: 'service' },
+    'functions':           { aws: 'lambda',         azure: 'azurefunctions',   gcp: 'functions',     generic: 'function' },
+    'kubernetes':          { aws: 'eks',            azure: 'aks',              gcp: 'gke',           generic: 'service' },
+    'virtual-machines':    { aws: 'ec2',            azure: 'azurevm',          gcp: 'vm',            generic: 'service' },
+    'stream-processing':   { aws: '≈flink',         azure: '≈streamanalytics', gcp: 'dataflow',      generic: 'worker' },
+    'relational-database': { aws: 'rds',            azure: 'azuresql',         gcp: 'cloudsql',      generic: 'database' },
+    'postgres-database':   { aws: 'aurora',         azure: '≈azuresql',        gcp: 'alloydb',       generic: 'database' },
+    'global-database':     { aws: 'auroradsql',     azure: '≈cosmosdb',        gcp: 'spanner',       generic: 'database' },
+    'document-database':   { aws: 'dynamodb',       azure: 'cosmosdb',         gcp: 'firestore',     generic: 'nosql' },
+    'wide-column':         { aws: '≈dynamodb',      azure: '≈cosmosdb',        gcp: 'bigtable',      generic: 'nosql' },
+    'cache':               { aws: 'elasticache',    azure: 'azureredis',       gcp: 'memorystore',   generic: 'cache' },
+    'object-storage':      { aws: 's3',             azure: 'blobstorage',      gcp: 'storage',       generic: 'files' },
+    'data-warehouse':      { aws: 'redshift',       azure: 'synapse',          gcp: 'bigquery',      generic: 'warehouse' },
+    'messaging':           { aws: 'sqs',            azure: 'servicebus',       gcp: 'pubsub',        generic: 'queue' },
+    'topic':               { aws: 'sns',            azure: '≈servicebus',      gcp: '≈pubsub',       generic: 'queue' },
+    'event-streaming':     { aws: 'msk',            azure: 'eventhubs',        gcp: 'managedkafka',  generic: 'streaming' },
+    'event-routing':       { aws: 'eventbridge',    azure: 'eventgrid',        gcp: 'eventarc',      generic: 'queue' },
+    'task-queue':          { aws: '≈sqs',           azure: 'queuestorage',     gcp: 'tasks',         generic: 'queue' },
+    'scheduler':           { aws: 'eventscheduler', azure: '≈logicapps',       gcp: 'scheduler',     generic: 'worker' },
+    'workflows':           { aws: 'stepfunctions',  azure: 'logicapps',        gcp: 'workflows',     generic: 'worker' },
+    'secrets':             { aws: 'secretsmanager', azure: 'keyvault',         gcp: 'secrets',       generic: 'auth' },
+    'monitoring':          { aws: 'cloudwatch',     azure: 'azuremonitor',     gcp: 'monitoring',    generic: 'service' },
+    'build':               { aws: 'codebuild',      azure: 'azuredevops',      gcp: 'build',         generic: 'worker' },
+    'container-registry':  { aws: 'ecr',            azure: 'acr',              gcp: 'registry',      generic: 'files' },
+    'ai-platform':         { aws: '≈sagemaker',     azure: '≈foundry',         gcp: 'agentplatform', generic: 'ai' },
   };
 
   // the generic types that a change of cloud converts; the others never change
   // prettier-ignore
   const GENERIC = {
-    gateway:   { gcp: 'apigee',        aws: 'apigateway',  azure: 'apim' },
-    service:   { gcp: 'cloudrun',      aws: 'fargate',     azure: 'containerapps' },
-    worker:    { gcp: 'cloudrun',      aws: 'fargate',     azure: 'containerapps' },
-    function:  { gcp: 'functions',     aws: 'lambda',      azure: 'azurefunctions' },
-    auth:      { gcp: 'identity',      aws: 'cognito',     azure: 'entra' },
-    database:  { gcp: 'cloudsql',      aws: 'rds',         azure: 'azuresql' },
-    cache:     { gcp: 'memorystore',   aws: 'elasticache', azure: 'azureredis' },
-    files:     { gcp: 'storage',       aws: 's3',          azure: 'blobstorage' },
-    nosql:     { gcp: 'firestore',     aws: 'dynamodb',    azure: 'cosmosdb' },
-    warehouse: { gcp: 'bigquery',      aws: 'redshift',    azure: 'synapse' },
-    queue:     { gcp: 'pubsub',        aws: 'sqs',         azure: 'servicebus' },
-    streaming: { gcp: 'managedkafka',  aws: 'msk',         azure: 'eventhubs' },
-    ai:        { gcp: 'agentplatform', aws: '≈sagemaker',  azure: '≈foundry' },
+    gateway:   { aws: 'apigateway',  azure: 'apim',           gcp: 'apigee' },
+    service:   { aws: 'fargate',     azure: 'containerapps',  gcp: 'cloudrun' },
+    worker:    { aws: 'fargate',     azure: 'containerapps',  gcp: 'cloudrun' },
+    function:  { aws: 'lambda',      azure: 'azurefunctions', gcp: 'functions' },
+    auth:      { aws: 'cognito',     azure: 'entra',          gcp: 'identity' },
+    database:  { aws: 'rds',         azure: 'azuresql',       gcp: 'cloudsql' },
+    cache:     { aws: 'elasticache', azure: 'azureredis',     gcp: 'memorystore' },
+    files:     { aws: 's3',          azure: 'blobstorage',    gcp: 'storage' },
+    nosql:     { aws: 'dynamodb',    azure: 'cosmosdb',       gcp: 'firestore' },
+    warehouse: { aws: 'redshift',    azure: 'synapse',        gcp: 'bigquery' },
+    queue:     { aws: 'sqs',         azure: 'servicebus',     gcp: 'pubsub' },
+    streaming: { aws: 'msk',         azure: 'eventhubs',      gcp: 'managedkafka' },
+    ai:        { aws: '≈sagemaker',  azure: '≈foundry',       gcp: 'agentplatform' },
   };
 
   // the clouds that are in every line of the two tables. A cloud with no place there is not offered, and its boxes stay
@@ -167,6 +167,13 @@
     return [name, fullName].some(x => x.toLowerCase() === text.toLowerCase());
   };
 
+  // the cloud of a type, and the type that comes back when its box goes to Cloud-agnostic and then to that cloud again
+  const cloudOf = kind => Object.keys(CLOUD_KINDS).find(c => Object.hasOwn(CLOUD_KINDS[c], kind)),
+    wayBack = kind => {
+      const cloud = cloudOf(kind);
+      return { cloud, kind: read(generics[concepts[HOME[kind].concept].generic][cloud]).kind };
+    };
+
   // the type that a type of a cloud becomes in a cloud
   const targetOf = (kind, cloud) => {
     const concept = concepts[HOME[kind].concept],
@@ -189,8 +196,10 @@
     );
   };
 
-  // takes the text and the id of a cloud, such as 'gcp'. Returns the new text and the boxes, by their full name:
-  //   changed: { id, from, to }, with reason 'approximate' or 'generic' when the person should check it
+  // takes the text and the id of a cloud, such as 'gcp', or '' for Cloud-agnostic, where each product becomes its generic
+  // type. Returns the new text and the boxes, by their full name:
+  //   changed: { id, from, to }, with reason 'approximate', 'generic' or 'back' when the person should check it. 'back' is of
+  //   Cloud-agnostic: the box would come back to its cloud as another type
   //   approximate: the ones of changed that have a reason
   //   held: { id, from, to, reason: 'technology' }, not changed because of what the person wrote
   function convertCloud(src, cloud) {
@@ -198,6 +207,18 @@
       changed = [],
       held = [];
     for (const { id, kind: from, ownTech, lineIndex } of parseAnyEnding(src).nodes.values()) {
+      if (!cloud) {
+        // only the type changes. What the person wrote stays, and the name of a product holds the box
+        if (!Object.hasOwn(HOME, from)) continue;
+        const to = concepts[HOME[from].concept].generic;
+        if (Object.keys(PRODUCTS).some(kind => isNameOf(ownTech, kind))) {
+          held.push({ id, from, to, reason: 'technology' });
+          continue;
+        }
+        lines[lineIndex] = setType(lines[lineIndex], to);
+        changed.push({ id, from, to, ...(wayBack(from).kind !== from && { reason: 'back' }) });
+        continue;
+      }
       if (Object.hasOwn(CLOUD_KINDS[cloud], from)) continue;
       let to,
         reason,
@@ -229,8 +250,7 @@
         else {
           repeated = isNameOf(ownTech, from) || isNameOf(ownTech, to);
           // ≈ in the table, or a line of the team that does not lead back to the same type
-          const back = Object.keys(CLOUD_KINDS).find(c => Object.hasOwn(CLOUD_KINDS[c], from));
-          if (close || read(entry).close || targetOf(to, back) !== from) reason = 'approximate';
+          if (close || read(entry).close || targetOf(to, cloudOf(from)) !== from) reason = 'approximate';
         }
       } else continue;
       const line = setType(lines[lineIndex], to);
@@ -249,5 +269,5 @@
     return lines.join('\n');
   }
 
-  Object.assign(Arc23, { CHANGE_CLOUDS, CONCEPTS: concepts, GENERIC_TARGETS: generics, convertCloud, changeAnyway });
+  Object.assign(Arc23, { CHANGE_CLOUDS, CONCEPTS: concepts, GENERIC_TARGETS: generics, convertCloud, changeAnyway, wayBack });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

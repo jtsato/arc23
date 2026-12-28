@@ -120,7 +120,7 @@ const PLACED =
   'a = system "A" {\n b = service "B"\n c = service "C"\n d = database "D"\n e = queue "E"\n f = cache "F"\n b -> c\n c below b\n d above b\n e right-of d\n}\nu = person "User"\nu -> a.b\nu above a';
 
 // the clouds of the tool, and a box of a type once changed to one of them
-const CLOUDS = ['gcp', 'aws', 'azure'];
+const CLOUDS = ['aws', 'azure', 'gcp'];
 const convert = (kind, cloud, core = Arc23) => core.convertCloud(`a = ${kind} "A"`, cloud);
 const manual = require('../manual.js');
 

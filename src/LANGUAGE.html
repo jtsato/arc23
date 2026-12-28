@@ -42,11 +42,11 @@ th { background: var(--soft); }
 <li><a href="#comments">Comments</a></li>
 <li><a href="#words">Words</a></li>
 <li><a href="#types">Types</a></li>
-<li class="sub"><a href="#generic">Generic</a></li>
+<li class="sub"><a href="#cloud-agnostic">Cloud-agnostic</a></li>
 <li class="sub"><a href="#inside-a-service">Inside a service</a></li>
-<li class="sub"><a href="#google-cloud">Google Cloud</a></li>
 <li class="sub"><a href="#aws">AWS</a></li>
 <li class="sub"><a href="#azure">Azure</a></li>
+<li class="sub"><a href="#google-cloud">Google Cloud</a></li>
 <li class="sub"><a href="#other-names-of-types">Other names of types</a></li>
 <li><a href="#error-messages">Error messages</a></li>
 <li class="sub"><a href="#messages-when-moving-and-pasting">Messages when moving and pasting</a></li>
@@ -170,7 +170,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 </table></div>
 <h2 id="types">Types</h2>
 <p>The name on the screen is the one in the menus of the editor. The role gives the color in the Sketch style. Capitals, accents, <code>-</code>, <code>_</code> and <code>/</code> make no difference in a type.</p>
-<h3 id="generic">Generic</h3>
+<h3 id="cloud-agnostic">Cloud-agnostic</h3>
 <div class="table"><table>
 <thead><tr><th>Type</th><th>Name on the screen</th><th>Role in Sketch</th><th>Example</th></tr></thead>
 <tbody>
@@ -204,41 +204,6 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>repository</code></td><td>Repository</td><td>Data</td><td><code>repo = repository &quot;Order Repository&quot;</code></td></tr>
 <tr><td><code>publisher</code></td><td>Publisher</td><td>Messaging</td><td><code>events = publisher &quot;Event Publisher&quot;</code></td></tr>
 <tr><td><code>integration</code></td><td>Integration</td><td>External</td><td><code>client = integration &quot;Payment Client&quot;</code></td></tr>
-</tbody>
-</table></div>
-<h3 id="google-cloud">Google Cloud</h3>
-<div class="table"><table>
-<thead><tr><th>Type</th><th>Name on the screen</th><th>Role in Sketch</th><th>Example</th></tr></thead>
-<tbody>
-<tr><td><code>loadbalancer</code></td><td>Cloud Load Balancing</td><td>Entry</td><td><code>lb = loadbalancer &quot;Load Balancer&quot;</code></td></tr>
-<tr><td><code>cdn</code></td><td>Cloud CDN</td><td>Entry</td><td><code>cdn = cdn &quot;Content Delivery&quot;</code></td></tr>
-<tr><td><code>armor</code></td><td>Cloud Armor</td><td>Entry</td><td><code>waf = armor &quot;Firewall&quot;</code></td></tr>
-<tr><td><code>apigee</code></td><td>Apigee</td><td>Entry</td><td><code>apis = apigee &quot;API Management&quot;</code></td></tr>
-<tr><td><code>identity</code></td><td>Identity Platform</td><td>Support</td><td><code>login = identity &quot;Customer Sign-in&quot;</code></td></tr>
-<tr><td><code>cloudrun</code></td><td>Cloud Run</td><td>Compute</td><td><code>orders = cloudrun &quot;Order Service&quot;</code></td></tr>
-<tr><td><code>functions</code></td><td>Cloud Run functions</td><td>Compute</td><td><code>resize = functions &quot;Resize Image&quot;</code></td></tr>
-<tr><td><code>gke</code></td><td>GKE</td><td>Compute</td><td><code>cluster = gke &quot;Cluster&quot;</code></td></tr>
-<tr><td><code>vm</code></td><td>Compute Engine</td><td>Compute</td><td><code>server = vm &quot;Server&quot;</code></td></tr>
-<tr><td><code>dataflow</code></td><td>Dataflow</td><td>Compute</td><td><code>pipeline = dataflow &quot;Data Pipeline&quot;</code></td></tr>
-<tr><td><code>cloudsql</code></td><td>Cloud SQL</td><td>Data</td><td><code>db = cloudsql &quot;Order Database&quot;</code></td></tr>
-<tr><td><code>alloydb</code></td><td>AlloyDB</td><td>Data</td><td><code>db = alloydb &quot;Order Database&quot;</code></td></tr>
-<tr><td><code>spanner</code></td><td>Spanner</td><td>Data</td><td><code>ledger = spanner &quot;Ledger&quot;</code></td></tr>
-<tr><td><code>firestore</code></td><td>Firestore</td><td>Data</td><td><code>catalog = firestore &quot;Catalog&quot;</code></td></tr>
-<tr><td><code>bigtable</code></td><td>Bigtable</td><td>Data</td><td><code>metrics = bigtable &quot;Metrics&quot;</code></td></tr>
-<tr><td><code>memorystore</code></td><td>Memorystore</td><td>Data</td><td><code>cache = memorystore &quot;Session Cache&quot;</code></td></tr>
-<tr><td><code>storage</code></td><td>Cloud Storage</td><td>Data</td><td><code>docs = storage &quot;Documents&quot;</code></td></tr>
-<tr><td><code>bigquery</code></td><td>BigQuery</td><td>Data</td><td><code>sales = bigquery &quot;Sales Analytics&quot;</code></td></tr>
-<tr><td><code>pubsub</code></td><td>Pub/Sub</td><td>Messaging</td><td><code>events = pubsub &quot;Order Events&quot;</code></td></tr>
-<tr><td><code>eventarc</code></td><td>Eventarc</td><td>Messaging</td><td><code>router = eventarc &quot;Event Router&quot;</code></td></tr>
-<tr><td><code>tasks</code></td><td>Cloud Tasks</td><td>Messaging</td><td><code>jobs = tasks &quot;Job Queue&quot;</code></td></tr>
-<tr><td><code>scheduler</code></td><td>Cloud Scheduler</td><td>Messaging</td><td><code>nightly = scheduler &quot;Nightly Job&quot;</code></td></tr>
-<tr><td><code>workflows</code></td><td>Workflows</td><td>Messaging</td><td><code>flow = workflows &quot;Order Flow&quot;</code></td></tr>
-<tr><td><code>secrets</code></td><td>Secret Manager</td><td>Support</td><td><code>vault = secrets &quot;Secrets&quot;</code></td></tr>
-<tr><td><code>monitoring</code></td><td>Cloud Monitoring</td><td>Support</td><td><code>logs = monitoring &quot;Monitoring&quot;</code></td></tr>
-<tr><td><code>build</code></td><td>Cloud Build</td><td>Support</td><td><code>pipeline = build &quot;Build Pipeline&quot;</code></td></tr>
-<tr><td><code>registry</code></td><td>Artifact Registry</td><td>Support</td><td><code>images = registry &quot;Image Registry&quot;</code></td></tr>
-<tr><td><code>agentplatform</code></td><td>Agent Platform</td><td>Support</td><td><code>agents = agentplatform &quot;AI Agents&quot;</code></td></tr>
-<tr><td><code>managedkafka</code></td><td>Managed Kafka</td><td>Messaging</td><td><code>kafka = managedkafka &quot;Event Stream&quot;</code></td></tr>
 </tbody>
 </table></div>
 <h3 id="aws">AWS</h3>
@@ -304,6 +269,41 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>azuredevops</code></td><td>Azure DevOps</td><td>Support</td><td><code>pipeline = azuredevops &quot;Build Pipeline&quot;</code></td></tr>
 <tr><td><code>acr</code></td><td>Azure Container Registry</td><td>Support</td><td><code>images = acr &quot;Image Registry&quot;</code></td></tr>
 <tr><td><code>foundry</code></td><td>Microsoft Foundry</td><td>Support</td><td><code>agents = foundry &quot;AI Agents&quot;</code></td></tr>
+</tbody>
+</table></div>
+<h3 id="google-cloud">Google Cloud</h3>
+<div class="table"><table>
+<thead><tr><th>Type</th><th>Name on the screen</th><th>Role in Sketch</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><code>loadbalancer</code></td><td>Cloud Load Balancing</td><td>Entry</td><td><code>lb = loadbalancer &quot;Load Balancer&quot;</code></td></tr>
+<tr><td><code>cdn</code></td><td>Cloud CDN</td><td>Entry</td><td><code>cdn = cdn &quot;Content Delivery&quot;</code></td></tr>
+<tr><td><code>armor</code></td><td>Cloud Armor</td><td>Entry</td><td><code>waf = armor &quot;Firewall&quot;</code></td></tr>
+<tr><td><code>apigee</code></td><td>Apigee</td><td>Entry</td><td><code>apis = apigee &quot;API Management&quot;</code></td></tr>
+<tr><td><code>identity</code></td><td>Identity Platform</td><td>Support</td><td><code>login = identity &quot;Customer Sign-in&quot;</code></td></tr>
+<tr><td><code>cloudrun</code></td><td>Cloud Run</td><td>Compute</td><td><code>orders = cloudrun &quot;Order Service&quot;</code></td></tr>
+<tr><td><code>functions</code></td><td>Cloud Run functions</td><td>Compute</td><td><code>resize = functions &quot;Resize Image&quot;</code></td></tr>
+<tr><td><code>gke</code></td><td>GKE</td><td>Compute</td><td><code>cluster = gke &quot;Cluster&quot;</code></td></tr>
+<tr><td><code>vm</code></td><td>Compute Engine</td><td>Compute</td><td><code>server = vm &quot;Server&quot;</code></td></tr>
+<tr><td><code>dataflow</code></td><td>Dataflow</td><td>Compute</td><td><code>pipeline = dataflow &quot;Data Pipeline&quot;</code></td></tr>
+<tr><td><code>cloudsql</code></td><td>Cloud SQL</td><td>Data</td><td><code>db = cloudsql &quot;Order Database&quot;</code></td></tr>
+<tr><td><code>alloydb</code></td><td>AlloyDB</td><td>Data</td><td><code>db = alloydb &quot;Order Database&quot;</code></td></tr>
+<tr><td><code>spanner</code></td><td>Spanner</td><td>Data</td><td><code>ledger = spanner &quot;Ledger&quot;</code></td></tr>
+<tr><td><code>firestore</code></td><td>Firestore</td><td>Data</td><td><code>catalog = firestore &quot;Catalog&quot;</code></td></tr>
+<tr><td><code>bigtable</code></td><td>Bigtable</td><td>Data</td><td><code>metrics = bigtable &quot;Metrics&quot;</code></td></tr>
+<tr><td><code>memorystore</code></td><td>Memorystore</td><td>Data</td><td><code>cache = memorystore &quot;Session Cache&quot;</code></td></tr>
+<tr><td><code>storage</code></td><td>Cloud Storage</td><td>Data</td><td><code>docs = storage &quot;Documents&quot;</code></td></tr>
+<tr><td><code>bigquery</code></td><td>BigQuery</td><td>Data</td><td><code>sales = bigquery &quot;Sales Analytics&quot;</code></td></tr>
+<tr><td><code>pubsub</code></td><td>Pub/Sub</td><td>Messaging</td><td><code>events = pubsub &quot;Order Events&quot;</code></td></tr>
+<tr><td><code>eventarc</code></td><td>Eventarc</td><td>Messaging</td><td><code>router = eventarc &quot;Event Router&quot;</code></td></tr>
+<tr><td><code>tasks</code></td><td>Cloud Tasks</td><td>Messaging</td><td><code>jobs = tasks &quot;Job Queue&quot;</code></td></tr>
+<tr><td><code>scheduler</code></td><td>Cloud Scheduler</td><td>Messaging</td><td><code>nightly = scheduler &quot;Nightly Job&quot;</code></td></tr>
+<tr><td><code>workflows</code></td><td>Workflows</td><td>Messaging</td><td><code>flow = workflows &quot;Order Flow&quot;</code></td></tr>
+<tr><td><code>secrets</code></td><td>Secret Manager</td><td>Support</td><td><code>vault = secrets &quot;Secrets&quot;</code></td></tr>
+<tr><td><code>monitoring</code></td><td>Cloud Monitoring</td><td>Support</td><td><code>logs = monitoring &quot;Monitoring&quot;</code></td></tr>
+<tr><td><code>build</code></td><td>Cloud Build</td><td>Support</td><td><code>pipeline = build &quot;Build Pipeline&quot;</code></td></tr>
+<tr><td><code>registry</code></td><td>Artifact Registry</td><td>Support</td><td><code>images = registry &quot;Image Registry&quot;</code></td></tr>
+<tr><td><code>agentplatform</code></td><td>Agent Platform</td><td>Support</td><td><code>agents = agentplatform &quot;AI Agents&quot;</code></td></tr>
+<tr><td><code>managedkafka</code></td><td>Managed Kafka</td><td>Messaging</td><td><code>kafka = managedkafka &quot;Event Stream&quot;</code></td></tr>
 </tbody>
 </table></div>
 <h3 id="other-names-of-types">Other names of types</h3>

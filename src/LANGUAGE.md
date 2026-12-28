@@ -170,7 +170,7 @@ The name on the screen is the one in the menus of the editor. The role gives the
 
 <!-- list:types -->
 
-### Generic
+### Cloud-agnostic
 
 | Type | Name on the screen | Role in Sketch | Example |
 | --- | --- | --- | --- |
@@ -203,40 +203,6 @@ The name on the screen is the one in the menus of the editor. The role gives the
 | `repository` | Repository | Data | `repo = repository "Order Repository"` |
 | `publisher` | Publisher | Messaging | `events = publisher "Event Publisher"` |
 | `integration` | Integration | External | `client = integration "Payment Client"` |
-
-### Google Cloud
-
-| Type | Name on the screen | Role in Sketch | Example |
-| --- | --- | --- | --- |
-| `loadbalancer` | Cloud Load Balancing | Entry | `lb = loadbalancer "Load Balancer"` |
-| `cdn` | Cloud CDN | Entry | `cdn = cdn "Content Delivery"` |
-| `armor` | Cloud Armor | Entry | `waf = armor "Firewall"` |
-| `apigee` | Apigee | Entry | `apis = apigee "API Management"` |
-| `identity` | Identity Platform | Support | `login = identity "Customer Sign-in"` |
-| `cloudrun` | Cloud Run | Compute | `orders = cloudrun "Order Service"` |
-| `functions` | Cloud Run functions | Compute | `resize = functions "Resize Image"` |
-| `gke` | GKE | Compute | `cluster = gke "Cluster"` |
-| `vm` | Compute Engine | Compute | `server = vm "Server"` |
-| `dataflow` | Dataflow | Compute | `pipeline = dataflow "Data Pipeline"` |
-| `cloudsql` | Cloud SQL | Data | `db = cloudsql "Order Database"` |
-| `alloydb` | AlloyDB | Data | `db = alloydb "Order Database"` |
-| `spanner` | Spanner | Data | `ledger = spanner "Ledger"` |
-| `firestore` | Firestore | Data | `catalog = firestore "Catalog"` |
-| `bigtable` | Bigtable | Data | `metrics = bigtable "Metrics"` |
-| `memorystore` | Memorystore | Data | `cache = memorystore "Session Cache"` |
-| `storage` | Cloud Storage | Data | `docs = storage "Documents"` |
-| `bigquery` | BigQuery | Data | `sales = bigquery "Sales Analytics"` |
-| `pubsub` | Pub/Sub | Messaging | `events = pubsub "Order Events"` |
-| `eventarc` | Eventarc | Messaging | `router = eventarc "Event Router"` |
-| `tasks` | Cloud Tasks | Messaging | `jobs = tasks "Job Queue"` |
-| `scheduler` | Cloud Scheduler | Messaging | `nightly = scheduler "Nightly Job"` |
-| `workflows` | Workflows | Messaging | `flow = workflows "Order Flow"` |
-| `secrets` | Secret Manager | Support | `vault = secrets "Secrets"` |
-| `monitoring` | Cloud Monitoring | Support | `logs = monitoring "Monitoring"` |
-| `build` | Cloud Build | Support | `pipeline = build "Build Pipeline"` |
-| `registry` | Artifact Registry | Support | `images = registry "Image Registry"` |
-| `agentplatform` | Agent Platform | Support | `agents = agentplatform "AI Agents"` |
-| `managedkafka` | Managed Kafka | Messaging | `kafka = managedkafka "Event Stream"` |
 
 ### AWS
 
@@ -300,6 +266,40 @@ The name on the screen is the one in the menus of the editor. The role gives the
 | `azuredevops` | Azure DevOps | Support | `pipeline = azuredevops "Build Pipeline"` |
 | `acr` | Azure Container Registry | Support | `images = acr "Image Registry"` |
 | `foundry` | Microsoft Foundry | Support | `agents = foundry "AI Agents"` |
+
+### Google Cloud
+
+| Type | Name on the screen | Role in Sketch | Example |
+| --- | --- | --- | --- |
+| `loadbalancer` | Cloud Load Balancing | Entry | `lb = loadbalancer "Load Balancer"` |
+| `cdn` | Cloud CDN | Entry | `cdn = cdn "Content Delivery"` |
+| `armor` | Cloud Armor | Entry | `waf = armor "Firewall"` |
+| `apigee` | Apigee | Entry | `apis = apigee "API Management"` |
+| `identity` | Identity Platform | Support | `login = identity "Customer Sign-in"` |
+| `cloudrun` | Cloud Run | Compute | `orders = cloudrun "Order Service"` |
+| `functions` | Cloud Run functions | Compute | `resize = functions "Resize Image"` |
+| `gke` | GKE | Compute | `cluster = gke "Cluster"` |
+| `vm` | Compute Engine | Compute | `server = vm "Server"` |
+| `dataflow` | Dataflow | Compute | `pipeline = dataflow "Data Pipeline"` |
+| `cloudsql` | Cloud SQL | Data | `db = cloudsql "Order Database"` |
+| `alloydb` | AlloyDB | Data | `db = alloydb "Order Database"` |
+| `spanner` | Spanner | Data | `ledger = spanner "Ledger"` |
+| `firestore` | Firestore | Data | `catalog = firestore "Catalog"` |
+| `bigtable` | Bigtable | Data | `metrics = bigtable "Metrics"` |
+| `memorystore` | Memorystore | Data | `cache = memorystore "Session Cache"` |
+| `storage` | Cloud Storage | Data | `docs = storage "Documents"` |
+| `bigquery` | BigQuery | Data | `sales = bigquery "Sales Analytics"` |
+| `pubsub` | Pub/Sub | Messaging | `events = pubsub "Order Events"` |
+| `eventarc` | Eventarc | Messaging | `router = eventarc "Event Router"` |
+| `tasks` | Cloud Tasks | Messaging | `jobs = tasks "Job Queue"` |
+| `scheduler` | Cloud Scheduler | Messaging | `nightly = scheduler "Nightly Job"` |
+| `workflows` | Workflows | Messaging | `flow = workflows "Order Flow"` |
+| `secrets` | Secret Manager | Support | `vault = secrets "Secrets"` |
+| `monitoring` | Cloud Monitoring | Support | `logs = monitoring "Monitoring"` |
+| `build` | Cloud Build | Support | `pipeline = build "Build Pipeline"` |
+| `registry` | Artifact Registry | Support | `images = registry "Image Registry"` |
+| `agentplatform` | Agent Platform | Support | `agents = agentplatform "AI Agents"` |
+| `managedkafka` | Managed Kafka | Messaging | `kafka = managedkafka "Event Stream"` |
 
 <!-- /list -->
 

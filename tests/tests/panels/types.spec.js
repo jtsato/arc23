@@ -49,14 +49,14 @@ test('the first type is marked from the start, and again when the text changes',
 test('up and down walk through the groups and around the ends, with the focus in the field', async ({ editor }) => {
   await openTypes(editor);
   await expect(list(editor).getByRole('group')).toHaveCount(4);
-  const generic = list(editor).getByRole('group', { name: 'Generic' }).getByRole('option'),
+  const generic = list(editor).getByRole('group', { name: 'Cloud-agnostic' }).getByRole('option'),
+    aws = list(editor).getByRole('group', { name: 'AWS services' }).getByRole('option'),
     gcp = list(editor).getByRole('group', { name: 'GCP services' }).getByRole('option'),
-    azure = list(editor).getByRole('group', { name: 'Azure services' }).getByRole('option'),
     n = await generic.count();
   for (let i = 0; i < n - 1; i++) await editor.page.keyboard.press('ArrowDown');
   await expect(generic.last()).toHaveAttribute('aria-selected', 'true');
   await editor.page.keyboard.press('ArrowDown');
-  await expect(gcp.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(aws.first()).toHaveAttribute('aria-selected', 'true');
   await announced(editor);
   await editor.page.keyboard.press('ArrowUp');
   await expect(generic.last()).toHaveAttribute('aria-selected', 'true');
@@ -64,7 +64,7 @@ test('up and down walk through the groups and around the ends, with the focus in
   await expect(generic.first()).toHaveAttribute('aria-selected', 'true');
   // around the ends, the list scrolls to the marked one
   await editor.page.keyboard.press('ArrowUp');
-  await expect(azure.last()).toHaveAttribute('aria-selected', 'true');
+  await expect(gcp.last()).toHaveAttribute('aria-selected', 'true');
   expect(await shows(editor)).toBe(true);
   expect(await list(editor).evaluate(l => l.scrollTop)).toBeGreaterThan(0);
   await announced(editor);
@@ -80,7 +80,7 @@ test('up and down walk through the groups and around the ends, with the focus in
 
 test('the types of each cloud are a group, found by the type, the short name and the full name', async ({ editor }) => {
   await openTypes(editor);
-  await expect(list(editor).locator('h3')).toHaveText(['Generic', 'GCP services', 'AWS services', 'Azure services']);
+  await expect(list(editor).locator('h3')).toHaveText(['Cloud-agnostic', 'AWS services', 'Azure services', 'GCP services']);
   for (const [search, kind, shown] of [
     ['s3', 's3', 'S3'],
     ['Amazon S3', 's3', 'S3'],
@@ -106,7 +106,7 @@ test('the types of the panel are grouped by cloud, and a product says that it is
   await editor.select('Api');
   const kind = editor.page.locator('#box-kind');
   await expect(kind).toHaveValue('fargate');
-  expect(await kind.locator('optgroup').evaluateAll(g => g.map(x => x.label))).toEqual(['Generic', 'GCP', 'AWS', 'Azure']);
+  expect(await kind.locator('optgroup').evaluateAll(g => g.map(x => x.label))).toEqual(['Cloud-agnostic', 'AWS', 'Azure', 'GCP']);
   await expect(editor.page.locator('#box-technology')).toHaveAttribute('placeholder', /Fargate/);
   await kind.selectOption('blobstorage');
   expect(await editor.lines(/a = blobstorage "Api"/)).toHaveLength(1);

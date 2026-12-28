@@ -37,7 +37,7 @@ One element on each line:
 
 <!-- list:short-types -->
 
-Generic:
+Cloud-agnostic:
 - person: someone who uses the system
 - system: a whole product or application of yours
 - web: an application that runs in the browser
@@ -65,36 +65,36 @@ Inside a service:
 - publisher: the part of a service that sends messages
 - integration: the part of a service that calls another system
 
-Cloud (on each line: GCP first, then the AWS and Azure equivalents):
-- loadbalancer, elb, azurelb: spreads traffic over copies of a service
-- cdn, cloudfront, frontdoor: serves content from close to the user
-- armor, awswaf, azurewaf: a firewall that blocks web attacks
-- apigee, apigateway, apim: a platform that publishes and controls APIs
-- identity, cognito, entra: managed sign-in for users
-- cloudrun, fargate, containerapps: runs a container without servers to manage
-- functions, lambda, azurefunctions: a serverless function
-- gke, eks, aks: managed Kubernetes
-- vm, ec2, azurevm: a virtual machine
-- dataflow, flink, streamanalytics: processes data streams or batches
-- cloudsql, rds, azuresql: a managed relational database
-- alloydb, aurora: a high performance relational database
-- spanner, auroradsql: a relational database spread over regions
-- firestore, dynamodb, cosmosdb: a serverless NoSQL database
+Cloud (on each line: AWS first, then the Azure and GCP equivalents):
+- elb, azurelb, loadbalancer: spreads traffic over copies of a service
+- cloudfront, frontdoor, cdn: serves content from close to the user
+- awswaf, azurewaf, armor: a firewall that blocks web attacks
+- apigateway, apim, apigee: a platform that publishes and controls APIs
+- cognito, entra, identity: managed sign-in for users
+- fargate, containerapps, cloudrun: runs a container without servers to manage
+- lambda, azurefunctions, functions: a serverless function
+- eks, aks, gke: managed Kubernetes
+- ec2, azurevm, vm: a virtual machine
+- flink, streamanalytics, dataflow: processes data streams or batches
+- rds, azuresql, cloudsql: a managed relational database
+- aurora, alloydb: a high performance relational database
+- auroradsql, spanner: a relational database spread over regions
+- dynamodb, cosmosdb, firestore: a serverless NoSQL database
 - bigtable: a NoSQL database for very large volumes
-- memorystore, elasticache, azureredis: a managed cache, such as Redis
-- storage, s3, blobstorage: object storage
-- bigquery, redshift, synapse: a data warehouse
-- pubsub, sns, sqs, servicebus: passes messages between services, by topics or queues
-- eventarc, eventbridge, eventgrid: routes events to whoever handles them
-- tasks, queuestorage: a queue of work to run later
-- scheduler, eventscheduler: starts work at set times
-- workflows, stepfunctions, logicapps: runs a sequence of steps
-- secrets, secretsmanager, keyvault: keeps passwords and keys
-- monitoring, cloudwatch, azuremonitor: metrics, logs and alerts
-- build, codebuild, azuredevops: builds and delivers the software
-- registry, ecr, acr: keeps container images and packages
-- agentplatform, sagemaker, foundry: builds and runs AI models and agents
-- managedkafka, msk, eventhubs: managed Kafka, a continuous flow of events
+- elasticache, azureredis, memorystore: a managed cache, such as Redis
+- s3, blobstorage, storage: object storage
+- redshift, synapse, bigquery: a data warehouse
+- sns, sqs, servicebus, pubsub: passes messages between services, by topics or queues
+- eventbridge, eventgrid, eventarc: routes events to whoever handles them
+- queuestorage, tasks: a queue of work to run later
+- eventscheduler, scheduler: starts work at set times
+- stepfunctions, logicapps, workflows: runs a sequence of steps
+- secretsmanager, keyvault, secrets: keeps passwords and keys
+- cloudwatch, azuremonitor, monitoring: metrics, logs and alerts
+- codebuild, azuredevops, build: builds and delivers the software
+- ecr, acr, registry: keeps container images and packages
+- sagemaker, foundry, agentplatform: builds and runs AI models and agents
+- msk, eventhubs, managedkafka: managed Kafka, a continuous flow of events
 
 <!-- /list -->
 

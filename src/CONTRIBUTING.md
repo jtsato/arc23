@@ -96,7 +96,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `layout/arrows`, `layout/frame-arrows`, `layout/texts`, `layout/frame` | Paths of the arrows between boxes and to the frame, texts of the arrows and title of the frame |
 | `notations/sketch/style`, `notations/c4/style`, `notations/c4-classic/style` | Each style: all that is its own, and its drawing. C4 Classic starts from C4 and changes its name, colors and legend. The fields are in [A style](#a-style) |
 | `notations/shapes`, `notations/c4-names`, `notations/palette`, `notations/legend` | What the styles share: shapes, names of the boxes in C4, the colors of `colors.js` and how a legend is drawn |
-| `clouds/gcp`, `clouds/aws`, `clouds/azure` | Each cloud: its names, its place in the lists, its toolbar and its types. The fields are in [A cloud](#a-cloud) |
+| `clouds/aws`, `clouds/azure`, `clouds/gcp` | Each cloud: its names, its place in the lists, its toolbar and its types. The fields are in [A cloud](#a-cloud) |
 | `clouds/equivalences` | Change cloud: the table of what matches what between the clouds, and the change of kinds in the text |
 | `icons/pen` | What the drawings are made of: lines, ellipses, rectangles and arcs |
 | `icons/people`, `icons/system`, `icons/entry`, `icons/compute`, `icons/data`, `icons/messaging`, `icons/support`, `icons/components` | The drawings, by the role of who uses them; the ones of external systems are with the components. Each one is named for what it shows, such as `padlock`, and not for a product. One drawing serves every type and every cloud that asks for it by its name |
@@ -173,7 +173,7 @@ Copy the file of another cloud. The language, the command line, the toolbar, Mor
 | `id` | The name in the code, in `clouds.js` and in what the browser keeps. It never changes |
 | `name`, `fullName`, `manualName` | The short name, the one in the list of the toolbar and the title in the manual |
 | `place` | Its position in every list of clouds, the lowest first |
-| `color`, `glow` | Its color on the screen, each with a `light` and a `dark` one: of its name in the toolbar and of the effect of a change of cloud, and of the light of that effect. `color` needs a contrast of 4.5 with the buttons of the toolbar, also under the mouse. Not blue, which is for what is selected. Optional: without them, the cloud is as neutral as Generic |
+| `color`, `glow` | Its color on the screen, each with a `light` and a `dark` one: of its name in the toolbar and of the effect of a change of cloud, and of the light of that effect. `color` needs a contrast of 4.5 with the buttons of the toolbar, also under the mouse. Not blue, which is for what is selected. Optional: without them, the cloud is as neutral as Cloud-agnostic |
 | `toolbar` | Its types in the toolbar, in the place of `service`, `database`, `queue`, `gateway`, `files`, `warehouse` and `nosql` |
 | `kinds` | Its types. Each has a `name`, a `role` of `colors.js`, an `icon` of `icons/`, a `shape` of `notations/shapes` and, when there is one, the `fullName` of the product. `like` is the type of `dsl/reference` that lends it the description and the example, and nothing else |
 | `aliases` | Other names accepted in a model. Optional |

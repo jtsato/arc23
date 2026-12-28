@@ -212,7 +212,7 @@ test('every error of the core has a key, in both languages, with the English mes
   };
   vm.createContext(core);
   const icons = filesIn('icons').filter(f => f !== 'icons/pen.js').map(f => f.slice(0, -3));
-  for (const f of ['text', 'icons/pen', ...icons, 'clouds/gcp', 'clouds/aws', 'clouds/azure', 'dsl/kinds', 'notations/palette', 'clouds/equivalences']) vm.runInContext(read(`src/${f}.js`), core);
+  for (const f of ['text', 'icons/pen', ...icons, 'clouds/aws', 'clouds/azure', 'clouds/gcp', 'dsl/kinds', 'notations/palette', 'clouds/equivalences']) vm.runInContext(read(`src/${f}.js`), core);
   const warnings = vm.runInContext('Arc23.warningDetails.map((w, i) => ({ ...w, printed: Arc23.warnings[i] }))', core);
   for (const w of warnings) {
     assert.equal(w.printed, w.m);

@@ -81,6 +81,17 @@ test('Ctrl+Space and Alt+Esc open what fits at each place', async ({ editor }) =
   }
 });
 
+test('the types are listed with the ones of no cloud first, and then AWS, Azure and GCP', async ({ editor }) => {
+  await editor.open('');
+  await at(editor, 'a = |');
+  await press(editor, 'Control+Space');
+  await expect(list(editor)).toBeVisible();
+  const kinds = await inserts(editor),
+    places = ['person', 'ai', 'elb', 'sagemaker', 'azurelb', 'foundry', 'loadbalancer', 'agentplatform'].map(k => kinds.indexOf(k));
+  expect(places[0]).toBe(0);
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+});
+
 test('every option of every list, once chosen, gives a valid model', async ({ editor }) => {
   // each option starts the command line once
   test.slow();

@@ -28,12 +28,16 @@
     onLanguage,
   } = editor;
 
-  const nameOf = id => CHANGE_CLOUDS.find(c => c.id === id).name;
+  // '' is Cloud-agnostic, as in the toolbar
+  const nameOf = id => CHANGE_CLOUDS.find(c => c.id === id)?.name ?? t('cloud.generic'),
+    TARGETS = ['', ...CHANGE_CLOUDS.map(c => c.id)];
 
-  // the options of the Menu
-  $('change-cloud-menu').innerHTML = CHANGE_CLOUDS.map(
-    c => `<button type="button" role="menuitem" tabindex="-1" data-change-cloud="${c.id}">${escapeXml(c.name)}</button>`,
-  ).join('');
+  // the options of the Menu, in the order of the toolbar
+  const listOptions = () => {
+    $('change-cloud-menu').innerHTML = TARGETS.map(
+      id => `<button type="button" role="menuitem" tabindex="-1" data-change-cloud="${id}">${escapeXml(nameOf(id))}</button>`,
+    ).join('');
+  };
 
   // the change on the screen: its drawing, the text before it, what it found and the lines the person took out
   let shown;
@@ -42,7 +46,7 @@
   const canChangeCloud = () => {
     if (!Arc23.convertCloud) return false;
     try {
-      return CHANGE_CLOUDS.some(({ id }) => {
+      return TARGETS.some(id => {
         const r = Arc23.convertCloud(source.value, id);
         return r.changed.length + r.held.length > 0;
       });
@@ -159,8 +163,20 @@
       }),
     waitingHeld = () => stillHeld().filter(h => !shown.kept.has(h.id));
 
-  // whether the generic type goes to a type of the cloud that is only close to it
-  const isClose = h => Arc23.GENERIC_TARGETS[h.from][shown.cloud].startsWith('≈');
+  // what there is to check in a held box once it is changed: a type of the cloud that is only close to it or, in
+  // Cloud-agnostic, a type that would not come back
+  const reasonOf = ({ from }) =>
+    shown.cloud
+      ? Arc23.GENERIC_TARGETS[from][shown.cloud].startsWith('≈') && 'approximate'
+      : Arc23.wayBack(from).kind !== from && 'back';
+
+  const reasonText = ({ from, reason }) => {
+    if (reason === 'back') {
+      const back = Arc23.wayBack(from);
+      return t('change.reasonBack', { cloud: nameOf(back.cloud), kind: kindLabel(back.kind) });
+    }
+    return reason === 'generic' ? t('change.reasonGeneric', { cloud: nameOf(shown.cloud) }) : t('change.reasonApproximate');
+  };
 
   // Written again when the text or the language changes, with the boxes as they are now. A held box is changed once it
   // has the new type, also with a technology written after, and waiting with the old type and a technology; one that was
@@ -168,12 +184,12 @@
   const render = () => {
     const { nodes } = state.model,
       cloud = nameOf(shown.cloud),
-      done = shown.held.filter(h => nodes.get(h.id)?.kind === h.to),
+      done = shown.held.filter(h => nodes.get(h.id)?.kind === h.to).map(h => ({ ...h, reason: reasonOf(h) })),
       still = stillHeld(),
       waiting = waitingHeld(),
-      approximate = [...shown.approximate.filter(c => nodes.get(c.id)?.kind === c.to), ...done.filter(isClose)];
+      approximate = [...shown.approximate.filter(c => nodes.get(c.id)?.kind === c.to), ...done.filter(h => h.reason)];
     const lines = [
-      ...approximate.map(c => [c, c.reason === 'generic' ? t('change.reasonGeneric', { cloud }) : t('change.reasonApproximate')]),
+      ...approximate.map(c => [c, reasonText(c)]),
       ...waiting.map(h => [h, t('change.reasonTechnology', { tech: nodes.get(h.id).ownTech }), true]),
     ];
     const counts = [
@@ -187,6 +203,10 @@
     if (!$('change-cloud').hidden && $('change-cloud-counts').textContent !== counts)
       $('change-cloud-status').textContent = counts;
     $('change-cloud-counts').textContent = counts;
+    const exact = !approximate.some(c => c.reason === 'back');
+    $('change-cloud-back').hidden = exact;
+    // a hidden text that is named here would still be read
+    $('change-cloud').setAttribute('aria-describedby', 'change-cloud-counts' + (exact ? '' : ' change-cloud-back'));
     const all = $('change-cloud-all'),
       losesFocus = !waiting.length && document.activeElement === all;
     all.hidden = !waiting.length;
@@ -377,8 +397,10 @@
   });
 
   onLanguage(() => {
+    listOptions();
     if (shown) render();
   });
+  listOptions();
 
   Object.assign(editor, { canChangeCloud, changeCloud, checkChangeCloud });
 })(globalThis.Arc23);

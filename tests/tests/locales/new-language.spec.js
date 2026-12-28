@@ -75,7 +75,7 @@ test('a new language is in the Menu, and the whole screen changes to it and stay
 
   // More types, by the name in this language, in another one and in the code
   await editor.button('‹More types›').click();
-  await expect(page.locator('#types-list h3').nth(1)).toHaveText('‹GCP services›');
+  await expect(page.locator('#types-list h3').nth(1)).toHaveText('‹AWS services›');
   for (const search of ['‹Queue›', 'fila', 'queue']) {
     await page.locator('#types-search').fill(search);
     await expect(page.locator('#types-list [data-kind=queue] span')).toHaveText('‹Queue›');

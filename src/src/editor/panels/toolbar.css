@@ -26,7 +26,7 @@
   bottom: var(--edge);
 }
 /* the selector of the cloud, in the color of the chosen one (clouds.js), and the row that it opens, each cloud in its own.
-   Generic has the color of the text, with a gray border */
+   Cloud-agnostic has the color of the text, with a gray border */
 #cloud,
 #clouds button {
   color: var(--cloud, inherit);
@@ -36,7 +36,7 @@
 #cloud {
   border-color: var(--tint);
 }
-/* the cloud of Generic, as heavy as the names */
+/* the cloud of Cloud-agnostic, as heavy as the names */
 #cloud svg,
 #clouds svg {
   width: 26px;
@@ -209,7 +209,7 @@
   inherits: true;
   initial-value: transparent;
 }
-/* the light and the stars of that change, in the color of the new cloud or, in Generic, in gray. With no click */
+/* the light and the stars of that change, in the color of the new cloud or, in Cloud-agnostic, in gray. With no click */
 #canvas {
   /* a color of its own for each theme, and not the text of it: an animation that runs takes the one of the new theme */
   --neutral: light-dark(#6a6a75, #b9b9c4);

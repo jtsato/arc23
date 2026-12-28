@@ -39,13 +39,13 @@ test('a new cloud is in the toolbar, in More types, in the panel and in the auto
 
   // the list of clouds, in the place its file says, and its toolbar
   await page.locator('#cloud').click();
-  await expect(page.locator('#clouds [data-cloud]')).toHaveText(['', 'GCP', 'Nimbus', 'AWS', 'Azure']);
+  await expect(page.locator('#clouds [data-cloud]')).toHaveText(['', 'AWS', 'Nimbus', 'Azure', 'GCP']);
   expect(await page.locator('#clouds [data-cloud]').evaluateAll(l => l.map(b => b.getAttribute('aria-label')))).toEqual([
-    'Generic',
-    'Google Cloud (GCP)',
-    'Nimbus Cloud',
+    'Cloud-agnostic',
     'Amazon Web Services (AWS)',
+    'Nimbus Cloud',
     'Microsoft Azure',
+    'Google Cloud (GCP)',
   ]);
   await page.getByRole('menuitemradio', { name: 'Nimbus Cloud' }).click();
   await expect(page.locator('#cloud')).toHaveAccessibleName('Toolbar types: Nimbus');
@@ -53,7 +53,7 @@ test('a new cloud is in the toolbar, in More types, in the panel and in the auto
 
   // More types, with the chosen cloud first
   await editor.button('More types').click();
-  await expect(page.locator('#types-list h3')).toHaveText(['Nimbus services', 'Generic', 'GCP services', 'AWS services', 'Azure services']);
+  await expect(page.locator('#types-list h3')).toHaveText(['Nimbus services', 'Cloud-agnostic', 'AWS services', 'Azure services', 'GCP services']);
   await page.locator('#types-list [data-kind="nimbusdb"]').click();
   expect(await editor.lines(/= nimbusdb "Nimbus DB"/)).toHaveLength(1);
 
@@ -62,7 +62,7 @@ test('a new cloud is in the toolbar, in More types, in the panel and in the auto
   await editor.select('A');
   const kind = page.locator('#box-kind');
   await expect(kind).toHaveValue('nimbusrun');
-  expect(await kind.locator('optgroup').evaluateAll(g => g.map(x => x.label))).toEqual(['Generic', 'GCP', 'Nimbus', 'AWS', 'Azure']);
+  expect(await kind.locator('optgroup').evaluateAll(g => g.map(x => x.label))).toEqual(['Cloud-agnostic', 'AWS', 'Nimbus', 'Azure', 'GCP']);
   await expect(page.locator('#box-technology')).toHaveAttribute('placeholder', /Nimbus Run/);
 
   // the autocomplete, with the description of the type it is like
@@ -77,12 +77,18 @@ test('a new cloud is in the toolbar, in More types, in the panel and in the auto
   // Change cloud only offers the clouds of its table
   await editor.write('a = service "A"\n');
   await editor.menu('Change the cloud of the drawing');
-  await expect(page.locator('#change-cloud-menu [data-change-cloud]')).toHaveText(['GCP', 'AWS', 'Azure']);
+  await expect(page.locator('#change-cloud-menu [data-change-cloud]')).toHaveText(['Cloud-agnostic', 'AWS', 'Azure', 'GCP']);
+  // and to Cloud-agnostic it leaves alone a box that the table does not know
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
+  await editor.write('a = nimbusrun "A"\nb = sqs "B"\n');
+  await editor.menu('Change the cloud of the drawing');
+  await page.locator('#change-cloud-menu').getByRole('menuitem', { name: 'Cloud-agnostic' }).click();
+  await expect(editor.code).toHaveValue('a = nimbusrun "A"\nb = queue "B"\n');
 });
 
 for (const [title, colors, button, border, star] of [
   ['its color is the one of its button and of the effect', " color: { light: '#7a3fb0', dark: '#c9a6f0' },", 'rgb(122, 63, 176)', 'rgb(122, 63, 176)', 'rgb(122, 63, 176)'],
-  ['with no color, it is as neutral as Generic', '', 'rgb(27, 27, 31)', 'rgb(106, 106, 117)', 'rgb(106, 106, 117)'],
+  ['with no color, it is as neutral as Cloud-agnostic', '', 'rgb(27, 27, 31)', 'rgb(106, 106, 117)', 'rgb(106, 106, 117)'],
 ])
   test(`a new cloud in the toolbar: ${title}`, async ({ editor }) => {
     const { page } = editor;

@@ -189,7 +189,7 @@ test('a new cloud needs only its file and its line in the page and in the list o
   // the manuals
   assert.equal(spawnSync('node', ['manual.js'], { cwd: d }).status, 0);
   assert.match(fs.readFileSync(path.join(d, 'LANGUAGE.md'), 'utf8'), /### Nimbus Cloud\n[\s\S]*\| `nimbusrun` \| Nimbus Run \| Compute \|/);
-  assert.match(fs.readFileSync(path.join(d, 'LANGUAGE-AI.md'), 'utf8'), /^- cloudrun, fargate, containerapps, nimbusrun: /m);
+  assert.match(fs.readFileSync(path.join(d, 'LANGUAGE-AI.md'), 'utf8'), /^- fargate, containerapps, cloudrun, nimbusrun: /m);
   // the other clouds stay as they were, and Change cloud, which has no place for this one, leaves its boxes alone
   const core = require(path.join(d, 'src/index.js'));
   for (const { id } of Arc23.CLOUD_LIST) assert.deepEqual(core.CLOUD_LIST.find(c => c.id === id), Arc23.CLOUD_LIST.find(c => c.id === id));
@@ -224,4 +224,17 @@ test('GKE is known also by its full name: the technology says it once, and a gen
     r.held.map(h => h.reason),
     ['technology'],
   );
+});
+
+test('the clouds go from the most to the least used, also in the manuals', () => {
+  assert.deepEqual(Arc23.CLOUD_LIST.map(c => c.name), ['AWS', 'Azure', 'GCP']);
+  assert.deepEqual(read('LANGUAGE.md').match(/^### .*/gm).slice(0, 5), [
+    '### Cloud-agnostic',
+    '### Inside a service',
+    ...Arc23.CLOUD_LIST.map(c => '### ' + c.manualName),
+  ]);
+  const short = read('LANGUAGE-AI.md');
+  assert.match(short, /^Cloud-agnostic:$/m);
+  assert.match(short, /AWS first, then the Azure and GCP equivalents/);
+  assert.match(short, /^- s3, blobstorage, storage: /m);
 });

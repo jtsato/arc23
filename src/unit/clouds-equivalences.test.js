@@ -225,7 +225,7 @@ test('a wrong line of clouds.js warns, is ignored and does not take the right on
     'clouds.js: unknown "concept" in CLOUDS. Use concepts, generic',
     'clouds.js: unknown concept "wide-colum". Use a name from src/clouds/equivalences.js',
     'clouds.js: "redis" in concepts.cache is not a type of AWS',
-    'clouds.js: unknown "oracle" in concepts.cache. Use gcp, aws, azure',
+    'clouds.js: unknown "oracle" in concepts.cache. Use aws, azure, gcp',
     'clouds.js: concepts.cdn must be between { }',
     `clouds.js: "web" in generic does not change. Use ${Object.keys(Arc23.GENERIC_TARGETS).join(', ')}`,
     'clouds.js: "fargate" in generic.service is not a type of GCP',
@@ -373,4 +373,78 @@ test('a technology that is exactly the name of the product of destination change
     assert.equal(Arc23.convertCloud(`a = files "A" "" "${written}"`, 'aws').held.length, 1, written);
   // a box of another cloud that already names its destination does not repeat it either
   assert.equal(Arc23.convertCloud('a = cloudrun "A" "" "AWS Fargate"', 'aws').src, 'a = fargate "A" ""');
+});
+
+test('to Cloud-agnostic, each product becomes the generic type of its concept, and the way back says when it is another one', () => {
+  const inexact = [];
+  for (const cloud of CLOUDS)
+    for (const kind of Object.keys(CLOUD_OF[cloud])) {
+      const [there] = convert(kind, '').changed,
+        [back] = convert(there.to, cloud).changed;
+      assert.ok(
+        Object.values(Arc23.CONCEPTS).some(c => c[cloud].replace('≈', '') === kind && c.generic === there.to),
+        `${kind}: ${there.to}`,
+      );
+      assert.equal(there.reason, back.to === kind ? undefined : 'back', `${kind} to ${there.to} and back to ${back.to}`);
+      assert.deepEqual(Arc23.wayBack(kind), { cloud, kind: back.to });
+      if (there.reason) inexact.push(kind);
+    }
+  for (const kind of ['eks', 'ec2', 'gke', 'vm', 'aks', 'azurevm']) assert.ok(inexact.includes(kind), kind);
+  for (const kind of ['fargate', 'cloudrun', 'containerapps', 's3', 'rds', 'sagemaker']) assert.ok(!inexact.includes(kind), kind);
+  assert.deepEqual(
+    ['eks', 'ec2', 'fargate'].map(k => kindAfter(k, '', 'aws')),
+    ['fargate', 'fargate', 'fargate'],
+  );
+});
+
+test('from a cloud to another by Cloud-agnostic, and from Cloud-agnostic to a cloud and back', () => {
+  for (const kind of Object.keys(Arc23.GENERIC_TARGETS))
+    for (const cloud of CLOUDS) {
+      // a worker runs where a service does
+      assert.equal(kindAfter(kind, cloud, ''), kind === 'worker' ? 'service' : kind, `${kind} by ${cloud}`);
+      for (const other of CLOUDS) assert.equal(kindAfter(kind, cloud, '', other), kindAfter(kind === 'worker' ? 'service' : kind, other));
+    }
+  // nothing to change
+  for (const kind of [...Object.keys(Arc23.GENERIC_TARGETS), ...NEVER_CHANGE])
+    for (const tech of ['', ' "" "Java"', ' "" "S3"']) {
+      const text = `a = ${kind} "A"${tech}`;
+      assert.deepEqual(Arc23.convertCloud(text, ''), { src: text, changed: [], approximate: [], held: [] });
+    }
+});
+
+test('to Cloud-agnostic only the type changes: the technology stays, and exactly the name of a product holds the box', () => {
+  for (const end of ['\n', '\r\n']) {
+    const lines = [
+        's = system "S" { // s3',
+        '  a = S3 "s3" "Keeps s3" "S3 Standard" // s3',
+        '\tb   =   rds "B"',
+        '  c = Cloud-Run "C" "" "Java"',
+        '  d = eks "D" "" ""',
+        '  a -> b "s3" "sqs"',
+        '}',
+      ],
+      expected = [...lines];
+    expected[1] = '  a = files "s3" "Keeps s3" "S3 Standard" // s3';
+    expected[2] = '\tb   =   database "B"';
+    expected[3] = '  c = service "C" "" "Java"';
+    expected[4] = '  d = service "D" "" ""';
+    const r = Arc23.convertCloud(lines.join(end), '');
+    assert.equal(r.src, expected.join(end));
+    assert.deepEqual(r.held, []);
+    assert.deepEqual(r.approximate, [{ id: 's.d', from: 'eks', to: 'service', reason: 'back' }]);
+  }
+  // its own product, short or full, in any case, and the one of another cloud
+  for (const written of ['S3', 'amazon s3', 'Cloud Storage', 'RDS']) {
+    const text = `a = s3 "A" "B" "${written}"`,
+      r = Arc23.convertCloud(text, '');
+    assert.deepEqual([r.src, r.changed, r.held], [text, [], [{ id: 'a', from: 's3', to: 'files', reason: 'technology' }]]);
+    assert.equal(Arc23.changeAnyway(text, 'a', 'files'), 'a = files "A" "B"');
+  }
+});
+
+test('to Cloud-agnostic, the way back follows the lines of the team', () => {
+  const core = coreWithClouds("module.exports = { generic: { service: { gcp: 'gke' } } }");
+  assert.deepEqual(convert('gke', '', core).approximate, []);
+  assert.deepEqual(convert('cloudrun', '', core).approximate, [{ id: 'a', from: 'cloudrun', to: 'service', reason: 'back' }]);
+  assert.deepEqual(core.wayBack('cloudrun'), { cloud: 'gcp', kind: 'gke' });
 });

@@ -5,7 +5,7 @@
     name: 'AWS',
     fullName: 'Amazon Web Services (AWS)',
     manualName: 'AWS',
-    place: 2,
+    place: 1,
     color: { light: '#b05100', dark: '#ffa64d' },
     glow: { light: '#ff9429', dark: '#ffa64d' },
     // in the place of service, database, queue, gateway, files, warehouse and nosql

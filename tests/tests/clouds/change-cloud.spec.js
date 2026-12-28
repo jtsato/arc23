@@ -42,14 +42,14 @@ const openEmpty = async (e, text) => {
   await e.write(text);
 };
 
-test('the Menu has Change cloud, with an icon and the three clouds', async ({ editor: e }) => {
+test('the Menu has Change cloud, with an icon, Cloud-agnostic and the three clouds', async ({ editor: e }) => {
   await openEmpty(e, SURE);
   await menu(e);
   await expect(option(e)).toHaveText('Change the cloud of the drawing');
   await expect(option(e).locator('svg')).toBeVisible();
   await expect(option(e)).toBeEnabled();
   await option(e).click();
-  await expect(e.page.locator('#change-cloud-menu [data-change-cloud]')).toHaveText(['GCP', 'AWS', 'Azure']);
+  await expect(e.page.locator('#change-cloud-menu [data-change-cloud]')).toHaveText(['Cloud-agnostic', 'AWS', 'Azure', 'GCP']);
 });
 
 test('Change cloud is disabled with nothing to convert and with an error in the text', async ({ editor: e }) => {
@@ -216,7 +216,7 @@ test('by the keyboard: the submenu, the lines, the buttons and Esc', async ({ ed
   await openEmpty(e, MIXED);
   await e.button('Menu').press('Enter');
   await option(e).press('ArrowRight');
-  await expect(e.page.locator('#change-cloud-menu').getByRole('menuitem', { name: 'GCP' })).toBeFocused();
+  await expect(e.page.locator('#change-cloud-menu').getByRole('menuitem', { name: 'Cloud-agnostic' })).toBeFocused();
   await e.page.keyboard.press('ArrowDown');
   await e.page.keyboard.press('Enter');
   await expect(panel(e)).toBeFocused();
@@ -623,3 +623,199 @@ for (const [width, height] of [
     await all(e).click({ trial: true });
     await expect.poll(() => allShow(e)).toBe(true);
   });
+
+// ---------- to Cloud-agnostic
+const AGNOSTIC = 'Cloud-agnostic';
+const back = e => e.page.locator('#change-cloud-back');
+// one that does not come back, one that does, and two held by the name of a product, one of them inside a box
+const PRODUCTS = `title "Shop"
+jobs = eks "Jobs" "Runs the jobs" "Java"
+api = fargate "API" "" "Go"
+photos = s3 "Photos" "Of the products" "S3"
+backend = system "Backend" {
+  search = ec2 "Search" "" "Amazon EC2"
+}
+api -> jobs "Asks" "HTTP"
+`;
+const NEUTRAL = PRODUCTS.replace('eks "Jobs"', 'service "Jobs"').replace('fargate', 'service');
+const ANSWERED = NEUTRAL.replace('s3 "Photos" "Of the products" "S3"', 'files "Photos" "Of the products"').replace(
+  'ec2 "Search" "" "Amazon EC2"',
+  'service "Search" ""',
+);
+
+test('to Cloud-agnostic only the types change, and the panel says that the way back is not exact', { tag: '@browsers' }, async ({
+  editor: e,
+}) => {
+  await openEmpty(e, PRODUCTS);
+  await change(e, AGNOSTIC);
+  await expect(e.code).toHaveValue(NEUTRAL);
+  await expect(e.page.locator('#cloud')).toHaveAccessibleName('Toolbar types: Cloud-agnostic');
+  await expect(e.page.locator('#toolbar [data-kind="service"]')).toBeVisible();
+  await expect(panel(e)).toBeFocused();
+  await expect(panel(e)).toHaveAccessibleName('Change to Cloud-agnostic');
+  await expect(counts(e)).toHaveText('2 boxes changed · 1 approximate · 2 not changed');
+  await expect(back(e)).toHaveText('The way back is not exact: some boxes would return as another type.');
+  await expect(panel(e)).toHaveAccessibleDescription(/1 approximate.*The way back is not exact/);
+  await expect(rows(e)).toHaveCount(3);
+  await expect(go(e, 'Jobs')).toContainText('EKS → Service');
+  await expect(go(e, 'Jobs')).toContainText('Back in AWS, it would be Fargate');
+  await expect(go(e, 'Photos')).toContainText('Not changed: the technology says “S3”');
+  await expect(go(e, 'Search')).toContainText('Overview / Backend');
+  await e.page.keyboard.press('Control+z');
+  await expect(e.code).toHaveValue(PRODUCTS);
+  await expect(panel(e)).toBeHidden();
+});
+
+test('to Cloud-agnostic, Change all takes the names of the products out in one step, and tells what would not come back', async ({
+  editor: e,
+}) => {
+  await openEmpty(e, PRODUCTS);
+  await change(e, AGNOSTIC);
+  // by the keyboard, with the result spoken and the focus on what is left
+  await e.page.keyboard.press('Tab');
+  await e.page.keyboard.press('Tab');
+  await expect(all(e)).toBeFocused();
+  await e.page.keyboard.press('Enter');
+  await expect(e.code).toHaveValue(ANSWERED);
+  await expect(said(e)).toHaveText('4 boxes changed · 2 approximate · 0 not changed');
+  await expect(rows(e)).toHaveCount(2);
+  await expect(go(e, 'Jobs')).toBeFocused();
+  await expect(go(e, 'Search')).toContainText('Back in AWS, it would be Fargate');
+  await e.page.keyboard.press('Control+z');
+  await expect(e.code).toHaveValue(NEUTRAL);
+  await expect(rows(e)).toHaveCount(3);
+  // one by one
+  await anyway(e, 'Photos').click();
+  await expect(row(e, 'Photos')).toHaveCount(0);
+  await keep(e, 'Search').click();
+  await expect(rows(e)).toHaveCount(1);
+  await expect(e.code).toHaveValue(NEUTRAL.replace('s3 "Photos" "Of the products" "S3"', 'files "Photos" "Of the products"'));
+  // the way back, as it was said
+  await change(e, 'AWS');
+  await expect(e.code).toHaveValue(/jobs = fargate "Jobs" "Runs the jobs" "Java"\napi = fargate /);
+  await expect(back(e)).toBeHidden();
+});
+
+test('to Cloud-agnostic, a double click on Change all answers once and opens no level', { tag: '@browsers' }, async ({ editor: e }) => {
+  await openEmpty(e, PRODUCTS);
+  await change(e, AGNOSTIC);
+  const before = await view(e);
+  await all(e).dblclick();
+  await expect(e.code).toHaveValue(ANSWERED);
+  await expect(rows(e)).toHaveCount(2);
+  expect(near(await view(e), before)).toBe(true);
+  await e.page.keyboard.press('Control+z');
+  await expect(e.code).toHaveValue(NEUTRAL);
+});
+
+test('to Cloud-agnostic with every way back exact there is only a notice, and with no product there is nothing to change', async ({
+  editor: e,
+}) => {
+  await openEmpty(e, SURE);
+  await change(e, AGNOSTIC);
+  await expect(e.toast).toHaveText('2 boxes changed to Cloud-agnostic.');
+  await expect(panel(e)).toBeHidden();
+  const neutral = SURE.replace('cloudrun', 'service').replace('cloudsql', 'database');
+  await expect(e.code).toHaveValue(neutral);
+  await change(e, AGNOSTIC);
+  await expect(e.toast).toHaveText('Nothing to change to Cloud-agnostic.');
+  await expect(e.code).toHaveValue(neutral);
+  await change(e, 'GCP');
+  await expect(e.code).toHaveValue(SURE);
+});
+
+for (const cloud of ['AWS', 'Azure', 'GCP'])
+  test(`the digital bank goes to ${cloud} and comes back to Cloud-agnostic`, async ({ editor: e }) => {
+    await e.open(BANK);
+    await change(e, cloud);
+    await all(e).click();
+    await expect(all(e)).toBeHidden();
+    const there = await e.text();
+    // every type as before, but a worker, which runs where a service does
+    const types = text => [...text.matchAll(/^\s*\w+ = (\w+)/gm)].map(m => m[1].replace('worker', 'service'));
+    expect(types(there)).not.toEqual(types(BANK));
+    await change(e, AGNOSTIC);
+    expect(types(await e.text())).toEqual(types(BANK));
+    await expect(panel(e)).toBeHidden();
+    await e.page.keyboard.press('Control+z');
+    await expect(e.code).toHaveValue(there);
+  });
+
+for (const [language, title, name, text] of [
+  ['en', 'Change to Cloud-agnostic', AGNOSTIC, 'The way back is not exact: some boxes would return as another type.'],
+  ['pt', 'Troca para Agnóstico de nuvem', 'Agnóstico de nuvem', 'A volta não é exata: algumas caixas voltariam com outro tipo.'],
+])
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 800],
+  ])
+    test(`Cloud-agnostic fits in every list, in ${language}, at ${width}x${height}`, { tag: '@browsers' }, async ({ editor: e }) => {
+      const { page } = e;
+      await page.setViewportSize({ width, height });
+      await openEmpty(e, PRODUCTS);
+      await page.locator('#screen-diagram').click();
+      await page.evaluate(l => document.querySelector(`[data-language=${l}]`).click(), language);
+      // all of a text inside its element and the window
+      const isWhole = async place => {
+        await expect(place).toBeInViewport({ ratio: 1 });
+        expect(await place.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+      };
+      await page.locator('#menu-button').click();
+      await option(e).click();
+      const first = page.locator('#change-cloud-menu [data-change-cloud]').first();
+      await expect(first).toHaveText(name);
+      await isWhole(first);
+      await first.click();
+      await expect(panel(e)).toHaveAccessibleName(title);
+      await expect(back(e)).toHaveText(text);
+      for (const part of ['#change-cloud', '#change-cloud-title', '#change-cloud-counts', '#change-cloud-back', '#change-cloud-all', '#change-cloud-close'])
+        await isWhole(page.locator(part));
+      expect(await page.locator('#change-cloud-list').evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+      // the drawing beside the panel, or over it
+      await expect.poll(() => allShow(e)).toBe(true);
+      await page.locator('#change-cloud-close').click();
+      await page.locator('#toolbar [data-tool=more]').click();
+      await expect(page.locator('#types-list h3').first()).toHaveText(name);
+      await isWhole(page.locator('#types-list h3').first());
+    });
+
+const BACK = ' The way back is not exact: some boxes would return as another type.';
+const described = (e, text) => expect(panel(e)).toHaveAccessibleDescription(text);
+
+for (const [name, text, cloud, description] of [
+  ['to a cloud', 'a = bigtable "A"\nb = cloudrun "B"\n', 'AWS', '2 boxes changed · 1 approximate · 0 not changed'],
+  ['with nothing changed yet', 'a = s3 "A" "" "S3"\n', AGNOSTIC, '0 boxes changed · 0 approximate · 1 not changed'],
+  ['with a box that would not come back', 'a = eks "A"\n', AGNOSTIC, '1 box changed · 1 approximate · 0 not changed' + BACK],
+])
+  test(`the description of the panel says what is on the screen: ${name}`, { tag: '@browsers' }, async ({ editor: e }) => {
+    await openEmpty(e, text);
+    await change(e, cloud);
+    await described(e, description);
+  });
+
+test('the description of the panel follows the answers, the language and another change', { tag: '@browsers' }, async ({ editor: e }) => {
+  await openEmpty(e, 'a = ec2 "A" "" "EC2"\nb = s3 "B" "" "S3"\n');
+  await change(e, AGNOSTIC);
+  await described(e, '0 boxes changed · 0 approximate · 2 not changed');
+  await keep(e, 'B').click();
+  await described(e, '0 boxes changed · 0 approximate · 2 not changed');
+  await anyway(e, 'A').click();
+  await described(e, '1 box changed · 1 approximate · 1 not changed' + BACK);
+  const language = l => e.page.evaluate(l => document.querySelector(`[data-language=${l}]`).click(), l);
+  await language('pt');
+  await described(e, '1 caixa mudou · 1 aproximada · 1 não mudou A volta não é exata: algumas caixas voltariam com outro tipo.');
+  await language('en');
+  await e.page.keyboard.press('Control+z');
+  await described(e, '0 boxes changed · 0 approximate · 2 not changed');
+  await language('pt');
+  await described(e, '0 caixas mudaram · 0 aproximadas · 2 não mudaram');
+  await language('en');
+  // the panel again, for the same change, and Change all
+  await change(e, AGNOSTIC);
+  await all(e).click();
+  await described(e, '2 boxes changed · 1 approximate · 0 not changed' + BACK);
+  // and for a cloud, with the panel still open
+  await e.write('a = bigtable "A"\n');
+  await change(e, 'AWS');
+  await described(e, '1 box changed · 1 approximate · 0 not changed');
+});

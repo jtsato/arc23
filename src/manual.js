@@ -14,7 +14,7 @@ const { EXAMPLES, LANGUAGE_LIST, KINDS, CLOUD_LIST, PRODUCTS, KIND_ALIASES, KIND
   INSIDE_SERVICE = ['component', 'api', 'rules', 'repository', 'publisher', 'integration'],
   generic = Object.keys(KINDS).filter(k => !PRODUCTS[k]),
   GROUPS = [
-    ['Generic', generic.filter(k => !INSIDE_SERVICE.includes(k))],
+    ['Cloud-agnostic', generic.filter(k => !INSIDE_SERVICE.includes(k))],
     ['Inside a service', INSIDE_SERVICE],
     ...CLOUD_LIST.map(c => [c.manualName, Object.keys(c.kinds)]),
   ];
@@ -84,12 +84,12 @@ const code = t => '`' + t + '`',
       Object.entries(ERRORS[file]).map(([key, why]) => [code(en[key].replace(/\{(\w+)\}/g, '<$1>')), why]),
     );
 
-// a sentence for each kind of a group, with the kinds of the clouds that are like it
+// a sentence for each kind of a group, with the kinds of the clouds that are like it, in the order of the clouds
 const usesOf = group =>
   group
     .map(k => {
-      const like = Object.keys(PRODUCTS).filter(x => PRODUCTS[x].like === k);
-      return `- ${[k, ...like].join(', ')}: ${en['about.' + describedAs(k)]}`;
+      const like = Object.keys(PRODUCTS).filter(x => x === k || PRODUCTS[x].like === k);
+      return `- ${(PRODUCTS[k] ? like : [k, ...like]).join(', ')}: ${en['about.' + describedAs(k)]}`;
     })
     .join('\n');
 
@@ -114,7 +114,7 @@ const LISTS = {
   'editor-errors': () => errorsOf('dsl/edit-model.js'),
   'short-types': () =>
     [
-      'Generic:',
+      'Cloud-agnostic:',
       usesOf(GROUPS[0][1]),
       '',
       'Inside a service:',
