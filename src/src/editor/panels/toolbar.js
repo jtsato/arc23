@@ -360,7 +360,7 @@
     if (state.mode === 'connect') toast(() => t('msg.clickSource'), true);
   };
 
-  // what a click on a type does, in the toolbar, in More types and in the menu of Client
+  // what a click on a type does, in the toolbar, in More types and in the row of Client
   const addType = kind => {
     toggleTypes(false);
     setMode('select');

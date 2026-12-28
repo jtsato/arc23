@@ -81,7 +81,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `paste-names` | Pasting beside a box of the same name |
 | `right-button` | Moving the screen with the right or the middle button, and the menu of the browser |
 | `selection` | Selecting several boxes, copying, pasting and deleting |
-| `trail` | The trail of levels in the bar: its icon, and the menu of the levels beside the open one |
+| `trail` | The trail of levels in the bar: its icon, and the menu of the levels beside the open one, which open fitted to the screen |
 
 ### `panels/`
 

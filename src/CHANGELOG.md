@@ -2,6 +2,16 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 56
+
+- The button of the cloud has the color of its cloud, and opens the clouds side by side. A light and small stars go along the toolbar when the cloud changes
+- **Client** opens **Web** and **App** side by side. In the toolbar, Mobile is now App
+- In C4 Model and C4 Model Classic, a long title shows whole in its box, in up to three lines, instead of losing its end. In the copy to draw.io, a very long title no longer leaves its shape
+- In crowded drawings, the text of a gathered arrow leaves more arrow heads to be seen. In the copies to Excalidraw and draw.io, the texts keep off the frame, the boxes and one another
+- **Connect** no longer leaves repeated connections with no sentence: it goes to the one there is
+- Changing level by the menu of the trail fits the drawing to the screen
+- The focus stays in **From** or **To** after moving an end of an arrow in the panel, and `Esc` after `A` goes back to the button of the menu that was open
+
 ## 55
 
 - Changing the cloud changes the icons of the toolbar one after the other, to show that the types are others. With reduced motion, they only fade in
