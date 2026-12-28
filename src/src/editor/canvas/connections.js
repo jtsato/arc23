@@ -109,8 +109,10 @@
       lines = sourceLines(),
       lineNumbers = rewriteLinks(lines, [{ link, a: end === 'a' ? id : link.a, b: end === 'b' ? id : link.b }]),
       line = lineNumbers.get(link.line);
-    smoothly(() => writeLines(lines));
+    // the arrow may have another line. Before the text changes, or the old line, which now is something else, would end the
+    // selection
     state.selection = { type: 'arrow', line };
+    smoothly(() => writeLines(lines));
     editor.renderPanel();
     drawOverlay();
     const title = state.model.nodes.get(id).title;

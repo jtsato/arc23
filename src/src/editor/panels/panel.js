@@ -574,7 +574,15 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       if (canEdit()) renamedKey(e.target);
       return;
     }
-    if (e.target.id === 'link-a' || e.target.id === 'link-b') return moveEnd(e.target.id.slice(-1), e.target.value);
+    if (e.target.id === 'link-a' || e.target.id === 'link-b') {
+      const { id, value } = e.target,
+        top = $('panel').scrollTop;
+      moveEnd(id.slice(-1), value);
+      // in another line of the code the panel is made again, as for another arrow: the person goes on from the same field
+      $(id)?.focus({ preventScroll: true });
+      $('panel').scrollTop = top;
+      return;
+    }
     if (e.target.id === 'box-inside') {
       const q = state.scene.wholeOnly.find(q => q.id === state.selection.id);
       if (q && e.target.value) refineLink(q.id, e.target.value, q.rels);

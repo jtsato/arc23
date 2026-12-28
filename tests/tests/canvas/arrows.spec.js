@@ -333,3 +333,55 @@ test('Connect still writes a line when the others say something, go the other wa
   await editor.page.keyboard.type('Three');
   expect(await editor.lines(/-> [ab]\b/)).toEqual(['a -> b "One"', 'a -> b "Two"', 'b -> a', 'a --> b', 'a -> b "Three"']);
 });
+
+// two boxes with the same name in the code, one of them inside the system: a connection to the outer one leaves the block
+const twoNames = (...links) => `s = system "Shop" {
+  a = service "Inner"
+  b = service "Basket"
+  c = service "Cart"
+${links.map(l => '  ' + l).join('\n')}
+}
+a = external "Outer"
+a -> s.b "Fills the"
+`;
+for (const [title, end, links, line, back] of [
+  ['To, with another connection after it', 'To', ['c -> b "x"', 'c -> a "k"'], 's.c -> a "x"', 'Cart'],
+  ['From, with another connection after it', 'From', ['b -> c "x"', 'c -> a "k"'], 'a -> s.c "x"', 'Outer'],
+  ['To, the last one of the block', 'To', ['c -> a "k"', 'c -> b "x"'], 's.c -> a "x"', 'Cart'],
+])
+  test(`the focus stays in the end changed in the panel, and Esc goes back to the box: ${title}`, { tag: '@browsers' }, async ({
+    editor,
+  }) => {
+    const { page } = editor;
+    await editor.open(twoNames(...links));
+    await editor.enter('Shop');
+    await editor.selectArrow(...(end === 'To' ? ['s.c', 's.b'] : ['s.b', 's.c']));
+    const field = editor.panel.getByLabel(new RegExp('^' + end));
+    await field.focus();
+    await field.selectOption({ label: 'Outer' });
+    expect(await editor.lines(/"x"/)).toEqual([line]);
+    await expect(field).toBeFocused();
+    await expect(field.locator('option:checked')).toHaveText('Outer');
+    await page.keyboard.press('Escape');
+    await expect(editor.panel).toBeHidden();
+    await expect(editor.box(back)).toBeFocused();
+  });
+
+test('an end changed in the panel that the list of connected boxes opened goes back to the box of the list', { tag: '@browsers' }, async ({
+  editor,
+}) => {
+  const { page } = editor;
+  await editor.open(twoNames('c -> a "k"', 'c -> b "x"'));
+  await editor.enter('Shop');
+  await editor.box('Basket').focus();
+  await page.keyboard.press('g');
+  // its first row is the connection that comes from Cart
+  await page.keyboard.press('Control+Enter');
+  await expect(editor.panel).toBeVisible();
+  const field = editor.panel.getByLabel(/^To/);
+  await field.focus();
+  await field.selectOption({ label: 'Outer' });
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(editor.box('Basket')).toBeFocused();
+});
