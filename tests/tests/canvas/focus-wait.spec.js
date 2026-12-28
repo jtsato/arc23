@@ -131,6 +131,7 @@ test('with the animations of the system off, the pulse goes with the fading', as
 
 test('dragging the screen ends the focus, and the count waits for the mouse to move again', async ({ editor }) => {
   await open(editor);
+  await editor.page.keyboard.press('h');
   await lightB(editor);
   const { mouse } = editor.page,
     [x, y] = await middle(editor, 'B');

@@ -60,6 +60,7 @@ for (const scheme of ['light', 'dark']) {
       const select = editor.button('Select'),
         connect = editor.button('Connect'),
         more = editor.page.locator('#toolbar [data-tool=more]');
+      await editor.useHand();
       expect(await bar(select)).toBe(false);
       await select.click();
       await expect(select).toHaveAttribute('aria-pressed', 'true');

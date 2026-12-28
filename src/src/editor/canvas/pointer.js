@@ -112,16 +112,16 @@
   });
   drawing.addEventListener('auxclick', e => e.preventDefault());
 
-  // With the hand, one click opens a box. Another one this soon after it and this close to it is the second of a double
-  // click: it does nothing, so only one level is entered, and it does not cut the animation short. The same goes for a
-  // click after the double click that opened a box with nothing inside, with Select too
+  // After one click that opened a box, or two that opened one with nothing inside, the very next press is still part of
+  // it: this soon, this close to it, with the same tool and with the person still in that box or on the way to it. It does
+  // nothing, so only one level is entered, and it does not cut the animation short
   const DOUBLE_MS = 500,
     DOUBLE_PX = 30,
     // two taps of a finger are never so close
     DOUBLE_TOUCH_PX = 60,
     // two clicks on the same box this close in time are a double click
     TWICE_MS = 380;
-  // when and where the last click of that run was, and whether it holds with any tool
+  // the last click of that run: when, where, which press, with which tool, and the box that it opened
   let opened = null;
 
   // how many times the pointer went down, anywhere on the page: a press on something else between two clicks on a box
@@ -136,7 +136,9 @@
 
   const secondClick = e =>
     !!opened &&
-    (state.mode === 'hand' || opened.anyTool) &&
+    presses === opened.press + 1 &&
+    state.mode === opened.mode &&
+    (state.arrive ? state.goingTo : state.level) === opened.box &&
     e.button === 0 &&
     performance.now() - opened.time < DOUBLE_MS &&
     near(e, opened.at);
@@ -266,6 +268,19 @@
   // when the whole window loses the focus, the drawing keeps it for the return
   drawing.addEventListener('blur', () => document.activeElement !== drawing && drawing.classList.remove('clicked'));
 
+  // The box of an empty level is not dragged: a drag that starts on it draws the rectangle, as on the background
+  const drawsRectangle = press =>
+    state.mode === 'select' && (!press.box || press.box === state.level) && press.arrow === undefined && !press.end;
+
+  // The second press of a double click does not cut short the way to the level that the first one opened, so what it found
+  // is of the level left behind. When it becomes a drag, it arrives first, and takes what is under its start there
+  const dragAgain = press => {
+    press.again = false;
+    stopAnimation();
+    Object.assign(press, hitTest(document.elementFromPoint(...press.start)), { end: undefined });
+    press.lasso = !press.pan && drawsRectangle(press);
+  };
+
   drawing.addEventListener('pointerdown', e => {
     const grab = !pointers.size && grabButton(e);
     if (grab) {
@@ -283,8 +298,9 @@
         arrived = !again && stopAnimation(),
         redrawn = isPending() || typedInPanel();
       state.press = settleHit(hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : e.target)) || { done: true };
-      // the element that was pressed has left the page, and the events of the pointer would go with it
-      if (redrawn)
+      // the element that was pressed has left the page, or will on the way to another level, and the events of the pointer
+      // would go with it
+      if (redrawn || again)
         try {
           drawing.setPointerCapture(e.pointerId);
         } catch {}
@@ -299,12 +315,7 @@
       // closes a menu
       state.press.held =
         !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
-      // the box of an empty level is not dragged: a drag that starts on it draws the rectangle, as on the background
-      state.press.lasso =
-        state.mode === 'select' &&
-        (!state.press.box || state.press.box === state.level) &&
-        state.press.arrow === undefined &&
-        !state.press.end;
+      state.press.lasso = drawsRectangle(state.press);
       if (state.found) {
         state.found = '';
         drawOverlay();
@@ -371,6 +382,7 @@
       return;
     }
     if (state.press?.done) return;
+    if (state.press?.again) dragAgain(state.press);
     // with Select, dragging the background draws a rectangle, which a second finger ends
     if (state.press?.lasso && pointers.size === 1) {
       const [a, b] = toScene(...state.press.start),
@@ -551,10 +563,9 @@
       // one click opens only what has something inside; two open any box that "Details" would
       const opens = k ? oneClick || hit.opener || direct || twice : twice && opensFromHere(hit.box);
       if (opens && !hit.held) {
-        if (!k) {
-          state.lastTap = [0, ''];
-          if (hit.start) opened = { time: now, at: hit.start, anyTool: true };
-        } else if (oneClick) opened = { time: now, at: hit.start };
+        if (!k) state.lastTap = [0, ''];
+        if (hit.start && (!k || oneClick || hit.opener))
+          opened = { time: now, at: hit.start, press: presses, mode: state.mode, box: hit.box };
         return goTo(hit.box);
       }
       // with where the box and the panel are at this click, before the panel of Select moves or covers anything
@@ -594,7 +605,7 @@
       if (moved < 6) {
         if (state.press.first) {
           askForTarget();
-        } else if (state.press.again) opened.time = performance.now();
+        } else if (state.press.again) Object.assign(opened, { time: performance.now(), press: presses });
         // two fingers that did not move are not a click that opens, and nor are two buttons with any tool
         else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) {
           const box = state.press.twin;

@@ -281,6 +281,7 @@ test('the list and its notice speak Portuguese, and the list of shortcuts has G'
 
 // drags the drawing until the box is past an edge of the screen
 async function push(editor, title, x, y) {
+  await editor.useHand();
   const c = await editor.drawing.boundingBox(),
     b = await editor.box(title).boundingBox(),
     from = [c.x + c.width / 2, c.y + c.height / 2],
@@ -400,6 +401,7 @@ test('a key that arrives at the level of the Back button finds the list closed',
 
 test('with the hand, a click that closes the list does not also open the box under it', async ({ editor }) => {
   await editor.open(NESTED);
+  await editor.useHand();
   await editor.box('Empty').focus();
   await press(editor, 'g');
   await expect(list(editor)).toBeFocused();

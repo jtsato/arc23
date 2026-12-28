@@ -92,7 +92,7 @@ test('a rectangle on the background selects what is inside it; with the hand, it
     farAway = [m.x + m.width - 60, m.y + m.height - 160];
   await lasso(editor, farAway, [farAway[0] - 60, farAway[1] - 40]);
   await expect(editor.panel).toBeHidden();
-  await editor.button('Select').click();
+  await editor.useHand();
   v0 = await v();
   await lasso(editor, p, q);
   expect(await v()).not.toBe(v0);

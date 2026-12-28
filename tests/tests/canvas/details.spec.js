@@ -276,8 +276,8 @@ test('the box of an empty level is reached and used with the keyboard', async ({
   await inLedger(editor);
   const page = editor.page,
     ledger = editor.box('Ledger');
-  // with the hand, a click does nothing, as on a box with nothing inside. Select, pressed again, gives the hand
-  await editor.button('Select').click();
+  // with the hand, a click does nothing, as on a box with nothing inside
+  await editor.useHand();
   await ledger.click(inside);
   await expect(editor.panel).toBeHidden();
   // by Tab, it comes first

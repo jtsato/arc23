@@ -9,6 +9,8 @@
     kindLabel,
     t,
     onLanguage,
+    byFinger,
+    onPointer,
     kindIcon,
     toast,
     updateCanvasClass,
@@ -50,7 +52,7 @@
   clientButton.innerHTML = buttonContent('client');
 
   // the name of each button, after its icon, is read and not shown: the eye sees it in the tip
-  const SHORTCUTS = { select: 'V', connect: 'L', more: 'A' };
+  const SHORTCUTS = { hand: 'H', select: 'V', connect: 'L', more: 'A' };
   const labelToolbar = () =>
     $('toolbar')
       .querySelectorAll('[data-tool],[data-kind],#client')
@@ -274,6 +276,11 @@
     true,
   );
 
+  // The tool that the editor opens with and goes back to: Select or, for the finger, the hand, as one finger on the
+  // background would not move the screen with Select. A pointer that changes with the page open does not change the tool in
+  // use, only the one to go back to
+  const restingTool = () => (byFinger() ? 'hand' : 'select');
+
   // hand: moves the screen and opens boxes; select: chooses and moves boxes; connect: creates arrows
   function setMode(m) {
     state.mode = m;
@@ -352,11 +359,15 @@
 
   $('types-search').addEventListener('input', listTypes);
 
-  // clicking the active tool again goes back to the hand, which stays when clicked again
+  // Clicking the active tool again goes back to the one of the start. That one stays when clicked again, with what is
+  // selected
   const toggleTool = m => {
+    // the space bar may be holding the hand for it
+    const active = state.heldMode || state.mode,
+      chosen = active === m ? restingTool() : m;
     state.lastTap = [0, ''];
-    clearSelection();
-    setMode(state.mode === m ? 'hand' : m);
+    if (chosen !== active) clearSelection();
+    setMode(chosen);
     if (state.mode === 'connect') toast(() => t('msg.clickSource'), true);
   };
 
@@ -475,5 +486,8 @@
     if (!$('types').hidden) listTypes();
   });
 
-  Object.assign(editor, { GENERIC, setMode, toggleTypes, openTypes, leaveTypes, toggleTool, putTypes, fitToolbar, popupMenu });
+  // the descriptions of the tools say what the active one does when pressed again
+  onPointer(labelToolbar);
+
+  Object.assign(editor, { GENERIC, setMode, restingTool, toggleTypes, openTypes, leaveTypes, toggleTool, putTypes, fitToolbar, popupMenu });
 })(globalThis.Arc23);

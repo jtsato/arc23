@@ -22,7 +22,7 @@ async function pull(editor, [x, y], button = 'right', during) {
 }
 const tool = (editor, name) => editor.button(name).getAttribute('aria-pressed');
 const useTool = async (editor, name) => {
-  if (name !== 'Hand') await editor.button(name).click();
+  if ((await tool(editor, name)) !== 'true') await editor.button(name).click();
 };
 const nothingHappened = async editor => {
   expect(await editor.level()).toBe('Overview');
@@ -136,7 +136,7 @@ test('a release outside the window ends the movement, and so does a move with no
 
 test('another button during a movement of the screen does nothing', async ({ editor }) => {
   await editor.open(TEXT);
-  await editor.button('Select').click();
+  await editor.useSelect();
   const { mouse } = editor.page,
     [x, y] = await at(editor.box('B'));
   // a whole click of the left button in the middle of the way
@@ -181,7 +181,7 @@ for (const name of ['Hand', 'Select', 'Connect'])
 
 test('the right button during the drag of a box leaves the box as it was going', async ({ editor }) => {
   await editor.open(TEXT);
-  await editor.button('Select').click();
+  await editor.useSelect();
   const { mouse } = editor.page,
     air = editor.drawing.locator('.n.dragging');
   for (const first of ['left', 'right']) {
@@ -233,7 +233,7 @@ const OTHERS = [
 for (const [name, button, buttons, pointerType] of OTHERS)
   test(`${name} drags a box as before, and a move of it is not a release`, async ({ editor }) => {
     await editor.open(TEXT);
-    await editor.button('Select').click();
+    await editor.useSelect();
     const [x, y] = await at(editor.box('E')),
       send = (type, dx) =>
         editor.box('E').evaluate(

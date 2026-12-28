@@ -100,7 +100,7 @@
   function showDrawing(drawing, message) {
     editor.toggleMenu(false);
     clearSelection();
-    editor.setMode('hand');
+    editor.setMode(editor.restingTool());
     state.keptDirection = null;
     state.level = '';
     try {

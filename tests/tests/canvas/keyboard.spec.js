@@ -206,7 +206,7 @@ for (const tool of ['the hand', 'Select'])
   test(`Enter opens a box with contents with ${tool}, which stays, and focuses its first box`, async ({ editor }) => {
     await editor.page.setViewportSize(LARGE);
     await editor.open(model('three-levels'));
-    if (tool === 'Select') await editor.useSelect();
+    await (tool === 'Select' ? editor.useSelect() : editor.useHand());
     await enterDiagram(editor);
     await editor.box('Digital bank').focus();
     await press(editor, 'Enter');
@@ -258,7 +258,7 @@ test('Enter on a person with nothing inside only says so', async ({ editor }) =>
   await editor.open(S.replace('service "Middle"', 'person "Middle"'));
   await enterDiagram(editor);
   for (const tool of ['hand', 'Select']) {
-    if (tool === 'Select') await press(editor, 'v');
+    await press(editor, tool === 'Select' ? 'v' : 'h');
     await editor.box('Middle').focus();
     await press(editor, 'Enter', 'Enter');
     await expect(editor.toast).toHaveText('Nothing inside');
@@ -422,12 +422,12 @@ test('a held Enter goes down one level only', async ({ editor }) => {
   await at(editor, 'Overview > A', 'B');
 });
 
-test('a held Escape goes up one level only, and does not leave Select on the Overview', async ({ editor }) => {
+test('a held Escape goes up one level only, and does not leave the tool on the Overview', async ({ editor }) => {
   const hold = async () => {
       for (let i = 0; i < 4; i++) await editor.page.keyboard.down('Escape');
       await editor.page.keyboard.up('Escape');
     },
-    select = editor.button('Select');
+    hand = editor.button('Hand');
   await editor.open('a = service "A" {\n b = service "B" {\n  c = service "C" {\n   d = service "D"\n  }\n }\n}\n');
   await enterDiagram(editor);
   await editor.box('A').focus();
@@ -439,14 +439,15 @@ test('a held Escape goes up one level only, and does not leave Select on the Ove
     await press(editor, 'Enter');
     await at(editor, path, title);
   }
-  await select.click();
+  await hand.click();
   for (const path of ['Overview > A > B', 'Overview > A', 'Overview']) {
     await hold();
     await expect.poll(() => editor.level()).toBe(path);
-    await expect(select).toHaveAttribute('aria-pressed', 'true');
+    await expect(hand).toHaveAttribute('aria-pressed', 'true');
   }
   await hold();
-  await expect(select).toHaveAttribute('aria-pressed', 'false');
+  await expect(hand).toHaveAttribute('aria-pressed', 'false');
+  await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a box out of the screen comes into view when it gets the focus', async ({ editor }) => {

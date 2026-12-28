@@ -25,7 +25,7 @@ const level = (editor, value) => expect.poll(() => editor.level()).toBe(value);
 for (const tool of ['the hand', 'Select'])
   test(`with ${tool}, a double click enters a box with nothing inside, and writes nothing`, async ({ editor }) => {
     const frames = await open(editor);
-    if (tool === 'Select') await editor.useSelect();
+    await (tool === 'Select' ? editor.useSelect() : editor.useHand());
     await editor.page.mouse.dblclick(...(await at(editor, 'Empty', 0.2)));
     await arrive(frames);
     await level(editor, 'Overview > Empty');
@@ -35,6 +35,7 @@ for (const tool of ['the hand', 'Select'])
 
 test('one click stays as it was: nothing with the hand, the properties with Select', async ({ editor }) => {
   const frames = await open(editor);
+  await editor.useHand();
   await editor.page.mouse.click(...(await at(editor, 'Empty')));
   await arrive(frames);
   expect(await editor.level()).toBe('Overview');
@@ -49,7 +50,7 @@ test('one click stays as it was: nothing with the hand, the properties with Sele
 test('a double click on a person or an external system with nothing inside enters nothing', async ({ editor }) => {
   const frames = await open(editor);
   for (const tool of ['the hand', 'Select']) {
-    if (tool === 'Select') await editor.useSelect();
+    await (tool === 'Select' ? editor.useSelect() : editor.useHand());
     for (const title of ['Buyer', 'Bank']) {
       await editor.page.mouse.dblclick(...(await at(editor, title, 0.2)));
       await arrive(frames);
@@ -61,7 +62,7 @@ test('a double click on a person or an external system with nothing inside enter
 for (const tool of ['the hand', 'Select'])
   test(`with ${tool}, a third fast click after entering an empty box does nothing`, async ({ editor }) => {
     const frames = await open(editor);
-    if (tool === 'Select') await editor.useSelect();
+    await (tool === 'Select' ? editor.useSelect() : editor.useHand());
     const p = await at(editor, 'Empty', 0.2);
     await editor.page.mouse.dblclick(...p);
     await frames.run(100);
@@ -78,6 +79,8 @@ test('with the space bar held, or with Connect, a double click enters nothing', 
   const frames = await open(editor),
     page = editor.page;
   await editor.useSelect();
+  // in the code, the space bar writes
+  await editor.code.blur();
   await page.keyboard.down('Space');
   await page.mouse.dblclick(...(await at(editor, 'Empty')));
   await page.keyboard.up('Space');
@@ -154,7 +157,7 @@ for (const tool of ['the hand', 'Select'])
     editor,
   }) => {
     const frames = await open(editor);
-    if (tool === 'Select') await editor.useSelect();
+    await (tool === 'Select' ? editor.useSelect() : editor.useHand());
     const p = await at(editor, 'Empty', 0.2);
     await editor.page.mouse.click(...p);
     await editor.page.getByRole('button', { name: 'Arc23: go to the Overview' }).click();

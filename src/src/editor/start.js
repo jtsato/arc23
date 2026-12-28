@@ -14,6 +14,7 @@
     setCurrent,
     update,
     setMode,
+    restingTool,
     readSaved,
   } = editor;
 
@@ -48,7 +49,7 @@
     }
     state.level = saved?.level || levelFromHash();
     if (!canOpen(state.model.nodes.get(state.level))) state.level = '';
-    setMode('hand');
+    setMode(restingTool());
     // update draws the text, unless there is an error in it: then the first drawing shows behind the message
     if (wrong) {
       build();

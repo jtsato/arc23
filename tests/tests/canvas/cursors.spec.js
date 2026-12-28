@@ -68,6 +68,7 @@ const empty = async editor => {
 
 test('the hand, open and closed, and the magnifier on a box that opens', async ({ editor }) => {
   await editor.open(MODEL);
+  await editor.useHand();
   const { page } = editor,
     nothing = await empty(editor);
   expect(await cursorAt(page, nothing)).toEqual(own('grab'));
@@ -116,15 +117,15 @@ test('with Select, the hand closes when the drag of a box starts, and not on the
 test('Connect, the buttons and what is outside the drawing keep the cursors of the system', async ({ editor }) => {
   await editor.open(MODEL);
   const { page } = editor;
-  for (const tool of [null, 'Select', 'Connect']) {
-    if (tool) await editor.button(tool).click();
+  for (const tool of ['Hand', 'Select', 'Connect']) {
+    if ((await editor.button(tool).getAttribute('aria-pressed')) !== 'true') await editor.button(tool).click();
     expect(await cursorAt(page, await at(editor.button('Zoom in')))).toBe('pointer');
     const outside = await page.evaluate(() =>
       [...document.querySelectorAll('body *')]
         .filter(e => !e.closest('#drawing') && getComputedStyle(e).cursor.startsWith('url('))
         .map(e => e.outerHTML),
     );
-    expect(outside, tool ?? 'the hand').toEqual([]);
+    expect(outside, tool).toEqual([]);
   }
   expect(await cursorAt(page, await at(editor.box('C'), 0.2))).toBe('crosshair');
   expect(await cursorAt(page, await empty(editor))).toBe('default');

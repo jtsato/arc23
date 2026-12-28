@@ -186,7 +186,12 @@ export class Editor {
     await this.box(title).dblclick(await this.point(title));
     await expect(this.page.getByRole('navigation', { name: 'Levels' }).locator('[aria-current]')).toHaveText(title);
   }
-  // the editor opens with the hand; selecting or moving a box needs Select
+  // the editor opens with Select, and with the hand where the main pointer is the finger
+  async useHand() {
+    const hand = this.button('Hand');
+    if ((await hand.getAttribute('aria-pressed')) !== 'true') await hand.click();
+  }
+  // selecting or moving a box needs Select
   async useSelect() {
     const pressed = n => this.button(n).getAttribute('aria-pressed');
     if ((await pressed('Select')) !== 'true' && (await pressed('Connect')) !== 'true')

@@ -189,6 +189,7 @@ test('zoom, fit and move the screen', async ({ editor }) => {
   await zoom.click();
   await editor.page.getByRole('menuitem', { name: /^Fit to screen/ }).click();
   expect(await zoom.innerText()).toBe(z0);
+  await editor.useHand();
   const b = await editor.drawing.boundingBox();
   await editor.page.mouse.move(b.x + b.width - 40, b.y + 100);
   await editor.page.mouse.down();

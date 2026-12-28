@@ -104,11 +104,11 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Decision:** the outer box shows as usual, with the arrow at the border of the frame, in the editor and in the images. Nothing asks for details.
 **Consequence:** the image shows the same as the editor.
 
-## 18. The editor opens with the hand
+## 18. The editor opens with Select, and with the hand on touch
 
-**Context:** with the selection always on, it is easy to move a box by accident while navigating, and the panel opens at every click.
-**Decision:** the default only navigates, and a click opens a box with something inside. Selecting and moving need **Select** on.
-**Consequence:** editing costs one more click or key. Whoever does not know it may find it strange that a click does not select, and we chose not to show a message: the toolbar shows the hand as the tool in use, in a button of its own.
+**Context:** the first thing a person does is try to change a box. With the hand, a click on most boxes and on every arrow does nothing, and the editor looks broken. With **Select**, though, one finger on the background draws a rectangle instead of moving the screen.
+**Decision:** where the main pointer is a mouse, **Select** is the tool of the start and the one to go back to. Where it is the finger, that tool is the hand. A pointer that changes with the page open does not change the tool in use, only the one to go back to.
+**Consequence:** a click on a box with something inside selects it and opens the panel. To enter it, there are the double click and its "Open" text. It is easier to move a box by accident, and one undo brings it back. Whoever only wants to move the screen has the hand, by its button or `H`, the space bar, and the right and middle buttons.
 
 ## 19. Copying boxes takes text of the model
 

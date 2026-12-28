@@ -80,7 +80,7 @@ test('one Esc closes the list of types, also with the mouse resting on a tool', 
 test('the shortcut of a tool closes the tip', async ({ editor }) => {
   await editor.open('');
   await editor.page.locator('#drawing').focus();
-  for (const key of ['v', 'l']) {
+  for (const key of ['v', 'h', 'l']) {
     await button(editor, 'Person').hover();
     await expect(tip(editor)).toBeVisible();
     await editor.page.keyboard.press(key);

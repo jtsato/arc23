@@ -19,8 +19,9 @@ const pull = async (editor, target, dx, dy) => {
 };
 const click = async (editor, title) => editor.box(title).click(await editor.point(title));
 
-test('the hand is the default: a click on an empty box or an arrow does nothing, and dragging moves the screen', async ({ editor }) => {
+test('with the hand, a click on an empty box or an arrow does nothing, and dragging moves the screen', async ({ editor }) => {
   await editor.open(S);
+  await editor.useHand();
   await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'false');
   await click(editor, 'Customer');
   await expect(editor.panel).toBeHidden();
@@ -35,22 +36,29 @@ test('the hand is the default: a click on an empty box or an arrow does nothing,
   expect(await editor.level()).toBe('Overview > Shop');
 });
 
-test('Select turns on and off, with the button and with V, and clears the selection', async ({ editor }) => {
+test('the hand and Select turn on, with the button and with H and V, and the hand clears the selection', async ({ editor }) => {
   await editor.open(S);
   const b = editor.button('Select');
-  for (const toggle of [() => b.click(), () => editor.page.keyboard.press('v')]) {
-    await toggle();
+  for (const [hand, select] of [
+    [() => editor.button('Hand').click(), () => b.click()],
+    [() => editor.page.keyboard.press('h'), () => editor.page.keyboard.press('v')],
+  ]) {
+    await editor.page.evaluate(() => document.activeElement.blur());
+    await hand();
+    await expect(b).toHaveAttribute('aria-pressed', 'false');
+    await select();
     await expect(b).toHaveAttribute('aria-pressed', 'true');
     await click(editor, 'Shop');
     await expect(editor.panel).toBeVisible();
     await editor.page.evaluate(() => document.activeElement.blur());
-    await toggle();
+    await hand();
     await expect(b).toHaveAttribute('aria-pressed', 'false');
     await expect(editor.panel).toBeHidden();
+    await select();
   }
 });
 
-test('Esc: clears the selection and then goes up a level with Select on, and on the Overview goes back to the hand', async ({
+test('Esc: clears the selection and then goes up a level with Select on, and on the Overview the hand goes back to Select', async ({
   editor,
 }) => {
   await editor.open(S);
@@ -64,8 +72,10 @@ test('Esc: clears the selection and then goes up a level with Select on, and on 
   await escape();
   await expect.poll(() => editor.level()).toBe('Overview');
   await expect(b).toHaveAttribute('aria-pressed', 'true');
-  await escape();
+  await editor.useHand();
   await expect(b).toHaveAttribute('aria-pressed', 'false');
+  await escape();
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
   expect(await editor.level()).toBe('Overview');
 });
 
@@ -127,7 +137,7 @@ test('holding the space bar gives the hand, and releasing it goes back to Select
   expect(await viewOf(editor), 'with Select, dragging a box does not move the screen').toBe(v2);
   // right after a click on Select, the button has the focus: the space bar must not press it
   await editor.write(S);
-  if ((await b.getAttribute('aria-pressed')) === 'true') await b.click();
+  await editor.useHand();
   await b.click();
   await k.down('Space');
   await expect(cv).toHaveClass(/hand/);
@@ -149,6 +159,7 @@ test('holding the space bar gives the hand, and releasing it goes back to Select
 // a click does not leave the focus on the box, or the space bar would open its properties
 test('with the hand, clicking a box and pressing the space bar opens nothing', async ({ editor }) => {
   await editor.open(S);
+  await editor.useHand();
   await click(editor, 'Customer');
   await editor.page.keyboard.press('Space');
   await expect(editor.panel).toBeHidden();
@@ -181,11 +192,13 @@ test('the space bar still writes in the fields and presses the button for whoeve
 test('adding turns Select on, and the keyboard selects a box from the hand', async ({ editor }) => {
   await editor.open(S);
   await editor.generic();
+  await editor.useHand();
   await editor.button('Service').click();
   await expect(editor.panel).toBeVisible();
   await expect(editor.button('Select')).toHaveAttribute('aria-pressed', 'true');
   await editor.page.keyboard.press('Escape');
   await editor.page.keyboard.press('Escape');
+  await editor.useHand();
   await editor.box('Customer').focus();
   await editor.page.keyboard.press('Control+Enter');
   await expect(editor.panel.getByLabel('Title')).toHaveValue('Customer');
@@ -728,8 +741,14 @@ test('the direction button writes direction, switches back, and Auto-arrange rem
 // Each line of the list of shortcuts has a proof here. A new shortcut without a proof makes the test fail.
 const PROOFS = {
   V: async e => {
+    await e.useHand();
     await e.page.keyboard.press('v');
     await expect(e.button('Select')).toHaveAttribute('aria-pressed', 'true');
+  },
+  H: async e => {
+    await e.page.keyboard.press('h');
+    await expect(e.button('Hand')).toHaveAttribute('aria-pressed', 'true');
+    await expect(e.page.locator('#canvas')).toHaveClass(/hand/);
   },
   L: async e => {
     await e.page.keyboard.press('l');
@@ -860,6 +879,9 @@ const PROOFS = {
   },
   Click: async e => {
     await click(e, 'Shop');
+    await expect(e.panel.getByLabel('Title')).toHaveValue('Shop');
+    await e.useHand();
+    await click(e, 'Shop');
     await expect.poll(() => e.level()).toBe('Overview > Shop');
   },
   'Double-click': async e => {
@@ -872,6 +894,14 @@ const PROOFS = {
     await expect.poll(() => e.level()).toBe('Overview');
   },
   Drag: async e => {
+    const [p, q] = await Promise.all(['Shop', 'Customer'].map(t => e.box(t).boundingBox())),
+      m = e.page.mouse;
+    await m.move(Math.min(p.x, q.x) - 8, Math.min(p.y, q.y) - 8);
+    await m.down();
+    await m.move(Math.max(p.x + p.width, q.x + q.width) + 8, Math.max(p.y + p.height, q.y + q.height) + 8, { steps: 4 });
+    await m.up();
+    await expect(e.panel.locator('.what')).toHaveText('2 boxes');
+    await e.useHand();
     const v = await viewOf(e);
     await pull(e, e.drawing, 80, 40);
     expect(await viewOf(e)).not.toBe(v);

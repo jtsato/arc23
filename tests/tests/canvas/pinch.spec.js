@@ -31,7 +31,7 @@ for (const tool of ['Hand', 'Select', 'Connect'])
           const { page } = editor;
           await editor.open(TWO);
           await editor.hideCode();
-          if (tool !== 'Hand') await editor.button(tool).click();
+          if ((await editor.button(tool).getAttribute('aria-pressed')) !== 'true') await editor.button(tool).click();
           const { width, background } = parts(editor),
             cdp = await page.context().newCDPSession(page),
             touch = (type, points) =>

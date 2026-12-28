@@ -23,8 +23,8 @@
       selection: null,
       // code, both or diagram; the initial choice is made for the screen width
       screenMode: null,
-      // hand, select or connect
-      mode: 'hand',
+      // select, hand or connect
+      mode: 'select',
       // box where the connection being drawn starts
       linkFrom: null,
       // box just added, still with the name of its kind

@@ -304,8 +304,8 @@ for (const style of ['sketch', 'c4', 'c4-classic'])
         return text.left > box.left && text.right < box.right && text.bottom < box.bottom;
       }),
     ).toBe(true);
-    // the same click opens it
-    await texts('three').click(await editor.point('Three'));
+    // one click on it opens the box
+    await texts('three').locator('.opener').click();
     await expect(page.locator('.level-step').last()).toHaveText('Three');
   });
 

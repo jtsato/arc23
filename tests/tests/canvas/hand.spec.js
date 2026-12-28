@@ -7,6 +7,12 @@ import { test, expect, Editor, STYLES, TOOL, handFrames, cursorName, titleOf } f
 const NESTED = 'a = system "A" {\n b = system "B" {\n  c = web "C"\n }\n}\n';
 const SIDE = 'a = system "A" {\n c = web "C"\n}\ne = web "Empty"\na -> e\n';
 
+// what is tested here is the hand, and the editor opens with Select
+const openHand = async (editor, text, options) => {
+  await editor.open(text, options);
+  await editor.useHand();
+};
+
 const levelIs = (editor, level) => expect.poll(() => editor.level()).toBe(level);
 // a point of a box, given as parts of its width and height; the middle is far from "Open: N parts"
 async function at(editor, title, x = 0.5, y = 0.5) {
@@ -34,7 +40,7 @@ for (const style of STYLES)
   test(`${style}: the magnifier is on the whole box that has something inside, and one click there opens it`, async ({
     editor,
   }) => {
-    await editor.open(SIDE, { style });
+    await openHand(editor, SIDE, { style });
     const page = editor.page;
     for (const p of [await corner(editor, 'A'), await at(editor, 'A'), await openText(editor, 'A')])
       expect(await hover(page, p)).toBe('own zoom-in');
@@ -44,7 +50,7 @@ for (const style of STYLES)
   });
 
 test('one click on a box with nothing inside does nothing, and two enter it', async ({ editor }) => {
-  await editor.open(SIDE);
+  await openHand(editor, SIDE);
   const page = editor.page,
     p = await at(editor, 'Empty'),
     before = await view(editor);
@@ -57,7 +63,7 @@ test('one click on a box with nothing inside does nothing, and two enter it', as
 });
 
 test('dragging from a box moves the screen with the grabbing cursor, and does not open it', async ({ editor }) => {
-  await editor.open(SIDE);
+  await openHand(editor, SIDE);
   const page = editor.page,
     m = page.mouse;
   for (const p of [await corner(editor, 'A'), await openText(editor, 'A')]) {
@@ -74,7 +80,7 @@ test('dragging from a box moves the screen with the grabbing cursor, and does no
 });
 
 test('a small tremble of the hand is still a click', async ({ editor }) => {
-  await editor.open(SIDE);
+  await openHand(editor, SIDE);
   const m = editor.page.mouse,
     [x, y] = await corner(editor, 'A');
   await m.move(x, y);
@@ -85,7 +91,7 @@ test('a small tremble of the hand is still a click', async ({ editor }) => {
 });
 
 test('a double click enters one level only, and a later click opens the next one', async ({ editor }) => {
-  await editor.open(NESTED);
+  await openHand(editor, NESTED);
   const page = editor.page,
     p = await at(editor, 'A');
   await page.mouse.click(...p);
@@ -100,7 +106,7 @@ test('a double click enters one level only, and a later click opens the next one
 });
 
 test('the second click of a double click does not cut the animation short', async ({ editor }) => {
-  await editor.open(NESTED);
+  await openHand(editor, NESTED);
   const page = editor.page,
     p = await at(editor, 'A'),
     frames = await handFrames(page);
@@ -118,7 +124,7 @@ test('the second click of a double click does not cut the animation short', asyn
 test('a separate click in the middle of the animation still arrives at once and does its action', async ({
   editor,
 }) => {
-  await editor.open(NESTED);
+  await openHand(editor, NESTED);
   const page = editor.page,
     p = await at(editor, 'A'),
     frames = await handFrames(page);
@@ -135,6 +141,8 @@ test('while the space bar holds the hand, a click opens nothing and the cursor d
 }) => {
   await editor.open(SIDE);
   await editor.useSelect();
+  // in the code, the space bar writes
+  await editor.code.blur();
   const page = editor.page,
     spots = [await corner(editor, 'A'), await openText(editor, 'A')];
   await page.keyboard.down('Space');
@@ -149,7 +157,7 @@ test('while the space bar holds the hand, a click opens nothing and the cursor d
   expect(await editor.level()).toBe('Overview');
 });
 
-test('with Select nothing changes: one click selects, two open, and "Open" opens with one', async ({ editor }) => {
+test('with Select, one click selects, two open, and "Open" opens with one', async ({ editor }) => {
   await editor.open(SIDE);
   await editor.useSelect();
   const page = editor.page,
@@ -168,7 +176,7 @@ test('with Select nothing changes: one click selects, two open, and "Open" opens
 });
 
 test('the right and the middle buttons do not open with one click', async ({ editor }) => {
-  await editor.open(SIDE);
+  await openHand(editor, SIDE);
   const p = await corner(editor, 'A');
   for (const button of ['right', 'middle']) {
     // twice in a row: a double click of these buttons does nothing either
@@ -179,7 +187,7 @@ test('the right and the middle buttons do not open with one click', async ({ edi
 });
 
 test('the click that closes a menu does not open the box under it', async ({ editor }) => {
-  await editor.open(SIDE);
+  await openHand(editor, SIDE);
   const page = editor.page;
   for (const [button, menu] of [
     ['Menu', '#menu'],
@@ -204,7 +212,7 @@ for (const [system, platform, level] of [
   test(`Ctrl and click ${system}`, async ({ editor }) => {
     const page = editor.page;
     await page.addInitScript(p => Object.defineProperty(navigator, 'platform', { get: () => p }), platform);
-    await editor.open(SIDE);
+    await openHand(editor, SIDE);
     await page.keyboard.down('Control');
     await page.mouse.click(...(await corner(editor, 'A')));
     await page.keyboard.up('Control');
@@ -271,13 +279,13 @@ const inUse = page =>
   page.locator('#toolbar [data-tool][aria-pressed=true]').evaluateAll(l => l.map(b => b.dataset.tool));
 
 for (const [locale, name, description] of [
-  ['en-US', 'Hand', /^Move the screen/],
-  ['pt-BR', 'Mão', /^Move a tela/],
+  ['en-US', 'Select', /^Select and move boxes/],
+  ['pt-BR', 'Selecionar', /^Seleciona e move caixas/],
 ])
   for (const look of ['light', 'dark', 'forced colors'])
     test.describe(`${locale}, ${look}`, () => {
       test.use({ locale });
-      test('the editor opens with the hand marked, with its bar, at any size', async ({ page, editor }) => {
+      test('the editor opens with Select marked, with its bar, at any size', async ({ page, editor }) => {
         if (look === 'forced colors') await page.emulateMedia({ forcedColors: 'active' });
         for (const [width, height] of [[1440, 900], [1440, 420], [1280, 800], [860, 800], [390, 844], [568, 320]]) {
           await page.setViewportSize({ width, height });
@@ -289,14 +297,14 @@ for (const [locale, name, description] of [
             await page.locator('#screen-' + mode).click();
             await editor.painted();
             const where = `${width} x ${height}, ${mode}`,
-              hand = page.locator('#toolbar button').first();
-            await expect(hand, where).toHaveAccessibleName(name);
-            await expect(hand, where).toHaveAccessibleDescription(description);
-            await expect(hand, where).toBeInViewport({ ratio: 1 });
-            expect(await inUse(page), where).toEqual(['hand']);
+              select = page.locator('#toolbar button').nth(1);
+            await expect(select, where).toHaveAccessibleName(name);
+            await expect(select, where).toHaveAccessibleDescription(description);
+            await expect(select, where).toBeInViewport({ ratio: 1 });
+            expect(await inUse(page), where).toEqual(['select']);
             await expect(page.locator('#toolbar [data-tool][aria-pressed=false]'), where).toHaveCount(2);
             // the bar, and not only the color: at the left or, where the toolbar lies down, under it
-            const [bar, tone, plain] = await hand.evaluate(b => {
+            const [bar, tone, plain] = await select.evaluate(b => {
               const s = getComputedStyle(b, '::before');
               return [[s.borderLeftWidth, s.borderBottomWidth], s.borderLeftColor, getComputedStyle(b).backgroundColor];
             });
@@ -307,7 +315,7 @@ for (const [locale, name, description] of [
       });
     });
 
-test('the button of the hand goes back to it, by mouse and by keyboard', { tag: '@browsers' }, async ({ editor }) => {
+test('the button of the hand turns it on, by mouse and by keyboard', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(SIDE);
   const page = editor.page,
     hand = editor.button('Hand');
@@ -316,9 +324,10 @@ test('the button of the hand goes back to it, by mouse and by keyboard', { tag: 
   await hand.click();
   expect(await inUse(page)).toEqual(['hand']);
   await expect(editor.panel).toBeHidden();
-  // once more keeps it
+  // once more goes back to Select
   await hand.click();
-  expect(await inUse(page)).toEqual(['hand']);
+  expect(await inUse(page)).toEqual(['select']);
+  await hand.click();
   expect(await hover(page, await at(editor, 'A'))).toBe('own zoom-in');
   await editor.button('Connect').click();
   expect(await inUse(page)).toEqual(['connect']);
@@ -326,10 +335,10 @@ test('the button of the hand goes back to it, by mouse and by keyboard', { tag: 
   await page.keyboard.press('Enter');
   expect(await inUse(page)).toEqual(['hand']);
   await expect(editor.toast).toBeHidden();
-  // V goes to Select and back
+  // V goes to Select, and H back
   await page.keyboard.press('v');
   expect(await inUse(page)).toEqual(['select']);
-  await page.keyboard.press('v');
+  await page.keyboard.press('h');
   expect(await inUse(page)).toEqual(['hand']);
   await page.mouse.click(...(await at(editor, 'A')));
   await levelIs(editor, 'Overview > A');
@@ -338,6 +347,7 @@ test('the button of the hand goes back to it, by mouse and by keyboard', { tag: 
 test('the space bar keeps the tool marked, and the hand chosen while it is held stays', async ({ editor }) => {
   await editor.open(SIDE);
   await editor.useSelect();
+  await editor.code.blur();
   const page = editor.page,
     p = await at(editor, 'Empty');
   await page.keyboard.down('Space');

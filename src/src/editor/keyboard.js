@@ -24,6 +24,7 @@
     deleteSelection,
     clearSelection,
     setMode,
+    restingTool,
     openTypes,
     leaveTypes,
     toggleTool,
@@ -98,16 +99,19 @@
     if (!$('menu').hidden) return menuBack();
     if (!$('zoom-menu').hidden) return toggleZoomMenu(false);
     if (!$('types').hidden) return leaveTypes();
-    if (state.mode === 'connect') return setMode('hand');
+    if (state.mode === 'connect') return setMode(restingTool());
     if (state.selection) return clearSelection();
-    // held down, it goes up one level only and does not leave Select
+    // held down, it goes up one level only and keeps the tool
     if (e.target === source || e.repeat) return;
-    // up a level with any tool, which stays; only on the Overview does it go back to the hand
+    // up a level with any tool, which stays; only on the Overview does it go back to the one of the start
     if (state.level) {
       setLevelByKeys(true);
       goUp();
-    } else if (state.mode === 'select') setMode('hand');
+    } else if (state.mode !== restingTool()) setMode(restingTool());
   };
+
+  // held down, the key of a tool counts once: the active one, pressed again, goes back to the one of the start
+  const useTool = tool => e => e.repeat || toggleTool(tool);
 
   // the key that opened More types, while it is held down, is not written in its search
   let opening = false;
@@ -167,8 +171,9 @@
     [
       'keys.tools',
       [
-        { keys: 'V', does: 'keys.select', on: ['v'], when: letter, run: () => toggleTool('select'), native: true },
-        { keys: 'L', does: 'keys.connect', on: ['l'], when: letter, run: () => toggleTool('connect'), native: true },
+        { keys: 'V', does: 'keys.select', on: ['v'], when: letter, run: useTool('select'), native: true },
+        { keys: 'H', does: 'keys.handOn', on: ['h'], when: letter, run: useTool('hand'), native: true },
+        { keys: 'L', does: 'keys.connect', on: ['l'], when: letter, run: useTool('connect'), native: true },
         { keys: 'A', does: 'keys.types', on: ['a'], when: letter, run: addByKey },
         { keys: 'keys.space', does: 'keys.hand', place: 'hold', code: 'Space', when: givesHand, run: holdHand },
         { keys: 'Esc', does: 'keys.clear', on: ['escape'], run: escape, native: true },
