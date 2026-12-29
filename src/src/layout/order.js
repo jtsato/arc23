@@ -89,12 +89,15 @@
       // room that the text of an arrow to the frame needs, beyond what is already there
       needed = Math.max(
         0,
-        ...wholeEdges.map(e => {
-          const lines = textLines(textBlocks(e, arrows));
-          return horizontal
-            ? Math.max(0, ...lines.map(([t, isTech]) => t.length * (isTech ? 7 : 8.4))) + 48
-            : // the frame leaves less of the arrow than a box does: 4 more for the head
-              textHeight(lines) + headRoom(lines, horizontal) + (headRoom(lines, horizontal) && 4) + 40;
+        ...Arc23.parallelGroups(wholeEdges).map(group => {
+          const longest = Math.max(...group.map(e => {
+            const lines = textLines(textBlocks(e, arrows));
+            return horizontal
+              ? Math.max(0, ...lines.map(([t, isTech]) => t.length * (isTech ? 7 : 8.4))) + 48
+              : textHeight(lines) + headRoom(lines, horizontal) + (headRoom(lines, horizontal) && 4) + 40;
+          }));
+          // The border takes part of the gap. Leave enough length to stagger the inner labels beyond it.
+          return group.length < 3 ? longest : longest * Arc23.gapUnits(group) + 48;
         }),
       ),
       ex = wholeEdges.length ? Math.max(0, needed - (horizontal ? 166 : mainGap - 66)) : 0;
@@ -272,8 +275,18 @@
     // the lines of the title of the frame after the first one, at its top or at its bottom, take more of the gap there
     const titleRoom = (!horizontal && view.titleRoom) || 0,
       atTop = view.style.frame.title.side === 'top';
+    // Each outside text can sit beside its line. Stagger the remaining texts along the gap between the boxes.
+    const extra = layers.map(() => 0);
+    for (const group of Arc23.parallelGroups(view.edges)) {
+      const units = Arc23.gapUnits(group);
+      if (units === 1) continue;
+      const { a, b } = group[0],
+        after = Math.min(rankOf.get(a), rankOf.get(b));
+      extra[after] = Math.max(extra[after], (units - 1) * mainGap);
+    }
+    for (let i = 1; i < extra.length; i++) extra[i] += extra[i - 1];
     const rankStart = r =>
-        r * (mainSize + mainGap) +
+        r * (mainSize + mainGap) + (extra[r - 1] || 0) +
         (offset && r >= offset ? ex + (atTop ? titleRoom : 0) : 0) +
         (r > offset + lastRank ? ex + (atTop ? 0 : titleRoom) : 0),
       toPoint = (m, c) => (horizontal ? [m, c] : [c, m]),

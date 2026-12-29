@@ -1,13 +1,9 @@
-// The texts of the connections gathered in one arrow: each one is a block of its own, with a space between them, and a
-// technology that all share is told once, at the end.
+// Parallel arrows keep their own sentence and technology in images and editable copies.
 import { test, expect, newFolder, render, TOOL } from '../../helpers.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const BANK = path.join(TOOL, 'example', 'digital-bank.arc');
-// step between two lines of a text, and the space between blocks
-const STEP = { sketch: 18, c4: 16, 'c4-classic': 16 },
-  SPACE = 8;
 const pair = (...links) => ['a = service "Orders"', 'b = database "Store"', ...links, ''].join('\n');
 const write = text => {
   const file = path.join(newFolder(), 'm.arc');
@@ -15,37 +11,31 @@ const write = text => {
   return file;
 };
 
-// the lines of the text of an arrow, cut where the space between two of them is wider than a line
 async function blocks(page, file, style, from, to) {
-  const svgs = Object.values(render(file, style)).filter(s => s.includes(`data-a="${from}" data-b="${to}"`));
-  const lines = await page.evaluate(
-    ([markup, from, to]) => {
+  const selector = '.g[data-a="' + from + '"][data-b="' + to + '"]';
+  const svg = Object.values(render(file, style)).find(s => s.includes('data-a="' + from + '" data-b="' + to + '"'));
+  return page.evaluate(
+    ([markup, selector, step]) => {
       document.body.innerHTML = markup.slice(markup.indexOf('<svg'));
-      return [...document.querySelectorAll(`.g[data-a="${from}"][data-b="${to}"] tspan`)].map(t => [
-        t.textContent,
-        +t.getAttribute('y'),
-      ]);
+      return [...document.querySelectorAll(selector)].map(g => {
+        const lines = [...g.querySelectorAll('tspan')];
+        for (let i = 1; i < lines.length; i++)
+          if (Math.round(lines[i].getAttribute('y') - lines[i - 1].getAttribute('y')) !== step)
+            throw new Error('Uneven line spacing');
+        return lines.map(t => t.textContent).join(' ');
+      });
     },
-    [svgs[0], from, to],
+    [svg, selector, style === 'sketch' ? 18 : 16],
   );
-  const found = [];
-  lines.forEach(([text, y], i) => {
-    const step = i && Math.round(y - lines[i - 1][1]);
-    if (i) expect([STEP[style], STEP[style] + SPACE], `step before "${text}"`).toContain(step);
-    if (!i || step > STEP[style]) found.push([]);
-    found.at(-1).push(text);
-  });
-  return found.map(b => b.join(' '));
 }
 
 for (const style of ['sketch', 'c4', 'c4-classic']) {
-  test(`in ${style}, two connections of the digital bank in one arrow are two blocks and one technology`, async ({
+  test(`in ${style}, both arrows of the digital bank show their technology`, async ({
     page,
   }) => {
     expect(await blocks(page, BANK, style, 'bank.accounts', 'bank.accountsDb')).toEqual([
-      'Reads and writes entries in the',
-      'Reads pending messages from the',
-      '[SQL, port 5432]',
+      'Reads and writes entries in the [SQL, port 5432]',
+      'Reads pending messages from the [SQL, port 5432]',
     ]);
   });
 
@@ -57,9 +47,9 @@ for (const style of ['sketch', 'c4', 'c4-classic']) {
     ]);
   });
 
-  test(`in ${style}, with three texts there is the first one and "+2", as before`, async ({ page }) => {
+  test(`in ${style}, all three arrows show their full text`, async ({ page }) => {
     const file = write(pair('a -> b "Writes" "SQL"', 'a -> b "Reads" "JDBC"', 'a -> b "Counts" "ODBC"'));
-    expect(await blocks(page, file, style, 'a', 'b')).toEqual(['Writes +2 [SQL, JDBC, ODBC]']);
+    expect(await blocks(page, file, style, 'a', 'b')).toEqual(['Writes [SQL]', 'Reads [JDBC]', 'Counts [ODBC]']);
   });
 }
 
@@ -70,52 +60,42 @@ test('a connection with no technology or no text keeps what each one says', asyn
   expect(await blocks(page, silent, 'sketch', 'a', 'b')).toEqual(['Writes [SQL]', 'Reads [SQL]', '[JDBC]']);
 });
 
-test('in c4, "async" goes with the technology, once or in each block', async ({ page }) => {
+test('in c4, "async" goes with the technology, on each arrow', async ({ page }) => {
   const same = write(pair('a --> b "Sends" "AMQP"', 'a --> b "Retries" "AMQP"'));
-  expect(await blocks(page, same, 'c4', 'a', 'b')).toEqual(['Sends', 'Retries', '[AMQP, async]']);
+  expect(await blocks(page, same, 'c4', 'a', 'b')).toEqual(['Sends [AMQP, async]', 'Retries [AMQP, async]']);
   const each = write(pair('a --> b "Sends" "AMQP"', 'a --> b "Retries"'));
   expect(await blocks(page, each, 'c4', 'a', 'b')).toEqual(['Sends [AMQP, async]', 'Retries [async]']);
 });
 
 for (const style of ['sketch', 'c4']) {
-  test(`in ${style}, the copy to Excalidraw keeps the blocks apart`, async ({ editor }) => {
+  test(`in ${style}, the copy to Excalidraw keeps both sentences separate`, async ({ editor }) => {
     await editor.open(fs.readFileSync(BANK, 'utf8'), { style });
     await editor.enter('Digital Bank');
     await editor.menu('Export', /Excalidraw/);
     await expect(editor.toast).toContainText('Excalidraw');
     const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
-      text = elements.find(e => e.type === 'text' && e.text.includes('pending'));
-    expect(text.text.split('\n\n').map(b => b.replaceAll('\n', ' '))).toEqual([
-      'Reads and writes entries in the',
-      'Reads pending messages from the',
-      '[SQL, port 5432]',
+      texts = elements.filter(e => e.type === 'text' && /pending|writes/.test(e.text));
+    expect(texts.map(t => t.text.replaceAll('\n', ' '))).toEqual([
+      'Reads and writes entries in the [SQL, port 5432]',
+      'Reads pending messages from the [SQL, port 5432]',
     ]);
   });
 
-  test(`in ${style}, the copy to draw.io keeps the blocks apart`, async ({ editor }) => {
+  test(`in ${style}, the copy to draw.io keeps both sentences separate`, async ({ editor }) => {
     await editor.open(fs.readFileSync(BANK, 'utf8'), { style });
     await editor.enter('Digital Bank');
     await editor.menu('Export', /draw\.io/);
     await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
-    const value = await editor.page.evaluate(async () => {
+    const values = await editor.page.evaluate(async () => {
       const d = new DOMParser().parseFromString(await navigator.clipboard.readText(), 'text/xml');
-      return [...d.querySelectorAll('mxCell')].map(c => c.getAttribute('value')).find(v => v?.includes('pending'));
+      const fields = [...d.querySelectorAll('object[c4Type="Relationship"]')];
+      if (fields.length)
+        return fields.filter(o => /pending|writes/.test(o.getAttribute('c4Description')))
+          .map(o => o.getAttribute('c4Description').replaceAll('\n', ' ') + ' [' + o.getAttribute('c4Technology') + ']');
+      return [...d.querySelectorAll('mxCell')].map(c => c.getAttribute('value')).filter(v => /pending|writes/.test(v))
+        .map(v => new DOMParser().parseFromString(v.replaceAll('<br>', ' '), 'text/html').body.textContent);
     });
-    // as draw.io lays it out: the lines, the blocks, and how much taller the space between two of them makes it
-    const { blocks, spaces } = await editor.page.evaluate(value => {
-      const label = document.createElement('div');
-      label.style.cssText = 'font: 11px Helvetica; line-height: 1.2; position: absolute';
-      document.body.append(label);
-      const height = html => ((label.innerHTML = html), label.getBoundingClientRect().height),
-        parts = value.split(/<div[^>]*><br><\/div>/),
-        text = html => ((label.innerHTML = html.replaceAll('<br>', ' ')), label.textContent),
-        spaces = (height(value) - parts.reduce((s, p) => s + height(p), 0)) / (parts.length - 1);
-      const blocks = parts.map(text);
-      label.remove();
-      return { blocks, spaces };
-    }, value);
-    expect(blocks).toEqual(['Reads and writes entries in the', 'Reads pending messages from the', '[SQL, port 5432]']);
-    expect(spaces).toBeCloseTo(8, 0);
+    expect(values).toEqual(['Reads and writes entries in the [SQL, port 5432]', 'Reads pending messages from the [SQL, port 5432]']);
   });
 }
 
@@ -169,28 +149,32 @@ async function covered(page, { text, from, to, inside }, style) {
     ([markup, from, to]) => {
       document.body.innerHTML = markup.slice(markup.indexOf('<svg'));
       const svg = document.querySelector('svg'),
-        g = svg.querySelector(`.g[data-a="${from}"][data-b="${to}"]`),
-        words = g.querySelector('text').getBBox(),
-        overlap = b =>
-          words.x + 1 < b.x + b.width &&
-          b.x + 1 < words.x + words.width &&
-          words.y + 1 < b.y + b.height &&
-          b.y + 1 < words.y + words.height,
-        found = [...svg.querySelectorAll('.n')].filter(n => overlap(n.getBBox())).map(n => n.dataset.id),
-        // the head is the last path of the arrow
-        head = [...g.querySelectorAll('path')].at(-1);
-      if (overlap(head.getBBox())) found.push('head');
-      // the frame: the rectangle of the drawing with round corners and no box
-      for (const f of svg.querySelectorAll(':scope > rect[rx]')) {
-        const b = f.getBBox(),
-          within =
-            words.x >= b.x &&
-            words.x + words.width <= b.x + b.width &&
-            words.y >= b.y &&
-            words.y + words.height <= b.y + b.height;
-        if (overlap(b) && !within) found.push('frame');
-      }
-      return found;
+        arrows = [...svg.querySelectorAll(`.g[data-a="${from}"][data-b="${to}"]`)];
+      if (arrows.length !== 2) throw new Error('Expected two parallel arrows');
+      return arrows.flatMap(g => {
+        const words = g.querySelector('text').getBBox(),
+          overlap = b =>
+            words.x + 1 < b.x + b.width &&
+            b.x + 1 < words.x + words.width &&
+            words.y + 1 < b.y + b.height &&
+            b.y + 1 < words.y + words.height,
+          found = [...svg.querySelectorAll('.n')].filter(n => overlap(n.getBBox())).map(n => n.dataset.id),
+          // the head is the last path of the arrow
+          head = [...g.querySelectorAll('path')].at(-1);
+        if (overlap(head.getBBox())) found.push('head');
+        if (arrows.some(q => q !== g && overlap(q.querySelector('text').getBBox()))) found.push('text');
+        // the frame: the rectangle of the drawing with round corners and no box
+        for (const f of svg.querySelectorAll(':scope > rect[rx]')) {
+          const b = f.getBBox(),
+            within =
+              words.x >= b.x &&
+              words.x + words.width <= b.x + b.width &&
+              words.y >= b.y &&
+              words.y + words.height <= b.y + b.height;
+          if (overlap(b) && !within) found.push('frame');
+        }
+        return found;
+      });
     },
     [svg, from, to],
   );
@@ -202,36 +186,39 @@ for (const style of ['sketch', 'c4', 'c4-classic'])
       expect(await covered(page, c, style)).toEqual([]);
     });
 
-// The copy to Excalidraw has one size of line, so the space between blocks is a whole line there. Excalidraw leaves the
-// line of an arrow out behind its text and 5 px around it. The space stays where it takes nothing from the head, and
-// goes where it would: the distance between the boxes is the one of the screen
+// Both labels stay away from the arrowheads, with and without a longer pair next to them.
 const SHORT = ['a -> b "Writes" "SQL"', 'a -> b "Reads" "SQL"'];
-// the two connections alone, or beside an arrow with a tall text, which moves all the boxes apart
 const COPIES = {
-  'keeps the space where the arrow is long': {
-    links: [...SHORT, ...PAIRS['two long sentences'].map(t => `c -> d ${t}`)],
-    apart: true,
-  },
-  'drops the space where it would hide the head': { links: SHORT, apart: false },
+  'beside another pair': [...SHORT, ...PAIRS['two long sentences'].map(t => `c -> d ${t}`)],
+  'by themselves': SHORT,
 };
 for (const [style, head] of [
   ['sketch', 25],
   ['c4', 15],
 ])
-  for (const [name, { links, apart }] of Object.entries(COPIES))
-    test(`in ${style}, vertical, the copy to Excalidraw ${name}`, async ({ editor }) => {
+  for (const [name, links] of Object.entries(COPIES))
+    test(`in ${style}, vertical, the copy to Excalidraw keeps the heads clear ${name}`, async ({ editor }) => {
       await editor.open(['direction vertical', 'c = service "Cart"', 'd = database "Data"', pair(...links)].join('\n'), {
         style,
       });
       await editor.menu('Export', /Excalidraw/);
       await expect(editor.toast).toContainText('Excalidraw');
       const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
-        words = elements.find(e => e.type === 'text' && e.text.startsWith('Writes')),
-        arrow = elements.find(e => e.id === words.containerId),
-        tip = arrow.y + arrow.points.at(-1)[1];
-      expect(arrow.points.at(-1)[0], 'the arrow is vertical').toBeCloseTo(0, 0);
-      expect(words.text.includes('\n\n'), words.text).toBe(apart);
-      expect(Math.abs(tip - words.y - words.height / 2) - words.height / 2 - 5).toBeGreaterThanOrEqual(head);
+        words = elements.filter(e => e.type === 'text' && /^(Writes|Reads)/.test(e.text)),
+        arrows = elements.filter(e => e.type === 'arrow');
+      expect(words).toHaveLength(2);
+      expect(arrows).toHaveLength(links.length);
+      for (const arrow of arrows.slice(0, 2)) {
+        expect(arrow.points.at(-1)[0], 'the arrow is vertical').toBeCloseTo(0, 0);
+        const tip = arrow.y + arrow.points.at(-1)[1];
+        for (const w of words) {
+          expect(w.text).toContain('[SQL]');
+          if (arrow.x >= w.x - 5 && arrow.x <= w.x + w.width + 5)
+            expect(Math.abs(tip - w.y - w.height / 2) - w.height / 2 - 5).toBeGreaterThanOrEqual(head);
+        }
+      }
+      const [a, b] = words;
+      expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
     });
 
 // a neighbour pushes a tall text along its arrow: it still leaves the head of its own arrow to be seen
@@ -256,11 +243,11 @@ test('in sketch, vertical, a text pushed by its neighbours stays off the head of
     expect(await covered(page, { text, from, to, inside: 'shop.n0' }, 'sketch'), `${from} > ${to}`).not.toContain('head');
 });
 
-// the two arrows between a system and an outer box, one of them with two long sentences: in the copy too, each head is
+// three arrows between a system and an outer box, two with long sentences: in the copy too, each head is
 // whole. Excalidraw leaves the line out behind an attached text and 5 px around it
 for (const style of ['sketch', 'c4', 'c4-classic'])
   for (const direction of ['horizontal', 'vertical'])
-    test(`in ${style}, ${direction}, the copy to Excalidraw leaves the heads of gathered arrows whole`, async ({ editor }) => {
+    test(`in ${style}, ${direction}, the copy to Excalidraw leaves the heads of parallel arrows whole`, async ({ editor }) => {
       const long = '"Tells the changes of the entries to the" "Kafka, port 9092"';
       await editor.open(
         `shop = system "Shop" {
@@ -284,7 +271,7 @@ e0 -> shop.n2 ${long}
       const { elements } = JSON.parse(await editor.copied()),
         arrows = elements.filter(e => e.type === 'arrow'),
         length = style === 'sketch' ? 25 : 15;
-      expect(arrows).toHaveLength(3);
+      expect(arrows).toHaveLength(4);
       const texts = elements
         .filter(e => e.type === 'text' && /9092|SQL/.test(e.text))
         .map(t => {
@@ -296,7 +283,7 @@ e0 -> shop.n2 ${long}
             [x, y] = [a.x + (p[k][0] + p[z][0]) / 2, a.y + (p[k][1] + p[z][1]) / 2];
           return [x - t.width / 2 - 5, y - t.height / 2 - 5, x + t.width / 2 + 5, y + t.height / 2 + 5];
         });
-      expect(texts).toHaveLength(3);
+      expect(texts).toHaveLength(4);
       for (const a of arrows) {
         const [[fx, fy], [tx, ty]] = a.points.slice(-2).map(([x, y]) => [a.x + x, a.y + y]),
           d = Math.hypot(tx - fx, ty - fy),

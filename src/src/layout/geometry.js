@@ -15,6 +15,9 @@
     return title.side === 'bottom' ? bottom - offset : top + offset;
   };
 
+  // The two outer labels can sit on either side. Each additional label needs a place along the lines.
+  const gapUnits = group => Math.max(1, group.filter(e => e.rels?.some(r => r.label || r.tech || r.dash)).length - 2);
+
   // the spot of x beside y; an outer box always stays outside the frame
   function slotBeside(x, y, side, scene, others = [], own = false) {
     // own: stays in its own column or row, and only the other axis changes
@@ -25,9 +28,10 @@
     // aligned with y and after all the others mentioned
     if (others.length)
       return [y, ...others].map(q => slotBeside(x, q, side, scene)).reduce((a, b) => alignedSpot(side, a, b));
-    const l = scene.edges.some(e => (e.a === x.id && e.b === y.id) || (e.a === y.id && e.b === x.id)),
-      gv = l || !scene.horizontal ? scene.verticalGap || 132 : 60,
-      gh = l || scene.horizontal ? 196 : 84,
+    const group = scene.edges.filter(e => (e.a === x.id && e.b === y.id) || (e.a === y.id && e.b === x.id)),
+      units = gapUnits(group),
+      gv = group.length || !scene.horizontal ? (scene.verticalGap || 132) * units : 60,
+      gh = group.length || scene.horizontal ? 196 * units : 84,
       f = x.ext && !y.ext && scene.frame;
     if (side === 'below') return [y.x, f ? f[3] + 96 : y.y + BOX_HEIGHT + gv];
     if (side === 'above') return [y.x, f ? f[1] - 96 - BOX_HEIGHT : y.y - BOX_HEIGHT - gv];
@@ -433,6 +437,7 @@
       .join('');
 
   Object.assign(Arc23, {
+    gapUnits,
     BOX_WIDTH,
     BOX_HEIGHT,
     BORDER_ROOM,

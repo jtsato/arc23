@@ -28,7 +28,13 @@
                 ? 2 * Math.max(before.length, after.length + extra)
                 : 2 * Math.max(before.length, after.length) + extra,
           [base, length] = sizeOf(group);
-        return { aligned, before, after, extra, step: steps > 0 ? Math.min(base, (length - 60) / steps) : base };
+        const parallel = group.length >= 3 && group.every(({ e }) => {
+          const { a, b } = group[0].e;
+          return (e.a === a && e.b === b) || (e.a === b && e.b === a);
+        });
+        // Use the full side for three or more parallel arrows so the middle label fits between its neighbours.
+        const step = !steps ? base : parallel ? (length - 44) / steps : Math.min(base, (length - 60) / steps);
+        return { aligned, before, after, extra, step };
       }),
       pairStep = new Map();
     for (const s of sides)
@@ -118,7 +124,7 @@
           for (let i = 1; i < g.length; i++) {
             const a = g[i - 1],
               b = g[i];
-            if (a.e === b.e) continue;
+            if ((a.e.a === b.e.a && a.e.b === b.e.b) || (a.e.a === b.e.b && a.e.b === b.e.a)) continue;
             const count = () =>
                 crossingsWith(a.e, a.e.pts) + crossingsWith(b.e, b.e.pts) - countCrossings(a.e.pts, b.e.pts),
               v0 = count();
@@ -409,6 +415,38 @@
       }
       Object.assign(e, { pts, elbow, long, bent });
     });
+    // The shortest detour can be the same for several arrows. Nest the bends on each side of the obstacle.
+    for (const group of Arc23.parallelGroups(routes)) {
+      if (group.length < 2) continue;
+      const lanes = new Map();
+      for (const e of group) {
+        const p = e.elbow;
+        if (p.length !== 6) continue;
+        const axis = p[2][0] === p[3][0] ? 0 : 1,
+          side = Math.sign(p[2][axis] - p[0][axis]),
+          key = axis + ':' + p[2][axis] + ':' + side;
+        if (!lanes.has(key)) lanes.set(key, []);
+        lanes.get(key).push({ e, axis, side });
+      }
+      for (const lane of lanes.values()) {
+        lane.sort((a, b) => a.side * (a.e.elbow[0][a.axis] - b.e.elbow[0][a.axis]));
+        lane.forEach(({ e, axis, side }, i) => {
+          if (!i) return;
+          const p = e.elbow.map(q => [...q]),
+            along = 1 - axis,
+            step = Math.min(12, 18 / (lane.length - 1)) * i;
+          for (const k of [2, 3]) {
+            const end = k === 2 ? 0 : 5,
+              shift = Math.sign(p[end][along] - p[k][along]) * step;
+            p[k][axis] += side * step;
+            p[k][along] += shift;
+            p[end === 0 ? 1 : 4][along] += shift;
+          }
+          const pts = densify(roundCorners(p, corner));
+          if (!hits(pts, e, 10)) Object.assign(e, { pts, elbow: p });
+        });
+      }
+    }
     return routes.map(e => makeEdge(e, { pts: e.pts, elbow: e.elbow, long: e.long, bent: e.bent }));
   }
 

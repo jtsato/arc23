@@ -4,8 +4,13 @@
 
   // adds to edges the arrows of view.wholeEdges, if the level has a frame
   function routeFrameArrows(view, { nodes, edges, frame }, { curve, bend, corner, makeEdge, straight, port }) {
-    const isStraight = view.style.arrows.straight,
-      wholeEdges = view.wholeEdges;
+    const first = edges.length,
+      isStraight = view.style.arrows.straight,
+      wholeEdges = view.wholeEdges,
+      offsets = new Map();
+    for (const group of Arc23.parallelGroups(wholeEdges))
+      if (group.length >= 3)
+        group.forEach((e, i) => offsets.set(e, 2 * i / (group.length - 1) - 1));
     // arrows to the border of the frame: they leave from the side that faces it, at the point that disturbs the others the least
     for (const e of frame ? wholeEdges : []) {
       const n = nodes.find(q => q.id === (e.a === view.level ? e.b : e.a)),
@@ -64,9 +69,12 @@
         );
       };
       for (const l in gapTo)
-        if (gapTo[l] > 10)
-          for (const t of [0, 28, -28, 54, -54, 80, -80]) {
-            const h = l === 'r' || l === 'l';
+        if (gapTo[l] > 10) {
+          const h = l === 'r' || l === 'l',
+            preferred = offsets.has(e) ? offsets.get(e) * (h ? 57 : 80) : null,
+            ports = [0, 28, -28, 54, -54, 80, -80];
+          if (preferred !== null) ports.unshift(preferred);
+          for (const t of ports) {
             if (h && Math.abs(t) > 60) continue;
             const A = port(n, l, t),
               B = onFrame(l, A[h ? 1 : 0]),
@@ -83,7 +91,10 @@
               m = { pts: p, elbow: [A, B], long: false };
               down = !h;
             }
+            // Only search the other ports on this side when an obstacle blocks the assigned lane.
+            if (t === preferred) break;
           }
+        }
       const bentPts = m && bend(...m.elbow, down, p => hits(p) || inside(p));
       if (bentPts) Object.assign(m, { pts: bentPts, bent: true });
       // with a box in the way, goes around it
@@ -114,6 +125,30 @@
         m.elbow = [...m.elbow].reverse();
       }
       edges.push(makeEdge(e, { ...m, whole: true }));
+    }
+    // The search takes the middle first. Assign the resulting paths in port order, from the box towards the frame.
+    for (const group of Arc23.parallelGroups(edges.slice(first))) {
+      if (group.length < 2) continue;
+      const paths = group.map(e => {
+        const reverse = e.a === view.level;
+        return {
+          pts: reverse ? [...e.pts].reverse() : e.pts,
+          elbow: reverse ? [...e.elbow].reverse() : e.elbow,
+          long: e.long,
+          bent: e.bent,
+        };
+      });
+      const [x, y] = paths[0].pts[0],
+        [u, v] = paths[0].pts.at(-1),
+        axis = Math.abs(u - x) > Math.abs(v - y) ? 1 : 0;
+      paths.sort((a, b) => a.pts[0][axis] - b.pts[0][axis]);
+      group.forEach((e, i) => {
+        const { pts, elbow, long, bent } = paths[i];
+        e.pts = e.a === view.level ? [...pts].reverse() : pts;
+        e.elbow = e.a === view.level ? [...elbow].reverse() : elbow;
+        e.long = long;
+        e.bent = bent;
+      });
     }
   }
 

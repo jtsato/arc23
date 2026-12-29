@@ -460,18 +460,17 @@ test('in the copy of C4 Classic to draw.io, two arrows from one side of a hexago
   expect(+leaves('accountsDb').exitY).toBeLessThan(+leaves('statements').exitY);
 });
 
-test('an arrow of several sentences keeps them apart, looks like the library and has no fields', async ({ editor }) => {
+test('parallel arrows look like the library and keep their own fields', async ({ editor }) => {
   await open(editor);
   const text = 'a = service "A"\nb = service "B"\na -> b "Reads" "SQL"\na -> b "Writes <now>" "HTTP"\n',
     [{ cells }] = await copies(editor, text),
-    a = cells.find(c => c.edge);
-  expect(a.data).toBeNull();
-  expect([a.style.fontColor, a.style.fontSize, a.style.strokeColor, a.style.endArrow]).toEqual(['#404040', '10', '#828282', 'blockThin']);
-  const lines = await editor.page.evaluate(html => {
-    const d = new DOMParser().parseFromString(html, 'text/html').body;
-    return [...d.children].map(e => [e.textContent, !!e.querySelector('b')]);
-  }, a.label);
-  expect(lines).toEqual([['Reads', true], ['[SQL]', false], ['', false], ['Writes <now>', true], ['[HTTP]', false]]);
+    arrows = cells.filter(c => c.edge);
+  expect(arrows.map(a => [a.data.c4Description, a.data.c4Technology])).toEqual([['Reads', 'SQL'], ['Writes &lt;now>', 'HTTP']]);
+  for (const a of arrows) {
+    expect([a.style.fontColor, a.style.fontSize, a.style.strokeColor, a.style.endArrow]).toEqual(['#404040', '10', '#828282', 'blockThin']);
+    expect(a.label).toContain('%c4Description%');
+    expect(a.label).toContain('%c4Technology%');
+  }
 });
 
 // one arrow passes over the type, wider than the name, and the other over the height of a title that only goes to the right

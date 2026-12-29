@@ -234,7 +234,7 @@ for (const [name, from, to, direction] of [
 
 // the text of the two connections moves off the border: the blank line between them is left out if it would hide the
 // head of the arrow where the text ends
-test('the copy to Excalidraw leaves the head of a moved text of two connections to be seen', async ({ editor }) => {
+test('the copy to Excalidraw leaves the heads of both parallel arrows visible', async ({ editor }) => {
   await editor.open(
     `s = system "Shop" {
   direction vertical
@@ -248,20 +248,26 @@ e -> s.a "Sends the order to the"
     { style: 'sketch' },
   );
   await editor.enter('Shop');
-  const i = +(await editor.arrow('s.a', 'e').getAttribute('data-i'));
+  const indices = await editor.arrow('s.a', 'e').evaluateAll(arrows => arrows.map(a => +a.dataset.i));
+  expect(indices).toHaveLength(2);
   await editor.menu('Export', /Excalidraw/);
   await expect(editor.toast).toContainText('Excalidraw');
   const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
-    a = elements.filter(e => e.type === 'arrow')[i],
-    t = elements.find(e => e.type === 'text' && e.text.startsWith('Asks for')),
-    [[fx, fy], [tx, ty]] = a.points.slice(-2).map(([x, y]) => [a.x + x, a.y + y]),
-    d = Math.hypot(tx - fx, ty - fy),
-    room = t.containerId ? 5 : 0;
-  // the points of the head of Excalidraw under the text, from the tip
-  const hidden = Array.from({ length: 25 }, (_, k) => [tx - ((tx - fx) / d) * k, ty - ((ty - fy) / d) * k]).filter(
-    ([x, y]) => x >= t.x - room && x <= t.x + t.width + room && y >= t.y - room && y <= t.y + t.height + room,
-  );
-  expect(hidden).toEqual([]);
+    arrows = elements.filter(e => e.type === 'arrow'),
+    texts = elements.filter(e => e.type === 'text' && /^(Asks for|Uses)/.test(e.text));
+  expect(texts).toHaveLength(2);
+  for (const i of indices)
+    for (const t of texts) {
+      const a = arrows[i],
+        [[fx, fy], [tx, ty]] = a.points.slice(-2).map(([x, y]) => [a.x + x, a.y + y]),
+        d = Math.hypot(tx - fx, ty - fy),
+        room = t.containerId ? 5 : 0;
+      // the points of the head of Excalidraw under the text, from the tip
+      const hidden = Array.from({ length: 25 }, (_, k) => [tx - ((tx - fx) / d) * k, ty - ((ty - fy) / d) * k]).filter(
+        ([x, y]) => x >= t.x - room && x <= t.x + t.width + room && y >= t.y - room && y <= t.y + t.height + room,
+      );
+      expect(hidden).toEqual([]);
+    }
 });
 
 // in a horizontal drawing the copy draws this arrow away from the line of the screen: where the text would be on its

@@ -232,7 +232,8 @@
   const settleHit = hit => {
     if (!isPending() && !typedInPanel()) return hit;
     const { level, linkFrom, view } = state,
-      arrow = hit.arrow === undefined ? null : state.scene.edges[hit.arrow],
+      edges = state.scene?.edges,
+      arrow = hit.arrow === undefined ? null : edges[hit.arrow],
       old = hit.box && sceneBox(hit.box);
     // the press would take the focus from the field a moment later, and the drawing made then would end the gesture
     if (typedInPanel()) document.activeElement.blur();
@@ -240,9 +241,16 @@
     if (!settleDrawing()) return hit;
     if (state.level !== level || (linkFrom && !state.linkFrom)) return null;
     if (arrow) {
-      // a level has one arrow of each kind from a box to another (layout/view.js)
-      const i = state.scene.edges.findIndex(e => e.a === arrow.a && e.b === arrow.b && e.dash === arrow.dash);
-      return i < 0 ? null : { ...hit, arrow: i };
+      // Lines can shift and collapsed boxes can hide different endpoints. Only follow a unique connection.
+      const rel = arrow.rels[0],
+        same = e => {
+          const r = e.rels[0];
+          return e.a === arrow.a && e.b === arrow.b && r.a === rel.a && r.b === rel.b &&
+            r.dash === rel.dash && r.label === rel.label && r.tech === rel.tech;
+        },
+        matches = state.scene.edges.filter(same);
+      if (matches.length !== 1 || edges.filter(same).length !== 1) return null;
+      return { ...hit, arrow: state.scene.edges.indexOf(matches[0]) };
     }
     if (hit.box) {
       const n = sceneBox(hit.box);

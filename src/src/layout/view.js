@@ -82,13 +82,11 @@
       const parent = n.id.includes('.') ? n.id.slice(0, n.id.lastIndexOf('.')) : '';
       if (parent === level) nodes.set(n.id, { ...n, ext: 0 });
     }
-    const merge = (r, a, b, edges) => {
-      const k = a[0] + '>' + b[0] + r.dash,
-        e = edges.get(k) || { a: a[0], b: b[0], dash: r.dash, labels: [], techs: [], rels: [] };
-      if (r.label && !e.labels.includes(r.label)) e.labels.push(r.label);
-      if (r.tech && !e.techs.includes(r.tech)) e.techs.push(r.tech);
-      e.rels.push(r);
-      edges.set(k, e);
+    // The first connection in each direction sets the order of the groups. Each line keeps its own ports and text.
+    const add = (r, [a], [b], groups) => {
+      const key = a + '>' + b;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ a, b, dash: r.dash, labels: r.label ? [r.label] : [], techs: r.tech ? [r.tech] : [], rels: [r] });
     };
     for (const r of model.rels) {
       const a = lift(r.a),
@@ -106,7 +104,7 @@
         continue;
       }
       for (const x of [a, b]) if (!nodes.has(x[0])) nodes.set(x[0], { ...model.nodes.get(x[0]), ext: 1 });
-      merge(r, a, b, edges);
+      add(r, a, b, edges);
     }
     // linked to the whole block: the arrow stops at the border of the frame. wholeOnly has the boxes with no link to an inner one
     const wholeOnly = new Map(),
@@ -130,19 +128,31 @@
             m = true;
           }
     }
-    for (const [r, a, b] of looseLinks) if (nodes.has(a[0]) && nodes.has(b[0])) merge(r, a, b, edges);
-    for (const [r, o] of whole) merge(r, [r.a === level ? level : o], [r.b === level ? level : o], wholeEdges);
-    const landscape = !level && isLandscape(model);
-    if (landscape) markOutside([...nodes.values()], [...edges.values()]);
+    for (const [r, a, b] of looseLinks) if (nodes.has(a[0]) && nodes.has(b[0])) add(r, a, b, edges);
+    for (const [r, o] of whole) add(r, [r.a === level ? level : o], [r.b === level ? level : o], wholeEdges);
+    const landscape = !level && isLandscape(model),
+      visible = [...edges.values()].flat();
+    if (landscape) markOutside([...nodes.values()], visible);
     return {
       landscape,
       nodes: [...nodes.values()],
-      edges: [...edges.values()],
-      wholeEdges: [...wholeEdges.values()],
+      edges: visible,
+      wholeEdges: [...wholeEdges.values()].flat(),
       lost,
       wholeOnly: [...wholeOnly.values()],
     };
   }
 
-  Object.assign(Arc23, { buildView, isLandscape, landscapeHints, frameOwner });
+  // Opposite directions share the available space on the same two boxes.
+  function parallelGroups(edges) {
+    const groups = new Map();
+    for (const e of edges) {
+      const key = e.a < e.b ? e.a + '>' + e.b : e.b + '>' + e.a;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(e);
+    }
+    return [...groups.values()];
+  }
+
+  Object.assign(Arc23, { parallelGroups, buildView, isLandscape, landscapeHints, frameOwner });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

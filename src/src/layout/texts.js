@@ -15,35 +15,11 @@
   } = Arc23;
 
   // text of an arrow: the sentence in short lines and, below it, the protocol
-  const sentenceLines = e =>
-      e.labels.length > 2
-        ? [...wrapEven(e.labels[0], 19), `+${e.labels.length - 1}`]
-        : e.labels.flatMap(s => wrapEven(s, 19)),
-    protocolText = (e, { writesAsync }) => [...e.techs, ...(writesAsync && e.dash ? ['async'] : [])].join(', ');
-
-  // The blocks of the text of an arrow, each with its sentence and its protocol. Two sentences gathered in one arrow
-  // are two blocks; with three or more there is only the first one and "+N". A protocol that both share is told once,
-  // in a block of its own. A connection with no text only shows in its protocol
   const BLOCK_GAP = 8;
-  const textBlocks = (e, arrows) => {
-    const whole = [{ sentence: sentenceLines(e), tech: protocolText(e, arrows) }];
-    if (e.labels.length !== 2) return whole;
-    const parts = [...e.labels, '']
-      .map(label => {
-        const techs = [...new Set(e.rels.filter(r => (r.label || '') === label).map(r => r.tech))].filter(Boolean);
-        return { label, techs };
-      })
-      .filter(p => p.label || p.techs.length);
-    const same = parts.every(
-        p => p.techs.length === parts[0].techs.length && p.techs.every(t => parts[0].techs.includes(t)),
-      ),
-      blocks = parts.map(p => ({
-        sentence: p.label ? wrapEven(p.label, 19) : [],
-        tech: same ? '' : protocolText({ techs: p.techs, dash: e.dash }, arrows),
-      }));
-    if (same) blocks.push({ sentence: [], tech: whole[0].tech });
-    return blocks.filter(b => b.sentence.length || b.tech);
-  };
+  const textBlocks = (e, { writesAsync }) => [{
+    sentence: e.labels.flatMap(s => wrapEven(s, 19)),
+    tech: [...e.techs, ...(writesAsync && e.dash ? ['async'] : [])].join(', '),
+  }];
 
   const protocolLines = tt =>
     tt
@@ -350,14 +326,10 @@
     });
   }
 
-  // In a crowded drawing, the text of a gathered arrow, which is tall, may be left over a head, another arrow, a text or a
-  // box, and another text may be left over the head of a gathered arrow. Each of these goes to the spot of its own line,
-  // or beside it, that covers less, the nearest one, and never where another arrow is nearer than its own. It stays when
-  // no spot is better. When the title of the frame is in
-  // the way, the title slides along its band, and its rectangle in labels changes
-  function clearGathered(view, { nodes, edges, frame, titleBase }, labels, firstLabel) {
-    const isGathered = edges.map(e => !!e.shift[e.shift.length - 1]);
-    if (!isGathered.includes(true)) return;
+  // Move a label covering another arrow, a head or a box to the nearest clearer spot on its own line.
+  function clearParallel(view, { nodes, edges, frame, titleBase }, labels, firstLabel, pairs) {
+    const parallel = edges.map(e => pairs.get(e).length > 1);
+    if (!parallel.includes(true)) return;
     const { text } = view.style.arrows,
       title = firstLabel && view.style.frame.title,
       heads = edges.map(e => headOf(e.pts)),
@@ -370,7 +342,7 @@
       boxes = nodes.map(n => [n.x - 3, n.y - 3, n.x + BOX_WIDTH + 3, n.y + BOX_HEIGHT + 3]),
       rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
       meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
-      covers = (r, i) => heads.some((head, j) => (isGathered[i] || isGathered[j]) && meet(r, head));
+      covers = (r, i) => heads.some((head, j) => (parallel[i] || parallel[j]) && meet(r, head));
     // what shows of the text of an arrow
     const seenOf = i => {
       const [x, y, , h] = labels[firstLabel + i];
@@ -421,7 +393,7 @@
       const [x, y, w0, h] = labels[firstLabel + i],
         w = wide[i],
         seen = seenOf(i);
-      if (!covers(seen, i) && !isGathered[i]) return;
+      if (!covers(seen, i) && !parallel[i]) return;
       let best = cost(seen, i, Infinity),
         far = 0,
         spot = null;
@@ -474,6 +446,8 @@
       e.isTech = lines.map(l => l[1]);
       e.shift = lines.map(l => (l[2] - lines[lines.length - 1][2] / 2) * BLOCK_GAP);
     });
+    const pairs = new Map();
+    for (const group of Arc23.parallelGroups(edges)) for (const e of group) pairs.set(e, group);
     const placeLabel = (e, i) => {
       const w = Math.max(0, ...e.text.map((t, i) => t.length * (e.isTech[i] ? 3.5 : 4.2))) + 6,
         h = e.text.length * 9 + 3 + (e.shift[e.shift.length - 1] || 0),
@@ -485,10 +459,9 @@
       });
       const middle = al[al.length - 1] * 0.5 || 1;
       let best = 1e9;
-      // in a vertical drawing, the head of a gathered arrow, which its taller text could hide: the tip and the ends of
-      // its two strokes
-      const head = !horizontal && e.shift[e.shift.length - 1] ? headOf(e.pts) : null;
-      const parent = edges.filter(q => q !== e && ((q.a === e.a && q.b === e.b) || (q.a === e.b && q.b === e.a))),
+      // Staggered labels can slide towards the tip of a neighbouring line. Keep their own heads clear as well.
+      const parent = pairs.get(e),
+        head = parent.length > 1 ? headOf(e.pts) : null,
         cost = (x, y, c) => {
           for (const n of nodes) {
             const a = Math.min(x + w, n.x + BOX_WIDTH + 3) - Math.max(x - w, n.x - 3),
@@ -526,8 +499,13 @@
           e.beside = outer;
         }
       };
-      e.pts.forEach(([x, y], i) => attempt(x, y, (Math.abs(al[i] - middle) / middle) * 3, false));
-      if (e.text.length && best > 12)
+      const written = parent.filter(q => q.text.length),
+        index = written.indexOf(e),
+        inside = (written.length > 3 || e.whole) && index > 0 && index < written.length - 1,
+        part = inside ? (index - 0.5) / (written.length - 2) : 0.5,
+        target = 2 * middle * (parent[0].a === e.a ? part : 1 - part);
+      e.pts.forEach(([x, y], i) => attempt(x, y, (Math.abs(al[i] - target) / middle) * 3, false));
+      if (e.text.length && best > 12 && (!inside || (!e.whole && best >= 60)))
         e.pts.forEach(([x, y], i) => {
           if (!i || i === e.pts.length - 1) return;
           const c = 12 + (Math.abs(al[i] - middle) / middle) * 3;
@@ -544,7 +522,15 @@
       if (i === undefined) labels.push(r);
       else labels[i] = r;
     };
-    edges.forEach(e => placeLabel(e));
+    // Reserve the line in the middle first: only the outside arrows have room on their free side.
+    const order = edges.map((e, i) => {
+      const pair = pairs.get(e);
+      return { e, i, middle: pair.length > 2 && pair[0] !== e && pair.at(-1) !== e };
+    });
+    order.sort((a, b) => b.middle - a.middle);
+    for (const { e } of order) placeLabel(e);
+    const placed = labels.splice(firstLabel);
+    order.forEach(({ i }, j) => (labels[firstLabel + i] = placed[j]));
     // the first labels were placed without knowing about the last ones: a label over another looks for a spot again
     for (let t = 0, m = true; t < 3 && m; t++) {
       m = false;
@@ -568,7 +554,7 @@
       });
     }
     const before = labels[0]?.[0];
-    clearGathered(view, { nodes, edges, frame, titleBase }, labels, firstLabel);
+    clearParallel(view, { nodes, edges, frame, titleBase }, labels, firstLabel, pairs);
     return { labels, firstLabel, titleAt: titleAt === null ? null : titleAt + (labels[0][0] - before) };
   }
 

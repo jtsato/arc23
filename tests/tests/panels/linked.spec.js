@@ -485,12 +485,12 @@ for (const { language, edit, close, sentence } of [
       await expect(editor.box('Api')).toBeFocused();
     });
 
-test('an arrow that joins several connections, edited from the list, offers all of them', async ({ editor }) => {
+test('a pair of arrows to a collapsed box, edited from the list, offers all of them', async ({ editor }) => {
   await editor.open('a = web "Site"\ns = system "Shop" {\n b = service "Orders"\n c = service "Stock"\n}\na -> s.b "Buys"\na -> s.c "Checks"\n');
   await openList(editor, 'Shop');
   await expect(rows(editor)).toHaveCount(1);
   await press(editor, 'Control+Enter');
-  await expect(editor.panel).toContainText('This arrow groups 2 connections');
+  await expect(editor.panel).toContainText('These arrows group 2 connections');
   await expect(editor.panel.getByLabel('Sentence')).toHaveValue('Buys');
   await editor.panel.locator('#link-group').selectOption({ index: 1 });
   await editor.panel.getByLabel('Sentence').fill('Counts');
@@ -538,9 +538,9 @@ test('on a low screen the list scrolls and its button stays in sight', async ({ 
   await inside(editor, editor.page.locator('#linked-group'));
 });
 
-// the connections of one arrow, and the ones of a solid arrow and a dashed one
+// two solid arrows, and the ones of a solid arrow and a dashed one
 for (const [what, text, from, group] of [
-  ['one arrow', 'a = web "Site"\ns = system "Shop" {\n b = service "Orders"\n c = service "Stock"\n}\na -> s.b "Buys"\na -> s.c "Checks"\n', 'Shop', /This arrow groups 2/],
+  ['two solid arrows', 'a = web "Site"\ns = system "Shop" {\n b = service "Orders"\n c = service "Stock"\n}\na -> s.b "Buys"\na -> s.c "Checks"\n', 'Shop', /These arrows group 2/],
   ['two arrows', 'a = web "Site"\nb = service "Orders"\na -> b "Buys"\na --> b "Checks"\n', 'Orders', /These arrows group 2/],
 ])
   test(`choosing another connection of ${what} with the keyboard keeps the focus there, and Esc goes back to the box`, {

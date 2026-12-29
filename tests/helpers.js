@@ -202,9 +202,10 @@ export class Editor {
     await this.box(title).click(await this.point(title));
     await expect(this.panel).toBeVisible();
   }
-  async selectArrow(from, to) {
+  async selectArrow(from, to, index) {
     await this.useSelect();
-    const p = await this.arrow(from, to)
+    const arrows = this.arrow(from, to);
+    const p = await (index === undefined ? arrows : arrows.nth(index))
       .locator('.hit-path')
       .evaluate(h => {
         const q = h.getPointAtLength(h.getTotalLength() * 0.12).matrixTransform(h.getScreenCTM());

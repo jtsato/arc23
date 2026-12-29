@@ -110,6 +110,103 @@ test('in C4, the arrow between two aligned boxes is straight and in the middle, 
     assert.ok(found.has(arrow), arrow);
 });
 
+test('each connection has its own ports, in source order within each direction', () => {
+  const model = Arc23.parse('a = web "A"\nb = service "B"\na -> b "Ask" "HTTP"\nb -> a "Reply"\na --> b "Send" "AMQP"\na -> b "Read" "SQL"\n');
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical']) {
+      const { edges } = Arc23.compose(model, '', 1200, 750, direction, style),
+        axis = direction === 'horizontal' ? 1 : 0;
+      assert.equal(edges.length, 4);
+      for (const end of ['a', 'b']) {
+        const ports = edges.map(e => [e.pts[e.a === end ? 0 : e.pts.length - 1][axis], e.rels[0].label]);
+        ports.sort((a, b) => a[0] - b[0]);
+        assert.deepEqual(ports.map(p => p[1]), ['Ask', 'Send', 'Read', 'Reply'], style + direction);
+        assert.equal(new Set(ports.map(p => p[0])).size, 4);
+      }
+    }
+});
+
+test('arrows to a frame follow the order of the connections in each direction', () => {
+  const m = Arc23.parse('s = system "Shop" {\n a = service "Orders"\n}\ne = external "Bank"\ne -> s "A"\ns -> e "B"\ne --> s "C"\n');
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical']) {
+      const { edges } = Arc23.compose(m, 's', 1200, 750, direction, style);
+      const ports = edges.map(e => e.pts[e.a === 'e' ? 0 : e.pts.length - 1][direction === 'horizontal' ? 1 : 0]);
+      assert.deepEqual(edges.map(e => e.rels[0].label), ['A', 'C', 'B']);
+      assert.ok(ports[0] < ports[1] && ports[1] < ports[2], style + direction + ports);
+    }
+});
+
+test('three to eight long labels to a frame have separate ports and space in both directions', () => {
+  const head = 'a = system "A" {\n  x = web "X"\n}\nb = external "B"\n';
+  for (let count = 3; count <= 8; count++) {
+    const links = Array.from({ length: count }, (_, i) =>
+      (i % 2 ? 'b -> a' : 'a -> b') + ' "Sends the pending messages again to the ' + i + '" "Kafka, port 9092"',
+    );
+    const model = Arc23.parse(head + links.join('\n'));
+    for (const style of Arc23.STYLES)
+      for (const direction of ['horizontal', 'vertical']) {
+        const { edges, labelBoxes } = Arc23.compose(model, 'a', 1200, 750, direction, style),
+          where = style + ' ' + direction + ' ' + count,
+          axis = direction === 'horizontal' ? 1 : 0;
+        assert.equal(edges.length, count, where);
+        assert.equal(labelBoxes.length, count, where);
+        labelBoxes.forEach(([x, y, w, h], i) => {
+          for (const [a, b, c, d] of labelBoxes.slice(0, i))
+            assert.ok(Math.abs(x - a) >= w + c || Math.abs(y - b) >= h + d, where);
+        });
+        for (const end of ['a', 'b']) {
+          const ports = edges.map(e => e.pts[e.a === end ? 0 : e.pts.length - 1][axis]);
+          assert.ok(ports.every((v, i) => !i || v > ports[i - 1]), where);
+        }
+      }
+  }
+});
+
+test('four long labels between the same boxes stay separate', () => {
+  const text =
+    'a = web "A"\nb = service "B"\n' +
+    ['Reads pending messages from the', 'Tells the changes of the entries to the', 'Sends the pending messages again to the', 'Reads and writes entries in the']
+      .map((label, i) => (i === 1 ? 'b -> a' : 'a -> b') + ' "' + label + '" "Kafka, port 9092"').join('\n');
+  for (const style of Arc23.STYLES)
+    for (const direction of ['horizontal', 'vertical']) {
+      for (const hint of ['', direction === 'horizontal' ? '\nb right-of a' : '\nb below a']) {
+        const { labelBoxes, edges } = Arc23.compose(Arc23.parse(text + hint), '', 1200, 750, direction, style);
+        assert.equal(labelBoxes.length, 4);
+        labelBoxes.forEach(([x, y, w, h], i) => {
+          for (const [a, b, c, d] of labelBoxes.slice(0, i))
+            assert.ok(Math.abs(x - a) >= w + c - 3 || Math.abs(y - b) >= h + d - 3, style + direction);
+          for (const other of edges.slice(0, i)) assert.equal(Arc23.countCrossings(edges[i].pts, other.pts), 0);
+        });
+      }
+    }
+});
+
+test('parallel frame arrows try another free port before going around a box', () => {
+  const model = Arc23.parse('s = system "Shop" {\n a = service "Orders"\n}\ne = external "Bank"\ne -> s "A"\ne -> s "B"\ne -> s "C"\n'),
+    view = { ...Arc23.buildView(model, 's'), level: 's', style: Arc23.styleOf('c4') },
+    nodes = [{ id: 'e', kind: 'external', x: 0, y: 0 }, { id: 'block', kind: 'external', x: 300, y: 120 }],
+    scene = { nodes, edges: [], frame: [600, -100, 1000, 350] };
+  Arc23.routeFrameArrows(view, scene, Arc23.arrowTools(view, nodes));
+  const ports = scene.edges.map(e => e.pts[0][1]);
+  assert.ok(scene.edges.every(e => !e.long && e.pts.every(p => p[1] < 112)));
+  assert.ok(ports[0] < ports[1] && ports[1] < ports[2]);
+});
+
+test('parallel detours around a box have separate bends and do not cross', () => {
+  const text = 'a = web "A"\nb = service "B"\nc = service "C"\na -> b "One"\nb -> a "Back"\na --> b "Two"\na -> b "Three"\n';
+  for (const side of ['right-of', 'below'])
+    for (const style of Arc23.STYLES) {
+      const model = Arc23.parse(text + 'c ' + side + ' a\nb ' + side + ' c'),
+        { edges } = Arc23.compose(model, '', 1200, 750, 'horizontal', style),
+        axis = side === 'below' ? 0 : 1;
+      assert.equal(new Set(edges.map(e => e.elbow[2][axis])).size, 4);
+      edges.forEach((e, i) => {
+        for (const q of edges.slice(0, i)) assert.equal(Arc23.countCrossings(e.pts, q.pts), 0);
+      });
+    }
+});
+
 test('in C4, the arrows between the same two aligned boxes are straight and parallel', () => {
   const boxes = 'a = KIND "A"\nb = service "B"\nc = service "C"\nd = service "D"\n',
     arrows = 'a -> b "Asks"\na --> b "Tells"\nb -> a "Answers"\n';
@@ -379,9 +476,7 @@ test('an arrow that passes between a box and the border of the frame stays 20 px
     }
 });
 
-// between a system and an outer box there is the frame, with its title, and two arrows: the text of the one that gathers
-// two connections is tall and lay over the other arrow and its head
-test('the text of a gathered arrow leaves every head to be seen, and is over no other arrow, box or title', () => {
+test('the text of each parallel arrow leaves every head to be seen, and is over no other arrow, box or title', () => {
   const rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
     meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3],
     LONG = 'Tells the changes of the entries to the',
@@ -389,7 +484,7 @@ test('the text of a gathered arrow leaves every head to be seen, and is over no 
       `shop = system "Shop" {\n  n0 = database "Items"\n  n1 = database "Orders"\n  n2 = web "Site"\n  n3 = service "Stock"\n}\n` +
       `e0 = external "Partner"\nshop.n1 -> shop.n3 "Uses" "Kafka, port 9092"\n` +
       `${from} -> ${to} "${one}" "Kafka, port 9092"\n${from} -> ${to} "${two}" "Kafka, port 9092"\n${to} -> ${from} "${LONG}" "Kafka, port 9092"\n`;
-  let gathered = 0;
+  let parallel = 0;
   for (const text of [
     outer('shop.n2', 'e0', 'Reads pending messages from the', LONG),
     outer('e0', 'shop.n2', LONG, 'Reads and writes entries in the'),
@@ -406,9 +501,8 @@ test('the text of a gathered arrow leaves every head to be seen, and is over no 
             };
           for (const e of scene.edges) {
             const r = inkOf(e),
-              where = `${style}, ${direction}, ${level || 'overview'}, ${e.a} > ${e.b}`,
-              isGathered = e.shift.at(-1) > 0;
-            gathered += isGathered;
+              where = `${style}, ${direction}, ${level || 'overview'}, ${e.a} > ${e.b}`;
+            if (e.a === 'e0' || e.b === 'e0') parallel++;
             for (const q of scene.edges) {
               assert.ok(!meet(r, Arc23.headOf(q.pts)), `${where}: over the head of ${q.a} > ${q.b}`);
               if (q === e) continue;
@@ -426,5 +520,5 @@ test('the text of a gathered arrow leaves every head to be seen, and is over no 
           }
         }
       }
-  assert.equal(gathered, 24);
+  assert.equal(parallel, 72);
 });

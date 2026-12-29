@@ -201,15 +201,41 @@ test('connection to the whole system: moving the outer box writes the position, 
       expect(E.some(e => e.id === f[p].elementId && e.type === 'rectangle')).toBe(true);
 });
 
-test('an arrow that groups several connections lets you choose which one to edit', async ({ editor }) => {
+test('parallel arrows to a collapsed box can each be edited directly', async ({ editor }) => {
   await editor.open(model('three-levels'));
   await editor.selectArrow('client', 'bank');
   await editor.button('Close panel').click();
   await editor.write((await editor.text()) + 'client -> bank.accounts "Checks the balance in"\n');
-  await editor.selectArrow('client', 'bank');
-  const q = editor.panel.getByLabel('This arrow groups 2 connections');
-  await q.selectOption({ index: 1 });
+  await expect(editor.arrow('client', 'bank')).toHaveCount(2);
+  const before = await editor.text();
+  await editor.selectArrow('client', 'bank', 1);
   await expect(editor.panel.getByLabel('Sentence')).toHaveValue('Checks the balance in');
+  await editor.panel.getByLabel('Sentence').fill('Reads');
+  expect(await editor.text()).toBe(before.replace('Checks the balance in', 'Reads'));
+  await editor.button('Close panel').click();
+  await editor.selectArrow('client', 'bank', 0);
+  await expect(editor.panel.getByLabel('Sentence')).not.toHaveValue('Reads');
+});
+
+test('a pending deletion of a parallel arrow does not select its neighbour', async ({ editor }) => {
+  const remaining = 'a = person "User"\nb = system "Shop"\na -> b "Reads"\n';
+  await editor.open(remaining + 'a -> b "Writes"\n');
+  await editor.useSelect();
+  const arrows = editor.arrow('a', 'b');
+  await expect(arrows).toHaveCount(2);
+  // Queue the edit immediately before the canvas handles the press, while both arrows are still visible.
+  const point = await arrows.nth(1).locator('.hit-path').evaluate((path, text) => {
+    window.addEventListener('pointerdown', () => {
+      const source = document.querySelector('#source');
+      source.value = text;
+      source.dispatchEvent(new Event('input', { bubbles: true }));
+    }, { capture: true, once: true });
+    const p = path.getPointAtLength(path.getTotalLength() * 0.12).matrixTransform(path.getScreenCTM());
+    return [p.x, p.y];
+  }, remaining);
+  await editor.page.mouse.click(...point);
+  await expect(arrows).toHaveCount(1);
+  await expect(editor.panel).toBeHidden();
 });
 
 // every way of connecting two boxes that are on the screen

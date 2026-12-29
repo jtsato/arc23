@@ -584,21 +584,18 @@ for (const style of ['C4 Model', 'C4 Model Classic'])
     expect(inside['box-bank-accounts-ledger'].label).toContain('[%c4Type%]');
   });
 
-test('in draw.io in C4, an arrow that gathers two sentences keeps its blocks, with no fields', async ({ editor }) => {
+test('in draw.io in C4, parallel arrows have separate editable fields', async ({ editor }) => {
   await editor.open(
     'a = service "A"\nb = service "B"\nc = service "C"\na -> b "Reads" "SQL"\na -> b "Writes" "HTTP"\na -> c "Calls" "gRPC"\n',
     { style: 'c4' },
   );
   const cells = await objects(editor);
-  expect(Object.values(cells).filter(c => c.c4Type === 'Relationship').length).toBe(1);
-  const gathered = await editor.page.evaluate(async () => {
-    const d = window.drawioDoc(await navigator.clipboard.readText());
-    return [...d.querySelectorAll('mxCell[edge][id^="arrow-"]')]
-      .filter(c => c.parentNode.tagName !== 'object')
-      .map(c => c.getAttribute('value'));
-  });
-  expect(gathered.length).toBe(1);
-  for (const t of ['Reads', 'Writes', 'SQL', 'HTTP']) expect(gathered[0]).toContain(t);
+  const arrows = Object.values(cells).filter(c => c.c4Type === 'Relationship');
+  expect(arrows.map(r => [r.c4Description, r.c4Technology])).toEqual([
+    ['Reads', 'SQL'],
+    ['Writes', 'HTTP'],
+    ['Calls', 'gRPC'],
+  ]);
 });
 
 test('in draw.io, what was typed stays text in the fields, placeholders and markup included', async ({ editor }) => {

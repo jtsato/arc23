@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 71
+
+- Connections between the same boxes now have separate arrows. Each keeps its own sentence, protocol and direction on screen, in images and in editable copies
+
 ## 70
 
 - Sketch frames have equal space on the left and right, shorter dashes and the same medium gray in both themes
