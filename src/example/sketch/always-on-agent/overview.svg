@@ -14,7 +14,7 @@
 </g><g class="n in" data-id="agent" ><rect x="407" y="-882.2086167800092" width="204" height="158" rx="26" fill="#ffffff" stroke="#00245a" stroke-opacity=".55" stroke-width="1.6"/>
 <rect class="hit" x="400" y="-889.2086167800092" width="204" height="158" rx="26" fill="#fafafa" stroke="#00245a" stroke-width="2.2"/>
 <g fill="none" stroke="#00245a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="487" y="-864.7086167800092" width="30" height="10.5" rx="3"/><rect x="487" y="-848.2086167800092" width="30" height="10.5" rx="3"/><path d="M493.0 -859.5L496.0 -859.5"/><path d="M493.0 -843.0L496.0 -843.0"/></g>
-<text x="502" y="-805.2086167800092" text-anchor="middle" font-size="20.45977011494253" font-weight="500" fill="#1b1b1f">Always-on agent</text>
+<text x="502" y="-805.2086167800092" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Always-on agent</text>
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="-782.2086167800092">Wakes up with events,</tspan><tspan x="502" y="-765.2086167800092">works and reports back</tspan></text>
 <text x="502" y="-746.2086167800092" text-anchor="middle" font-size="13" fill="#00245a">10 parts inside</text></g><g class="n" data-id="claude" >
 <rect class="hit" x="800" y="-847.6848072562476" width="204" height="158" rx="26" fill="#fafafa" stroke="#a80001" stroke-width="2.2"/>

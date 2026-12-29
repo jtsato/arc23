@@ -43,9 +43,9 @@
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="1352.634598507008">Sales analytics</tspan><tspan x="1702" y="1369.634598507008">BigQuery</tspan></text>
 </g><g class="n" data-id="ecommerce.notifications" >
 <rect class="hit" x="1200" y="1535.634598507008" width="204" height="158" rx="26" fill="#fafafa" stroke="#890078" stroke-width="2.2"/>
-<g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1302.0 1557.9L1316.3 1565.8L1316.3 1581.4L1302.0 1589.4L1287.8 1581.4L1287.8 1565.8L1302.0 1557.9"/><path d="M1287.8 1565.8L1302.0 1573.9L1316.3 1565.8"/><path d="M1302.0 1573.9L1302.0 1589.4"/></g>
-<text x="1302" y="1619.634598507008" text-anchor="middle" font-size="15.344827586206897" font-weight="500" fill="#1b1b1f">Notification Service</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1642.634598507008">Keeps customers informed</tspan><tspan x="1302" y="1659.634598507008">Cloud Run, Java, Spring Boot</tspan></text>
+<g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1302.0 1553.9L1316.3 1561.8L1316.3 1577.4L1302.0 1585.4L1287.8 1577.4L1287.8 1561.8L1302.0 1553.9"/><path d="M1287.8 1561.8L1302.0 1569.9L1316.3 1561.8"/><path d="M1302.0 1569.9L1302.0 1585.4"/></g>
+<text x="1302" y="1614.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="1302">Notification</tspan><tspan x="1302" dy="24">Service</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1659.634598507008">Keeps customers informed</tspan><tspan x="1302" y="1676.634598507008">Cloud Run, Java, Spring Boot</tspan></text>
 </g><g class="n" data-id="customer" >
 <rect class="hit" x="22" y="955.6345985070079" width="204" height="158" rx="26" fill="#ffffff" stroke="#29777d" stroke-width="2.2"/>
 <g fill="none" stroke="#29777d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="124" cy="986.1345985070079" rx="6.75" ry="6.75"/><path d="M111.3 1007.1L111.6 1004.8L112.5 1002.6L114.0 1000.6L116.1 998.9L118.5 997.7L121.2 996.9L124.0 996.6L126.8 996.9L129.5 997.7L131.9 998.9L134.0 1000.6L135.5 1002.6L136.4 1004.8L136.8 1007.1"/></g>
@@ -54,7 +54,7 @@
 </g><g class="n" data-id="payment" >
 <rect class="hit" x="1984" y="955.6345985070079" width="204" height="158" rx="26" fill="#ffffff" stroke="#a80001" stroke-width="2.2"/>
 <g fill="none" stroke="#a80001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2083.0 981.6L2072.5 981.6L2072.5 1007.1L2098.0 1007.1L2098.0 996.6"/><path d="M2089.0 980.1L2099.5 980.1L2099.5 990.6"/><path d="M2099.5 980.1L2084.5 995.1"/></g>
-<text x="2086" y="1039.634598507008" text-anchor="middle" font-size="20.45977011494253" font-weight="500" fill="#1b1b1f">Payment Gateway</text>
+<text x="2086" y="1039.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Payment Gateway</text>
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="2086" y="1062.634598507008">Processes card payments</tspan></text>
 </g><g class="n" data-id="email" >
 <rect class="hit" x="1200" y="1825.634598507008" width="204" height="158" rx="26" fill="#ffffff" stroke="#a80001" stroke-width="2.2"/>
