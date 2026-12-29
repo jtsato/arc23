@@ -69,7 +69,8 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system |
 | `box-names` | A new box whose title would take the name of another |
-| `center` | The drawing in the middle after each change, Auto-arrange and what it says, and the zoom menu |
+| `center` | The drawing in the middle after each change, Clear positions and what it says, and the zoom menu |
+| `organize` | Auto-arrange, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |
 | `accessible-names` | The name of each box and of the zoom has the text seen in them |
 | `box-label` | The label with the texts of a box below 50% of zoom, and at any zoom for a title that is cut in Sketch: its place, `Esc`, the pointer over it, and when it does not show |
 | `empty-level` | What an empty level says on screen, and that no image or copy has it |

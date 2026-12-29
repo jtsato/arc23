@@ -278,6 +278,29 @@
   // On the edge, the slot is always a new row or column, and the frame grows
   const AXIS = { below: [1, 1], above: [1, -1], right: [0, 1], left: [0, -1] };
 
+  // Build each candidate from the same source. Only the winner enters the editor and its undo history.
+  $('organize').onclick = () => {
+    if (!canEdit()) return;
+    const { model, level, style } = state,
+      original = sourceLines(),
+      direction = directionLine(level, original),
+      owner = model.nodes.get(level),
+      indent = owner ? original[owner.lineIndex].match(/^\s*/)[0] + '  ' : '';
+    const text = Arc23.organizeLevel(model, level, style, hints => {
+      const lines = [...original], added = hints.map(h => indent + h);
+      if (direction >= 0) lines[direction] = lines[direction].replace(/^(\s*direction\s+)vertical/i, '$1horizontal');
+      else added.unshift(`${indent}direction horizontal`);
+      let end = owner?.endIndex ?? lines.length;
+      while (end > 0 && !lines[end - 1].trim()) end--;
+      lines.splice(end, 0, ...added);
+      return lines.join('\n');
+    });
+    if (!text) return toast(() => t('msg.noArrangement'));
+    clearSelection();
+    state.keptDirection = null;
+    writeLines([text]);
+    toast(() => t('msg.organized'));
+  };
   $('auto-arrange').onclick = () => autoArrange();
 
   $('direction').onclick = flipDirection;

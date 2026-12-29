@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 72
+
+- **Auto-arrange** positions the loose boxes of the open level without removing your manual positions. **Clear positions** removes positions and direction as before. One undo reverses either command
+
 ## 71
 
 - Connections between the same boxes now have separate arrows. Each keeps its own sentence, protocol and direction on screen, in images and in editable copies

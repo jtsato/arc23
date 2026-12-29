@@ -34,6 +34,7 @@ const files = [
   'layout/arrows',
   'layout/frame-arrows',
   'layout/layout',
+  'layout/organize',
   'notations/legend',
   'notations/c4-names',
   'notations/sketch/style',

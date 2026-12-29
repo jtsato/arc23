@@ -227,7 +227,7 @@ export class Editor {
     );
   }
   async autoArrange() {
-    await this.button('Auto-arrange').click();
+    await this.button('Clear positions').click();
     await expect(this.toast).toContainText('back to the automatic layout');
   }
   undo() {

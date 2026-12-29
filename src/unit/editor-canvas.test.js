@@ -76,6 +76,7 @@ function editorInNode() {
     changeOwner: (text, level, id, to) => act(text, level, () => editor.changeOwner(id, to)),
     place: (text, level, ...position) => act(text, level, () => editor.placeBeside(...position)).text,
     flip: (text, level) => act(text, level, buttons.direction.onclick).text,
+    organize: (text, level) => act(text, level, buttons.organize.onclick).text,
     arrange: async (text, level) => {
       source.value = text;
       state.level = level;
@@ -85,6 +86,36 @@ function editorInNode() {
     },
   };
 }
+
+test('Auto-arrange keeps metadata, comments and manual positions inside the open level', () => {
+  const { organize } = editorInNode(),
+    text = `app = system "Application" {
+  metadata {
+    direction : "north"
+  }
+  ui = web "UI"
+  api = service "API"
+  db = database "Data"
+  jobs = worker "Jobs"
+  ui -> api "Calls"
+  api -> db "Reads"
+  api --> jobs "Schedules"
+  direction vertical // keep this note
+  jobs below api // manual
+}
+user = person "User"
+user -> app.ui "Uses"
+// after the level
+`,
+    arranged = organize(text, 'app');
+  assert.ok(arranged.startsWith(text.slice(0, text.indexOf('  direction vertical'))));
+  assert.ok(arranged.includes('  direction horizontal // keep this note\n  jobs below api // manual\n'));
+  assert.ok(arranged.endsWith(text.slice(text.indexOf('\n}\n'))));
+  assert.equal(Arc23.parse(arranged).hints.length, 4);
+  assert.equal(organize(arranged, 'app'), arranged);
+  const free = text.replace(/  direction vertical[^}]+/, '');
+  assert.equal(Arc23.parse(organize(free, 'app')).hints.length, 4);
+});
 
 test('dropping a box composes no arrows for the attempts, and each text only once', () => {
   const { drop } = editorInNode(),

@@ -35,7 +35,7 @@ test.describe('with the finger', () => {
     const undo = { en: UNDO.en[0], pt: UNDO.pt[0] };
     await page.locator('#direction').tap();
     await said(undo);
-    await editor.button('Auto-arrange').tap();
+    await editor.button('Clear positions').tap();
     await said(RESTORE);
     // several boxes at once, by dragging around them
     await editor.useSelect();

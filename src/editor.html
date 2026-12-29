@@ -193,13 +193,21 @@
         <div id="zoom-menu" class="float" role="menu" aria-label="Zoom" data-i18n-label="bar.zoom" hidden></div>
         <div id="controls" class="float">
           <button
+            id="organize"
+            type="button"
+            title="Arrange the free boxes in this level, keeping the positions you chose."
+            data-i18n-title="bar.organizeTitle"
+            data-i18n="bar.organize"
+          >
+            Auto-arrange</button
+          ><button
             id="auto-arrange"
             type="button"
             title="Return this level to the automatic layout. The direction and the positions you chose are removed."
             data-i18n-title="bar.arrangeTitle"
             data-i18n="bar.arrange"
           >
-            Auto-arrange</button
+            Clear positions</button
           ><button id="direction" type="button"></button><span></span
           ><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" data-i18n-label="bar.zoomOut" data-i18n-title="bar.zoomOutTitle">
             <ui-icon name="minus"></ui-icon></button
@@ -297,6 +305,7 @@
     <script src="src/layout/arrows.js"></script>
     <script src="src/layout/frame-arrows.js"></script>
     <script src="src/layout/layout.js"></script>
+    <script src="src/layout/organize.js"></script>
     <script src="src/notations/legend.js"></script>
     <script src="src/notations/c4-names.js"></script>
     <script src="src/notations/sketch/style.js"></script>

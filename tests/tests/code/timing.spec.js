@@ -369,12 +369,12 @@ test('New with the text that is already there does not lose the drawing that was
   await expect(editor.drawing.locator('.n[data-id="new"]')).toHaveCount(0);
 });
 
-test('Auto-arrange with nothing to arrange does not lose the drawing that was waiting', async ({ editor }) => {
+test('Clear positions with nothing to arrange does not lose the drawing that was waiting', async ({ editor }) => {
   await open(editor);
   await editor.code.fill('a = system "A"\nb = system "B"\nb below a');
   await run(editor, 250);
   await editor.code.fill(TWO);
-  await editor.button('Auto-arrange').click();
+  await editor.button('Clear positions').click();
   await run(editor, 250);
   await expect(editor.box('New')).toBeVisible();
 });

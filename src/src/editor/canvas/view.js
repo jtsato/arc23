@@ -18,6 +18,23 @@
   nameZoom();
   onLanguage(nameZoom);
 
+  // At phone widths the controls can share the bottom row with undo and redo. Keep both commands reachable.
+  const fitPositions = () => {
+    const compact = $('canvas').clientWidth <= 540;
+    for (const [id, key, icon] of [['organize', 'bar.organize', 'grid'], ['auto-arrange', 'bar.arrange', 'boxes']]) {
+      const button = $(id);
+      if (compact) {
+        button.setAttribute('aria-label', t(key));
+        if (!button.firstElementChild) button.innerHTML = interfaceIcon(icon);
+      } else if (button.hasAttribute('aria-label')) {
+        button.removeAttribute('aria-label');
+        button.textContent = t(key);
+      }
+    }
+  };
+  new ResizeObserver(fitPositions).observe($('canvas'));
+  onLanguage(fitPositions);
+
   const showView = v => {
     state.view = v;
     const box = v.join(' ');

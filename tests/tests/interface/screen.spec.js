@@ -704,7 +704,7 @@ test('the toolbar has eleven buttons of types, with App inside Client', async ({
   expect(await editor.lines(/= mobile/)).toEqual(['mobileApp = mobile "Mobile app"']);
 });
 
-test('the direction button writes direction, switches back, and Auto-arrange removes it', async ({ editor }) => {
+test('the direction button writes direction, switches back, and Clear positions removes it', async ({ editor }) => {
   await editor.open(S);
   await editor.enter('Shop');
   const b = editor.page.locator('#direction'),
@@ -722,7 +722,7 @@ test('the direction button writes direction, switches back, and Auto-arrange rem
   await b.click();
   expect(await editor.hints()).toEqual([`direction ${a}`]);
   expect(await direction()).toBe(a);
-  await expect(editor.button('Auto-arrange')).toHaveAttribute(
+  await expect(editor.button('Clear positions')).toHaveAttribute(
     'title',
     /direction and the positions you chose are removed/,
   );

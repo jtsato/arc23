@@ -185,9 +185,9 @@ for (const [style, dy] of [
     expect(await band()).toBeGreaterThanOrEqual(arranged - 1);
   });
 
-test('Auto-arrange goes back to automatic, and undo brings the positions back', async ({ editor }) => {
+test('Clear positions goes back to automatic, and undo brings the positions back', async ({ editor }) => {
   await editor.open(model('hints'));
-  await expect(editor.button('Auto-arrange')).toBeDisabled();
+  await expect(editor.button('Clear positions')).toBeDisabled();
   await editor.enter('Shop');
   await editor.autoArrange();
   expect(await editor.hints()).toEqual([]);
@@ -196,7 +196,7 @@ test('Auto-arrange goes back to automatic, and undo brings the positions back', 
       .split('\n')
       .filter(l => l.trim()).length - 5,
   );
-  await expect(editor.button('Auto-arrange')).toBeDisabled();
+  await expect(editor.button('Clear positions')).toBeDisabled();
   await editor.undo();
   expect(await editor.text()).toBe(model('hints'));
 });

@@ -103,11 +103,11 @@ const ARRANGED = [
   ['a = system "A"\nb = system "B"\n\ndirection vertical\n', '', 'direction removed', 'direção removida'],
 ];
 for (const [text, level, removed, removida] of ARRANGED)
-  test(`Auto-arrange acts at once, says ${removed}, and one Ctrl+Z brings all back`, { tag: '@browsers' }, async ({ editor }) => {
+  test(`Clear positions acts at once, says ${removed}, and one Ctrl+Z brings all back`, { tag: '@browsers' }, async ({ editor }) => {
     const { page, toast } = editor;
     await editor.open(text);
     if (level) await editor.enter(level);
-    await editor.button('Auto-arrange').click();
+    await editor.button('Clear positions').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await editor.hints()).toEqual([]);
     const said = level ? [`“${level}” is`, `“${level}” voltou`] : ['The Overview is', 'A Visão geral voltou'];
