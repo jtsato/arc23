@@ -210,6 +210,20 @@
     });
   }
 
+  // The text without the position of a box. The direction goes with the last position of the level, unless it is to stay
+  function unplacedText(box, keepDirection = false) {
+    const { hints, lines } = positions(),
+      hint = hintOf(box),
+      level = state.model.nodes.get(state.level);
+    if (!hint) return null;
+    const drop = new Set([hint.line - 1]),
+      isLast = hints.filter(q => q.scope === state.level).length === 1;
+    if (isLast && !keepDirection && state.model.directions.has(state.level)) drop.add(directionLine(state.level, lines));
+    // a box with nothing inside goes back to how it was before the position
+    if (level && !level.kids) return withoutHints(lines, drop, state.level);
+    return lines.filter((_, i) => !drop.has(i)).join('\n');
+  }
+
   function placedText(box, side, to, others = [], own = false, release = true) {
     if (side) {
       const unreachable = [box, to, ...others].filter(id => state.model.shortName(id, state.level) == null);
@@ -231,22 +245,15 @@
         return null;
       }
     }
+    if (!side) return unplacedText(box);
     const { hints, lines } = positions();
-    if (side && release) releaseFollowers(lines, box);
+    if (release) releaseFollowers(lines, box);
     const hint = hintOf(box),
       levelHints = hints.filter(q => q.scope === state.level),
       level = state.model.nodes.get(state.level),
       indent = level ? lines[level.lineIndex].match(/^\s*/)[0] + '  ' : '',
       newHint = () => hintText(lines, box, side, to, others, own);
     const hasDirection = state.model.directions.has(state.level);
-    if (!side) {
-      if (!hint) return null;
-      const drop = new Set([hint.line - 1]);
-      if (levelHints.length === 1 && hasDirection) drop.add(directionLine(state.level, lines));
-      // a box with nothing inside goes back to how it was before the position
-      if (level && !level.kids) return withoutHints(lines, drop, state.level);
-      return lines.filter((_, i) => !drop.has(i)).join('\n');
-    }
     if (hint) {
       lines[hint.line - 1] =
         newHint() + (trailingComment(lines[hint.line - 1]) ? '  ' + trailingComment(lines[hint.line - 1]) : '');
@@ -286,6 +293,7 @@
     releaseFollowers,
     placeBeside,
     placedText,
+    unplacedText,
     AXIS,
   });
 })(globalThis.Arc23);

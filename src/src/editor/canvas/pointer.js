@@ -504,7 +504,7 @@
       drawOverlay(
         m
           ? `<rect x="${m.x}" y="${m.y}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>` +
-              (m.own
+              (m.own || m.automatic
                 ? ''
                 : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
           : '',

@@ -349,6 +349,8 @@
     state.scene.margins = [left, top, bottom];
     // the area it was made for
     state.scene.size = [width, height];
+    // and the part of it that is free for the drawing
+    state.scene.room = [freeWidth, freeHeight];
     state.scene.bounds = frameView(state.scene.content);
     if (hiddenCanvas) document.querySelector('main').classList.add('screen-code-only');
     editor.keepFocus(() => {

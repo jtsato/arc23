@@ -425,6 +425,7 @@
     'drop.withLinks': ['{message}. {n} conexão vai junto', '{message}. {n} conexões vão junto'],
     'drop.place': 'Soltar: {place}',
     'drop.stays': 'Soltando aqui, a caixa fica onde estava',
+    'drop.automatic': 'na posição automática',
     'drop.gapColumn': 'no espaço vazio da coluna de “{title}”',
     'drop.gapRow': 'no espaço vazio da linha de “{title}”',
     'drop.newRow': 'em uma nova linha',

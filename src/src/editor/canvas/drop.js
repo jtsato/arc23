@@ -21,6 +21,7 @@
     hintText,
     releaseFollowers,
     placedText,
+    unplacedText,
     clearSelection,
     AXIS,
   } = editor;
@@ -219,6 +220,14 @@
   // A hole left by the box may close. What matters: it stays where the outline showed it next to its neighbor, and nobody swaps order
   function dropInto(box, slot) {
     if (!canEdit()) return;
+    if (slot.automatic) {
+      if (state.selection?.type === 'arrow') state.selection = null;
+      smoothly(() => {
+        putText(unplacedText(box.id, slot.keepDirection));
+        update();
+      });
+      return slot;
+    }
     const spots = box.ext
         ? new Map(
             state.scene.nodes.filter(n => n.ext).map(n => [n.id, n.id === box.id ? [slot.x, slot.y] : [n.x, n.y]]),
@@ -385,6 +394,43 @@
     );
   }
 
+  // In the level of a box with nothing inside, where an outer box with a position goes without it: null when there is no
+  // such place, or when the box is already there. The direction goes too, as with Automatic in the panel, but not when
+  // that would turn the drawing: the box would not be where it was. The whole drawing may shift with the change, so the
+  // place is measured from the frame. It is the same during a whole drag
+  let found = {};
+  function automaticSpot(box) {
+    const { scene, model, level } = state;
+    if (found.scene === scene && found.id === box.id) return found.spot;
+    let spot = null;
+    if (box.ext && scene.frame && level && !model.nodes.get(level).kids && hintOf(box.id)) {
+      // as the drawing will be made (view.js)
+      const direction = state.keptDirection?.level === level ? state.keptDirection.d : 'auto',
+        sceneOf = keepDirection =>
+          compose(
+            parse(unplacedText(box.id, keepDirection)),
+            level,
+            ...scene.room,
+            direction,
+            state.style,
+            undefined,
+            false,
+            editor.curvesArrows?.(),
+          );
+      let after = sceneOf(false);
+      const keepDirection = model.directions.has(level) && after.horizontal !== scene.horizontal;
+      if (keepDirection) after = sceneOf(true);
+      const n = after.nodes.find(n => n.id === box.id),
+        middle = (f, i) => (f[i] + f[i + 2]) / 2;
+      if (n) {
+        const [x, y] = [n.x, n.y].map((v, i) => v - middle(after.frame, i) + middle(scene.frame, i));
+        if (Math.hypot(x - box.x, y - box.y) >= 6) spot = { x, y, automatic: true, keepDirection };
+      }
+    }
+    found = { scene, id: box.id, spot };
+    return spot;
+  }
+
   function findSlot(box, px, py) {
     const all = [];
     let best = null,
@@ -498,6 +544,9 @@
           }
         }
     }
+    // where a slot and the automatic place are the same, the text stays without the position
+    const automatic = automaticSpot(box);
+    if (automatic && Math.hypot(px - automatic.x, py - automatic.y) < bestDistance + 1) return automatic;
     if (best && Math.hypot(best.x - box.x, best.y - box.y) < 6) return null;
     if (best)
       best.same = all.filter(
@@ -514,6 +563,7 @@
   }
 
   const describeSlot = slot => {
+    if (slot.automatic) return t('drop.automatic');
     const vertical = AXIS[slot.side][0],
       { title } = slot.reference;
     if (slot.gap) return t(vertical ? 'drop.gapColumn' : 'drop.gapRow', { title });
