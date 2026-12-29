@@ -272,14 +272,19 @@
                 return true;
             return false;
           });
-        if (e.ch.length > 2 && hits(pts)) {
+        // A direct path can cut through a neighbouring lane twice even when no box blocks it.
+        e.direct = null;
+        const blocked = e.ch.length > 2 && hits(pts),
+          crossings = !blocked && !bends && e.ch.length > 2 ? crossingsWith(e, pts) : 0;
+        if (blocked || crossings) {
           const u = rankStart(f.r + 1) - 12,
             v = rankStart(z.r - 1) + mainSize + 12,
             via = L => straight(A, [u, L], ...(Math.abs(L - B[1]) < 1 ? [] : [[v, L]]), B),
             options = [e.p0, e.p1, e.L].filter(L => L === e.L || isFree(L, e, e)).filter(L => !hits(via(L)));
           const length = L => Math.abs(L - A[1]) + Math.abs(L - B[1]) + crossingsWith(e, via(L)) * 220;
           const L = options.sort((a, b) => length(a) - length(b))[0] ?? e.L;
-          pts = via(L);
+          if (!blocked && options.length) e.direct = pts;
+          if (blocked || options.length) pts = via(L);
           // the same way around, with a bend where the straight one has a corner
           if (bends) {
             const level = Math.abs(L - B[1]) < 1,
@@ -302,6 +307,9 @@
       swappable.map(l => l.map(x => ({ e: x.e, k: 'p' + x.s }))),
       trace,
     );
+    // Swapping ports can clear the original line. Keep the detour only if it still saves crossings.
+    for (const e of es)
+      if (e.direct && crossingsWith(e, e.direct) <= crossingsWith(e, e.pts)) e.pts = e.direct;
     return es.map(e => {
       // version for Excalidraw: straight between neighbors, right angles in the long ones
       const { A, B, fx } = e,

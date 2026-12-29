@@ -193,6 +193,24 @@ test('parallel frame arrows try another free port before going around a box', ()
   assert.ok(ports[0] < ports[1] && ports[1] < ports[2]);
 });
 
+test('a long C4 arrow avoids crossing its opposite twice when a direct path clears the boxes', () => {
+  const model = Arc23.parse(`a = worker "A"
+b = worker "B"
+x = database "X"
+y = database "Y"
+a -> x
+x --> a
+y --> a
+x -> y
+y --> x
+y -> b
+a -> x`);
+  const { edges } = Arc23.compose(model, '', 1200, 750, 'horizontal', 'c4'),
+    forward = edges.find(e => e.a === 'x' && e.b === 'y'),
+    back = edges.find(e => e.a === 'y' && e.b === 'x');
+  assert.equal(Arc23.countCrossings(forward.pts, back.pts), 0);
+});
+
 test('parallel detours around a box have separate bends and do not cross', () => {
   const text = 'a = web "A"\nb = service "B"\nc = service "C"\na -> b "One"\nb -> a "Back"\na --> b "Two"\na -> b "Three"\n';
   for (const side of ['right-of', 'below'])
