@@ -122,5 +122,5 @@
     return !gap || near.every(line => gapTo(line, r) >= gap + 2);
   };
 
-  Object.assign(Arc23, { stretchesOf, someNear, headOf, crossesRect, boundsOf, awayFrom, belongsTo });
+  Object.assign(Arc23, { stretchesOf, someNear, headOf, crossesRect, boundsOf, awayFrom, gapTo, belongsTo });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

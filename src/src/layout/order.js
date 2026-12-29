@@ -1,8 +1,9 @@
 // Layers and order of the boxes: where each one is when there is no position hint.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, textBlocks, textLines, textHeight, headRoom } = Arc23;
+  const { BOX_WIDTH, BOX_HEIGHT, textBlocks, textLines, textHeight, headRoom, sideKey, targetOf, byTarget, middleOf } = Arc23;
 
-  function placeLayers(view, horizontal) {
+  // ways says how to place each group of outer boxes on a side of the frame: see sides.js
+  function placeLayers(view, horizontal, ways) {
     const nodeById = new Map(view.nodes.map(n => [n.id, n])),
       rankOf = new Map(),
       innerNodes = view.nodes.filter(n => !n.ext),
@@ -212,9 +213,7 @@
     const fits = (o, p) =>
       layers[o.r].every(q => q === o || q.d || Math.abs(q.p - p) >= size + gap) &&
       !lanes.some(l => l.a < o.r && l.b > o.r && Math.abs(l.L - p) < size / 2 + dummySize / 2);
-    es.filter(e => e.ch.length > 2)
-      .sort((a, b) => a.ch.length - b.ch.length)
-      .forEach(e => {
+    const takeLane = (e, mayMove) => {
         const a = e.ch[0],
           z = e.ch[e.ch.length - 1],
           c = [a.p, z.p, e.ch[1].p];
@@ -233,12 +232,41 @@
         e.L = L;
         e.ch.slice(1, -1).forEach(o => (o.p = L));
         lanes.push({ e, a: a.r, b: z.r, L });
-        for (const o of [z, a])
+        for (const o of mayMove ? [z, a] : [])
           if (o.nb[0].length + o.nb[1].length === 1 && fits(o, L)) {
             o.p = L;
             break;
           }
-      });
+      },
+      long = es.filter(e => e.ch.length > 2).sort((a, b) => a.ch.length - b.ch.length);
+    long.forEach(e => takeLane(e, true));
+    // The outer boxes of one side go together to its middle. The inner boxes stay, and the long connections of the ones
+    // that moved look for a lane again
+    const sides = [],
+      moved = new Set(),
+      innerPlaces = innerNodes.map(n => cellOf.get(n.id).p - size / 2),
+      middle = innerPlaces.length ? middleOf(innerPlaces, size) : 0,
+      farthest = Math.max(0, ...depth.values());
+    for (let d = 1; d <= farthest; d++)
+      for (const isBefore of [true, false]) {
+        const cells = (layers[isBefore ? offset - d : lastRank + offset + d] ?? []).filter(o => !o.d);
+        if (cells.length < 2) continue;
+        const key = sideKey(isBefore, d),
+          way = ways.get(key);
+        sides.push(key);
+        if (!way) continue;
+        const group = cells
+            .map(o => ({ o, order: o.i, target: targetOf(view, o.n.id, depth, i => cellOf.get(i).p, middle) }))
+            .sort(byTarget),
+          center = way === 'side' ? middle : group.reduce((s, { target }) => s + target, 0) / group.length;
+        group.forEach(({ o }, i) => {
+          o.p = center + (i - (group.length - 1) / 2) * (size + gap);
+          moved.add(o);
+        });
+      }
+    const again = long.filter(e => moved.has(e.ch[0]) || moved.has(e.ch.at(-1)));
+    again.forEach(e => lanes.splice(lanes.findIndex(l => l.e === e), 1));
+    again.forEach(e => takeLane(e, false));
     // where the arrows enter the sides of a box below its middle, the box goes up by as much, so the line is straight
     const lift = n => box.sideDrop(n.kind);
     // the lines of the title of the frame after the first one, at its top or at its bottom, take more of the gap there
@@ -275,6 +303,7 @@
       toPoint,
       cellOf,
       nodes,
+      sides,
     };
   }
 

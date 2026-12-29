@@ -81,14 +81,27 @@
         .filter((q, i, all) => !i || !same(q, all[i - 1])),
       quarter = ends.slice(1).map((q, i) => (level(ends[i], q) ? 0 : (q[main] - ends[i][main]) / 4)),
       along = (q, d) => (main ? [q[0], q[1] + d] : [q[0] + d, q[1]]);
-    const points = quarter.flatMap((d, i) => {
-      const [a, b] = [ends[i], ends[i + 1]];
-      if (d) return [along(a, d), along(b, -d)];
-      // a long straight stretch needs a point after the bend before it and one before the next bend, or it is cut short
-      const [before = 0, after = 0] = [quarter[i - 1], quarter[i + 1]];
-      if (Math.abs(b[main] - a[main]) < Math.abs(before + after)) return [];
-      return [...(before ? [along(a, before)] : []), ...(after ? [along(b, -after)] : [])];
-    });
+    // share says what a straight stretch too short for both of its points does: it has none, or the two divide it
+    const pointsWith = share =>
+      quarter.flatMap((d, i) => {
+        const [a, b] = [ends[i], ends[i + 1]];
+        if (d) return [along(a, d), along(b, -d)];
+        // a long straight stretch needs a point after the bend before it and one before the next bend, or it is cut short
+        const [before = 0, after = 0] = [quarter[i - 1], quarter[i + 1]];
+        const part = Math.abs(b[main] - a[main]) / Math.abs(before + after);
+        if (part < 1 && !share) return [];
+        const k = Math.min(1, part);
+        return [...(before ? [along(a, before * k)] : []), ...(after ? [along(b, -after * k)] : [])];
+      });
+    // with none, the curve may leave the one of the screen: then the two points, if they bring it at least twice as near.
+    // Less than 6 is not seen
+    const farthest = points => {
+        const line = curvedLine([p[0], ...points, p.at(-1)]);
+        return Math.max(...p.map(q => Math.hypot(...closest(line, q).point.map((v, k) => v - q[k]))));
+      },
+      [none, shared] = [pointsWith(false), pointsWith(true)],
+      away = shared.length > none.length ? farthest(none) : 0,
+      points = away > 6 && farthest(shared) < away / 2 ? shared : none;
     return { main, single: ends.length === 2, points };
   }
 

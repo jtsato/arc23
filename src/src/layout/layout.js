@@ -27,6 +27,7 @@
     routeSides,
     routeFrameArrows,
     placeLabels,
+    chooseSides,
   } = Arc23;
 
   const without = (view, loose) => ({ ...view, nodes: view.nodes.filter(n => !loose.includes(n)) });
@@ -38,7 +39,12 @@
     const loose = looseBoxes(view);
     if (!loose.length) return null;
     const bare = { ...view, onlyBoxes: true },
-      both = view => [layoutLayers(without(view, loose), horizontal).nodes, layoutLayers(view, horizontal).nodes],
+      // arrange() may leave the outer boxes with no groups because of a loose one
+      both = view =>
+        [without(view, loose), view].flatMap(v => {
+          const [scene, isGrouped] = layoutLayers(v, horizontal);
+          return isGrouped ? [scene.nodes, drawLayers(v, horizontal, new Map())[0].nodes] : [scene.nodes];
+        }),
       found = both(bare);
     // the boxes also depend on how many lines the title of the frame has, which only the complete drawing knows
     if (mayBreak(view, found[0])) for (let k = mostLines(view); k > 1; k--) found.push(...both(withRows(bare, k)));
@@ -105,23 +111,36 @@
     // holds its place while they are routed, and the style draws there (scene.own)
     if (view.level && view.edges.length && view.nodes.every(n => n.ext)) {
       const hole = { id: view.level + '._', ext: 0, kind: 'service', title: '', description: '', tech: '', kids: 0 },
-        scene = layoutLayers({ ...view, empty: true, nodes: [hole, ...view.nodes] }, horizontal);
+        [scene] = layoutLayers({ ...view, empty: true, nodes: [hole, ...view.nodes] }, horizontal);
       const at = scene.nodes.find(n => n.id === hole.id);
       scene.own = [at.x, at.y];
       scene.nodes = scene.nodes.filter(n => n !== at);
       return scene;
     }
     const loose = looseBoxes(view);
-    if (!loose.length) return layoutLayers(view, horizontal);
+    if (!loose.length) return layoutLayers(view, horizontal)[0];
+    const [scene, isGrouped] = arrangeLoose(view, horizontal, loose, layoutLayers);
+    if (!isGrouped) return scene;
+    // no inner box moves because the outer ones go together, not even a loose one
+    const [apart] = arrangeLoose(view, horizontal, loose, (v, h) => [drawLayers(v, h, new Map())[0], false]),
+      isSame = scene.nodes.every((n, i) => n.ext || (n.x === apart.nodes[i].x && n.y === apart.nodes[i].y));
+    return isSame ? scene : apart;
+  }
+
+  // Places the loose boxes in the drawing of the others, which layers() makes. Gives what layers() does
+  function arrangeLoose(view, horizontal, loose, layers) {
     // the free spot of a loose box depends on where the arrows and their texts are: here the drawing is complete
     const whole = { ...view, onlyBoxes: false };
-    const scene = layoutLayers(without(whole, loose), horizontal),
+    const [scene, isGrouped] = layers(without(whole, loose), horizontal),
       margin = frameMargins(view.style),
       before = scene.frame,
       order = new Map(view.nodes.map((n, i) => [n.id, i]));
     for (const n of loose) {
       const v = findFreeSpot(scene, horizontal, margin, view);
-      if (!v) return layoutLayers(whole, horizontal);
+      if (!v) {
+        const [all, isAllGrouped] = layers(whole, horizontal);
+        return [all, isGrouped || isAllGrouped];
+      }
       const [x, y, frame] = v;
       scene.nodes.push({ ...n, x, y });
       if (frame) scene.frame = frame;
@@ -137,17 +156,23 @@
       scene.bounds = cover(scene.bounds, scene.frame);
     }
     scene.nodes.sort((a, b) => order.get(a.id) - order.get(b.id));
-    return scene;
+    return [scene, isGrouped];
   }
 
-  function layoutLayers(view, horizontal) {
-    const placedLayers = placeLayers(view, horizontal),
+  const layoutLayers = (view, horizontal) => chooseSides(view, (v, ways) => drawLayers(v, horizontal, ways));
+
+  // Gives the scene and the groups of outer boxes that share a side of the frame. ways says how to place each group
+  function drawLayers(view, horizontal, ways) {
+    const hasFrame = view.level || view.landscape,
+      // with hints, placeHints() is the one that places the groups
+      placedLayers = placeLayers(view, horizontal, view.hints.length ? new Map() : ways),
       { layers, size, mainSize, offset, lastRank, rankStart, toPoint, verticalGap, nodes } = placedLayers;
     // without hints, the boxes do not move anymore
-    if (view.onlyBoxes && !view.hints.length) return { nodes, horizontal };
+    if (view.onlyBoxes && !view.hints.length) return [{ nodes, horizontal }, hasFrame ? placedLayers.sides : []];
     const tools = arrowTools(view, nodes),
       swappable = spreadLayerPorts(view, horizontal, placedLayers, tools);
     let edges,
+      sides = hasFrame ? placedLayers.sides : [],
       frame = null;
     const inner = nodes.filter(n => !n.ext),
       empty = view.empty || !inner.length,
@@ -156,8 +181,7 @@
           [left, top, right, bottom] = frameMargins(view.style, empty);
         return [b[0] - left, b[1] - top, b[2] + right, b[3] + bottom];
       },
-      boxRect = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
-      hasFrame = view.level || view.landscape;
+      boxRect = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT];
     if (!view.hints.length) {
       edges = routeLayers(view, horizontal, placedLayers, swappable, tools);
       if (hasFrame) {
@@ -179,9 +203,9 @@
         frame = frameAround(a);
       }
     } else {
-      const hinted = placeHints(view, horizontal, placedLayers, { inner, hasFrame, frameAround, boxRect });
-      frame = hinted.frame;
-      if (view.onlyBoxes) return { nodes, horizontal };
+      const hinted = placeHints(view, horizontal, placedLayers, ways, { inner, hasFrame, frameAround, boxRect });
+      ({ frame, sides } = hinted);
+      if (view.onlyBoxes) return [{ nodes, horizontal }, sides];
       edges = routeSides(view, horizontal, placedLayers, hinted, tools);
     }
     const title = titleOf(view, frame, empty, edges, nodes);
@@ -204,7 +228,7 @@
       all.push([x - w + m, y - h + m, x + w - m, y + h - m]);
     });
     const b = all.length ? boundsOf(all) : [0, 0, BOX_WIDTH, BOX_HEIGHT];
-    return {
+    const scene = {
       nodes,
       edges,
       frame,
@@ -217,6 +241,7 @@
       hints: view.hints,
       bounds: [b[0] - 20, b[1] - 20, b[2] - b[0] + 40, b[3] - b[1] + 40],
     };
+    return [scene, sides];
   }
 
   Object.assign(Arc23, { layout, possibleBoxes });

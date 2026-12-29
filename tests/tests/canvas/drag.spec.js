@@ -64,6 +64,93 @@ for (const [side, dx, dy] of [
     for (const k of inner) expect((p[id][e] - p[k][e]) * s, `${id} after ${k}`).toBeGreaterThan(100);
   });
 
+// Payments and Backup are linked to the first and to the last box of the system, and stay together on the right. User is on
+// the left
+const TWO_ON_A_SIDE = `u = person "User"
+s = system "Store" {
+  direction horizontal
+  h = gateway "Hub"
+  k = web "Site"
+  l = service "Api"
+  m = database "Data"
+  n = files "Files"
+  h -> k "Calls"
+  h -> l "Calls"
+  h -> m "Calls"
+  h -> n "Calls"
+}
+p = external "Payments"
+q = external "Backup"
+u -> s.n "Sends to"
+s.k -> p "Pays with"
+s.n -> q "Copies to"
+`;
+
+for (const style of ['sketch', 'c4', 'c4-classic'])
+  test(`an outer box dragged beside another goes with all of that side to its middle, in ${style}`, async ({ editor }) => {
+    await editor.open(TWO_ON_A_SIDE, { style });
+    await editor.hideCode();
+    await editor.enter('Store');
+    // the corners of the outer boxes, and the middle of the inner ones, in units of the drawing
+    const look = () =>
+        editor.page.evaluate(() => {
+          const { nodes } = Arc23.editor.state.scene,
+            inner = nodes.filter(n => !n.ext).map(n => n.y);
+          return {
+            places: Object.fromEntries(nodes.filter(n => n.ext).map(n => [n.id, [n.x, n.y]])),
+            middle: (Math.min(...inner) + Math.max(...inner)) / 2,
+          };
+        }),
+      // the boxes on the right, from the top, are these, with the normal gap and in the middle
+      expectTogether = async ids => {
+        const { places, middle } = await look();
+        ids.forEach((id, i) => {
+          // a person is drawn a little higher than a box of its row
+          const [x, y] = places[id];
+          expect(Math.abs(y - middle - (i - (ids.length - 1) / 2) * 218), id).toBeLessThan(id === 'u' ? 40 : 1);
+          expect(Math.abs(x - places[ids[0]][0]), id).toBeLessThan(1);
+        });
+      };
+    await expectTogether(['p', 'q']);
+    const before = await look(),
+      b = await editor.box('Backup').boundingBox();
+    await editor.drag(editor.box('User'), b.x + b.width / 2, b.y + b.height * 1.6);
+    await editor.waitDrawing();
+    expect(await editor.lines(/^\w+ (below|above|right-of|left-of) /)).toEqual(['u below q']);
+    await expectTogether(['p', 'q', 'u']);
+    await editor.undo();
+    expect(await editor.text()).toBe(TWO_ON_A_SIDE);
+    expect(await look()).toEqual(before);
+  });
+
+for (const style of ['sketch', 'c4', 'c4-classic'])
+  test(`an outer box dragged beside an inner one keeps that place, with others on the same side, in ${style}`, async ({
+    editor,
+  }) => {
+    const outer = [0, 1, 2].map(i => `o${i} = external "Out ${i}"\n`).join(''),
+      links = [0, 1, 2].map(i => `s.k0 -> o${i} "Uses"\n`).join('');
+    await editor.open(`s = system "Store" {\n  direction horizontal\n  k0 = service "Site"\n}\n${outer}${links}`, { style });
+    await editor.hideCode();
+    await editor.enter('Store');
+    const middleOf = async title => {
+      const b = await editor.box(title).boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2, b.width, b.height];
+    };
+    const [x0, y0, w0] = await middleOf('Out 0');
+    await editor.drag(editor.box('Out 1'), x0 + w0 * 1.6, y0);
+    await editor.waitDrawing();
+    const [x1, y1, w1] = await middleOf('Site');
+    await editor.drag(editor.box('Out 2'), x1 + w1 * 1.6, y1);
+    await editor.waitDrawing();
+    expect(await editor.lines(/^\w+ (below|above|right-of|left-of) /)).toEqual(['o1 right-of o0', 'o2 right-of k0']);
+    const places = await editor.page.evaluate(() =>
+      Object.fromEntries(Arc23.editor.state.scene.nodes.map(n => [n.id, [n.x, n.y]])),
+    );
+    expect(Math.abs(places.o2[1] - places['s.k0'][1])).toBeLessThan(1);
+    expect(places.o0[0]).toBeGreaterThan(places.o2[0] + 204);
+    expect(places.o1[0]).toBeGreaterThan(places.o0[0] + 204);
+  });
+
 // the band of the title, on the side of the frame where it is
 for (const [style, dy] of [
   ['sketch', -1],

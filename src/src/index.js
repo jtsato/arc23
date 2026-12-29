@@ -28,6 +28,7 @@ const files = [
   'layout/texts',
   'layout/frame',
   'layout/loose',
+  'layout/sides',
   'layout/order',
   'layout/hints',
   'layout/arrows',

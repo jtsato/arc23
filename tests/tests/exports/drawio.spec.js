@@ -466,7 +466,7 @@ test('in C4, the text of an arrow is at the same place along the line', async ({
   await editor.open(model('digital-bank'), { style: 'c4' });
   await editor.enter('Digital Bank');
   const a = (await arrows(editor)).list.find(a => String(a.ends) === 'box-bank-transfers,box-payments');
-  expect(a.x).toBeCloseTo(-0.49, 5);
+  expect(a.x).toBeCloseTo(-0.59, 5);
 });
 
 // a straight stretch tilted by less than a pixel is still a stretch: taken for a single bend, the arrow would cross a box

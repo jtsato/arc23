@@ -158,6 +158,13 @@
         kept = isNew ? wider(r, 1) : r,
         before = wider(now[i], -3);
       let c = 0;
+      // the quickest ones to see are first: a spot that already covers as much as the best one is of no use
+      const whole = wider(r, 1);
+      if (frame && !empty && meet(whole, frame)) {
+        const [x0, y0, x1, y1] = frame;
+        if (whole[0] < x0 || whole[1] < y0 || whole[2] > x1 || whole[3] > y1) c += COVERS.frame;
+      }
+      if (c >= most) return c;
       // the more of a box it covers, the worse
       for (const b of boxes)
         if (meet(kept, b)) c += COVERS.box + 40 * Math.min(kept[2] - b[0], b[2] - kept[0], kept[3] - b[1], b[3] - kept[1]);
@@ -173,11 +180,7 @@
         if (j === index) c += e.shift[e.shift.length - 1] ? COVERS.head : COVERS.ownHead;
         else c += isNew && !meet(before, box) ? Infinity : COVERS.head;
       });
-      const whole = wider(r, 1);
-      if (frame && !empty && meet(whole, frame)) {
-        const [x0, y0, x1, y1] = frame;
-        if (whole[0] < x0 || whole[1] < y0 || whole[2] > x1 || whole[3] > y1) c += COVERS.frame;
-      }
+      if (c >= most) return c;
       for (let j = 0; j < lines.length && c < most; j++)
         if (j !== index && meet(r, wider(reaches[j], 1)) && crossesRect(paths[j], r)) c += COVERS.line;
       return c;
@@ -190,8 +193,12 @@
         isBeside = isOn || (crossesRect(paths[index], wider(r, 15)) && belongsTo(index, paths, reaches, r));
       return cost(wider(r, -1), i, Infinity, gap) + (isBeside ? 0 : COVERS.away);
     };
-    const spots = written.map(() => null);
+    const spots = written.map(() => null),
+      // how many texts had moved when each one last found no spot: until another one moves, it would find none again
+      tried = written.map(() => -1);
+    let moves = 0;
     const place = (text, i) => {
+      if (tried[i] === moves) return;
       const { index, at, size, tight } = text,
         line = paths[index];
       let best = spots[i] ? cost(now[i], i, Infinity) : costAsIs(text, i),
@@ -227,7 +234,11 @@
               for (let d = 2; d <= w + 2; d += 2) for (const s of [-d, d]) attempt(x + s, y, half, true);
               for (let d = 2; d <= h + 2; d += 2) for (const s of [-d, d]) attempt(x, y + s, half, true);
             });
-      if (!spot) return;
+      if (!spot) {
+        tried[i] = moves;
+        return;
+      }
+      moves++;
       spots[i] = spot;
       now[i] = rect(spot.at, spot.size);
     };
@@ -561,5 +572,5 @@
     return { labels, firstLabel, titleAt: titleAt === null ? null : titleAt + (labels[0][0] - before) };
   }
 
-  Object.assign(Arc23, { textBlocks, textLines, textHeight, headRoom, textSpot, copySpots, titleSpot, offFrame, placeLabels });
+  Object.assign(Arc23, { textBlocks, textLines, textHeight, headRoom, textSpot, copySpots, titleSpot, offFrame, inkOf, placeLabels });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

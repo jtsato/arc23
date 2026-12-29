@@ -1,10 +1,11 @@
 // Position hints: moves the boxes of placeLayers() to where the hints say, and makes the frame around them.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, slotBeside } = Arc23;
+  const { BOX_WIDTH, BOX_HEIGHT, slotBeside, sideKey, targetOf, byTarget, middleOf, nearestShift } = Arc23;
 
-  // moves the nodes of `placed`. frame is null if the level has none; byId has each node by its id
-  function placeHints(view, horizontal, placedLayers, { inner, hasFrame, frameAround, boxRect }) {
-    const { verticalGap, wholeOnlyIds, depth, before, needed, lift, nodes } = placedLayers,
+  // Moves the nodes of `placed`. frame is null if the level has none; byId has each node by its id; sides has the groups of
+  // outer boxes that share a side, and ways says how to place each one: see sides.js
+  function placeHints(view, horizontal, placedLayers, ways, { inner, hasFrame, frameAround, boxRect }) {
+    const { verticalGap, wholeOnlyIds, depth, before, needed, lift, nodes, cellOf } = placedLayers,
       wholeEdges = view.wholeEdges;
     let frame = null;
     if (horizontal) nodes.forEach(n => (n.y += lift(n)));
@@ -20,6 +21,8 @@
         view.hints.forEach(d => d.y === nodeById && !byId.get(d.x).ext === !n.ext && shift(d.x, dx, dy, v));
       };
     const placed = new Set(),
+      // outer boxes already in their final place, that no other one pushes
+      still = new Set(),
       linked = (a, b) => view.edges.some(e => (e.a === a.id && e.b === b.id) || (e.a === b.id && e.b === a.id));
     // gap between two boxes: larger when there is an arrow with text between them
     const gapTo = (a, b) => (linked(a, b) ? [196, verticalGap] : [84, 60]),
@@ -50,6 +53,7 @@
             z !== a &&
             !z.ext === !x.ext &&
             !fixed.has(z.id) &&
+            !still.has(z.id) &&
             !(hintOf.has(z.id) && !placed.has(z.id)) &&
             touching(a, z)
           ) {
@@ -150,6 +154,94 @@
         settled.push(n);
       }
     };
+    // The groups of outer boxes on each side: the ones with no hint and the ones whose hints lead only to them, which move
+    // together. A box whose hints lead to an inner one, or to two groups, keeps in place what it hangs from
+    const groupsOf = automatic => {
+      const groups = new Map(),
+        groupOf = new Map(),
+        kept = new Set();
+      for (const n of automatic) {
+        const key = sideKey(before.get(n.id), depth.get(n.id));
+        if (!groups.has(key)) groups.set(key, { key, depth: depth.get(n.id), roots: [], followers: [] });
+        groups.get(key).roots.push(n);
+        groupOf.set(n.id, key);
+      }
+      // the groups that the hints of a box lead to, with null for a place that is not of any
+      const leadsTo = (id, seen = new Set()) => {
+        if (!byId.get(id).ext || seen.has(id)) return [null];
+        seen.add(id);
+        const d = hintOf.get(id);
+        if (!d) return [groupOf.get(id)];
+        // in its own row or column: it does not go along the side with the others
+        if (d.own && isAcross(d.side)) return [];
+        return [d.y, ...d.ys].flatMap(i => {
+          const keys = leadsTo(i, new Set(seen));
+          return keys.length ? keys : [null];
+        });
+      };
+      for (const n of nodes) {
+        if (!n.ext || !hintOf.has(n.id)) continue;
+        const keys = [...new Set(leadsTo(n.id))];
+        if (keys.length === 1 && keys[0]) groups.get(keys[0]).followers.push(n);
+        else keys.forEach(k => kept.add(k));
+      }
+      return [...groups.values()].filter(g => !kept.has(g.key) && g.roots.length + g.followers.length > 1);
+    };
+    // whether a hint goes away from the side of the frame, and not along it
+    const isAcross = side => (side === 'left' || side === 'right') === horizontal;
+    // Each group goes as a whole to the middle of its side or, if a box that does not move is there, as close as it fits
+    const placeGroups = groups => {
+      const [c, m, size, mainSize, gap] = horizontal
+          ? ['y', 'x', BOX_HEIGHT, BOX_WIDTH, 60]
+          : ['x', 'y', BOX_WIDTH, BOX_HEIGHT, 84],
+        middle = inner.length
+          ? middleOf(
+              inner.map(n => n[c]),
+              size,
+            )
+          : size / 2,
+        moving = new Set(groups.flatMap(g => [...g.roots, ...g.followers])),
+        isAlone = n => hintOf.get(n.id)?.own && isAcross(hintOf.get(n.id).side),
+        others = nodes.filter(n => n.ext && !moving.has(n)),
+        starts = new Map(groups.flatMap(g => g.roots.map(n => [n, n[m]])));
+      others.forEach(n => isAlone(n) || place(n.id));
+      others.forEach(n => placed.has(n.id) && still.add(n.id));
+      for (const g of groups.sort((a, b) => a.depth - b.depth)) {
+        const at = i => byId.get(i)[c] + size / 2,
+          targetFor = n => targetOf(view, n.id, depth, at, middle),
+          list = g.roots.map(n => ({ n, order: cellOf.get(n.id).i, target: targetFor(n) })).sort(byTarget),
+          members = [...g.roots, ...g.followers],
+          targets = members.map(targetFor),
+          center = ways.get(g.key) === 'side' ? middle : targets.reduce((s, v) => s + v, 0) / targets.length;
+        list.forEach(({ n }, i) => {
+          n[m] = starts.get(n);
+          if (list.length > 1) n[c] = center - size / 2 + (i - (list.length - 1) / 2) * (size + gap);
+        });
+        g.followers.forEach(n => place(n.id));
+        members.forEach(n => still.add(n.id));
+        // one that has the others only behind it is alone on its side: it only leaves the place of a box that does not move
+        const isSingle = list.length < 2 && !g.followers.some(n => Math.abs(n[m] - list[0].n[m]) < mainSize),
+          wanted = isSingle
+            ? 0
+            : center -
+              middleOf(
+                members.map(n => n[c]),
+                size,
+              ),
+          intervals = members.flatMap(n =>
+            nodes
+              .filter(q => still.has(q.id) && !members.includes(q) && Math.abs(q[m] - n[m]) < mainSize + 20)
+              .map(q => {
+                const room = size + gapTo(n, q)[horizontal ? 1 : 0];
+                return [q[c] - n[c] - room, q[c] - n[c] + room];
+              }),
+          ),
+          shift = nearestShift(wanted, intervals);
+        members.forEach(n => (n[c] += shift));
+      }
+      others.forEach(n => place(n.id));
+    };
+    let groups = [];
     inner.forEach(n => place(n.id));
     if (hasFrame) separate(inner);
     if (hasFrame && (inner.length || view.level)) {
@@ -184,6 +276,9 @@
           g1.forEach(n => (n[c] += s));
         }
       }
+      groups = groupsOf(nodes.filter(n => n.ext && !hintOf.has(n.id)));
+      const chosen = groups.filter(g => ways.has(g.key));
+      if (chosen.length) placeGroups(chosen);
       nodes.forEach(n => {
         if (n.ext) place(n.id);
       });
@@ -191,7 +286,7 @@
     if (frame) settleOuter();
     else separate(nodes);
     nodes.forEach(n => (n.y -= lift(n)));
-    return { frame, byId };
+    return { frame, byId, sides: groups.map(g => g.key) };
   }
 
   Object.assign(Arc23, { placeHints });
