@@ -92,7 +92,7 @@
   // same size always gives the same toolbar. They are all in More types. Before that, where a few pixels less of space
   // between the groups (.tight) are enough, as with a legend of three rows, none leaves. Where not even that is enough, undo and redo go to
   // the row of the legend
-  const fitToolbar = () => {
+  const fitToolbar = (positions = true) => {
     const bar = $('toolbar'),
       types = [...bar.querySelectorAll('[data-kind],#client')],
       idOf = b => b.dataset.kind || b.id,
@@ -114,7 +114,7 @@
       leaves.every(k => spills() && (types.find(b => idOf(b) === k).hidden = true));
     };
     $('tools').classList.remove('low', 'tight');
-    fitPositions();
+    if (positions) fitPositions();
     fit(false);
     if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
     bar.setAttribute('aria-orientation', isNarrow() ? 'horizontal' : 'vertical');
@@ -151,7 +151,9 @@
   };
   // the observer fits these before they show: to measure them here too only makes the page open later
   putTypes(GENERIC);
-  const sizes = new ResizeObserver(fitToolbar);
+  // the names of the two commands change the width of #controls, so a change of #controls alone does not choose them again:
+  // an observer that changes what it observes is an error in the page
+  const sizes = new ResizeObserver(entries => fitToolbar(entries.some(e => e.target === $('canvas'))));
   sizes.observe($('canvas'));
   // its width changes with the language
   sizes.observe($('controls'));
