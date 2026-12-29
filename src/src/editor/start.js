@@ -11,6 +11,8 @@
     levelFromHash,
     canOpen,
     readRecent,
+    lastValidModel,
+    isReadyMade,
     setCurrent,
     update,
     setMode,
@@ -34,23 +36,30 @@
     // the drawing of this tab; in a new tab, the last one used
     const list = readRecent();
     const id = saved?.i || readSaved('openDrawing');
-    const drawing = list.find(q => q.i === id) || list[0] || { i: 'start', t: FIRST, n: 'architecture.arc' };
+    const drawing =
+      list.find(q => q.i === id) ||
+      // the page was replaced with this drawing open, and it is not in the list: it goes on as the same one
+      (saved?.i && text != null && { i: saved.i, t: null, n: 'architecture.arc' }) ||
+      list[0] || { i: 'start', t: FIRST, n: 'architecture.arc' };
     if (text == null) text = drawing.t;
     setCurrent(drawing.i);
     state.fileName = saved?.n || drawing.n;
-    state.savedText = drawing.t;
+    // A page that was replaced may not know which text it had saved. The one in the list may be of another tab, so it is not
+    // taken for it: with none, a text that is not the same becomes a copy. An example has nothing to keep
+    state.savedText = saved?.t == null ? drawing.t : (saved.s ?? (isReadyMade(text) ? text : null));
+    state.validText = saved?.v ?? drawing.v;
     editor.replaceSource(text, { cursor: 'start', scrollTop: 0, reveal: false });
     let wrong = false;
     try {
       state.model = parse(text);
     } catch {
-      state.model = parse(FIRST);
+      state.model = lastValidModel();
       wrong = true;
     }
     state.level = saved?.level || levelFromHash();
     if (!canOpen(state.model.nodes.get(state.level))) state.level = '';
     setMode(restingTool());
-    // update draws the text, unless there is an error in it: then the first drawing shows behind the message
+    // update draws the text, unless there is an error in it: then its last valid drawing, or none, shows behind the message
     if (wrong) {
       build();
       animateTo(state.scene.bounds, 0);
@@ -64,6 +73,8 @@
 
   hot?.snapshot?.(() => ({
     t: source.value,
+    s: editor.storedText(),
+    v: state.validText,
     level: state.level,
     style: state.style,
     theme: state.theme,

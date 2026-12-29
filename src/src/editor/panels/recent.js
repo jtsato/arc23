@@ -1,21 +1,137 @@
 // Recent drawings, kept in this browser.
 (Arc23 => {
-  const { editor, escapeXml, interfaceIcon, EXAMPLES, BLANK } = Arc23;
+  const { editor, escapeXml, interfaceIcon, parse, EXAMPLES, BLANK } = Arc23;
   const { state, $, source, undoStack, updateUndoButtons, toast, clearSelection, ask } = editor;
-  const { t, readSavedData, save } = editor;
+  const { t, readOrFail, save } = editor;
 
   const MAX_RECENT = 10;
 
-  let memoryList = [];
+  // the list as this tab last knew it in the browser
+  let known = [],
+    // the list of this tab while the browser refuses to save it, or null
+    memoryList = null;
+  // the drawings that the person changed in this tab
+  const edited = new Set();
 
-  const readRecent = () => {
-    const l = readSavedData('drawings');
-    return Array.isArray(l) ? l.filter(d => d && typeof d.t === 'string' && d.i) : memoryList;
+  const isDrawing = d => d && typeof d.t === 'string' && d.i;
+
+  // what the browser has: its drawings, or null without a list, whether there is something else in it, and whether it could
+  // not be read
+  const readStored = () => {
+    let raw = null,
+      l = null,
+      unreadable = false;
+    try {
+      raw = readOrFail('drawings');
+    } catch {
+      unreadable = true;
+    }
+    try {
+      l = JSON.parse(raw);
+    } catch {}
+    const isList = Array.isArray(l);
+    return { raw, unreadable, list: isList ? l.filter(isDrawing) : null, broken: !!raw && !(isList && l.every(isDrawing)) };
   };
 
-  const writeRecent = l => {
+  const readRecent = () => {
+    if (memoryList) return [...memoryList];
+    known = readStored().list || known;
+    return [...known];
+  };
+
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // a message that is not the answer to what the person did: after the one of the action, and only with the page in sight
+  const tell = message =>
+    queueMicrotask(() => {
+      if (!document.hidden) return toast(message);
+      document.addEventListener('visibilitychange', () => toast(message), { once: true });
+    });
+
+  // another tab changed this drawing too: the text of this tab goes on as another drawing, and none is lost
+  const separate = id => {
+    const copy = newId(),
+      isOpen = id === state.currentId;
+    if (isOpen) setCurrent(copy);
+    if (edited.has(id)) edited.add(copy);
+    editor.copyCloud?.(id, copy);
+    if (isOpen) tell(() => t('msg.otherTab'));
+    return copy;
+  };
+
+  // Joins the list of this tab with the one in the browser, when that is not the one this tab knew: other tabs wrote
+  // since, or the browser gave nothing before. What each side changed stays
+  const join = (mine, stored) => {
+    const find = (l, id) => l.find(d => d.i === id),
+      before = known,
+      joined = [];
+    for (const d of mine) {
+      const old = find(before, d.i),
+        other = find(stored, d.i),
+        changed = old?.t !== d.t;
+      if (!other) {
+        // deleted in another tab
+        if (changed || d.i === state.currentId) joined.push(d);
+      } else if (!changed || other.t === d.t) joined.push(other);
+      else if (old && other.t === old.t) joined.push(d);
+      else joined.push({ ...d, i: separate(d.i) }, other);
+    }
+    for (const d of stored) if (!find(mine, d.i) && find(before, d.i)?.t !== d.t) joined.push(d);
+    return joined;
+  };
+
+  // something that is not a list of drawings is kept apart before the list takes its place
+  const setAside = raw => {
+    let before;
+    try {
+      before = readOrFail('drawingsBackup');
+    } catch {
+      return false;
+    }
+    return before?.includes(raw) || save('drawingsBackup', before ? before + '\n' + raw : raw);
+  };
+
+  // the browser asks before leaving, only while there is a change that it did not save
+  const warnBeforeLeaving = e => {
+    saveRecent();
+    if (!memoryList?.some(d => edited.has(d.i) && !isReadyMade(d.t) && known.find(k => k.i === d.i)?.t !== d.t)) return;
+    e.preventDefault();
+    e.returnValue = true;
+  };
+
+  // The last valid texts are only a help: with no room for them, the list goes without the ones of the other drawings and
+  // then without any. Gives the list as it was saved, or null
+  const saveList = l => {
+    const without = keep => l.map(({ v, ...d }) => (v && keep(d) ? { ...d, v } : d));
+    let refused;
+    for (const list of [l, without(d => d.i === state.currentId), without(() => false)]) {
+      const text = JSON.stringify(list);
+      if (text === refused) continue;
+      if (save('drawings', text)) return list;
+      refused = text;
+    }
+    return null;
+  };
+
+  // whether the browser saved it. If not, it stays in memory, and the next time tries again
+  const writeRecent = mine => {
+    const { raw, unreadable, list: stored, broken } = readStored(),
+      l = stored ? join(mine, stored) : mine,
+      // a list that cannot be read may still be there: nothing goes over it
+      saved = !unreadable && (!broken || setAside(raw)) && saveList(l);
+    if (saved) {
+      known = saved;
+      memoryList = null;
+      removeEventListener('beforeunload', warnBeforeLeaving);
+      return true;
+    }
+    known = stored || known;
+    if (!memoryList) {
+      addEventListener('beforeunload', warnBeforeLeaving);
+      tell(() => t('msg.notSaved'));
+    }
     memoryList = l;
-    return save('drawings', JSON.stringify(l));
+    return false;
   };
 
   // the tab remembers its drawing, so that two tabs do not overwrite each other
@@ -26,16 +142,58 @@
 
   const isReadyMade = t => !t.trim() || t === BLANK || EXAMPLES.some(e => e.text === t);
 
+  // the text of the open drawing that the browser has, which is an older one while it refuses to save
+  const storedText = () => (memoryList ? (known.find(d => d.i === state.currentId)?.t ?? null) : state.savedText);
+
+  // the last valid text goes along only while there is an error in the text, to have what to draw when it opens
+  const openEntry = () => ({
+    i: state.currentId,
+    t: source.value,
+    n: state.fileName,
+    q: Date.now(),
+    ...(state.errorLine && state.validText ? { v: state.validText } : {}),
+  });
+
+  const lastValidModel = () => {
+    try {
+      return parse(state.validText || '');
+    } catch {
+      return parse('');
+    }
+  };
+
   function saveRecent() {
-    // if nothing changed in this tab, does not save: another tab may have a newer version of the same drawing
+    if (memoryList) writeRecent(memoryList);
     const list = readRecent(),
       k = list.findIndex(d => d.i === state.currentId);
-    if (k >= 0 && source.value === state.savedText) return;
+    // it was not known what this tab had saved, and it is what the browser has
+    if (state.savedText === null && list[k]?.t === source.value) state.savedText = source.value;
+    const changed = source.value !== state.savedText;
+    // if nothing changed in this tab, does not save: another tab may have a newer version of the same drawing. An example
+    // that nobody changed does not take the top of the list from a drawing
+    if (!changed && (k >= 0 || isReadyMade(source.value))) return;
+    if (k >= 0 && list[k].t !== state.savedText && list[k].t !== source.value) separate(state.currentId);
+    else if (k >= 0) list.splice(k, 1);
+    if (changed) edited.add(state.currentId);
     state.savedText = source.value;
-    if (k >= 0) list.splice(k, 1);
-    list.unshift({ i: state.currentId, t: source.value, n: state.fileName, q: Date.now() });
-    writeRecent(list.slice(0, MAX_RECENT));
+    // it may pass the limit: the person may be typing, so nothing is asked and no drawing leaves. The next New asks
+    writeRecent([openEntry(), ...list]);
   }
+
+  // the page may close before the pause after the last key ends
+  const saveBeforeLeaving = () => {
+    if (state.currentId && (memoryList || source.value !== state.savedText)) saveRecent();
+  };
+  addEventListener('pagehide', saveBeforeLeaving);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveBeforeLeaving();
+  });
+
+  // the open one on top, also when it is an example that is not in the list
+  const displayOrder = list => [
+    list.find(d => d.i === state.currentId) || openEntry(),
+    ...list.filter(d => d.i !== state.currentId),
+  ];
 
   const recentTitle = d =>
     d.t.match(/^\s*title\s+"([^"]+)"/im)?.[1] ||
@@ -54,8 +212,7 @@
 
   const listRecent = (focusId = '') => {
     saveRecent();
-    const list = readRecent(),
-      ordered = list.filter(d => d.i === state.currentId).concat(list.filter(d => d.i !== state.currentId));
+    const ordered = displayOrder(readRecent());
     $('recent').innerHTML = ordered
       .map(d => {
         const title = recentTitle(d),
@@ -84,7 +241,7 @@
       return;
     }
     const latest = readRecent(),
-      latestOrdered = latest.filter(d => d.i === state.currentId).concat(latest.filter(d => d.i !== state.currentId)),
+      latestOrdered = displayOrder(latest),
       latestIndex = latestOrdered.findIndex(d => d.i === id),
       next = latest.filter(d => d.i !== id),
       remainingInDisplayOrder = latestOrdered.filter(d => d.i !== id),
@@ -112,9 +269,15 @@
     state.undoIndex = -1;
     state.undoTime = -1e9;
     state.savedText = drawing.t;
+    state.validText = drawing.v;
     editor.replaceSource(drawing.t, { cursor: 'start', scrollTop: 0, reveal: false });
     editor.update();
-    // with an error in the text, nothing was built
+    // with an error in the text, nothing was built, and the drawing on the screen is still the previous one
+    if (state.errorLine) {
+      state.model = lastValidModel();
+      editor.build();
+      editor.animateTo(editor.fitView(), 0);
+    }
     editor.showCloud?.();
     editor.fitToolbar();
     updateUndoButtons();
@@ -134,12 +297,22 @@
   async function newDrawing(text, name, message) {
     editor.toggleMenu(false);
     saveRecent();
-    let list = readRecent();
-    // the same text is already in the list: goes back to it. An example that nobody changed takes no place
-    const existing = list.find(d => d.t === text && d.n === name);
-    if (existing?.i === state.currentId) return toast(message);
-    list = list.filter(d => d === existing || d.i !== state.currentId || !isReadyMade(d.t));
-    if (!existing && list.length >= MAX_RECENT) {
+    let list, existing;
+    const agreed = [];
+    for (;;) {
+      // read again after each question: another tab may have written while it waited
+      list = readRecent();
+      // the same text is already in the list: goes back to it. An example that nobody changed takes no place
+      existing = list.find(d => d.t === text && d.n === name);
+      const isOpen = source.value === text && state.fileName === name && !list.some(d => d.i === state.currentId);
+      // the open one may be on the screen as it was before another tab changed it: then it opens again. What this tab had
+      // to save is already in the list
+      if (isOpen || (existing?.i === state.currentId && source.value === text)) return toast(message);
+      list = list.filter(d => d === existing || d.i !== state.currentId || !isReadyMade(d.t));
+      if (existing) break;
+      // one that changed since is not the one that the person agreed to remove
+      for (const { i, t } of agreed) if (list.length >= MAX_RECENT) list = list.filter(d => d.i !== i || d.t !== t);
+      if (list.length < MAX_RECENT) break;
       const oldest = list[list.length - 1];
       if (
         !(await ask(
@@ -149,10 +322,10 @@
         ))
       )
         return;
-      list = list.filter(d => d !== oldest);
+      agreed.push(oldest);
     }
     const drawing = existing || {
-      i: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      i: newId(),
       t: text,
       n: name,
       q: Date.now(),
@@ -187,5 +360,5 @@
     if (item.getAttribute('aria-current') !== 'true') deleteRecent(item.dataset.recent, 'data-recent');
   });
 
-  Object.assign(editor, { readRecent, writeRecent, setCurrent, saveRecent, listRecent, newDrawing });
+  Object.assign(editor, { readRecent, setCurrent, isReadyMade, saveRecent, storedText, lastValidModel, listRecent, newDrawing });
 })(globalThis.Arc23);

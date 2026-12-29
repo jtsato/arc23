@@ -2,7 +2,7 @@
 // storage that is blocked, full or has something else in it stops nothing.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { test, expect, model, TOOL } from '../../helpers.js';
+import { test, expect, model, TOOL, Editor } from '../../helpers.js';
 
 const URL_ = pathToFileURL(path.join(TOOL, 'editor.html')).href,
   SHOP = 'title "Loja"\nloja = system "Loja" {\n  api = fargate "API"\n}\n',
@@ -185,3 +185,366 @@ for (const [what, script] of [
     await expect(page.locator('#clouds [aria-checked=true]')).toHaveAttribute('data-cloud', 'azure');
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   });
+
+// What follows is about never losing a drawing: with an error in it, in two tabs, and with a storage that fails
+const SITE = 'https://arc23.test/editor.html',
+  WRONG = SHOP + 'loja -> \n',
+  SHOP_EXAMPLE = 'E-commerce Platform',
+  title = editor => editor.page.locator('#title'),
+  stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('desenhos-v1') || '[]')),
+  texts = async page => (await stored(page)).map(d => d.t),
+  keptDrawings = (...drawings) => ({
+    'desenhos-v1': JSON.stringify(drawings.map(([i, t], k) => ({ i, t, n: 'architecture.arc', q: 1766800000000 - k }))),
+  });
+
+// another tab of the same browser, with nothing put in its storage
+const otherTab = async (editor, script) => {
+  const page = await editor.page.context().newPage();
+  await page.route('https://arc23.test/**', route =>
+    route.fulfill({ path: path.join(TOOL, new URL(route.request().url()).pathname.slice(1)) }),
+  );
+  if (script) await page.addInitScript(script);
+  await page.goto(SITE);
+  return new Editor(page);
+};
+const openFile = (editor, text) =>
+  editor.page.locator('#file').setInputFiles({ name: 'mine.arc', mimeType: 'text/plain', buffer: Buffer.from(text) });
+
+test('a drawing with an error opens with its last valid drawing, and never the example', { tag: '@browsers' }, async ({ editor }) => {
+  await visit(editor.page, keptDrawings(['one', SHOP]));
+  await editor.write(WRONG);
+  expect(await stored(editor.page)).toMatchObject([{ i: 'one', t: WRONG, v: SHOP }]);
+  await editor.page.reload();
+  await expect(editor.code).toHaveValue(WRONG);
+  await expect(title(editor)).toHaveText('Loja');
+  expect(await editor.titles()).toEqual(['Loja']);
+  await expect(editor.status).toHaveClass('error');
+  // the valid text is kept only while there is an error
+  await editor.write(BANK);
+  const [drawing] = await stored(editor.page);
+  expect(Object.keys(drawing).sort()).toEqual(['i', 'n', 'q', 't']);
+});
+
+test('a file and a recent drawing with an error do not leave the previous drawing on the screen', async ({ editor }) => {
+  await visit(editor.page, keptDrawings(['bank', BANK]));
+  await openFile(editor, WRONG);
+  await expect(editor.code).toHaveValue(WRONG);
+  await expect(editor.drawing.locator('.n')).toHaveCount(0);
+  await expect(editor.status).toHaveClass('error');
+  await editor.write(SHOP);
+  await editor.write(WRONG);
+  await editor.menu('Open recent', /^Banco/);
+  expect(await editor.titles()).toEqual(['Banco']);
+  await editor.menu('Open recent', /^Loja/);
+  await expect(editor.code).toHaveValue(WRONG);
+  expect(await editor.titles()).toEqual(['Loja']);
+});
+
+for (const [what, first, mine] of [
+  ['the example', null, SHOP],
+  ['a drawing of the person', BANK + 'x = system "X"\nbanco -> x\n', BANK + 'a = web "A"\n'],
+])
+  for (const way of ['typing', 'dragging'])
+    test(`${way} in a tab with an older text of ${what} keeps both`, async ({ editor }) => {
+      const { page } = editor;
+      await visit(page, { ...(first ? keptDrawings(['start', first]) : {}), 'clouds-v1': '{"start":"azure"}' });
+      const old = await otherTab(editor);
+      await editor.write(mine);
+      if (way === 'typing') await old.write(SHOP + '// mine\n');
+      else {
+        const box = old.drawing.locator('.n').first(),
+          b = await box.boundingBox();
+        await old.drag(box, b.x + b.width / 2 + 300, b.y + b.height + 160);
+        await old.waitDrawing();
+      }
+      const edited = await old.text(),
+        list = await stored(page);
+      expect(list.map(d => d.t)).toEqual([edited, mine]);
+      expect(edited).not.toBe(first);
+      expect(list[1].i).toBe('start');
+      expect(list[0].i).not.toBe('start');
+      await expect(old.toast).toHaveText('The drawing was also changed in another tab. Both versions are in Menu, Open recent.');
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('clouds-v1')))).toEqual({ start: 'azure', [list[0].i]: 'azure' });
+      // each tab goes on with its own, and no more copies are made
+      await old.write(edited + '// more\n');
+      await page.reload();
+      await old.page.reload();
+      await expect(editor.code).toHaveValue(mine);
+      await expect(old.code).toHaveValue(edited + '// more\n');
+      expect((await stored(page)).length).toBe(2);
+    });
+
+test('an example that nobody changed does not go over the drawings of another tab', async ({ editor }) => {
+  await visit(editor.page, {});
+  const idle = await otherTab(editor);
+  await editor.menu('New');
+  await editor.write(BANK);
+  await idle.button('Menu').click();
+  await idle.page.keyboard.press('Escape');
+  expect(await texts(editor.page)).toEqual([BANK]);
+  const next = await otherTab(editor);
+  await expect(next.code).toHaveValue(BANK);
+});
+
+test('a copy does not take the oldest drawing out of a full list, and the next New asks', async ({ editor }) => {
+  const ten = Array.from({ length: 10 }, (_, k) => ['d' + k, `title "D${k}"\n`]);
+  await visit(editor.page, keptDrawings(...ten));
+  const old = await otherTab(editor);
+  await editor.write('title "D0"\na = web "A"\n');
+  await old.write('title "D0"\nb = web "B"\n');
+  expect((await texts(editor.page)).length).toBe(11);
+  const dialog = old.page.getByRole('dialog');
+  await old.menu('New');
+  await expect(dialog).toContainText('“D9” will be removed');
+  await dialog.getByRole('button', { name: 'Remove and continue' }).click();
+  await expect(dialog).toContainText('“D8” will be removed');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect((await texts(editor.page)).length).toBe(11);
+});
+
+test('what another tab changes while the question of the oldest waits is not lost', async ({ editor }) => {
+  const ten = Array.from({ length: 10 }, (_, k) => ['d' + k, `title "D${k}"\n`]);
+  await visit(editor.page, keptDrawings(...ten));
+  const other = await otherTab(editor);
+  await other.menu('Open recent', /^D9/);
+  // the oldest is now D8, and the other tab opens and changes it while the question waits
+  await editor.menu('New');
+  const dialog = editor.page.getByRole('dialog');
+  await expect(dialog).toContainText('“D8” will be removed');
+  await other.menu('Open recent', /^D8/);
+  await other.write('title "D8"\na = web "Mine"\n');
+  await dialog.getByRole('button', { name: 'Remove and continue' }).click();
+  await expect(dialog).toContainText('“D7” will be removed');
+  await dialog.getByRole('button', { name: 'Remove and continue' }).click();
+  await expect(dialog).toBeHidden();
+  const list = await texts(editor.page);
+  expect(list).toContain('title "D8"\na = web "Mine"\n');
+  expect(list).not.toContain('title "D7"\n');
+  expect(list.length).toBe(10);
+});
+
+test('a storage that gives nothing when the page opens does not lose the drawings', async ({ editor }) => {
+  await visit(editor.page, keptDrawings(['start', SHOP], ['two', BANK]));
+  const late = await otherTab(editor, () => {
+    const read = Storage.prototype.getItem;
+    window.empty_ = true;
+    Storage.prototype.getItem = function (key) {
+      return window.empty_ && key === 'desenhos-v1' ? null : read.call(this, key);
+    };
+  });
+  await expect(title(late)).toHaveText(SHOP_EXAMPLE);
+  expect(await texts(editor.page)).toEqual([SHOP, BANK]);
+  await late.page.evaluate(() => (window.empty_ = false));
+  await late.write('title "Late"\n');
+  expect((await texts(editor.page)).sort()).toEqual([SHOP, BANK, 'title "Late"\n'].sort());
+});
+
+test('what is not a list of drawings is kept apart before the first save', async ({ editor }) => {
+  const broken = '[{"i":"one","t":"title';
+  await visit(editor.page, { 'desenhos-v1': broken });
+  await editor.write(BANK);
+  expect(await texts(editor.page)).toEqual([BANK]);
+  expect(await editor.page.evaluate(() => localStorage.getItem('desenhos-backup-v1'))).toBe(broken);
+});
+
+for (const way of ['reloading', 'closing'])
+  test(`${way} right after typing keeps what was typed`, async ({ editor }) => {
+    const { page } = editor;
+    await visit(page, {});
+    const other = await otherTab(editor);
+    await editor.showCode();
+    await editor.code.evaluate((e, text) => {
+      e.value = text;
+      e.dispatchEvent(new Event('input'));
+    }, BANK);
+    if (way === 'reloading') await page.reload();
+    else await page.close({ runBeforeUnload: true });
+    await expect.poll(() => texts(other.page)).toEqual([BANK]);
+  });
+
+test('leaving does not bring back a drawing deleted in another tab, unless it has something not saved', async ({ editor }) => {
+  await visit(editor.page, keptDrawings(['shop', SHOP], ['bank', BANK]));
+  const other = await otherTab(editor);
+  await other.menu('Open recent', /^Banco/);
+  const remove = async () => {
+    await other.menu('Open recent');
+    await other.page.getByRole('menuitem', { name: 'Delete Loja' }).click();
+    await other.page.getByRole('dialog').getByRole('button', { name: 'Delete drawing' }).click();
+    await expect.poll(() => texts(other.page)).toEqual([BANK]);
+  };
+  await remove();
+  const hide = () => editor.page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await hide();
+  expect(await texts(other.page)).toEqual([BANK]);
+  await editor.showCode();
+  await editor.code.evaluate((e, text) => {
+    e.value = text;
+    e.dispatchEvent(new Event('input'));
+    dispatchEvent(new Event('pagehide'));
+  }, SHOP + '// mine\n');
+  expect(await texts(other.page)).toEqual([SHOP + '// mine\n', BANK]);
+});
+
+test('with writes refused, the editor says so once and the browser asks before leaving, until it saves again', async ({ editor }) => {
+  const { page } = editor,
+    asks = () => page.evaluate(() => !dispatchEvent(new Event('beforeunload', { cancelable: true })));
+  await visit(page, keptDrawings(['shop', SHOP]));
+  await page.evaluate(() => {
+    window.write_ = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await editor.showCode();
+  expect(await asks()).toBe(false);
+  await editor.write(BANK);
+  await expect(editor.toast).toContainText('This browser could not save the drawing.');
+  expect(await asks()).toBe(true);
+  await page.evaluate(() => (document.querySelector('#toast').hidden = true));
+  await editor.write(BANK + 'a = web "A"\n');
+  await expect(editor.toast).toBeHidden();
+  // the list has the text of this tab, and not the older one of the browser
+  await editor.button('Menu').click();
+  await expect(page.locator('#recent [data-recent] span')).toHaveText(['Banco']);
+  await page.keyboard.press('Escape');
+  // back to what the browser has: nothing would be lost
+  await editor.write(SHOP);
+  expect(await asks()).toBe(false);
+  await editor.write(BANK);
+  // meanwhile another tab saved a drawing, which stays
+  const other = await otherTab(editor);
+  await other.menu('New');
+  await other.write('title "Other"\n');
+  await page.evaluate(() => (Storage.prototype.setItem = window.write_));
+  await editor.write(BANK + '// saved\n');
+  expect(await asks()).toBe(false);
+  expect((await texts(page)).sort()).toEqual([BANK + '// saved\n', 'title "Other"\n'].sort());
+});
+
+test('a page replaced with its drawing open goes on with it, also out of the list', async ({ editor }) => {
+  const { page } = editor;
+  await page.addInitScript(
+    ([text, bank]) => {
+      window.claude = { hot: { data: { t: text, i: 'mine', n: 'mine.arc', s: null, level: '' } } };
+      localStorage.setItem('desenhos-v1', bank);
+    },
+    [SHOP, keptDrawings(['bank', BANK])['desenhos-v1']],
+  );
+  await visit(page, {});
+  await expect(editor.code).toHaveValue(SHOP);
+  await editor.write(SHOP + '// more\n');
+  expect((await stored(page)).map(d => [d.i, d.t])).toEqual([
+    ['mine', SHOP + '// more\n'],
+    ['bank', BANK],
+  ]);
+});
+
+// the page replaced by a new version of the tool, with what the previous one gave it, over what the browser has now
+const replaced = async (editor, data, kept) => {
+  await editor.page.addInitScript(data => (window.claude = { hot: { data } }), { n: 'architecture.arc', level: '', ...data });
+  await visit(editor.page, kept);
+};
+
+for (const [what, unknown] of [
+  ['without', {}],
+  ['with none in', { s: null }],
+])
+  test.describe(`a page replaced ${what} the text that it had saved`, () => {
+    for (const id of ['start', 'mine'])
+      test(`keeps the newer text of another tab, in the drawing ${id}`, async ({ editor }) => {
+        await replaced(editor, { t: SHOP, i: id, ...unknown }, keptDrawings([id, BANK]));
+        await expect(editor.code).toHaveValue(SHOP);
+        const list = await stored(editor.page);
+        expect(list.map(d => d.t)).toEqual([SHOP, BANK]);
+        expect(list[1].i).toBe(id);
+        await expect(editor.toast).toContainText('also changed in another tab');
+        await editor.write(SHOP + '// more\n');
+        expect(await texts(editor.page)).toEqual([SHOP + '// more\n', BANK]);
+      });
+
+    test('makes no copy when nobody else changed it', async ({ editor }) => {
+      const kept = keptDrawings(['two', BANK], ['mine', SHOP]);
+      await replaced(editor, { t: SHOP, i: 'mine', ...unknown }, kept);
+      await expect(editor.code).toHaveValue(SHOP);
+      expect(await stored(editor.page)).toEqual(JSON.parse(kept['desenhos-v1']));
+      await editor.write(SHOP + '// more\n');
+      expect((await stored(editor.page)).map(d => [d.i, d.t])).toEqual([['mine', SHOP + '// more\n'], ['two', BANK]]);
+    });
+
+    test('does not put an example that nobody changed in the list', async ({ editor }) => {
+      const example = model('../../src/example/ecommerce');
+      await replaced(editor, { t: example, i: 'start', ...unknown }, keptDrawings(['start', BANK]));
+      await expect(editor.code).toHaveValue(example);
+      expect(await texts(editor.page)).toEqual([BANK]);
+      await expect(editor.toast).toBeHidden();
+      await editor.write(SHOP);
+      expect(await texts(editor.page)).toEqual([SHOP, BANK]);
+    });
+  });
+
+test('with no room for the last valid text, the drawing with an error is saved without it', async ({ editor }) => {
+  const { page } = editor,
+    large = SHOP + '// ' + 'x'.repeat(20000) + '\n';
+  await visit(page, {
+    'desenhos-v1': JSON.stringify([
+      { i: 'mine', t: large, n: 'architecture.arc', q: 2 },
+      { i: 'two', t: WRONG, v: SHOP, n: 'architecture.arc', q: 1 },
+    ]),
+  });
+  const limit = room =>
+    page.evaluate(room => {
+      window.write_ ||= Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'desenhos-v1' && value.length > room) throw new DOMException('full', 'QuotaExceededError');
+        return window.write_.call(this, key, value);
+      };
+    }, room);
+  const wrong = large + 'loja -> \n',
+    size = l => JSON.stringify(l).length,
+    entry = (i, t, v) => ({ i, t, n: 'architecture.arc', q: 1766800000000, ...(v ? { v } : {}) });
+  // room for the one of this drawing, and not for the other: that one goes first
+  await limit(size([entry('mine', wrong, large), entry('two', WRONG)]));
+  await editor.write(wrong);
+  expect((await stored(page)).map(d => [d.i, d.t, d.v])).toEqual([['mine', wrong, large], ['two', WRONG, undefined]]);
+  await limit(25000);
+  await editor.write(wrong + '\n');
+  expect((await stored(page)).map(d => [d.i, d.t, d.v])).toEqual([['mine', wrong + '\n', undefined], ['two', WRONG, undefined]]);
+  await expect(editor.toast).toBeHidden();
+});
+
+test('a list that the browser does not let be read is not written over', async ({ editor }) => {
+  const { page } = editor;
+  await visit(page, keptDrawings(['one', SHOP], ['two', BANK]));
+  const other = await otherTab(editor, () => {
+    const read = Storage.prototype.getItem;
+    window.fails_ = true;
+    Storage.prototype.getItem = function (key) {
+      if (window.fails_ && key === 'desenhos-v1') throw new DOMException('failed', 'UnknownError');
+      return read.call(this, key);
+    };
+  });
+  await other.write('title "Late"\n');
+  await expect(other.toast).toContainText('This browser could not save the drawing.');
+  expect(await texts(page)).toEqual([SHOP, BANK]);
+  await other.page.evaluate(() => (window.fails_ = false));
+  await other.write('title "Late"\n// more\n');
+  expect((await texts(page)).sort()).toEqual([SHOP, BANK, 'title "Late"\n// more\n'].sort());
+});
+
+test('a file equal to the newer text of another tab shows it, and keeps what this tab had not saved', async ({ editor }) => {
+  const { page } = editor,
+    newer = SHOP + '// newer\n',
+    kept = JSON.stringify([{ i: 'one', t: SHOP, n: 'mine.arc', q: 1 }]);
+  await visit(page, { 'desenhos-v1': kept });
+  const idle = await otherTab(editor),
+    typing = await otherTab(editor);
+  await editor.write(newer);
+  await openFile(idle, newer);
+  await expect(idle.toast).toContainText('Opened');
+  await expect(idle.code).toHaveValue(newer);
+  expect((await stored(page)).map(d => [d.i, d.t])).toEqual([['one', newer]]);
+  await typing.write(SHOP + '// typed\n');
+  await openFile(typing, newer);
+  await expect(typing.code).toHaveValue(newer);
+  expect((await texts(page)).sort()).toEqual([newer, SHOP + '// typed\n'].sort());
+});

@@ -7,6 +7,8 @@
   // The key of each thing. They never change, or people would lose their drawings and choices; some are in Portuguese
   const KEYS = {
     drawings: 'desenhos-v1',
+    // what was in the place of the drawings and is not a list of them, as it was
+    drawingsBackup: 'desenhos-backup-v1',
     clouds: 'clouds-v1',
     style: 'estilo-v1',
     theme: 'tema-v1',
@@ -21,11 +23,16 @@
   // a choice of a style has its key in the file of the style
   const placeOf = name => (TAB_KEYS[name] ? [sessionStorage, TAB_KEYS[name]] : [localStorage, KEYS[name] || name]);
 
+  // the text that was kept, or nothing. It fails when the browser does not let it be read, which is not the same as nothing
+  const readOrFail = name => {
+    const [storage, key] = placeOf(name);
+    return storage.getItem(key);
+  };
+
   // the text that was kept, or nothing. Who asks checks if it is a value that it knows
   const readSaved = name => {
     try {
-      const [storage, key] = placeOf(name);
-      return storage.getItem(key);
+      return readOrFail(name);
     } catch {
       return null;
     }
@@ -51,5 +58,5 @@
     }
   };
 
-  Object.assign(editor, { readSaved, readSavedData, save });
+  Object.assign(editor, { readOrFail, readSaved, readSavedData, save });
 })(globalThis.Arc23);

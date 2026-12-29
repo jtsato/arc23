@@ -47,7 +47,10 @@
       undoIndex: -1,
       // when the last change was recorded
       undoTime: -1e9,
+      // the text of the open drawing as this tab last read or saved it
       savedText: null,
+      // the last text of the open drawing with no error in it, if there was one
+      validText: '',
       press: null,
       lastTap: [0, ''],
       drag: null,

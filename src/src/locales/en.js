@@ -338,6 +338,7 @@
     'msg.newModel': 'New model.',
     'msg.opened': 'Opened “{title}”.',
     'msg.previousKept': '{message} The previous one is in Menu, Open recent.',
+    'msg.otherTab': 'The drawing was also changed in another tab. Both versions are in Menu, Open recent.',
     'msg.notSaved': 'This browser could not save the drawing. Download it so you do not lose it.',
     'msg.blocked': 'The browser blocked copying.',
     'msg.noDownloads': 'Downloads are not available here.',

@@ -325,6 +325,7 @@
       due = Date.now() + 500;
     }
     state.errorLine = read.error ? read.error.line : 0;
+    if (read.model) state.validText = text;
     clearTimeout(errorTimer);
     if (read.error) errorTimer = setTimeout(announce, Math.max(0, due - Date.now()));
     return read.model;

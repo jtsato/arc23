@@ -190,6 +190,7 @@ test('what is kept in the browser keeps its keys, and a storage blocked, full or
   // the keys of version 50. The drawings of people are there: a key never changes
   assert.deepEqual(local.values, {
     'desenhos-v1': 'drawings',
+    'desenhos-backup-v1': 'drawingsBackup',
     'clouds-v1': 'clouds',
     'estilo-v1': 'style',
     'tema-v1': 'theme',

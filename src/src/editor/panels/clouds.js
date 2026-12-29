@@ -17,6 +17,16 @@
     save('clouds', JSON.stringify(memory));
   };
 
+  // the same drawing goes on with another id: it keeps its choice, and the toolbar stays as it is
+  const copyCloud = (from, to) => {
+    const choices = readChoices();
+    if (from in choices) {
+      memory = { ...choices, [to]: choices[from] };
+      save('clouds', JSON.stringify(memory));
+    }
+    if (drawingShown === from && state.currentId === to) drawingShown = to;
+  };
+
   // the cloud with the most boxes in the text of the drawing; with none, a tie, or an error in it, Cloud-agnostic. The model on
   // the screen is not asked: with an error, it is of another drawing
   const cloudOfText = () => {
@@ -264,5 +274,5 @@
   onLanguage(label);
   label();
 
-  Object.assign(editor, { showCloud, setCloud, typeGroups });
+  Object.assign(editor, { showCloud, setCloud, copyCloud, typeGroups });
 })(globalThis.Arc23);

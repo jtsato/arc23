@@ -335,6 +335,7 @@
     'msg.newModel': 'Novo modelo.',
     'msg.opened': '“{title}” aberto.',
     'msg.previousKept': '{message} O anterior está em Menu, Abrir recente.',
+    'msg.otherTab': 'O desenho também mudou em outra aba. As duas versões estão em Menu, Abrir recente.',
     'msg.notSaved': 'Este navegador não conseguiu salvar o desenho. Baixe-o para não perdê-lo.',
     'msg.blocked': 'O navegador bloqueou a cópia.',
     'msg.noDownloads': 'Aqui não é possível baixar arquivos.',

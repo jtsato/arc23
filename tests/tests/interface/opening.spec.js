@@ -85,11 +85,11 @@ for (const [screen, viewport] of Object.entries(SCREENS))
       await isFitted(editor);
     });
 
-    test('a text with an error opens with the first drawing, made once, and then says the error', async ({ editor }) => {
+    test('a text with an error opens with an empty drawing, made once, and then says the error', async ({ editor }) => {
       await save(editor.page, { 'desenhos-v1': JSON.stringify([{ i: 'one', t: 'shop = system "Shop"\nshop -> nobody "asks"', n: 'shop.arc', q: 1 }]) });
       await opens(editor);
       await drawnOnce(editor);
-      await expect(editor.drawing.locator('.n').first()).toBeVisible();
+      await expect(editor.drawing.locator('.n')).toHaveCount(0);
       await expect(editor.status).toHaveClass('error');
       await expect(editor.status).toContainText('line 2', { ignoreCase: true });
     });
