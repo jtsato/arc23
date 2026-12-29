@@ -140,7 +140,7 @@ test('the legend of the Overview names the role of the systems, in both language
   await expect(names).toHaveText(['Sistema', 'Externo', 'Assíncrona']);
 });
 
-test('the copies of Sketch have a dashed black frame and navy systems, whatever the theme', async ({ editor }) => {
+test('the copies of Sketch have a dashed gray frame and navy systems, whatever the theme', async ({ editor }) => {
   await editor.open(SHOP);
   const copies = () =>
       editor.page.evaluate(() => {
@@ -167,9 +167,9 @@ test('the copies of Sketch have a dashed black frame and navy systems, whatever 
   });
   await editor.enter('Shop');
   await inBothThemes(({ excalidraw, drawio }) => {
-    expect(excalidraw.filter(([, line]) => line === 'dashed')).toEqual([['#000000', 'dashed']]);
+    expect(excalidraw.filter(([, line]) => line === 'dashed')).toEqual([['#777777', 'dashed']]);
     expect(excalidraw.map(([color]) => color)).not.toContain('#00245a');
-    // draw.io draws each dash times the width of the line: 16 and 8, as on the screen
-    expect(drawio).toMatchObject({ strokeColor: '#000000', dashed: '1', dashPattern: '8 4', strokeWidth: '2' });
+    // draw.io draws each dash times the width of the line: 12 and 7, as on the screen
+    expect(drawio).toMatchObject({ strokeColor: '#777777', dashed: '1', dashPattern: '6 3.5', strokeWidth: '2' });
   });
 });

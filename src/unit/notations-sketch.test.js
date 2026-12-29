@@ -33,10 +33,12 @@ test('in Sketch, the frame is dashed and neutral at every level, also at an empt
   const M = Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8') + '\nempty = system "Empty"\nbase = database "Base"'),
     levels = Arc23.levelsOf(M).filter(Boolean).concat('empty', 'base');
   assert.ok(levels.length > 3);
+  const { margins, emptyMargins } = Arc23.styleOf('sketch').frame;
+  for (const [left, , right] of [margins, emptyMargins]) assert.deepEqual([left, right], [36, 36]);
   for (const level of levels)
-    for (const [theme, color] of [['light', '#000000'], ['dark', '#ffffff']]) {
+    for (const theme of ['light', 'dark']) {
       const [frame] = Arc23.renderSvg(M, level, 'auto', 'sketch', theme).match(/<rect [^>]*rx="34"[^>]*>/);
-      assert.match(frame, new RegExp(`stroke="${color}" stroke-width="1.8" stroke-dasharray="16 8"/>$`), `${level} in ${theme}`);
+      assert.match(frame, new RegExp(`stroke="#777777" stroke-width="1.8" stroke-dasharray="12 7"/>$`), `${level} in ${theme}`);
     }
 });
 

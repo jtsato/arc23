@@ -4,7 +4,7 @@
 
   const GRAY = '#5c636a',
     INK = '#1e1e1e',
-    FRAME = '#000000';
+    FRAME = '#777777';
 
   Object.assign((Arc23.EXCALIDRAW_STYLES ??= {}), {
     sketch: {

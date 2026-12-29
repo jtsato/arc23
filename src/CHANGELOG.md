@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 70
+
+- Sketch frames have equal space on the left and right, shorter dashes and the same medium gray in both themes
+
 ## 69
 
 - Boxes on the same side of a frame stay together, with the normal gap, in the middle of that side, instead of one in each corner. It holds for two or more boxes, on the four sides, in every style, and after dragging a box beside another

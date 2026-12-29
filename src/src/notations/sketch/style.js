@@ -29,7 +29,7 @@
     light: {
       tone: 2,
       background: '#ffffff',
-      frame: '#000000',
+      frame: '#777777',
       box: '#fafafa',
       text: '#1b1b1f',
       muted: '#5d5d68',
@@ -39,7 +39,7 @@
     dark: {
       tone: 0,
       background: '#121212',
-      frame: '#ffffff',
+      frame: '#777777',
       box: '#17171a',
       text: '#f2f2f2',
       muted: '#a3a3a8',
@@ -174,7 +174,7 @@
     // neutral and dashed, so that it is not taken for one more box
     if (frame)
       o.push(
-        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="34" fill="none" stroke="${theme.frame}" stroke-width="1.8" stroke-dasharray="16 8"/>`,
+        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="34" fill="none" stroke="${theme.frame}" stroke-width="1.8" stroke-dasharray="12 7"/>`,
       );
     scene.edges.forEach((e, i) => {
       const h = arrowHead(e.pts),
@@ -275,8 +275,9 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     },
     box: { inset: () => [0, 0], sideDrop: () => 0, behind: 6, cutsTitle: title => titleRows(title).cut },
     frame: {
-      margins: [24, TITLE_BAND, 30, 36],
-      emptyMargins: [24, 60, 30, 36],
+      preferOuterAlignment: true,
+      margins: [36, TITLE_BAND, 36, 36],
+      emptyMargins: [36, 60, 36, 36],
       title: {
         side: 'top',
         align: 'middle',

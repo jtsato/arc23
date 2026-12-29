@@ -548,10 +548,20 @@
     const automatic = automaticSpot(box);
     if (automatic && Math.hypot(px - automatic.x, py - automatic.y) < bestDistance + 1) return automatic;
     if (best && Math.hypot(best.x - box.x, best.y - box.y) < 6) return null;
+    // A spot beside the frame can nearly coincide with the next spot in an outer column or row.
+    // Keep the closer outer alignment even when the inner box has a connection to the dragged one.
+    const overlaps = q => Math.hypot(q.x - best.x, q.y - best.y) < 14,
+      distance = q => Math.hypot(px - q.x, py - q.y),
+      preferOuter = box.ext && state.scene.style.frame.preferOuterAlignment;
+    if (best && preferOuter && !best.reference.ext) {
+      for (const q of all.filter(overlaps))
+        if (q.reference.ext && distance(q) < distance(best)) best = q;
+    }
     if (best)
       best.same = all.filter(
         q =>
-          Math.hypot(q.x - best.x, q.y - best.y) < 14 &&
+          overlaps(q) &&
+          !(preferOuter && best.reference.ext && !q.reference.ext && distance(best) < distance(q)) &&
           !(
             q.reference === best.reference &&
             q.side === best.side &&

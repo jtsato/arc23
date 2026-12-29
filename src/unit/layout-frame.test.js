@@ -143,7 +143,7 @@ test('a level with nothing inside has no band', () => {
       // one box and the room around it, as with no band
       assert.deepEqual(
         [frame[2] - frame[0], frame[3] - frame[1]],
-        style === 'sketch' ? [258, 254] : [256, 254],
+        style === 'sketch' ? [276, 254] : [256, 254],
         `${level} ${style} ${direction}`,
       );
     }
@@ -210,7 +210,7 @@ test('a long title of a frame is whole, in lines inside it, over no box and no a
           if (!name.startsWith('W')) assert.ok(title[2] - title[0] >= widest * 0.9, `${at}: the width of the lines`);
           // the frame does not become a long strip to have the title in one line
           const inner = scene.nodes.filter(n => !n.ext).map(n => n.x);
-          assert.ok(x1 - x0 <= 3 * (Math.max(...inner) - Math.min(...inner) + BOX[0] + 60), `${at}: the frame is ${x1 - x0} wide`);
+          assert.ok(x1 - x0 <= 3 * (Math.max(...inner) - Math.min(...inner) + BOX[0] + (isC4 ? 60 : 2 * 36)), `${at}: the frame is ${x1 - x0} wide`);
           for (const n of scene.nodes) {
             const box = [n.x, n.y, n.x + BOX[0], n.y + BOX[1]],
               meets = r => r[0] < box[2] && r[2] > box[0] && r[1] < box[3] && r[3] > box[1];

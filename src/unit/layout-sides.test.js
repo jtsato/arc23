@@ -115,7 +115,7 @@ test('a single outer box stays beside what it is linked to, and an Overview with
       // the boxes of a layer are never exactly in line with no position written
       assert.ok(Math.abs(places.get('o0')[axis] - places.get('s.k0')[axis]) < 10, at);
     }
-    // the same boxes with no system around them: how far o0 and o1 were from the hub in version 67
+    // the same boxes with no system around them: how far o0 and o1 were from the hub in version 67, adjusted for the Sketch margins in version 70
     const text = spread(TARGETS[2], isBefore).replace(/^s = .*|^}$/gm, '').replaceAll('s.', ''),
       places = placesOf(drawn(text, '', direction, style)),
       expected = { horizontal: isBefore ? [363, 145] : [-327, 327], vertical: isBefore ? [488, 200] : [-432, 432] }[direction];
@@ -255,15 +255,16 @@ test('a group is not in the middle of its side when an arrow would go around the
       left = Math.min(...scene.nodes.filter(n => !n.ext).map(n => n.x)),
       middle = together(placesOf(scene), ['email', 'payment'], 'vertical', style);
     assert.ok(middle - middleOf(scene, 'vertical') > 300, `${style}: beside what they are linked to`);
-    assert.ok(left - scene.frame[0] < 30, `${style}: no arrow goes around the boxes`);
+    if (style === 'sketch') near(left - scene.frame[0], 36, 'Sketch: no arrow goes around the boxes');
+    else assert.ok(left - scene.frame[0] < 30, `${style}: no arrow goes around the boxes`);
   }
 });
 
 test('a box written beside an inner one keeps its place when a group is on the same side', () => {
   // o1 is behind o0, and o2 has the place where o0 would go. The numbers are how far they were from k0 in version 67
   const BESIDE = {
-    'right-of': { sketch: [384, 672, 1072], c4: [380, 668, 1068] },
-    'left-of': { sketch: [-378, -666, -1066], c4: [-380, -668, -1068] },
+    'right-of': { sketch: [390, 678, 1078], c4: [380, 668, 1068] },
+    'left-of': { sketch: [-390, -678, -1078], c4: [-380, -668, -1068] },
     below: { sketch: [290, 508, 798], c4: [342, 560, 850] },
     above: { sketch: [-334, -552, -842], c4: [-284, -502, -792] },
   };
