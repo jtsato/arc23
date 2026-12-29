@@ -9,10 +9,11 @@ const OTHERS = [
   'a = system "A" {\n}\nb = external "B"\nb -> a "Calls the"\n',
   'title "Loose"\ns = system "S" {\n a = web "A"\n b = service "B"\n c = queue "C"\n d = database "D"\n a --> b "Sends a very long sentence that takes several lines below the box of the drawing"\n}\n',
 ];
+// by name: each one is a test of its own, with its own time, and a failure says which it is
 const MODEL_TEXTS = [
-  ...['ecommerce', 'digital-bank', 'always-on-agent', 'internet-banking'].map(example),
-  ...MODELS.map(name => model(name)),
-  ...OTHERS,
+  ...['ecommerce', 'digital-bank', 'always-on-agent', 'internet-banking'].map(name => [`example ${name}`, example(name)]),
+  ...MODELS.map(name => [`model ${name}`, model(name)]),
+  ...OTHERS.map((text, i) => [`text ${i + 1}`, text]),
 ];
 
 // every level of a model, with both copies of it and what the screen says of its legend
@@ -36,6 +37,14 @@ const copies = (editor, text) =>
     },
     text,
   );
+
+// the same, sure that no level was left out
+const copiesOfAll = async (editor, text) => {
+  const all = await copies(editor, text);
+  expect(all.map(c => c.level)).toEqual(await editor.page.evaluate(text => Arc23.levelsOf(Arc23.parse(text)), text));
+  expect(all.length).toBeGreaterThan(0);
+  return all;
+};
 
 // the rectangle of an element of Excalidraw: lines go where their points go
 const rectOf = e => {
@@ -129,19 +138,14 @@ const expectTable = (cells, bounds, where) => {
 };
 
 for (const style of [...STYLES, 'c4-classic'])
-  test(`both copies have the legend ${style === 'c4-classic' ? 'in its place' : 'below the drawing'}, in one group, in ${style}`, async ({ editor }) => {
-    await editor.open('a = web "A"', { style: style === 'sketch' ? 'sketch' : 'c4' });
-    if (style === 'c4-classic') await editor.setStyle('c4-classic');
-    let levels = 0;
-    for (const text of MODEL_TEXTS) {
-      await editor.load(text);
+  for (const [name, text] of MODEL_TEXTS)
+    test(`both copies have the legend ${style === 'c4-classic' ? 'in its place' : 'below the drawing'}, in one group, in ${style}, ${name}`, async ({ editor }) => {
+      await editor.open(text, { style });
       await expect(editor.status).not.toHaveClass(/error/);
-      for (const { level, drawio, excalidraw, items, bounds } of await copies(editor, text)) {
+      for (const { level, drawio, excalidraw, items, bounds } of await copiesOfAll(editor, text)) {
         const where = `${text.split('\n')[0]}, level ${level}`,
           bottom = bounds[1] + bounds[3],
           names = style === 'sketch' || style === 'c4-classic' ? items : [...items, 'Relationship'];
-        levels++;
-
         // Excalidraw: one group, and nothing else in it
         const grouped = excalidraw.filter(e => e.groupIds.some(g => g.endsWith('legend'))),
           group = new Set(grouped.map(e => e.groupIds.join()));
@@ -214,27 +218,30 @@ for (const style of [...STYLES, 'c4-classic'])
             expect(low, `${where}: ${c.id}`).toBeLessThan(bottom);
           }
       }
-    }
-    expect(levels).toBeGreaterThan(30);
-  });
+    });
 
-test('C4 Classic copies have their whole legend at every level of the examples and models', async ({ editor }) => {
-  await editor.open('a = web "A"', { style: 'c4-classic' });
-  const names = ['Person', 'Software System', 'Container', 'Component', 'External System'];
-  let levels = 0;
-  for (const text of MODEL_TEXTS) {
-    await editor.load(text);
-    for (const { level, drawio, excalidraw } of await copies(editor, text)) {
+test('the examples and models have more than 30 levels to copy, and every one has some', async ({ editor }) => {
+  await editor.open('');
+  const levels = await editor.page.evaluate(l => l.map(([, text]) => Arc23.levelsOf(Arc23.parse(text)).length), MODEL_TEXTS);
+  expect(levels.filter(n => !n)).toEqual([]);
+  expect(levels.reduce((a, n) => a + n)).toBeGreaterThan(30);
+});
+
+for (const [name, text] of MODEL_TEXTS)
+  test(`C4 Classic copies have their whole legend at every level, ${name}`, async ({ editor }) => {
+    await editor.open(text, { style: 'c4-classic' });
+    const names = ['Person', 'Software System', 'Container', 'Component', 'External System'];
+    for (const { level, drawio, excalidraw } of await copiesOfAll(editor, text)) {
       const where = `${text.split('\n')[0]}, level ${level}`;
       const grouped = excalidraw.filter(e => e.groupIds.some(g => g.endsWith('legend')));
       const textElements = grouped.filter(e => e.type === 'text');
       const texts = textElements.map(e => e.text);
       expect(grouped.filter(e => e.type === 'rectangle'), where).toHaveLength(5);
-      for (const name of names) {
-        expect(texts, where).toContain(name);
-        const bandText = textElements.find(e => e.text === name);
-        expect(bandText.fontSize, `${where}: ${name}`).toBeGreaterThanOrEqual(24);
-        expect(bandText.fontFamily, `${where}: ${name}`).toBe(2);
+      for (const label of names) {
+        expect(texts, where).toContain(label);
+        const bandText = textElements.find(e => e.text === label);
+        expect(bandText.fontSize, `${where}: ${label}`).toBeGreaterThanOrEqual(24);
+        expect(bandText.fontFamily, `${where}: ${label}`).toBe(2);
       }
       expect(texts, where).toContain('Legend');
       const cells = await cellsOf(editor, drawio);
@@ -245,11 +252,8 @@ test('C4 Classic copies have their whole legend at every level of the examples a
         'External Software System',
       ]);
       expect(cells.find(c => c.id === 'legend').text, where).toBe('Legend');
-      levels++;
     }
-  }
-  expect(levels).toBeGreaterThan(30);
-});
+  });
 
 test('in draw.io in C4 Classic, the legend and boxes have the fills and the white letters of the C4 library', async ({
   editor,
