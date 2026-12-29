@@ -2,6 +2,9 @@
 (Arc23 => {
   const {
     escapeXml,
+    BOLD_STRETCH,
+    imageTitle,
+    titleSpans,
     C4_CURVED,
     C4_EXTERNAL_COLORS,
     C4_PERSON_COLORS,
@@ -34,6 +37,8 @@
 
   // the height of the band of the title of the frame, a multiple of 8
   const TITLE_BAND = 88;
+  // the letters of that title, and the height of a line of it. The bold of DejaVu Sans is the widest one
+  const FRAME_TITLE = { size: 18, line: 24, stretch: BOLD_STRETCH };
 
   // The font of C4 is the one of the computer. The one of Linux, DejaVu Sans, is about 1.125 times as wide as emWidth
   // counts at most: with this much more, the background reaches what the outline of the letters does not cover
@@ -208,7 +213,7 @@
       if (empty) o.push(emptyC4(scene, model, n, paint));
       else if (scene.titleAt !== null)
         o.push(
-          `<text x="${scene.titleAt}" y="${scene.titleBase - 30}" font-size="18" font-weight="700" fill="${c}">${escapeXml(n.title)}</text><text x="${scene.titleAt}" y="${scene.titleBase - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
+          `<text x="${scene.titleAt}" y="${scene.titleBase - 30 - ((scene.titleLines?.length ?? 1) - 1) * FRAME_TITLE.line}" font-size="${FRAME_TITLE.size}" font-weight="700" fill="${c}">${titleSpans(scene, n.title, FRAME_TITLE.line)}</text><text x="${scene.titleAt}" y="${scene.titleBase - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
         );
     }
     for (const [i, e] of scene.edges.entries()) {
@@ -256,11 +261,12 @@
 
   // the title, the shapes in use and the sample of an arrow, and below them the colors
   function c4Parts(scene, model, level, x, y, w, textWidth, theme) {
-    const parts = [{ type: 'text', x: x + 20, y: y + 24, size: 19, color: theme.label, text: c4Title(model, level), bold: true }],
+    const { title, extra } = imageTitle(c4Title(model, level), x, y, w, theme),
+      parts = [title],
       fs = [...new Set(boxesOf(scene).map(n => shapeOf(n.kind)))],
       ns = [...new Map(fs.map(k => [SHAPE_NAMES[k], k])).entries()];
     let a = x + 20,
-      b = y + 42;
+      b = y + 42 + extra;
     const add = (l, g) => {
         if (a + l > x + w - 10 && a > x + 20) {
           a = x + 20;
@@ -320,6 +326,7 @@
         clear: [-52, -6],
         middle: -29,
         halfHeight: 22,
+        ...FRAME_TITLE,
         width: (model, n) =>
           Math.max(n.title.length * 10, (c4Type(model, n).length + (n.tech ? n.tech.length + 4 : 2)) * 6.4),
       },

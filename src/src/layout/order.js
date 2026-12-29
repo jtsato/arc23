@@ -241,8 +241,13 @@
       });
     // where the arrows enter the sides of a box below its middle, the box goes up by as much, so the line is straight
     const lift = n => box.sideDrop(n.kind);
+    // the lines of the title of the frame after the first one, at its top or at its bottom, take more of the gap there
+    const titleRoom = (!horizontal && view.titleRoom) || 0,
+      atTop = view.style.frame.title.side === 'top';
     const rankStart = r =>
-        r * (mainSize + mainGap) + (offset && r >= offset ? ex : 0) + (r > offset + lastRank ? ex : 0),
+        r * (mainSize + mainGap) +
+        (offset && r >= offset ? ex + (atTop ? titleRoom : 0) : 0) +
+        (r > offset + lastRank ? ex + (atTop ? 0 : titleRoom) : 0),
       toPoint = (m, c) => (horizontal ? [m, c] : [c, m]),
       nodes = view.nodes.map(n => {
         const o = cellOf.get(n.id),

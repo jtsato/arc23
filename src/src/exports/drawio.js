@@ -192,8 +192,10 @@
     font: 'Helvetica',
     frame(id, { scene, node, theme, paintOf }, { vertex }) {
       const [x0, y0, x1, y1] = scene.frame,
-        { align, middle } = scene.style.frame.title,
-        width = Math.max(node.title.length * 12, 180);
+        { align, middle, side, line = 0 } = scene.style.frame.title,
+        lines = scene.titleLines ?? [node.title],
+        extra = (lines.length - 1) * line,
+        width = Math.max(...lines.map(t => t.length * 12), 180);
       vertex(
         id,
         '',
@@ -203,9 +205,9 @@
       if (scene.titleAt === null) return;
       vertex(
         'title',
-        html([[node.title, 20, theme.label, true]]),
+        html(lines.map(t => [t, 20, theme.label, true])),
         `text;align=${align === 'left' ? 'left' : 'center'};verticalAlign=middle;spacing=0`,
-        [align === 'left' ? scene.titleAt : scene.titleAt - width / 2, scene.titleBase + middle - 17, width, 34],
+        [align === 'left' ? scene.titleAt : scene.titleAt - width / 2, scene.titleBase + middle - 17 - (side === 'top' ? 0 : extra), width, 34 + extra],
         id,
       );
     },
@@ -267,11 +269,11 @@
             html([[p.text, p.size, ink, true]]),
           );
         },
-        text: ({ x, y, size, color, text, bold }) =>
+        text: ({ x, y, size, color, text, bold, lines = [text], line = 0 }) =>
           shape(
-            [x, y - size * 0.98, textWidth(text, size), size * 1.25],
+            [x, y - size * 0.98, Math.max(...lines.map(t => textWidth(t, size))), size * 1.25 + (lines.length - 1) * line],
             'text;align=left;verticalAlign=middle;spacing=0',
-            html([[text, size, color, bold]]),
+            html(lines.map(t => [t, size, color, bold])),
           ),
         icon: ({ x, y, kind, color }) =>
           shape([x, y, 20, 20], `shape=image;imageAspect=0;image=${iconImage(kind, color)}`),

@@ -7,7 +7,15 @@
     boundsOf,
     offFrame,
     titleSpot,
+    MOST_GROWTH,
     titleOf,
+    isNameInside,
+    nameCrossings,
+    mayBreak,
+    mostLines,
+    withRows,
+    rowsIn,
+    widthAround,
     looseBoxes,
     cover,
     findFreeSpot,
@@ -29,17 +37,63 @@
   function possibleBoxes(view, horizontal) {
     const loose = looseBoxes(view);
     if (!loose.length) return null;
-    const bare = { ...view, onlyBoxes: true };
-    return [layoutLayers(without(bare, loose), horizontal).nodes, layoutLayers(bare, horizontal).nodes];
+    const bare = { ...view, onlyBoxes: true },
+      both = view => [layoutLayers(without(view, loose), horizontal).nodes, layoutLayers(view, horizontal).nodes],
+      found = both(bare);
+    // the boxes also depend on how many lines the title of the frame has, which only the complete drawing knows
+    if (mayBreak(view, found[0])) for (let k = mostLines(view); k > 1; k--) found.push(...both(withRows(bare, k)));
+    return found;
+  }
+
+  // The drawing with the title of the frame where it always was, in one line, if its letters are inside the frame there.
+  // Or else the drawing is made again with room for as many lines as the name needs in the frame, and for one more while
+  // an arrow goes over them. Gives the scene and the view it was made of
+  function fitTitle(view, horizontal) {
+    let first = arrange(view, horizontal);
+    const loose = looseBoxes(view),
+      // a loose box may be in the room that the frame only has because of its title
+      breaks = mayBreak(view, first.nodes.filter(n => !loose.some(l => l.id === n.id)));
+    // a name that is not broken moves no box, but a text that leaves its way may move a loose one: with these, the drawing
+    // is already complete
+    if (!first.edges && !breaks) return [view, first];
+    const whole = { ...view, onlyBoxes: false };
+    if (!first.edges) first = arrange(whole, horizontal);
+    // what a copy of the view learns of the size counts for the view: see composer()
+    const learn = from => (view.usedSize ||= from.usedSize);
+    learn(whole);
+    if (!view.style.frame.title.line || !view.titleWidth || first.titleAt === null) return [whole, first];
+    const isInside = isNameInside(whole, first),
+      growth = (first.frame[2] - first.frame[0]) / Math.max(first.untitledWidth, widthAround(view, first.nodes)),
+      isStrip = breaks && view.titleWidth > view.underTitle && growth > MOST_GROWTH;
+    if (isInside && !isStrip) return [whole, first];
+    let best = null,
+      least = isInside ? nameCrossings(whole, first) + 1 : Infinity;
+    const most = breaks ? mostLines(view) : 1;
+    for (let rows = growth > 1 && !isStrip ? 1 : Math.min(most, rowsIn(view, first.frame)); rows <= most && least; ) {
+      const drawn = withRows(whole, rows),
+        scene = arrange(drawn, horizontal),
+        needed = scene.titleLines.length;
+      learn(drawn);
+      if (needed > rows) {
+        rows = needed;
+        continue;
+      }
+      const crossings = nameCrossings(drawn, scene);
+      if (crossings < least) [best, least] = [[drawn, scene], crossings];
+      rows++;
+    }
+    return best ?? [whole, first];
   }
 
   // With view.onlyBoxes, the scene may come without the arrows, the frame and the bounds: only the boxes, in the same places
-  function layout(view, horizontal) {
-    const scene = arrange(view, horizontal);
+  function layout(asked, horizontal) {
+    const [view, scene] = fitTitle(asked, horizontal);
+    // with one line, a style and the copies write the title of the model
+    if (scene.titleLines?.length === 1) delete scene.titleLines;
     // the last thing, when nothing else will change the frame
     if (scene.frame && scene.edges) offFrame(scene, view);
     if (scene.frame && scene.edges && scene.titleAt !== null) {
-      const [x, y, w, h] = titleSpot(view, scene.titleAt, scene.titleBase);
+      const [x, y, w, h] = titleSpot(view.style, scene);
       // for the copies, which keep their texts off the title
       scene.titleBox = [x - w, y - h, x + w, y + h];
     }
@@ -75,10 +129,10 @@
     }
     // the title was placed for the smaller frame: now that the frame has its final size, it is placed again
     if (scene.frame !== before) {
-      const { titleAt } = scene;
+      const { titleAt, titleLines, titleWidth } = scene;
       Object.assign(scene, titleOf(view, scene.frame, false, scene.edges, scene.nodes));
       // one that left its place to a text of an arrow does not go back there
-      if (scene.titleMoved) scene.titleAt = titleAt;
+      if (scene.titleMoved) Object.assign(scene, { titleAt, titleLines, titleWidth });
       // placing it may make the frame wider
       scene.bounds = cover(scene.bounds, scene.frame);
     }
@@ -130,15 +184,14 @@
       if (view.onlyBoxes) return { nodes, horizontal };
       edges = routeSides(view, horizontal, placedLayers, hinted, tools);
     }
-    const { titleBase, titleAt: titleBefore } = titleOf(view, frame, empty, edges, nodes);
+    const title = titleOf(view, frame, empty, edges, nodes);
     routeFrameArrows(view, { nodes, edges, frame }, tools);
     const { bends } = tools,
       { labels, firstLabel, titleAt } = placeLabels(view, horizontal, {
         nodes,
         edges,
         frame,
-        titleAt: titleBefore,
-        titleBase,
+        title,
         bends,
       });
     const nb = nodes.map(boxRect);
@@ -155,9 +208,9 @@
       nodes,
       edges,
       frame,
+      ...title,
       titleAt,
-      titleMoved: titleAt !== titleBefore,
-      titleBase,
+      titleMoved: titleAt !== title.titleAt,
       horizontal,
       verticalGap,
       labelBoxes: edges.map((e, i) => (e.text.length ? labels[firstLabel + i] : null)).filter(Boolean),

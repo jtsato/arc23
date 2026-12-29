@@ -1,6 +1,6 @@
 // The C4 Model Classic style: C4 Model with the fixed colors of C4-PlantUML, by type, and a legend of bands.
 (Arc23 => {
-  const { C4_STYLE, c4Paints, c4Type, c4Title } = Arc23;
+  const { C4_STYLE, c4Paints, c4Type, c4Title, imageTitle } = Arc23;
 
   // fill, text and, in the dark theme, the color of the open frame
   const CLASSIC_COLORS = {
@@ -55,8 +55,9 @@
 
   // the title of the drawing and, under it, the legend
   function classicParts(scene, model, level, x, y, w, textWidth, theme) {
-    const { parts, bottom } = bandParts(x + 20, y + 52, textWidth, theme);
-    return { parts: [boldTitle(c4Title(model, level), x + 20, y + 24, theme), ...parts], height: bottom + 14 - y };
+    const { title, extra } = imageTitle(c4Title(model, level), x, y, w, theme),
+      { parts, bottom } = bandParts(x + 20, y + 52 + extra, textWidth, theme);
+    return { parts: [title, ...parts], height: bottom + 14 - y };
   }
 
   // the legend alone, for the right of a drawing, as in C4-PlantUML: its first line begins where the drawing does

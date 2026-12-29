@@ -37,18 +37,23 @@ e -> s "Watches the whole of the" "SNMP"
       ),
     )
     .join('');
+// the name of a boundary in lines: beside an arrow, and with a word wider than the boundary
+const inLines = name =>
+  `s = system "${name}" {\n direction vertical\n a = web "Shop"\n b = service "Orders"\n a -> b "Sends"\n}\nu = person "Customer"\ne = external "Payments"\nu -> s.a "Buys"\ns.b -> e "Charges"\n`;
 const TEXTS = Object.fromEntries([
   ...['ecommerce', 'digital-bank', 'internet-banking', 'always-on-agent'].map(n => ['example ' + n, example(n)]),
   ...MODELS.map(n => [n, model(n)]),
   ['shapes', SHAPES],
   ['loose', LOOSE],
   ['long titles', TITLES],
+  ['long name beside an arrow', inLines('Order management and fulfilment platform for every store and warehouse of the company in South America')],
+  ['very long word', inLines('Pneumonoultramicroscopicsilicovolcanoconiosisresearchplatform')],
 ]);
 
 // What the copy may have different from the library, each for a reason written in exports/drawio/c4-classic.js
 const EXCEPTIONS = {
   box: { spacingLeft: /^\d+$/, spacingRight: /^\d+$/ },
-  boundary: { allowArrows: null, connectable: null, container: /^1$/, collapsible: /^0$/, spacingLeft: /^[\d.]+$/, spacingBottom: /^\d+$/ },
+  boundary: { allowArrows: null, connectable: null, container: /^1$/, collapsible: /^0$/, spacingLeft: /^[\d.]+$/, spacingRight: /^[\d.]+$/, spacingBottom: /^\d+$/ },
   title: {},
   arrow: {
     edgeStyle: /^none$/,
@@ -153,7 +158,9 @@ test('every object of the copy of C4 Classic to draw.io is the one of its librar
     templates = new Map(library.filter(partOf).map(c => [partOf(c) + ' ' + nameOf(c), c])),
     used = new Set();
   expect(templates.size, 'the library: 15 boxes, 2 boundaries, 3 titles, 3 arrows and 8 parts of the legend').toBe(31);
-  const all = [];
+  const all = [],
+    // the two exceptions of a boundary whose name is in lines, which the models above must have
+    ofLines = new Set();
   for (const [name, text] of Object.entries(TEXTS))
     for (const curved of [false, true])
       for (const { level, cells } of await copies(editor, text, { everyBox: true, curved })) all.push([`${name}, level ${level}`, cells]);
@@ -177,12 +184,18 @@ test('every object of the copy of C4 Classic to draw.io is the one of its librar
       }
       if (part === 'box' || part === 'legend')
         if (String(c.box.slice(2)) !== String(t.box.slice(2))) wrong.push(`${c.id}: size ${c.box.slice(2)}`);
-      if (part !== 'arrow' && plain(c.label) !== plain(t.label)) wrong.push(`${c.id}: label ${c.label}`);
+      // Exception: only in a boundary, a word wider than it is broken
+      const breaks = part === 'boundary' && c.label.includes('; overflow-wrap: anywhere'),
+        label = breaks ? c.label.replace('; overflow-wrap: anywhere', '') : c.label;
+      if (breaks) ofLines.add('overflow-wrap');
+      if (part === 'boundary' && 'spacingRight' in c.style) ofLines.add('spacingRight');
+      if (part !== 'arrow' && plain(label) !== plain(t.label)) wrong.push(`${c.id}: label ${c.label}`);
       if (part === 'arrow' && c.data && key !== 'arrow false true' && c.label !== t.label) wrong.push(`${c.id}: label ${c.label}`);
       if (part === 'box' && c.data.c4Type !== t.data.c4Type) wrong.push(`${c.id}: type ${c.data.c4Type}`);
     }
     expect(wrong, where).toEqual([]);
   }
+  expect([...ofLines].sort()).toEqual(['overflow-wrap', 'spacingRight']);
   // all of the library but what Arc23 has no type for: the external person and the desktop app
   expect([...templates.keys()].filter(k => !used.has(k))).toEqual([
     'box mxgraph.c4.person2 undefined #6C6477',

@@ -5,7 +5,7 @@
 // written as in tests/c4.drawio, the library saved by draw.io, and a test compares every object of the copy with it.
 // Whatever the copy changes in a template has its reason beside it, at the word "Exception".
 (Arc23 => {
-  const { DRAWIO_STYLES, BOX_WIDTH, BOX_HEIGHT, c4Type, convertCloud, shapeOf, isLandscape, crossesRect, escapeXml, drawioWidth: widthOf } = Arc23;
+  const { DRAWIO_STYLES, BOX_WIDTH, BOX_HEIGHT, c4Type, convertCloud, shapeOf, isLandscape, crossesRect, escapeXml, drawioWidth: widthOf, drawioBreaks: BREAKS, isTooWide } = Arc23;
 
   // ---------- the templates
 
@@ -403,6 +403,9 @@
       .concat(Object.entries(values).flatMap(([k, v]) => (v === null ? [] : [`${k}=${v}`])))
       .join(';') + ';';
 
+  // Exception: a word of a name wider than its boundary is broken, which the library leaves whole
+  const breaking = label => label.replace('text-align: left', '$&' + BREAKS);
+
   // ---------- the copy
 
   Object.assign(DRAWIO_STYLES, {
@@ -415,10 +418,16 @@
           // the title is at the corner, as in the library: the name and, under it, the type, which may be the wider one
           wide = Math.max(widthOf(node.title, 16, 'bold'), widthOf(`[${type}]`, 11)),
           corner = [x0, y1 - 50 / SCALE, x0 + (20 + wide) / SCALE, y1],
-          moved = scene.titleAt !== null && lines.some(p => crossesRect(p, corner));
+          crossed = rect => lines.some(p => crossesRect(p, rect)),
+          // in lines, the name is as high as on the screen, and as wide as the frame or, beside an arrow, as on the screen
+          { titleLines, titleBox } = scene,
+          isBeside = !!titleLines && crossed([x0, titleBox[1], x1, y1]),
+          moved = titleLines ? isBeside : scene.titleAt !== null && crossed(corner),
+          room = isBeside ? (titleBox[2] - titleBox[0]) * SCALE : (x1 - x0) * SCALE - 20,
+          isWide = !!titleLines && isTooWide(node.title, 16, room);
         vertex(
           id,
-          BOUNDARY.label,
+          isWide ? breaking(BOUNDARY.label) : BOUNDARY.label,
           changed(BOUNDARY.style, {
             // Exception: the library stops arrows from attaching to a boundary, and Arc23 has arrows to it
             allowArrows: null,
@@ -426,12 +435,14 @@
             // Exception: moving the boundary takes its boxes along, and nothing folds it
             container: 1,
             collapsible: 0,
-            // Exception: under an arrow the title could not be read, so it goes to the clear spot of the screen
+            // Exception: under an arrow the title could not be read, so it goes to the clear spot of the screen. In
+            // lines, it is there as wide as on the screen
             ...(moved && {
               spacingLeft: Math.max(0, round((scene.titleAt - x0) * SCALE - 10)),
               // in the middle of the height of the one of the screen: half of its 32 px, and the spacing of the library
               spacingBottom: Math.max(0, Math.round((y1 - scene.titleBase - scene.style.frame.title.middle) * SCALE - 16 - 10)),
             }),
+            ...(isBeside && { spacingRight: Math.max(0, round((x1 - titleBox[2]) * SCALE - 10)) }),
           }),
           [x0, y0, x1 - x0, y1 - y0],
           '1',
@@ -513,7 +524,9 @@
           // on one line, if the drawing leaves room for it beside the legend
           whole = Math.ceil(Math.max(widthOf(name, 16, 'bold'), widthOf(description, 12))) + 12,
           room = Math.max(TITLE.size[0], width - legendWidth - 40),
-          titleWidth = Math.max(TITLE.size[0], Math.min(whole, room)),
+          // the page has no end: the title is as wide as its widest word, and its label stays the one of the library
+          widest = Math.ceil(Math.max(...wordsOf(name).map(w => widthOf(w, 16, 'bold')))) + 12,
+          titleWidth = Math.max(TITLE.size[0], Math.min(whole, room), widest),
           height = linesOf(name, 16, titleWidth - 8, 'bold').length * 20 + linesOf(description, 12, titleWidth - 8).length * 15 + 6,
           place = ([x, y, w, h]) => [x, y, w, h].map(v => v / SCALE);
         vertex('title', TITLE.label, TITLE.style, place([x, y, titleWidth, Math.max(TITLE.size[1], height)]), '1', {

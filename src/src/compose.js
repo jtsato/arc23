@@ -37,6 +37,8 @@
     if (owner) {
       // with nothing inside, the frame has no title to keep the arrows away from, and does not grow for one
       view.titleWidth = view.nodes.every(i => i.ext) ? 0 : view.style.frame.title.width(model, owner);
+      // the same with no title: the room of what the style writes with it, such as its type
+      view.underTitle = view.style.frame.title.width(model, { ...owner, title: '' });
     }
     {
       const visible = i => view.nodes.some(n => n.id === i);

@@ -30,11 +30,12 @@
     font: { fontFamily: 2 },
     frame({ scene, node, theme, paintOf }, { el, text, radius }) {
       const [x0, y0, x1, y1] = scene.frame,
-        { align, middle } = scene.style.frame.title,
+        { align, middle, side } = scene.style.frame.title,
+        lines = scene.titleLines ?? [node.title],
         color = paintOf(node.id).frame,
         frame = el('rectangle', x0, y0, x1 - x0, y1 - y0, color, 0, { ...radius(14), roughness: 0 });
       if (scene.titleAt === null) return [frame, []];
-      return [frame, [text(node.title, scene.titleAt, scene.titleBase + middle - 12, 20, theme.label, 0, align === 'left' ? 'left' : 'center')]];
+      return [frame, [text(lines.join('\n'), scene.titleAt, scene.titleBase + middle - 12 - (side === 'top' ? 0 : (lines.length - 1) * 20 * 1.25), 20, theme.label, 0, align === 'left' ? 'left' : 'center')]];
     },
     box(n, group, { paintOf }, { el, text, radius }) {
       const c = paintOf(n.id),
@@ -404,8 +405,10 @@
           width: textWidth(s, size),
         });
       },
-      text: ({ x, y, size, color, text: s }) =>
-        Object.assign(styled(s, x, y - size * 0.98, size, color, LEGEND, 'left'), { width: textWidth(s, size) }),
+      text: ({ x, y, size, color, text: s, lines = [s] }) =>
+        Object.assign(styled(lines.join('\n'), x, y - size * 0.98, size, color, LEGEND, 'left'), {
+          width: Math.max(...lines.map(l => textWidth(l, size))),
+        }),
       icon: ({ x, y, kind, color }) => {
         // Preserve the 20px icon slot when a glyph does not touch the edge of its grid.
         el('rectangle', x, y, 20, 20, 'transparent', LEGEND, flat);

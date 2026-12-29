@@ -79,7 +79,7 @@
     ) / 2;
 
   // the rectangle that the texts of the arrows leave for the title of the frame, as its middle and half its size
-  const titleSpot = ({ titleWidth, style }, titleAt, titleBase) => {
+  const titleSpot = (style, { titleWidth, titleAt, titleBase }) => {
     const { align, middle, halfHeight } = style.frame.title,
       half = titleWidth / 2;
     return [align === 'left' ? titleAt + half : titleAt, titleBase + middle, half, halfHeight];
@@ -258,7 +258,7 @@
       outside = r => !meet(r, [left - 2, top - 2, right + 2, bottom + 2]),
       inside = r => r[0] > left + 2 && r[2] < right - 2 && r[1] > top + 2 && r[3] < bottom - 2,
       blocked = nodes.map(n => [n.x - 7, n.y - 7, n.x + BOX_WIDTH + 13, n.y + BOX_HEIGHT + 13]);
-    if (!empty && scene.titleAt !== null) blocked.push(rect(...titleSpot(view, scene.titleAt, scene.titleBase)));
+    if (!empty && scene.titleAt !== null) blocked.push(rect(...titleSpot(view.style, scene)));
     blocked.push(...edges.map(e => headOf(e.pts)));
     const written = edges.filter(e => e.text.length),
       // the room a text needs: the one kept for it, or more when its letters are wide
@@ -446,10 +446,11 @@
 
   // The spot of the text of each arrow. It writes the lines of the text in each edge, and gives the rectangles: the one
   // of the title of the frame, if any, and from firstLabel on one for each edge
-  function placeLabels(view, horizontal, { nodes, edges, frame, titleAt, titleBase, bends }) {
-    const labels = [];
+  function placeLabels(view, horizontal, { nodes, edges, frame, title, bends }) {
+    const labels = [],
+      { titleAt, titleBase } = title;
     // the texts of the arrows avoid the title of the frame
-    if (titleAt !== null) labels.push(titleSpot(view, titleAt, titleBase));
+    if (titleAt !== null) labels.push(titleSpot(view.style, title));
     const firstLabel = labels.length;
     // label: the most central point of the line that hits no box, label or other line.
     // When the line is crowded, or there is another arrow between the same boxes, it may sit beside the line

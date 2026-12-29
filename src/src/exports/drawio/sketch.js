@@ -11,7 +11,8 @@
       font: 'Comic Sans MS',
       frame(id, { scene, node }, { vertex, html }) {
         const [x0, y0, x1, y1] = scene.frame,
-          width = Math.max(node.title.length * 12, 180);
+          lines = scene.titleLines ?? [node.title],
+          width = Math.max(...lines.map(t => t.length * 12), 180);
         // draw.io multiplies the dashes by the width of the line: these are the 16 and 8 of the drawing
         vertex(
           id,
@@ -22,9 +23,9 @@
         if (scene.titleAt === null) return;
         vertex(
           'title',
-          html([[node.title, 22, INK]]),
+          html(lines.map(t => [t, 22, INK])),
           'text;align=center;verticalAlign=middle;spacing=0',
-          [scene.titleAt - width / 2, scene.titleBase + 16, width, 34],
+          [scene.titleAt - width / 2, scene.titleBase + 16, width, 34 + (lines.length - 1) * scene.style.frame.title.line],
           id,
         );
       },

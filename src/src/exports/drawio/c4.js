@@ -37,8 +37,10 @@
     // the sizes are the ones of the library, or smaller for a text with a word too wide for the shape
     boxLabel = (tech, [name, type, description]) =>
       `<font style="font-size: ${name}px"><b>%c4Name%</b></font><div${type < 11 ? ` style="font-size: ${type}px"` : ''}>[%c4Type%${tech ? ': %c4Technology%' : ''}]</div><br><div${description < 11 ? ` style="font-size: ${description}px"` : ''}><font style="font-size: ${description}px">%c4Description%</font></div>`,
-    boundaryLabel = tech =>
-      `<font style="font-size: 16px"><b><div style="text-align: left">%c4Name%</div></b></font><div style="text-align: left">[%c4Application%${tech ? ': %c4Technology%' : ''}]</div>`,
+    // a name in lines may have a word wider than the boundary, which draw.io would leave whole
+    BREAKS = '; overflow-wrap: anywhere',
+    boundaryLabel = (tech, breaks) =>
+      `<font style="font-size: 16px"><b><div style="text-align: left${breaks ? BREAKS : ''}">%c4Name%</div></b></font><div style="text-align: left">[%c4Application%${tech ? ': %c4Technology%' : ''}]</div>`,
     relationshipLabel = (description, tech) => {
       const line = t => `<div style="text-align: center">${t}</div>`,
         lines = (description ? line('<b>%c4Description%</b>') : '') + (tech ? line('[%c4Technology%]') : '');
@@ -57,6 +59,8 @@
       const widest = Math.max(...words(text).map(word => widthOf(word, max, weight)));
       return widest > width ? Math.floor(((max * width) / widest) * 10) / 10 : max;
     },
+    // whether a word of a bold name is wider than its room
+    isTooWide = (name, size, width) => words(name).some(word => widthOf(word, size, 'bold') > width),
     // the height of a text broken into lines of a width
     heightOf = (text, size, width, weight) => {
       let lines = 0,
@@ -104,6 +108,7 @@
 
   // C4 Model Classic measures its texts with the same letters
   Arc23.drawioWidth = widthOf;
+  Object.assign(Arc23, { drawioBreaks: BREAKS, isTooWide });
 
   Object.assign((Arc23.DRAWIO_STYLES ??= {}), {
     c4: {
@@ -116,11 +121,13 @@
           type = c4Type(model, node),
           // the boundary of the library, which writes its own title, at the bottom left. It has boundaries of a system
           // and of a container: a component takes the latter. Left out: what would stop arrows from attaching to it
-          indent = scene.titleAt === null ? 0 : round(scene.titleAt - x0 - 10);
+          indent = scene.titleAt === null ? 0 : round(scene.titleAt - x0 - 10),
+          // in lines, the title keeps to the width that it has on the screen
+          narrower = scene.titleLines ? `;spacingRight=${Math.max(0, round(x1 - scene.titleBox[2] - 10))}` : '';
         vertex(
           id,
-          boundaryLabel(node.tech),
-          `rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=${color};strokeWidth=2;fontColor=${color};fontSize=11;labelBackgroundColor=none;align=left;verticalAlign=bottom;spacing=10;spacingLeft=${indent};metaEdit=1;rotatable=0;expand=0;recursiveResize=0;container=1;collapsible=0;pointerEvents=0`,
+          boundaryLabel(node.tech, scene.titleLines && isTooWide(node.title, 16, scene.titleBox[2] - scene.titleBox[0])),
+          `rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=${color};strokeWidth=2;fontColor=${color};fontSize=11;labelBackgroundColor=none;align=left;verticalAlign=bottom;spacing=10;spacingLeft=${indent}${narrower};metaEdit=1;rotatable=0;expand=0;recursiveResize=0;container=1;collapsible=0;pointerEvents=0`,
           [x0, y0, x1 - x0, y1 - y0],
           '1',
           {

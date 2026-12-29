@@ -390,6 +390,11 @@
       0,
     );
 
+  // How wide a title is at most, in ems, in any font of any computer: stretch is how much wider than emWidth counts the
+  // letters may be. An emoji is wider than any letter
+  const titleEm = (text, stretch) =>
+    (emWidth(text) + (text.match(/\p{Extended_Pictographic}/gu)?.length ?? 0) * 0.8) * stretch;
+
   // The outline of the letters leaves holes in the text of an arrow, between two words and between two lines, where its
   // line would show through. A rectangle for each line of the text closes them, from the top of its letters to the
   // bottom, and on to the lines next to it, as wide as the line and 2 px more at each side.
@@ -442,6 +447,7 @@
     pathData,
     arrowHead,
     emWidth,
+    titleEm,
     textGaps,
     iconSvg,
   });

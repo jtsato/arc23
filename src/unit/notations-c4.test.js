@@ -118,6 +118,13 @@ test('the C4 Classic legend always has the five bands, in order, with the colors
   assert.ok(types.includes('shape') && types.includes('relationship') && types.includes('swatch'));
 });
 
+// the lines of a title, each with its place: the ones of a long title are in it
+const linesOf = ({ x, y, text }) => {
+  const lines = [...text.matchAll(/<tspan x="([^"]+)"(?: dy="([^"]+)")?>([^<]+)</g)];
+  if (!lines.length) return [{ x, y, text }];
+  return lines.map(([, a, dy, t]) => ({ x: +a, y: (y += +(dy ?? 0)), text: t }));
+};
+
 test('in the image, the C4 Classic legend is at the right of the drawing, stacked, and the title of the level below it', () => {
   const models = [
     'a = web "A"',
@@ -136,11 +143,12 @@ test('in the image, the C4 Classic legend is at the right of the drawing, stacke
             [x0, y0, w0, h0] = Arc23.compose(model, level, 1200, 750, direction, 'c4-classic', theme).bounds,
             svg = Arc23.renderSvg(model, level, direction, 'c4-classic', theme),
             [x, y, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number),
-            texts = [...svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-size="19" font-weight="700" fill="[^"]+">([^<]+)</g)].slice(-7),
+            texts = [...svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-size="19" font-weight="700" fill="[^"]+">(.*?)<\/text>/g)].slice(-7),
             [title, legend] = texts.map(([, a, b, t]) => ({ x: +a, y: +b, text: t })),
+            lines = linesOf(title),
             bands = [...svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="28" rx="2"/g)].map(m => m.slice(1).map(Number)),
             near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.11, `${where}: ${what}, ${a} and ${b}`);
-          assert.equal(title.text, Arc23.c4Title(model, level).replace(/&/g, '&amp;'), where);
+          assert.equal(lines.map(l => l.text).join(' '), Arc23.c4Title(model, level).replace(/&/g, '&amp;'), where);
           near(title.x, x0 + 20, 'the title starts with the drawing');
           near(title.y, y0 + h0 + 24, 'the title is below the drawing');
           assert.equal(legend.text, 'Legend', where);
@@ -153,9 +161,11 @@ test('in the image, the C4 Classic legend is at the right of the drawing, stacke
             assert.ok(bx + bw <= x + w - 19 && by + 28 <= y + h - 19, `${where}: the band is inside the image`);
           }
           // the title of the level goes under the legend or ends before it
-          const end = title.x + title.text.length * 19 * 0.6;
-          assert.ok(end <= legend.x || title.y - 19 >= bands[4][1] + 28, `${where}: the legend covers the title`);
-          assert.ok(end <= x + w && title.y + 5 <= y + h, `${where}: the title is inside the image`);
+          for (const line of lines) {
+            const end = line.x + line.text.length * 19 * 0.6;
+            assert.ok(end <= legend.x || line.y - 19 >= bands[4][1] + 28, `${where}: the legend covers the title`);
+            assert.ok(end <= x + w && line.y + 5 <= y + h, `${where}: the title is inside the image`);
+          }
         }
   }
   // the place of the legend in C4 does not change: below the drawing, in an image with room for it
@@ -332,4 +342,33 @@ test('the page gives the text that invites to open a box, and the images have no
     assert.doesNotMatch(svg, /Open|parts?\b/, style);
     assert.doesNotMatch(Arc23.renderSvg(m, '', 'auto', style), /Open|Abrir|partes/, style);
   }
+});
+
+test('a long title of a drawing in C4 is broken into lines inside the image, and the legend goes down by them', () => {
+  const long = 'A long title of a drawing, that goes on and on until it is much wider than the image that has it below its boxes';
+  for (const [title, words] of [[long, long], ['W'.repeat(90), null]])
+    for (const style of ['c4', 'c4-classic']) {
+      const of = title => {
+          const model = Arc23.parse(`title "${title}"\na = web "A"`),
+            svg = Arc23.renderSvg(model, '', 'auto', style),
+            [, x, y, text] = svg.match(/<text x="([^"]+)" y="([^"]+)" font-size="19" font-weight="700" fill="[^"]+">(.*?)<\/text>/);
+          return { svg, lines: linesOf({ x: +x, y: +y, text }), box: svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number) };
+        },
+        { lines, box, svg } = of(title),
+        short = of('A');
+      assert.ok(lines.length > 1, style);
+      assert.equal(lines.map(l => l.text).join('').replaceAll(' ', ''), `System Context: ${title}`.replaceAll(' ', ''));
+      if (words) assert.equal(lines.map(l => l.text).join(' '), `System Context: ${words}`);
+      const [x, y, w, h] = box;
+      for (const [i, l] of lines.entries()) {
+        assert.ok(l.x + l.text.length * 19 * (words ? 0.56 : 0.95) <= x + w, `${style}: ${l.text}`);
+        assert.equal(l.y, lines[0].y + 24 * i);
+        assert.ok(l.y + 5 <= y + h, style);
+      }
+      if (style === 'c4') {
+        const swatch = s => +s.match(/<rect x="[^"]+" y="([^"]+)" width="16"/)[1];
+        assert.equal(swatch(svg), swatch(short.svg) + 24 * (lines.length - 1));
+        assert.equal(h, short.box[3] + 24 * (lines.length - 1));
+      }
+    }
 });

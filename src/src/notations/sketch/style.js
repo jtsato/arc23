@@ -20,6 +20,7 @@
     iconSvg,
     fitFontSize,
     boxesOf,
+    titleSpans,
   } = Arc23;
 
   // what changes from one background to the other. tone is the position in PALETTE, of notations/palette
@@ -48,6 +49,8 @@
 
   // the height of the band of the title of the frame, a multiple of 8
   const TITLE_BAND = 80;
+  // the letters of that title, and the height of a line of it
+  const FRAME_TITLE = { size: 22, line: 28, stretch: 1.12 };
 
   // with room, the technology comes even after a description of two lines
   const sketchTextLines = (n, room) => {
@@ -107,7 +110,7 @@
     if (empty) o.push(emptySketch(scene, model.nodes.get(level), theme));
     else if (frame && scene.titleAt !== null)
       o.push(
-        `<text x="${scene.titleAt}" y="${scene.titleBase + 40}" text-anchor="middle" font-size="22" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(frameOwner(model, level).title)}</text>`,
+        `<text x="${scene.titleAt}" y="${scene.titleBase + 40}" text-anchor="middle" font-size="${FRAME_TITLE.size}" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${titleSpans(scene, frameOwner(model, level).title, FRAME_TITLE.line)}</text>`,
       );
     for (const n of scene.nodes) {
       const c = KIND_COLORS[n.kind][theme.tone],
@@ -199,6 +202,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
         clear: [14, 50],
         middle: 33,
         halfHeight: 16,
+        ...FRAME_TITLE,
         width: (model, n) => n.title.length * 12 + 12,
       },
     },

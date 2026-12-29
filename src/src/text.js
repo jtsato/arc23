@@ -25,6 +25,40 @@
     return o.filter(Boolean);
   }
 
+  // A text as the signs that a reader sees: a letter with its accents, or an emoji of several characters, is one. Firefox
+  // only has the Segmenter since the version 125: without it, a character keeps the marks and the joined ones after it
+  const signsOf = text =>
+    Intl.Segmenter
+      ? [...new Intl.Segmenter().segment(text)].map(s => s.segment)
+      : (text.match(/\P{M}(?:[\p{M}\p{Emoji_Modifier}]|\u200D\P{M})*|\p{M}+/gu) ?? []);
+
+  // Breaks a text into lines of at most a width, between words. Only a word that does not fit in a line of its own is
+  // broken in the middle, and it starts a line. measure says how wide a text is
+  function wrapWhole(text, width, measure) {
+    const lines = [];
+    let line = '';
+    const end = () => {
+      if (line) lines.push(line);
+      line = '';
+    };
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+      const longer = line ? line + ' ' + word : word;
+      if (measure(longer) <= width) {
+        line = longer;
+        continue;
+      }
+      end();
+      if (measure(word) <= width) line = word;
+      else
+        for (const sign of signsOf(word)) {
+          if (line && measure(line + sign) > width) end();
+          line += sign;
+        }
+    }
+    end();
+    return lines;
+  }
+
   const fitFontSize = (s, max, w, f = 0.58) => Math.min(max, w / (s.length * f || 1));
 
   // The texts of a box under its title, in a few short lines, for a copy to another tool: the technology and the description
@@ -33,5 +67,5 @@
     ...(description === tech ? [] : wrap(description, 25).slice(0, 3)),
   ];
 
-  Object.assign(Arc23, { boxLines, escapeXml, wrapEven, wrap, fitFontSize });
+  Object.assign(Arc23, { boxLines, escapeXml, wrapEven, wrap, wrapWhole, fitFontSize });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

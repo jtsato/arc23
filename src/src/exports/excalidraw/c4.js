@@ -10,7 +10,8 @@
           paint = paintOf(node.id),
           // the box of a level with nothing inside may be filled, as it is from outside
           filled = scene.style.fillsEmpty && scene.nodes.every(q => q.ext),
-          c = filled ? paint.text : paint.frame;
+          c = filled ? paint.text : paint.frame,
+          lines = scene.titleLines ?? [node.title];
         const border = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], filled ? paint.stroke : c, 0, {
             ...radius(14),
             roughness: 0,
@@ -20,7 +21,8 @@
         return [
           border,
           [
-            text(node.title, scene.titleAt, scene.titleBase - 50, 18, c, 0, 'left'),
+            // the last line stays where the only one would be, above the type
+            text(lines.join('\n'), scene.titleAt, scene.titleBase - 50 - (lines.length - 1) * 18 * 1.25, 18, c, 0, 'left'),
             text(`[${c4Type(model, node)}]`, scene.titleAt, scene.titleBase - 26, 12, c, 0, 'left'),
           ],
         ];
