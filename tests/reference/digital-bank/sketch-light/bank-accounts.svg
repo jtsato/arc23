@@ -14,7 +14,7 @@
 </g><g class="n" data-id="bank.accounts.entries" >
 <rect class="hit" x="1200" y="-68.74099237323581" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1296" cy="-41.24099237323581" rx="9.75" ry="3.9000000000000004"/><path d="M1286.3 -41.2L1286.3 -20.2"/><path d="M1296.0 -16.3L1294.9 -16.4L1293.8 -16.4L1292.8 -16.6L1291.8 -16.7L1290.8 -16.9L1289.9 -17.2L1289.1 -17.5L1288.4 -17.8L1287.7 -18.2L1287.2 -18.5L1286.8 -19.0L1286.5 -19.4L1286.3 -19.8L1286.3 -20.2"/><path d="M1305.8 -30.7L1305.5 -29.9L1304.8 -29.0L1303.6 -28.3L1302.1 -27.7L1300.2 -27.2L1298.2 -26.9L1296.0 -26.8L1293.8 -26.9L1291.8 -27.2L1289.9 -27.7L1288.4 -28.3L1287.2 -29.0L1286.5 -29.9L1286.3 -30.7"/><path d="M1305.8 -41.2L1305.8 -33.7"/><path d="M1302.0 -24.7L1317.8 -24.7"/><path d="M1313.3 -29.2L1317.8 -24.7L1313.3 -20.2"/><path d="M1317.0 -16.5L1302.0 -16.5"/></g>
-<text x="1302" y="15.259007626764188" text-anchor="middle" font-size="19.181034482758623" font-weight="500" fill="#1b1b1f">Entry Repository</text>
+<text x="1302" y="15.259007626764188" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Entry Repository</text>
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="38.25900762676419">Reads and writes the</tspan><tspan x="1302" y="55.25900762676419">entries</tspan></text>
 </g><g class="n" data-id="bank.accounts.outbox" >
 <rect class="hit" x="1200" y="149.25900762676417" width="204" height="158" rx="26" fill="#fafafa" stroke="#ac5c10" stroke-width="2.2"/>
@@ -34,7 +34,7 @@
 <text x="102" y="463.5979674667596" text-anchor="middle" font-size="13" fill="#890078">4 parts inside</text></g><g class="n" data-id="bank.accountsDb" >
 <rect class="hit" x="1600" y="-93.28503135079042" width="204" height="158" rx="26" fill="#ffffff" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1702" cy="-65.78503135079042" rx="12" ry="4.5"/><path d="M1690.0 -65.8L1690.0 -44.8"/><path d="M1714.0 -65.8L1714.0 -44.8"/><path d="M1714.0 -44.8L1713.7 -43.8L1712.8 -42.8L1711.4 -42.0L1709.5 -41.3L1707.2 -40.7L1704.7 -40.4L1702.0 -40.3L1699.3 -40.4L1696.8 -40.7L1694.5 -41.3L1692.6 -42.0L1691.2 -42.8L1690.3 -43.8L1690.0 -44.8"/><path d="M1714.0 -55.3L1713.7 -54.3L1712.8 -53.3L1711.4 -52.5L1709.5 -51.8L1707.2 -51.2L1704.7 -50.9L1702.0 -50.8L1699.3 -50.9L1696.8 -51.2L1694.5 -51.8L1692.6 -52.5L1691.2 -53.3L1690.3 -54.3L1690.0 -55.3"/></g>
-<text x="1702" y="-9.285031350790419" text-anchor="middle" font-size="18.052738336713997" font-weight="500" fill="#1b1b1f">Accounts Database</text>
+<text x="1702" y="-9.285031350790419" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Accounts Database</text>
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="13.714968649209581">Entries and balances</tspan><tspan x="1702" y="30.71496864920958">PostgreSQL</tspan></text>
 </g><g class="n" data-id="bank.statements" >
 <rect class="hit" x="1600" y="342.71496864920954" width="204" height="158" rx="26" fill="#ffffff" stroke="#005b3b" stroke-width="2.2"/>

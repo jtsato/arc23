@@ -44,7 +44,7 @@
 </g><g class="n" data-id="agent.proxy" >
 <rect class="hit" x="1600" y="810.2939558128534" width="204" height="158" rx="26" fill="#ffffff" stroke="#363e4b" stroke-width="2.2"/>
 <g fill="none" stroke="#363e4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1690" y="846.7939558128534" width="24" height="16.5" rx="3"/><path d="M1694.5 842.3L1694.7 840.3L1695.2 838.4L1696.1 836.7L1697.3 835.3L1698.7 834.2L1700.3 833.5L1702.0 833.3L1703.7 833.5L1705.3 834.2L1706.7 835.3L1707.9 836.7L1708.8 838.4L1709.3 840.3L1709.5 842.3"/><path d="M1694.5 842.3L1694.5 846.8"/><path d="M1709.5 842.3L1709.5 846.8"/><path d="M1702.0 852.8L1702.0 857.3"/></g>
-<text x="1702" y="894.2939558128534" text-anchor="middle" font-size="19.181034482758623" font-weight="500" fill="#1b1b1f">Credential proxy</text>
+<text x="1702" y="894.2939558128534" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Credential proxy</text>
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="917.2939558128534">The agent never sees the</tspan><tspan x="1702" y="934.2939558128534">passwords</tspan></text>
 </g><g class="n" data-id="claude" >
 <rect class="hit" x="1600" y="1753.9546846717708" width="204" height="158" rx="26" fill="#ffffff" stroke="#a80001" stroke-width="2.2"/>

@@ -39,7 +39,7 @@
 </g><g class="n" data-id="store.reports" >
 <rect class="hit" x="1600" y="1987.7942652961715" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1699" cy="2022.7942652961715" rx="12" ry="12"/><path d="M1707.7 2031.5L1717.0 2040.8"/><path d="M1693.8 2022.8L1693.8 2027.3"/><path d="M1699.0 2016.8L1699.0 2028.8"/><path d="M1704.3 2020.5L1704.3 2027.3"/></g>
-<text x="1702" y="2071.7942652961715" text-anchor="middle" font-size="19.181034482758623" font-weight="500" fill="#1b1b1f">Reports database</text>
+<text x="1702" y="2071.7942652961715" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Reports database</text>
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="2094.7942652961715">Sales history</tspan><tspan x="1702" y="2111.7942652961715">BigQuery</tspan></text>
 </g><g class="n" data-id="customer" >
 <rect class="hit" x="0" y="1666.7917568612822" width="204" height="158" rx="26" fill="#ffffff" stroke="#29777d" stroke-width="2.2"/>

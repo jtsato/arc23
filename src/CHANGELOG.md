@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 65
+
+- In Sketch, a long title of a box breaks into up to three lines, between words, and its letters no longer get smaller. The copies to Excalidraw and draw.io do the same
+- A title that needs more than three lines ends in an ellipsis. The whole title shows with the mouse over the box or with the keyboard on it, at any zoom, and by touch in **Properties**
+
 ## 64
 
 - A long title of the drawing or name of the frame breaks into lines, between words, instead of being cut. The frame grows to show them all, on the screen, in the images and in the copies to Excalidraw and draw.io

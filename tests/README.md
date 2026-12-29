@@ -70,7 +70,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `box-names` | A new box whose title would take the name of another |
 | `center` | The drawing in the middle after each change, Auto-arrange and what it says, and the zoom menu |
 | `accessible-names` | The name of each box and of the zoom has the text seen in them |
-| `box-label` | The label with the texts of a box below 50% of zoom: its place, `Esc`, the pointer over it, and when it does not show |
+| `box-label` | The label with the texts of a box below 50% of zoom, and at any zoom for a title that is cut in Sketch: its place, `Esc`, the pointer over it, and when it does not show |
 | `empty-level` | What an empty level says on screen, and that no image or copy has it |
 | `pinch` | Two fingers with each tool, on the background and on a box. Only in Chromium, which can send real touches |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
@@ -139,6 +139,7 @@ The styles, with their legends and options.
 
 | File | What it checks |
 | --- | --- |
+| `box-titles` | The long titles of the boxes of Sketch, in lines of the normal size, on the screen, in the images and in the copies |
 | `classic-legend` | The five bands of the legend of C4 Classic, at the right in the images, and the six rows in draw.io |
 | `classic` | The colors of C4 Classic |
 | `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |

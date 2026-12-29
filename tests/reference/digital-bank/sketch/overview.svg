@@ -18,9 +18,9 @@
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="28">Accounts, cards and</tspan><tspan x="502" y="45">transfers in one app</tspan></text>
 <text x="502" y="64" text-anchor="middle" font-size="13" fill="#00245a">12 parts inside</text></g><g class="n" data-id="payments" >
 <rect class="hit" x="800" y="-188" width="204" height="158" rx="26" fill="#fafafa" stroke="#a80001" stroke-width="2.2"/>
-<g fill="none" stroke="#a80001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M899.0 -162.0L888.5 -162.0L888.5 -136.5L914.0 -136.5L914.0 -147.0"/><path d="M905.0 -163.5L915.5 -163.5L915.5 -153.0"/><path d="M915.5 -163.5L900.5 -148.5"/></g>
-<text x="902" y="-104" text-anchor="middle" font-size="13.343328335832084" font-weight="500" fill="#1b1b1f">Instant Payment Network</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="-81">Settles transfers between</tspan><tspan x="902" y="-64">banks</tspan></text>
+<g fill="none" stroke="#a80001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M899.0 -166.0L888.5 -166.0L888.5 -140.5L914.0 -140.5L914.0 -151.0"/><path d="M905.0 -167.5L915.5 -167.5L915.5 -157.0"/><path d="M915.5 -167.5L900.5 -152.5"/></g>
+<text x="902" y="-109" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="902">Instant Payment</tspan><tspan x="902" dy="24">Network</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="-64">Settles transfers between</tspan><tspan x="902" y="-47">banks</tspan></text>
 </g><g class="n" data-id="cardNetwork" >
 <rect class="hit" x="0" y="139" width="204" height="158" rx="26" fill="#fafafa" stroke="#a80001" stroke-width="2.2"/>
 <g fill="none" stroke="#a80001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M99.0 165.0L88.5 165.0L88.5 190.5L114.0 190.5L114.0 180.0"/><path d="M105.0 163.5L115.5 163.5L115.5 174.0"/><path d="M115.5 163.5L100.5 178.5"/></g>
@@ -29,7 +29,7 @@
 </g><g class="n" data-id="messages" >
 <rect class="hit" x="800" y="30" width="204" height="158" rx="26" fill="#fafafa" stroke="#a80001" stroke-width="2.2"/>
 <g fill="none" stroke="#a80001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M899.0 56.0L888.5 56.0L888.5 81.5L914.0 81.5L914.0 71.0"/><path d="M905.0 54.5L915.5 54.5L915.5 65.0"/><path d="M915.5 54.5L900.5 69.5"/></g>
-<text x="902" y="114" text-anchor="middle" font-size="19.181034482758623" font-weight="500" fill="#1b1b1f">Message Provider</text>
+<text x="902" y="114" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Message Provider</text>
 <text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="137">Push, SMS and email</tspan></text>
 </g><g class="legend-icon" data-kind="person" fill="none" stroke="#29777d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="327.8333333333333" rx="3.75" ry="3.75"/><path d="M4.9 339.5L5.1 338.2L5.6 337.0L6.5 335.9L7.6 334.9L8.9 334.2L10.4 333.8L12.0 333.7L13.6 333.8L15.1 334.2L16.4 334.9L17.5 335.9L18.4 337.0L18.9 338.2L19.1 339.5"/></g><text x="29" y="337" font-size="15" fill="#3d3d45">People</text><g class="legend-icon" data-kind="system" fill="none" stroke="#00245a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="101.26666666666667" y="324.5" width="16.666666666666668" height="5.833333333333334" rx="3"/><rect x="101.26666666666667" y="333.6666666666667" width="16.666666666666668" height="5.833333333333334" rx="3"/><path d="M104.6 327.4L106.3 327.4"/><path d="M104.6 336.6L106.3 336.6"/></g><text x="126.6" y="337" font-size="15" fill="#3d3d45">System</text><g class="legend-icon" data-kind="external" fill="none" stroke="#a80001" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M205.5 325.3L199.7 325.3L199.7 339.5L213.9 339.5L213.9 333.7"/><path d="M208.9 324.5L214.7 324.5L214.7 330.3"/><path d="M214.7 324.5L206.4 332.8"/></g><text x="224.2" y="337" font-size="15" fill="#3d3d45">External</text>
 </svg>
