@@ -282,7 +282,7 @@
     const d = drawing.getBoundingClientRect(),
       panel = $('change-cloud').getBoundingClientRect(),
       free = freePart(),
-      { content } = state.scene;
+      { fitArea: content } = state.scene;
     // the drawing is hidden, with only the code on the screen
     if (!d.width || !panel.width) return null;
     if (isSheet(panel, d)) free.bottom = Math.max(free.bottom, d.bottom - panel.top + 8);
@@ -411,5 +411,5 @@
   });
   listOptions();
 
-  Object.assign(editor, { canChangeCloud, changeCloud, checkChangeCloud, levelView });
+  Object.assign(editor, { canChangeCloud, changeCloud, checkChangeCloud, levelView, isFreeFit });
 })(globalThis.Arc23);

@@ -179,7 +179,7 @@ test('with Select, the entering that a click on the panel asked for plays whole'
   expect(seen.find(s => s.level === 'Beta')?.ms, 'when the level changed').toBe(335);
 });
 
-// with the code folded and 1000 of width, the boxes of the row are from 153 to 982, at 317 to 414 of height, and the
+// with the code folded and 1000 of width, the boxes of the row are from 148 to 987, at 317 to 414 of height, and the
 // panel of Select comes from 716 to 988. A click there on a box moves the drawing away from under the pointer
 const NARROW = 1000;
 async function twoClicks(editor, first, second, { click = 'click', before } = {}) {
@@ -219,7 +219,7 @@ for (const [click, hasTouch] of [
     test.use({ hasTouch });
 
     test('on the background beside the box stays there', async ({ editor }) => {
-      await twoClicks(editor, ...spots(editor, 'Full', -5, ([x, y]) => [x + 20, y]), { click });
+      await twoClicks(editor, ...spots(editor, 'Full', -5, ([x, y]) => [x + 13, y]), { click });
       expect(await editor.level()).toBe('Overview');
       await expect(editor.panel).toBeHidden();
     });

@@ -556,6 +556,22 @@ for (const [width, height, cloud, theme] of [
     expect(near(await view(e), closed)).toBe(true);
   });
 
+test('a fitted drawing stays clear of the panel when the window changes size', { tag: '@browsers' }, async ({ editor: e }) => {
+  await e.page.setViewportSize({ width: 1440, height: 900 });
+  await e.open(BANK);
+  await e.page.locator('#screen-diagram').click();
+  await e.enter('Digital Bank');
+  await e.page.keyboard.press('Shift+1');
+  await change(e, 'AWS');
+  await expect(panel(e)).toBeVisible();
+  await expect.poll(() => allShow(e)).toBe(true);
+  const width = () => e.drawing.evaluate(d => d.clientWidth),
+    before = await width();
+  await e.page.setViewportSize({ width: 1240, height: 820 });
+  await expect.poll(width).not.toBe(before);
+  await expect.poll(() => allShow(e)).toBe(true);
+});
+
 test('another level fits beside the panel also when the path of levels takes one more line', async ({ editor: e }) => {
   await e.page.setViewportSize({ width: 390, height: 844 });
   await openEmpty(e, 'a = system "A system with quite a long name" {\n  b = database "B" "" "Oracle"\n  c = service "C"\n  c -> b\n}\n');

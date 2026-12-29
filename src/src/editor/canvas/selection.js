@@ -317,12 +317,18 @@
   // the area of something of the drawing: its left, top, right and bottom
   const boxArea = n => [n.x, n.y, n.x + sizeOf(n)[0], n.y + sizeOf(n)[1]];
 
-  // the view closest to this one in which the whole area shows in the free part of the canvas, with a gap around it
+  // the view closest to this one in which the whole area shows in the free part of the canvas, with a gap around it. A
+  // fitted drawing already shows all, and does not move when a box at its edge gets the focus
   const viewShowing = (area, [x, y, w, h]) => {
     const k = w / drawing.clientWidth,
       { left, top, right, bottom } = freePart(),
-      // an area larger than the free part shows its beginning
-      move = (at, from, to, start, end) => Math.min(from - 20 - start * k, Math.max(to + 20 - end * k, at));
+      gap = isFitted([x, y, w, h]) ? state.scene.margin : 20,
+      // an area larger than the free part shows its beginning. One that only fits with a smaller gap shows whole, with it
+      move = (at, from, to, start, end) => {
+        const rest = ((end - start) * k - (to - from)) / 2,
+          around = rest < 0 ? gap : Math.min(gap, rest);
+        return Math.min(from - around - start * k, Math.max(to + around - end * k, at));
+      };
     return [
       move(x, area[0], area[2], left, drawing.clientWidth - right),
       move(y, area[1], area[3], top, drawing.clientHeight - bottom),
@@ -373,11 +379,17 @@
 
   const comesBack = () => !!raised?.home && sameView(headedTo(), raised.at);
 
+  // where the screen is or is going to, without what the panel over the drawing moved it
+  const homeView = () => (comesBack() ? raised.home : headedTo());
+
+  // the panel is over the drawing, and the person moved the screen after it opened
+  const isMovedUnderPanel = () => !!raised && !comesBack();
+
   // The panel, what is in it or the drawing changed. The screen moves only at the end of the task: a command may close the
   // panel and go somewhere else, or draw again and choose another box, and only where it all ends counts.
   // chosen: the person chose something. redrawn: whoever draws again may fit the drawing to the screen after it.
-  // refitted: the tool has just fitted it
-  function followPanel({ chosen = false, redrawn = false, refitted = false } = {}) {
+  // refitted: the tool has just fitted it. kept: the area changed size, and the screen stays where the person left it
+  function followPanel({ chosen = false, redrawn = false, refitted = false, kept = false } = {}) {
     if (!following) {
       following = {};
       queueMicrotask(settlePanel);
@@ -385,10 +397,11 @@
     if (chosen) following.chosen = true;
     if (redrawn) following.before ||= headedTo();
     if (refitted) following.fit = headedTo();
+    if (kept) following.kept = headedTo();
   }
 
   const settlePanel = () => {
-    const { chosen, before, fit } = following,
+    const { chosen, before, fit, kept } = following,
       heading = headedTo();
     following = null;
     if (!drawing.clientWidth || !state.scene) return;
@@ -409,6 +422,8 @@
       growth = new ResizeObserver(() => followPanel());
       growth.observe($('panel'));
     }
+    // raised stays as it was, which is how a later change of the panel knows that the person moved the screen
+    if (raised && kept && !chosen && sameView(kept, heading)) return;
     const opened = !raised;
     if (opened || fitted) raised = { home: heading, at: heading };
     else if (!sameView(heading, raised.at)) {
@@ -517,6 +532,8 @@
     boxes,
     sizeOf,
     boxTheFrame,
+    homeView,
+    isMovedUnderPanel,
     sceneBox,
     boxElement,
     nearestBox,

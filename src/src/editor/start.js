@@ -84,14 +84,23 @@
 
   hot?.ready ? hot.ready(start) : start(hot?.data);
 
+  // Draws again for the size of now. A drawing that was fitted is fitted again; one that the person moved or zoomed keeps
+  // the zoom and what is in the middle.
   // A hidden drawing has no usable dimensions. On reveal, build synchronously before a command uses the scene,
   // and record the dimensions so the observer cannot later replace that command's view.
   const prepareVisibleDrawing = () => {
     const width = area.clientWidth, height = area.clientHeight;
     if (!width || !height || !state.model) return false;
+    // a change of level in the middle of its way arrives first
+    if (state.arrive) editor.stopAnimation();
+    const view = editor.homeView(),
+      fitted = editor.isLeftFitted(view),
+      moved = editor.isMovedUnderPanel();
     lastWidth = width;
     lastHeight = height;
     build();
+    animateTo(fitted ? editor.levelView() : editor.viewForNow(view), 0);
+    if (moved && !fitted) editor.followPanel({ kept: true });
     return true;
   };
   editor.prepareVisibleDrawing = prepareVisibleDrawing;
@@ -99,12 +108,7 @@
   const resizeObserver = new ResizeObserver(() => {
     const width = area.clientWidth, height = area.clientHeight;
     if (!width || !height || !state.model) return;
-    if (Math.abs(width - lastWidth) > 1 || Math.abs(height - lastHeight) > 1) {
-      // already drawn for this size: the path of levels took a line more or less, and the window did not change
-      const drawn = state.scene?.size[0] === width && state.scene.size[1] === height;
-      prepareVisibleDrawing();
-      animateTo(drawn ? editor.levelView() : state.scene.bounds, 0);
-    }
+    if (Math.abs(width - lastWidth) > 1 || Math.abs(height - lastHeight) > 1) prepareVisibleDrawing();
   });
 
   resizeObserver.observe(area);

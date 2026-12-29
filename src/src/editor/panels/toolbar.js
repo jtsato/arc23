@@ -152,7 +152,8 @@
   // the observer fits these before they show: to measure them here too only makes the page open later
   putTypes(GENERIC);
   // the names of the two commands change the width of #controls, so a change of #controls alone does not choose them again:
-  // an observer that changes what it observes is an error in the page
+  // an observer that changes what it observes is an error in the page. A change of #canvas is safe: the names do not change
+  // its size, and #controls is inside it, so the browser still delivers that change in the same frame
   const sizes = new ResizeObserver(entries => fitToolbar(entries.some(e => e.target === $('canvas'))));
   sizes.observe($('canvas'));
   // its width changes with the language

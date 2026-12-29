@@ -54,8 +54,16 @@
     nameZoom();
   };
 
-  const setView = v => {
+  // The scene that was open when the view was chosen: a view is of the area that this scene was made for. Setting the same
+  // view again after a new drawing, as when the theme changes, does not choose another one
+  let viewScene = null;
+  const headTo = v => {
+    if (v !== heading && v !== state.view) viewScene = state.scene;
     heading = v;
+  };
+
+  const setView = v => {
+    headTo(v);
     showView(v);
   };
 
@@ -96,7 +104,7 @@
       done && done();
       return;
     }
-    heading = to;
+    headTo(to);
     const a = state.view,
       t0 = performance.now(),
       f = t => {
@@ -203,7 +211,11 @@
     ];
   }
 
-  const fitView = () => frameView(state.scene.content, !$('panel').hidden && !isNarrow());
+  // The last view that the tool chose to fit the drawing. It still counts as fitted when the area has another size and the
+  // drawing was not made for it yet, or when it was made again without fitting it, as when the theme changes
+  let lastFit = null;
+
+  const fitView = () => (lastFit = frameView(state.scene.fitArea, !$('panel').hidden && !isNarrow()));
 
   // Fits the drawing at once, by the tool and not by the person: with the panel over the drawing, this is known by it, also
   // when no new drawing comes with it
@@ -212,11 +224,51 @@
     editor.followPanel({ refitted: true });
   };
 
-  // true while the person has not changed the zoom or the position of the screen
-  const isFitted = () =>
-    [state.scene.bounds, frameView(state.scene.content, true)].some(q =>
-      q.every((v, i) => Math.abs(v - state.view[i]) < 1),
-    );
+  const isNear = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1);
+
+  // true while the person has not changed the zoom or the position of the screen. It compares with the views of the area
+  // that the scene was made for, so it is still right after the area changes size and before the drawing is made again
+  const isFitted = (view = state.view) => state.scene.fits.some(q => isNear(q, view));
+
+  // the same, also for a view that the tool fitted before the last drawing
+  const isLeftFitted = view => isFitted(view) || editor.isFreeFit() || (!!lastFit && isNear(lastFit, view));
+
+  // the middle of the part of an area that the toolbar and the legend leave, in pixels
+  const middleOf = ({ size: [width, height], margins: [left, top, bottom] }) => [
+    (left + width - rightRoom(false)) / 2,
+    (top + height - bottom) / 2,
+  ];
+
+  // For the area of now, the view with the same zoom as this one, which may be of another area, and the same point in the
+  // middle
+  const viewForNow = view => {
+    const area = viewScene || state.scene,
+      unit = view[2] / area.size[0],
+      [x, y] = middleOf(area),
+      [toX, toY] = middleOf(state.scene),
+      [width, height] = state.scene.size;
+    return [view[0] + (x - toX) * unit, view[1] + (y - toY) * unit, width * unit, height * unit];
+  };
+
+  // The room around the drawing on the screen, in units of it: FIT_MARGIN pixels, or what the ring of the focus needs around
+  // a box at the edge, of which RING_GAP pixels may be of the gap before the toolbar. The 20 units that the layout leaves,
+  // which the images use, are fewer pixels in a drawing seen from far, and there they stay
+  const LAYOUT_MARGIN = 20,
+    FIT_MARGIN = 8,
+    RING_ROOM = 16,
+    RING_GAP = 4;
+  const fitMargin = ([, , w, h], room) => {
+    const zooms = [w, h].flatMap((side, i) => {
+        const inner = side - 2 * LAYOUT_MARGIN;
+        return [(room[i] - 2 * FIT_MARGIN) / inner, (room[i] + 2 * RING_GAP) / (inner + 2 * RING_ROOM)];
+      }),
+      zoom = Math.min(...zooms, 1.5);
+    return zoom > 0 ? Math.min(LAYOUT_MARGIN, Math.max(FIT_MARGIN / zoom, RING_ROOM - RING_GAP / zoom)) : LAYOUT_MARGIN;
+  };
+  const withMargin = ([x, y, w, h], margin) => {
+    const less = LAYOUT_MARGIN - margin;
+    return [x + less, y + less, w - 2 * less, h - 2 * less];
+  };
 
   // The name of the drawing and the path of levels come first in the bar, then the names of the styles, then the logo.
   // The styles show their names, and the logo shows, only if that does not change the height of the bar, nor wrap or cut
@@ -340,6 +392,7 @@
   function build() {
     // a slide ends here: whoever draws again keeps state.view, which would be a point of the way
     endSlide();
+    if (state.scene && isLeftFitted(editor.homeView())) lastFit = editor.homeView();
     editor.followPanel({ redrawn: true });
     showBar();
     // Measure the drawing as it would be in the split, even while code-only hides the canvas.
@@ -367,13 +420,18 @@
       freeHeight = Math.max(hasBands() ? 0.05 : 80, height - top - bottom);
     state.scene = sceneFor(freeWidth, freeHeight);
     state.scene.level = state.level;
+    state.scene.margin = fitMargin(state.scene.bounds, [freeWidth, freeHeight]);
+    // the copies place the legend by content, so it keeps the margin of the layout
     state.scene.content = state.scene.bounds;
+    state.scene.fitArea = withMargin(state.scene.bounds, state.scene.margin);
     state.scene.margins = [left, top, bottom];
     // the area it was made for
     state.scene.size = [width, height];
     // and the part of it that is free for the drawing
     state.scene.room = [freeWidth, freeHeight];
-    state.scene.bounds = frameView(state.scene.content);
+    state.scene.bounds = frameView(state.scene.fitArea);
+    // the views that count as fitted: without the panel and with it
+    state.scene.fits = [state.scene.bounds, frameView(state.scene.fitArea, true)];
     if (hiddenCanvas) document.querySelector('main').classList.add('screen-code-only');
     editor.keepFocus(() => {
       drawing.innerHTML =
@@ -498,6 +556,8 @@
     fitView,
     refit,
     isFitted,
+    isLeftFitted,
+    viewForNow,
     build,
     toScene,
     zoomBy,

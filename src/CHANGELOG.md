@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 74
+
+- A drawing fitted to the screen takes more of its room, with a small margin
+- Moving the divider of the code or resizing the window keeps the zoom you set and what is in the middle. A drawing that was fitted is fitted again, also beside the panel of the cloud
+
 ## 73
 
 - While a box is dragged, a gray dashed outline marks the place it left. Dropping it back there changes nothing: not the text, not the saved drawing, not the undo history
