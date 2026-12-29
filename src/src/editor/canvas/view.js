@@ -18,24 +18,27 @@
   nameZoom();
   onLanguage(nameZoom);
 
-  // Beside the code or on a small screen, the names would take the room of the legend, whose rows then take types off the
-  // toolbar. Auto-arrange is an icon there, and Clear positions too where its name, by the language and the font, leaves
-  // too little room beside the group. The name stays in the button, unseen
+  // The two names would take the room of the legend, whose rows then take types off the toolbar. Auto-arrange is an icon
+  // beside the code or on a small screen. Clear positions is one too on a phone, and wherever its name would make the
+  // legend taller: this is measured, for it depends on the language, the font and the style. The name stays, unseen
   const fitPositions = () => {
     const width = $('canvas').clientWidth,
-      show = (id, key, icon) =>
-        ($(id).innerHTML = icon ? `${interfaceIcon(icon)}<span class="only-read">${escapeXml(t(key))}</span>` : escapeXml(t(key)));
-    show('organize', 'bar.organize', width <= 960 && 'grid');
-    show('auto-arrange', 'bar.arrange', width <= 540 && 'boxes');
-    // 440 px keep the five bands of C4 Classic in two rows, also in Verdana. Up to 760 the legend is above the group, and
-    // 240 are for undo and redo with a short legend
-    if (width <= 960 && width - $('controls').offsetWidth < (width > 760 ? 440 : 240)) show('auto-arrange', 'bar.arrange', 'boxes');
+      clear = $('auto-arrange').classList,
+      legendHeight = icon => {
+        clear.toggle('as-icon', icon);
+        controlsWidth();
+        return $('legend').offsetHeight;
+      };
+    $('organize').classList.toggle('as-icon', width <= 960);
+    const least = legendHeight(true);
+    if (width <= 540) return;
+    // up to 760 the legend is above the group, and 240 px are for undo and redo with a short legend
+    if (legendHeight(false) > least || (width <= 760 && width - $('controls').offsetWidth < 240)) legendHeight(true);
   };
-  const fitObserver = new ResizeObserver(() => requestAnimationFrame(fitPositions));
-  fitObserver.observe($('canvas'));
-  // the names change of width with the language and the font
-  fitObserver.observe($('controls'));
-  onLanguage(fitPositions);
+
+  // the legend ends where the group at the right starts. Rounded up: offsetWidth may round down, over the gap
+  const controlsWidth = () =>
+    $('canvas').style.setProperty('--controls-width', Math.ceil($('controls').getBoundingClientRect().width) + 'px');
 
   const showView = v => {
     state.view = v;
@@ -481,6 +484,8 @@
     curvesArrows,
     setCurvedArrows,
     legendSpace,
+    fitPositions,
+    controlsWidth,
     setView,
     headedTo,
     animateTo,

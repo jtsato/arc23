@@ -22,6 +22,8 @@
     withoutAccents,
     markedList,
     legendSpace,
+    fitPositions,
+    controlsWidth,
   } = editor;
 
   const TOOL_ICONS = { hand: 'open-hand', select: 'pointer', connect: 'arrow', more: 'dots', client: 'screen-and-phone' },
@@ -102,8 +104,7 @@
       const tighten = on => $('tools').classList.toggle('tight', on);
       $('tools').classList.toggle('low', low);
       tighten(false);
-      // the legend ends where the group at the right starts. Rounded up: offsetWidth may round down, over the gap
-      $('canvas').style.setProperty('--controls-width', Math.ceil($('controls').getBoundingClientRect().width) + 'px');
+      controlsWidth();
       legendSpace();
       types.forEach(b => (b.hidden = false));
       if (!low && spills()) {
@@ -112,6 +113,8 @@
       }
       leaves.every(k => spills() && (types.find(b => idOf(b) === k).hidden = true));
     };
+    $('tools').classList.remove('low', 'tight');
+    fitPositions();
     fit(false);
     if (spills() || $('history').getBoundingClientRect().top < bar.getBoundingClientRect().bottom) fit(true);
     bar.setAttribute('aria-orientation', isNarrow() ? 'horizontal' : 'vertical');

@@ -219,11 +219,24 @@
   display: grid;
   place-items: center;
 }
-#controls span {
+#controls > span {
   width: 1px;
   height: 22px;
   background: var(--rule);
   margin: 0 4px;
+}
+/* a command that shows its name or, with little room, its icon. Both stay in the button, so that a click is not lost */
+#controls button:not(.as-icon) > .icon:has(+ span) {
+  position: absolute;
+  visibility: hidden;
+}
+#controls .as-icon > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 #zoom-level {
   min-width: 58px !important;

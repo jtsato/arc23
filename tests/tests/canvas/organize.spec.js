@@ -63,10 +63,10 @@ test('the position commands become icons by the room of the drawing, and keep th
   const { page } = editor;
   await editor.open(flow);
   await editor.hideCode();
-  for (const [width, ...icons] of [[961, 0, 0], [960, 1, 0], [800, 1, 1], [720, 1, 0], [560, 1, 1], [360, 1, 1], [961, 0, 0]]) {
+  for (const [width, ...icons] of [[961, 0, 0], [960, 1, 0], [720, 1, 0], [560, 1, 1], [360, 1, 1], [961, 0, 0]]) {
     await page.setViewportSize({ width, height: 800 });
     for (const [i, name] of ['Auto-arrange', 'Clear positions'].entries()) {
-      await expect(editor.button(name).locator('svg'), `${name} at ${width}`).toHaveCount(icons[i]);
+      await expect(editor.button(name).locator('svg').filter({ visible: true }), `${name} at ${width}`).toHaveCount(icons[i]);
       await expect(editor.button(name)).toHaveAccessibleName(name);
     }
   }
@@ -91,5 +91,27 @@ test('Auto-arrange works without hints in either theme and with every toolbar cl
       await page.keyboard.press('Control+z');
       expect(await editor.text()).toBe(original);
     }
+  }
+});
+
+// the drawing is made again in the middle of the press: with the button written again, WebKit gives no click
+test('a press on Clear positions right after typing is not lost', { tag: '@browsers' }, async ({ editor }) => {
+  const { page } = editor;
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await editor.open(flow);
+  await editor.enter('Application');
+  for (const [wait, hold] of [[0, 300], [150, 100], [200, 200]]) {
+    const b = await editor.button('Clear positions').boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await editor.code.focus();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('// more');
+    await page.waitForTimeout(wait);
+    await page.mouse.down();
+    await page.waitForTimeout(hold);
+    await page.mouse.up();
+    await expect.poll(() => editor.text(), `${wait} + ${hold}`).not.toContain('jobs below api');
+    await editor.open(flow);
+    await editor.enter('Application');
   }
 });
