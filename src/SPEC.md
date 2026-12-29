@@ -44,6 +44,7 @@ Boxes arrange themselves, horizontally or vertically, whichever fits better. Wit
 - In C4 and C4 Classic, the arrow between two aligned boxes is straight, through the middle, and the others of that side spread around it. Several between the same two aligned boxes are straight and parallel.
 - A hint never takes a box out of the frame or into it. An outer box that would land on the frame or on another outer box goes to the nearest free place.
 - In the landscape, a position between a box inside and one outside keeps the row or the column, and never crosses the frame. An inside box placed by an outer one is read the other way around. The panel says what is drawn, and the text changes only with the next position changed there.
+- Two or more outer boxes on the same side of the frame, at the same distance from it, stay together with the normal gap, in the middle of the side, in the order of what they connect to. An outer box and the ones placed beside it by hints move as one. If that adds a crossing, spoils a text or makes the frame grow more than 30 px on a side, they go to the middle of what they connect to, and if that does too, each one goes to its own place. An outer box placed beside an inner one keeps its place, and the others leave it free.
 - Contradicting hints give an error with the line numbers.
 
 ## Styles

@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 69
+
+- Boxes on the same side of a frame stay together, with the normal gap, in the middle of that side, instead of one in each corner. It holds for two or more boxes, on the four sides, in every style, and after dragging a box beside another
+- When the middle would make arrows cross or spoil a text, the boxes stay together near what they connect to, or as before. A position in the text is always respected
+
 ## 67
 
 - Inside an empty box, a neighbor that was dragged to the other side can be dragged back to its place. Dropping it there removes the position from the text, and the drawing is again as it was
