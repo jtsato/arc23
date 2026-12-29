@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 67
+
+- Inside an empty box, a neighbor that was dragged to the other side can be dragged back to its place. Dropping it there removes the position from the text, and the drawing is again as it was
+
 ## 66
 
 - In Sketch, an integration shows as **Component** in the legend, with the color of Component, and no longer as External. Its box keeps the plug icon

@@ -65,6 +65,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | File | What it checks |
 | --- | --- |
 | `any-box` | Opening any box with a double click or `Enter`, even with nothing inside |
+| `automatic-place` | Dragging a neighbor of an empty box back to its automatic place, with the text and the drawing as before |
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system |
 | `box-names` | A new box whose title would take the name of another |
