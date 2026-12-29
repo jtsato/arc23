@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 73
+
+- While a box is dragged, a gray dashed outline marks the place it left. Dropping it back there changes nothing: not the text, not the saved drawing, not the undo history
+- With the code open or on a small screen, **Auto-arrange** is an icon, so the legend and the toolbar keep their room
+
 ## 72
 
 - **Auto-arrange** positions the loose boxes of the open level without removing your manual positions. **Clear positions** removes positions and direction as before. One undo reverses either command

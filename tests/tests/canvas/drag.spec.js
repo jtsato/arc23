@@ -17,6 +17,72 @@ test('dragging writes the position, and Automatic undoes it', { tag: '@browsers'
   expect(await editor.text()).toBe(AGENT);
 });
 
+for (const theme of ['light', 'dark'])
+  test(`the place that the box left is marked, and dropping there changes nothing, ${theme}`, { tag: '@browsers' }, async ({ editor }) => {
+    const { page } = editor;
+    await editor.open(AGENT);
+    await editor.hideCode();
+    await editor.enter(SYSTEM);
+    if ((await page.locator('html').getAttribute('data-theme')) !== theme) await page.locator('#theme').click();
+    await editor.useSelect();
+    const origin = editor.drawing.locator('#overlay .origin'),
+      box = editor.box('Memory'),
+      b = await box.boundingBox(),
+      other = await editor.box('Timers').boundingBox(),
+      from = [b.x + b.width / 2, b.y + b.height * 0.3],
+      saved = () => page.evaluate(() => [JSON.stringify(localStorage), Arc23.editor.undoStack.length]),
+      before = await saved();
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(other.x + other.width / 2, other.y + other.height * 1.9, { steps: 5 });
+    await expect(origin).toHaveCount(1);
+    const mark = await origin.boundingBox();
+    expect(Math.abs(mark.x + mark.width / 2 - b.x - b.width / 2)).toBeLessThan(3);
+    expect(Math.abs(mark.y + mark.height / 2 - b.y - b.height / 2)).toBeLessThan(3);
+    // back, but not to the exact point
+    await page.mouse.move(from[0] + b.width * 0.12, from[1] + b.height * 0.12, { steps: 5 });
+    await expect(origin).toHaveCount(1);
+    await page.mouse.up();
+    await expect(origin).toHaveCount(0);
+    expect(await editor.text()).toBe(AGENT);
+    expect(await saved()).toEqual(before);
+    const after = await box.boundingBox();
+    expect([after.x, after.y]).toEqual([b.x, b.y]);
+  });
+
+// the offsets, in units of the drawing, are near other slots: beside a neighbor, in a new column and, of an outer box, on
+// the same side
+test('dropping a box over the place that it left writes nothing, also with another slot near', { tag: '@browsers' }, async ({ editor }) => {
+  const { page } = editor;
+  await editor.open(AGENT);
+  await editor.hideCode();
+  await editor.enter(SYSTEM);
+  await editor.useSelect();
+  const look = () => page.evaluate(() => [JSON.stringify(localStorage), Arc23.editor.undoStack.length, Arc23.editor.state.scene.nodes.map(n => [n.id, n.x, n.y])]),
+    before = await look(),
+    ids = before[2].map(n => n[0]);
+  for (const [name, dx, dy] of [
+    ['worker', 0, -12],
+    ['run', 10, 10],
+    ['outbox', 0, 20],
+    ['memory', 45, 0],
+    ['scheduler', -45, 0],
+    ['sources', 12, -8],
+  ]) {
+    const id = ids.find(i => i === name || i.endsWith('.' + name)),
+      b = await editor.drawing.locator(`.n[data-id="${id}"]`).boundingBox(),
+      scale = await editor.drawing.evaluate(s => s.getScreenCTM().a),
+      [x, y] = [b.x + b.width / 2, b.y + b.height * 0.3];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 90, y + 60, { steps: 4 });
+    await page.mouse.move(x + dx * scale, y + dy * scale, { steps: 4 });
+    await page.mouse.up();
+    expect(await editor.text(), name).toBe(AGENT);
+    expect(await look(), name).toEqual(before);
+  }
+});
+
 test('a small move and Esc leave everything as it was', async ({ editor }) => {
   await editor.open(AGENT);
   await editor.enter(SYSTEM);

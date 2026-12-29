@@ -203,12 +203,22 @@
     return grown;
   }
 
-  // The origin rectangle, drawn as a dashed frame so it does not count as a destination.
-  // It stays under the pointer and is preserved even after other slots are found.
+  // The place that the dragged box left, marked while it is in the air
   const originRect = () => {
-    if (!state.drag) return '';
-    const size = sizeOf(state.drag.box);
-    return `<rect x="${state.drag.box.x - 6}" y="${state.drag.box.y - 6}" width="${size.width + 12}" height="${size.height + 12}" rx="24" fill="none" stroke="#777777" stroke-width="4" stroke-dasharray="14 10"/>`;
+    const { x, y } = state.drag.box,
+      [w, h] = sizeOf(state.drag.box);
+    return `<rect class="origin" x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 12}" rx="24" fill="none" stroke="#777777" stroke-width="4" stroke-dasharray="14 10"/>`;
+  };
+
+  // With its middle still over the place that it left, the box goes back there and the text stays, even with a slot near.
+  // The slots of an outer box can be over that place: there one counts when the box is off the origin and clearly nearer
+  // to the slot
+  const backToOrigin = (slot, dx, dy) => {
+    const { box } = state.drag,
+      [w, h] = sizeOf(box),
+      away = Math.hypot(dx, dy);
+    if (Math.abs(dx) > w / 2 || Math.abs(dy) > h / 2) return false;
+    return !(box.ext && away > 30 && Math.hypot(slot.x - box.x - dx, slot.y - box.y - dy) < away * 0.75);
   };
 
   const cancelDrag = () => {
@@ -469,10 +479,9 @@
         dx = a - state.drag.from[0],
         dy = b - state.drag.from[1];
       state.drag.element.setAttribute('transform', `translate(${dx} ${dy})`);
-      // Record the origin so that a return to it can be detected on release.
-      state.origin = state.origin || { x: state.drag.box.x, y: state.drag.box.y };
       const d = (state.drag.owner = findOwner(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy, a, b)),
-        m = (state.drag.slot = d ? null : findSlot(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy));
+        found = d ? null : findSlot(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy),
+        m = (state.drag.slot = found && backToOrigin(found, dx, dy) ? null : found);
       const g = growFrame(m);
       // no room on screen for the new row: zooms out once, with the box still under the pointer
       if (m?.onEdge && !state.drag.zoomedOut) {
@@ -497,9 +506,9 @@
             r => [r.a, r.b].filter(i => i === x.id || i.startsWith(x.id + '.')).length === 1,
           ).length;
         drawOverlay(
-          d.refused
+          (d.refused
             ? ''
-            : `<rect x="${f[0] - 6}" y="${f[1] - 6}" width="${f[2] - f[0] + 12}" height="${f[3] - f[1] + 12}" rx="24" fill="${d.leaves ? 'none' : '#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`,
+            : `<rect x="${f[0] - 6}" y="${f[1] - 6}" width="${f[2] - f[0] + 12}" height="${f[3] - f[1] + 12}" rx="24" fill="${d.leaves ? 'none' : '#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`) + originRect(),
         );
         // it leaves the open level, or enters a box of it
         const key = d.refused
@@ -520,13 +529,12 @@
         return;
       }
       drawOverlay(
-        `${originRect()}` +
-          (m
-            ? `<rect x="${m.x}" y="${m.y}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>` +
-                (m.own || m.automatic
-                  ? ''
-                  : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
-            : ''),
+        (m
+          ? `<rect x="${m.x}" y="${m.y}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>` +
+              (m.own || m.automatic
+                ? ''
+                : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
+          : '') + originRect(),
       );
       toast(() => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), true);
       pointers.set(e.pointerId, q);
@@ -622,15 +630,6 @@
       else drawOverlay();
     } else if (had && type === 'pointerup' && state.press) {
       if (moved < 6) {
-        // If the drag returned to the origin rectangle, keep the original position without editing.
-        const backToOrigin = state.drag && state.drag.box && state.origin &&
-          Math.hypot(state.drag.box.x - state.origin.x, state.drag.box.y - state.origin.y) <= Math.max(state.drag.box.width, state.drag.box.height) / 2 + 6;
-        if (backToOrigin) {
-          cancelDrag();
-          state.press = null;
-          pointers.set(e.pointerId, q);
-          return;
-        }
         if (state.press.first) {
           askForTarget();
         } else if (state.press.again) Object.assign(opened, { time: performance.now(), press: presses });

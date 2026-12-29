@@ -18,21 +18,23 @@
   nameZoom();
   onLanguage(nameZoom);
 
-  // At phone widths the controls can share the bottom row with undo and redo. Keep both commands reachable.
+  // Beside the code or on a small screen, the names would take the room of the legend, whose rows then take types off the
+  // toolbar. Auto-arrange is an icon there, and Clear positions too where its name, by the language and the font, leaves
+  // too little room beside the group. The name stays in the button, unseen
   const fitPositions = () => {
-    const compact = $('canvas').clientWidth <= 540;
-    for (const [id, key, icon] of [['organize', 'bar.organize', 'grid'], ['auto-arrange', 'bar.arrange', 'boxes']]) {
-      const button = $(id);
-      if (compact) {
-        button.setAttribute('aria-label', t(key));
-        if (!button.firstElementChild) button.innerHTML = interfaceIcon(icon);
-      } else if (button.hasAttribute('aria-label')) {
-        button.removeAttribute('aria-label');
-        button.textContent = t(key);
-      }
-    }
+    const width = $('canvas').clientWidth,
+      show = (id, key, icon) =>
+        ($(id).innerHTML = icon ? `${interfaceIcon(icon)}<span class="only-read">${escapeXml(t(key))}</span>` : escapeXml(t(key)));
+    show('organize', 'bar.organize', width <= 960 && 'grid');
+    show('auto-arrange', 'bar.arrange', width <= 540 && 'boxes');
+    // 440 px keep the five bands of C4 Classic in two rows, also in Verdana. Up to 760 the legend is above the group, and
+    // 240 are for undo and redo with a short legend
+    if (width <= 960 && width - $('controls').offsetWidth < (width > 760 ? 440 : 240)) show('auto-arrange', 'bar.arrange', 'boxes');
   };
-  new ResizeObserver(fitPositions).observe($('canvas'));
+  const fitObserver = new ResizeObserver(() => requestAnimationFrame(fitPositions));
+  fitObserver.observe($('canvas'));
+  // the names change of width with the language and the font
+  fitObserver.observe($('controls'));
   onLanguage(fitPositions);
 
   const showView = v => {
