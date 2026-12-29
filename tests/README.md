@@ -157,6 +157,7 @@ Where the texts of the arrows go.
 | `arrow-text` | The space behind the text of an arrow, where its line never shows |
 | `frame-texts` | The text of an arrow that would fall on the border of the frame |
 | `gathered-texts` | The texts of two connections in one arrow, on the screen and in the copies |
+| `long-titles` | A long title of the drawing or name of the frame, in lines, on the screen, in the images and in the copies |
 
 ### `exports/`
 

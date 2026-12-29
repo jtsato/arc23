@@ -2,6 +2,15 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 64
+
+- A long title of the drawing or name of the frame breaks into lines, between words, instead of being cut. The frame grows to show them all, on the screen, in the images and in the copies to Excalidraw and draw.io
+- **Your drawing is safer.** The shop example no longer takes the place of a drawing: not with an error in the text, not with another tab open, and not when the browser fails to read the saved list
+- With the same drawing changed in two tabs, both versions are kept in **Open recent**, with a notice
+- The last edit is saved when the page is closed or loaded again right after it
+- When the browser refuses to save, a notice says so, and it asks before leaving with something not saved
+- Load again any tab opened before this version: it still saves in the old way
+
 ## 63
 
 - **Change cloud**: going to another level with the panel open, the whole drawing shows beside the panel, and no longer partly under its list
