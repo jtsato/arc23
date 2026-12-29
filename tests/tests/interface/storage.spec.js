@@ -317,6 +317,8 @@ test('what another tab changes while the question of the oldest waits is not los
   await expect(dialog).toContainText('“D7” will be removed');
   await dialog.getByRole('button', { name: 'Remove and continue' }).click();
   await expect(dialog).toBeHidden();
+  // the browser hides the dialog before it tells the page: the list is ready when the new drawing is open
+  await expect(editor.code).toHaveValue(/^title "My system"/);
   const list = await texts(editor.page);
   expect(list).toContain('title "D8"\na = web "Mine"\n');
   expect(list).not.toContain('title "D7"\n');
