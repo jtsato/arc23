@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 66
+
+- In Sketch, an integration shows as **Component** in the legend, with the color of Component, and no longer as External. Its box keeps the plug icon
+
 ## 65
 
 - In Sketch, a long title of a box breaks into up to three lines, between words, and its letters no longer get smaller. The copies to Excalidraw and draw.io do the same
