@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 63
+
+- **Change cloud**: going to another level with the panel open, the whole drawing shows beside the panel, and no longer partly under its list
+
 ## 62
 
 - **System Landscape**: with two or more systems at the top, the Overview has a frame around the company, named after the title of the diagram. Systems and loose boxes are inside; people and external systems stay outside. With one system, nothing changes
