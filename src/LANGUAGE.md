@@ -223,7 +223,7 @@ The name on the screen is the one in the menus of the editor. The role gives the
 | `rules` | Business rules | Compute | `checkout = rules "Checkout"` |
 | `repository` | Repository | Data | `repo = repository "Order Repository"` |
 | `publisher` | Publisher | Messaging | `events = publisher "Event Publisher"` |
-| `integration` | Integration | External | `client = integration "Payment Client"` |
+| `integration` | Integration | Component | `client = integration "Payment Client"` |
 
 ### AWS
 

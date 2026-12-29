@@ -18,7 +18,7 @@
     rules: { role: 'compute', icon: 'sliders', shape: 'component' },
     repository: { role: 'data', icon: 'cylinder-arrows', shape: 'component' },
     publisher: { role: 'messaging', icon: 'megaphone', shape: 'component' },
-    integration: { role: 'external', icon: 'plug', shape: 'component' },
+    integration: { role: 'component', icon: 'plug', shape: 'component' },
     function: { role: 'compute', icon: 'lightning', shape: 'service' },
     worker: { role: 'compute', icon: 'gear', shape: 'service' },
     auth: { role: 'support', icon: 'padlock', shape: 'box' },

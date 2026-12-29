@@ -102,6 +102,18 @@ test('each Sketch role has its first present icon; mixed Support has a legend-on
   assert.equal(Arc23.ICONS.lifebuoy, undefined);
 });
 
+test('an integration is a Component in the Sketch legend, with the color of it and its own plug', () => {
+  const alone = sketchLegendOf('a = integration "Tools"');
+  assert.deepEqual(
+    alone.items.map(i => [i.name, i.icons]),
+    [['Component', ['integration']]],
+  );
+  const both = sketchLegendOf('a = integration "Tools"\nb = component "Parser"\nc = external "Bank"');
+  assert.deepEqual(both.items.map(i => i.name).sort(), ['Component', 'External']);
+  for (const tone of [0, 1, 2]) assert.equal(Arc23.KIND_COLORS.integration[tone], Arc23.KIND_COLORS.component[tone]);
+  assert.notDeepEqual(Arc23.ICONS.integration, Arc23.ICONS.component);
+});
+
 test('Sketch images and the CLI use the drawing theme for role icons', () => {
   const text = 'a = auth "A"\nb = ai "B"', model = Arc23.parse(text),
     d = newFolder(), file = path.join(d, 'model.arc'), out = path.join(d, 'out');
