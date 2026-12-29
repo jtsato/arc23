@@ -13,12 +13,13 @@
     BOX_WIDTH,
     BOX_HEIGHT,
     wrap,
+    wrapWhole,
+    titleEm,
     pathData,
     arrowHead,
     textGaps,
     ICONS,
     iconSvg,
-    fitFontSize,
     boxesOf,
     titleSpans,
   } = Arc23;
@@ -52,19 +53,97 @@
   // the letters of that title, and the height of a line of it
   const FRAME_TITLE = { size: 22, line: 28, stretch: 1.12 };
 
-  // with room, the technology comes even after a description of two lines
-  const sketchTextLines = (n, room) => {
-    const l = wrap(n.description, 25).slice(0, 2);
-    if (n.tech && (room || l.length < 2)) l.push(...wrap(n.tech, 28).slice(0, room ? 2 : 1));
-    return l;
+  // the title of a box: its letters, which are always of this size, the height of a line, the most lines it takes and how
+  // wide one may be, in a box of 204
+  const TITLE = { size: 21, line: 24, most: 3, width: BOX_WIDTH - 16 };
+  // How wide each character of the font of Sketch is, in parts of 2048 of the em, which are the units of the font. It has no
+  // kerning: a line is as wide as its characters together. An accented letter up to \u017f that is not here is as wide as its
+  // letter. With another font, a test of unit/notations-sketch.test.js reads the file of the font and says what changes here
+  // prettier-ignore
+  const FONT_WIDTHS = {
+    369: '‘’‛', 465: 'ł', 487: '!¡', 510: '.·', 561: 'l', 567: ',', 574: 'iı', 612: ' \u00a0:;‚', 750: '(){}', 771: '[]',
+    781: '<>‹›', 793: '•', 795: '\'', 806: '“”', 809: 'ŀ', 826: 'j', 828: '¦', 838: '°', 853: '-\u00ad', 863: '|', 869: '"',
+    904: '–', 908: 'ß', 922: '1', 951: 'ľ', 965: 'tŧ', 984: '+r¬±×÷', 996: 'v', 997: 's', 1041: 'fſ', 1042: 'ð',
+    1045: '=', 1048: '/a', 1052: 'c', 1065: 'quµ', 1066: 'PyÞ', 1072: 'nŋ', 1073: '?¿', 1077: 'oºø', 1079: 'ª', 1085: '*',
+    1086: 'ĳ', 1087: 'g', 1095: 'pþ', 1102: 'z', 1106: 'kĸ', 1119: 'I', 1122: 'e', 1126: '\\', 1128: 'LĿŁ', 1139: '`¨´¸',
+    1183: 'h«»ħ', 1190: '^', 1203: 'd', 1209: 'x', 1215: 'b', 1224: '~', 1234: 'Cđ', 1243: 'F', 1250: '023456789€',
+    1251: 'K', 1253: '¤', 1272: 'ŉ', 1276: '¢', 1279: 'E', 1284: '_¯', 1287: 'R', 1291: 'B', 1300: '§', 1301: 'Y',
+    1302: '¥', 1309: 'ť', 1331: 'V', 1333: '²³¹¼½¾', 1340: '&', 1362: 'J', 1383: '…', 1392: 'GTŦ', 1401: 'w', 1420: '$SZ',
+    1421: '¶', 1478: 'DÐĐ', 1482: 'X', 1498: 'A', 1509: 'U', 1573: 'HĦ', 1591: 'm', 1625: '£', 1629: '©®', 1632: 'NŊ',
+    1635: 'OØ', 1680: '%', 1698: 'ď', 1726: '#', 1795: 'Q', 1808: 'M—', 1837: 'œ', 1867: 'æ', 1907: '@', 2129: 'W',
+    2226: 'Æ', 2307: 'Ĳ', 2445: 'Œ',
   };
+  const WIDTH_OF = new Map(Object.entries(FONT_WIDTHS).flatMap(([width, letters]) => [...letters].map(c => [c, width / 2048])));
+  // The characters that this font does not have come from one of the computer, and here is about how wide: these, in ems,
+  // the others as emWidth counts, and all of them a little more, since that font may be a wider one
+  const OTHER_WIDTHS = [
+      [/[іїјІЇЈ]/, 0.32],
+      [/[гзксть]/, 0.49],
+      [/[дох]/, 0.59],
+      [/[ийлпцъπ]/, 0.65],
+      [/[мАДИЙЛНОХЦЪΔΣ✓]/, 0.77],
+      [/[жфшщыюЖМП⇒™ωΩ]/, 0.87],
+      [/[ШЩЫЮ←→↔№∞]/, 1.05],
+    ],
+    OTHER_STRETCH = 1.05;
+  const letterWidth = c =>
+    WIDTH_OF.get(c) ??
+    (c <= '\u017f' ? WIDTH_OF.get(c.normalize('NFD')[0]) : undefined) ??
+    (OTHER_WIDTHS.find(([letters]) => letters.test(c))?.[1] ?? titleEm(c, 1)) * OTHER_STRETCH;
+  const titleWidth = text => TITLE.size * [...text.normalize('NFC')].reduce((w, c) => w + letterWidth(c), 0);
+
+  // the lines of the title of a box, and whether it is cut: then the last one ends in an ellipsis, inside the width too
+  function titleRows(title) {
+    const lines = wrapWhole(title, TITLE.width, titleWidth);
+    if (lines.length < 2) return { title: [title], cut: false };
+    if (lines.length <= TITLE.most) return { title: lines, cut: false };
+    const [last] = wrapWhole(lines[TITLE.most - 1], TITLE.width - titleWidth('\u2026'), titleWidth);
+    return { title: [...lines.slice(0, TITLE.most - 1), ellipsis(last)], cut: true };
+  }
+  const ellipsis = text => text.replace(/[,;:.]+$/, '') + '\u2026';
+
+  // Where things go in a box, from its top. By how many lines the title has: the icon, which goes up a little to leave the
+  // accents of the capitals clear, the baseline of the first line, and from the last one to the text under it. And the last
+  // baseline that a text may have: in a box, over the line that says what is inside, and in the frame of an empty level
+  const ICON_TOP = [20, 16, 16],
+    FIRST_BASE = [84, 79, 77],
+    UNDER = [23, 21, 21],
+    TEXT_LINE = 17,
+    LAST_BASE = { box: 146, open: 124, alone: 166 };
+
+  // Under the title, a description of up to two lines and then the technology. alone is for an empty level, which has room
+  // for the technology even after the two lines. most is how many lines a long title leaves: there, a text that does not
+  // fit says so with an ellipsis
+  function textLines({ description, tech }, alone, most = Infinity) {
+    const some = (text, width, count) => {
+        const all = wrap(text, width),
+          seen = all.slice(0, count);
+        if (most < Infinity && seen.length && seen.length < all.length) seen.push(ellipsis(seen.pop()));
+        return seen;
+      },
+      lines = some(description, 25, Math.min(2, most));
+    if (tech && (alone || lines.length < 2)) lines.push(...some(tech, 28, Math.min(alone ? 2 : 1, most - lines.length)));
+    return lines;
+  }
+
+  // the texts of a box: the lines of its title and the ones under it, with the baseline of the first of each, and the
+  // top of its icon. place is a key of LAST_BASE
+  function sketchTexts(n, place = 'box') {
+    const { title } = titleRows(n.title),
+      extra = title.length - 1,
+      titleBase = FIRST_BASE[extra],
+      base = titleBase + extra * TITLE.line + UNDER[extra],
+      most = extra ? Math.max(0, Math.floor((LAST_BASE[place] - base) / TEXT_LINE) + 1) : undefined;
+    return { iconTop: ICON_TOP[extra], title, titleBase, base, lines: textLines(n, place === 'alone', most) };
+  }
 
   // what is inside a box: icon, title and lines; the lines from apart on come a little lower
-  const sketchContent = (n, color, theme, lines, apart = lines.length) => {
-    const cx = n.x + BOX_WIDTH / 2;
-    return `<g fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSvg(n.kind, cx - 18, n.y + 20, 1.5)}</g>
-<text x="${cx}" y="${n.y + 84}" text-anchor="middle" font-size="${fitFontSize(n.title, 21, BOX_WIDTH - 26)}" font-weight="500" fill="${theme.text}">${escapeXml(n.title)}</text>
-<text text-anchor="middle" font-size="14" fill="${theme.muted}">${lines.map((t, j) => `<tspan x="${cx}" y="${n.y + 107 + j * 17 + (j < apart ? 0 : GAP)}">${escapeXml(t)}</tspan>`).join('')}</text>`;
+  const sketchContent = (n, color, theme, { iconTop, title, titleBase, base, lines }, apart = lines.length) => {
+    const cx = n.x + BOX_WIDTH / 2,
+      titleLines = title.length > 1 && title;
+    return `<g fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSvg(n.kind, cx - 18, n.y + iconTop, 1.5)}</g>
+<text x="${cx}" y="${n.y + titleBase}" text-anchor="middle" font-size="${TITLE.size}" font-weight="500" fill="${theme.text}">${titleSpans({ titleLines, titleAt: cx }, n.title, TITLE.line)}</text>
+<text text-anchor="middle" font-size="14" fill="${theme.muted}">${lines.map((t, j) => `<tspan x="${cx}" y="${n.y + base + j * TEXT_LINE + (j < apart ? 0 : GAP)}">${escapeXml(t)}</tspan>`).join('')}</text>`;
   };
 
   // between a description of two lines and the technology, which would read as one sentence
@@ -73,13 +152,16 @@
   // a level with nothing inside shows what its box shows from outside: in the middle of its frame, or in the place the
   // layout kept for it between the arrows of the outer boxes (scene.own)
   function emptySketch({ frame, own }, node, theme) {
-    const lines = sketchTextLines(node, true),
+    const texts = sketchTexts(node, 'alone'),
+      { lines } = texts,
       apart = node.tech && wrap(node.description, 25).length > 1 ? 2 : lines.length,
-      top = 20,
-      bottom = lines.length ? 111 + (lines.length - 1) * 17 + (apart < lines.length ? GAP : 0) : 90,
+      top = texts.iconTop,
+      bottom = lines.length
+        ? texts.base + 4 + (lines.length - 1) * TEXT_LINE + (apart < lines.length ? GAP : 0)
+        : texts.titleBase + (texts.title.length - 1) * TITLE.line + 6,
       [x, y] = own || [(frame[0] + frame[2] - BOX_WIDTH) / 2, (frame[1] + frame[3] - top - bottom) / 2],
       n = { ...node, x, y };
-    return sketchContent(n, KIND_COLORS[n.kind][theme.tone], theme, lines, apart);
+    return sketchContent(n, KIND_COLORS[n.kind][theme.tone], theme, texts, apart);
   }
 
   // returns the inside of the SVG; interactive is for the page only: the boxes are clickable, and its open(n) gives
@@ -118,7 +200,7 @@
         boxAttrs = d => `x="${n.x + d}" y="${n.y + d}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="26"`;
       o.push(`<g class="n${n.kids ? ' in' : ''}" data-id="${n.id}" ${interactive ? `tabindex="0" role="button" aria-label="${escapeXml(n.title)}"` : ''}>${n.kids ? `<rect ${boxAttrs(7)} fill="${theme.background}" stroke="${c}" stroke-opacity=".55" stroke-width="1.6"/>` : ''}
 <rect class="hit" ${boxAttrs(0)} fill="${n.ext ? theme.background : theme.box}" stroke="${c}" stroke-width="2.2"/>
-${sketchContent(n, c, theme, sketchTextLines(n))}
+${sketchContent(n, c, theme, sketchTexts(n, n.kids ? 'open' : 'box'))}
 ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13" fill="${c}">${interactive ? escapeXml(interactive.open(n.kids)) : `${n.kids} ${n.kids > 1 ? 'parts' : 'part'} inside`}</text>${interactive ? `<rect class="opener" x="${cx - 62}" y="${n.y + 124}" width="124" height="29" fill="transparent"/>` : ''}` : ''}</g>`);
     }
     return o.join('');
@@ -191,7 +273,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       minWidth: 0,
       title: (model, level) => (level ? model.nodes.get(level).title : model.title || 'Overview'),
     },
-    box: { inset: () => [0, 0], sideDrop: () => 0, behind: 6 },
+    box: { inset: () => [0, 0], sideDrop: () => 0, behind: 6, cutsTitle: title => titleRows(title).cut },
     frame: {
       margins: [24, TITLE_BAND, 30, 36],
       emptyMargins: [24, 60, 30, 36],
@@ -212,5 +294,5 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     legend: { look: 'icons', items: sketchItems, parts: sketchParts, textWidth: t => t.length * 8.6 },
   });
 
-  Object.assign(Arc23, { sketchTextLines });
+  Object.assign(Arc23, { sketchTexts, titleWidth });
 })(typeof module === 'object' ? require('../../namespace.js') : (globalThis.Arc23 ??= {}));

@@ -457,6 +457,54 @@ test('on a narrow screen and in high contrast the label is whole too', async ({ 
   expect(await label(editor).evaluate(e => parseFloat(getComputedStyle(e).outlineWidth))).toBeGreaterThan(0);
 });
 
+const CUT = 'International Payment Processing Platform for the Stores of South America',
+  // at 100% of zoom: one title cut, one in three lines and one in one
+  THREE = `a = service "${CUT}" "Takes the payments of every store" "Java"\nb = service "Amazon Web Services Simple Email Service" "Sends"\nc = service "Payments" "Pays"\na -> b "Asks"\nb -> c "Pays"\n`,
+  openThree = async (editor, style) => {
+    await editor.open(THREE, { style });
+    expect(await percent(editor)).toBeGreaterThanOrEqual(50);
+    await editor.page.mouse.move(0, 0);
+  };
+
+for (const theme of ['light', 'dark'])
+  test(`in Sketch, a title that is cut shows whole in the label at any zoom, with the mouse and the keyboard, in ${theme}`, { tag: '@browsers' }, async ({
+    editor,
+  }) => {
+    await openThree(editor);
+    await editor.page.emulateMedia({ colorScheme: theme });
+    await editor.page.keyboard.press('Control+0');
+    const parts = label(editor).locator('b, small, span'),
+      texts = [CUT, 'Java', 'Takes the payments of every store'];
+    await boxOf(editor, 'a').hover();
+    await editor.waitFocus();
+    await expect(parts).toHaveText(texts);
+    await isWhole(editor, 'a');
+    // the same rules: Esc closes it and does nothing else
+    await editor.page.keyboard.press('Escape');
+    await expect(label(editor)).toBeHidden();
+    for (const id of ['b', 'c']) {
+      await boxOf(editor, id).hover();
+      await editor.waitFocus();
+      await expect(label(editor), id).toBeHidden();
+    }
+    await editor.page.mouse.move(0, 0);
+    await editor.page.keyboard.press('Tab');
+    await boxOf(editor, 'a').focus();
+    await editor.waitFocus();
+    await expect(parts).toHaveText(texts);
+    await expect(boxOf(editor, 'a')).toHaveAccessibleName(new RegExp(`^${CUT}(,|$)`));
+    await boxOf(editor, 'b').focus();
+    await editor.waitFocus();
+    await expect(label(editor)).toBeHidden();
+  });
+
+test('in C4, a long title brings no label at a zoom that can be read', async ({ editor }) => {
+  await openThree(editor, 'c4');
+  await boxOf(editor, 'a').hover();
+  await editor.waitFocus();
+  await expect(label(editor)).toBeHidden();
+});
+
 test.describe('with the finger', () => {
   test.use({ hasTouch: true });
   test('the label never shows', async ({ editor }) => {
@@ -464,6 +512,16 @@ test.describe('with the finger', () => {
     const b = await boxOf(editor, 'shop.s12').boundingBox();
     await editor.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
     await editor.waitFocus();
+    await expect(label(editor)).toBeHidden();
+  });
+  test('a tap on a box with its title cut shows it whole in Properties, with no label', async ({ editor }) => {
+    await openThree(editor);
+    await editor.useSelect();
+    const b = await boxOf(editor, 'a').boundingBox();
+    await editor.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    await editor.waitFocus();
+    await expect(editor.panel).toBeVisible();
+    await expect(editor.panel.getByRole('textbox').first()).toHaveValue(CUT);
     await expect(label(editor)).toBeHidden();
   });
 });

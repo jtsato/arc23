@@ -1,6 +1,6 @@
 // The Sketch style in draw.io: rounded boxes with their icon, and lines of a handwritten font.
 (Arc23 => {
-  const { KIND_COLORS, MESSAGE_COLORS, BOX_WIDTH, BOX_HEIGHT, fitFontSize, sketchTextLines } = Arc23;
+  const { KIND_COLORS, MESSAGE_COLORS, BOX_WIDTH, BOX_HEIGHT, sketchTexts } = Arc23;
 
   const INK = '#1b1b1f',
     GRAY = '#5d5d68',
@@ -30,14 +30,16 @@
         );
       },
       box(n, id, parent, level, { vertex, html, iconImage }) {
-        const color = KIND_COLORS[n.kind][2];
+        const color = KIND_COLORS[n.kind][2],
+          { title, lines } = sketchTexts(n);
+        // the sides leave to a line of the title all the width that it may have, or draw.io would break it again
         vertex(
           id,
           html([
-            [n.title, fitFontSize(n.title, 20, BOX_WIDTH - 26), INK, true],
-            ...sketchTextLines(n).map(t => [t, 14, GRAY]),
+            ...title.map(t => [t, 20, INK, true]),
+            ...lines.map(t => [t, 14, GRAY]),
           ]),
-          `shape=label;rounded=1;absoluteArcSize=1;arcSize=52;whiteSpace=wrap;fillColor=#fafafa;strokeColor=${color};strokeWidth=2;align=center;verticalAlign=top;spacing=12;spacingTop=50;image=${iconImage(n.kind, color)};imageAlign=center;imageVerticalAlign=top;imageWidth=36;imageHeight=36`,
+          `shape=label;rounded=1;absoluteArcSize=1;arcSize=52;whiteSpace=wrap;fillColor=#fafafa;strokeColor=${color};strokeWidth=2;align=center;verticalAlign=top;spacing=12;spacingLeft=-8;spacingRight=-8;spacingTop=50;image=${iconImage(n.kind, color)};imageAlign=center;imageVerticalAlign=top;imageWidth=36;imageHeight=36`,
           [n.x, n.y, BOX_WIDTH, BOX_HEIGHT],
           parent,
         );

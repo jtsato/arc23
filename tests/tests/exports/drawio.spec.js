@@ -110,7 +110,8 @@ test('text of the model does not become markup in draw.io', async ({ editor }) =
         d.querySelector('mxCell[id="box-a"]').getAttribute('value'),
         'text/html',
       ).body;
-    return [h.querySelector('b').textContent, h.querySelectorAll('img').length];
+    // a long title comes in lines: with a space between them, they are the text of the model
+    return [[...h.querySelectorAll('b')].map(b => b.textContent).join(' '), h.querySelectorAll('img').length];
   });
   expect(t).toEqual(["<img src=x onerror=alert(1)> & 'more'", 0]);
 });

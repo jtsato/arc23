@@ -179,3 +179,155 @@ test('in the Sketch frame of an empty level, the technology is apart from a desc
   assert.deepEqual(steps('Sells to people all over the country'), [17, 25]);
   assert.deepEqual(steps('Sells'), [17]);
 });
+
+// the texts of the box a in an image of Sketch: the lines of its title, their size, their baselines from the top of the
+// box, and the texts under it with theirs
+const boxTexts = text => {
+  const svg = Arc23.renderSvg(Arc23.parse(text), ''),
+    box = svg.match(/<g class="n[^"]*" data-id="a"[\s\S]*?<\/g>[\s\S]*?<\/g>/)[0],
+    top = +box.match(/class="hit" x="[\d.-]+" y="([\d.-]+)"/)[1],
+    plain = s => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)),
+    [, y, size, inside] = box.match(/<text x="[\d.-]+" y="([\d.-]+)" text-anchor="middle" font-size="([\d.]+)" font-weight="500"[^>]*>(.*?)<\/text>/),
+    spans = [...inside.matchAll(/<tspan[^>]*?(?: dy="(\d+)")?>([^<]*)</g)],
+    under = [...box.matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)">([^<]*)</g)];
+  let base = y - top;
+  return {
+    title: spans.length ? spans.map(s => plain(s[2])) : [plain(inside)],
+    size: +size,
+    bases: spans.length ? spans.map(([, dy = 0]) => (base += +dy)) : [base],
+    lines: under.map(m => plain(m[2])),
+    under: under.map(m => m[1] - top),
+  };
+};
+const LONG = 'International Payment Processing Platform for the Stores of South America';
+
+test('in Sketch, a long title of a box breaks between words into up to three lines, always at the normal size', () => {
+  const cases = {
+    Payments: ['Payments'],
+    'Payment Gateway': ['Payment Gateway'],
+    'Core Banking System': ['Core Banking', 'System'],
+    'Amazon Web Services Simple Email Service': ['Amazon Web', 'Services Simple', 'Email Service'],
+    [LONG]: ['International', 'Payment', 'Processing…'],
+    'Orders → Stock | Payments': ['Orders → Stock |', 'Payments'],
+    'Tom & Jerry <Cartoon> Platform': ['Tom & Jerry', '<Cartoon> Platform'],
+  };
+  for (const [title, lines] of Object.entries(cases)) {
+    const found = boxTexts(`a = service "${title}" "What it does"`);
+    assert.deepEqual(found.title, lines);
+    assert.equal(found.size, 21, title);
+  }
+  // one line stays where it always was
+  const { bases, under } = boxTexts('a = service "Payment Gateway" "Takes the payments of all the stores"');
+  assert.deepEqual([bases, under], [[84], [107, 124]]);
+});
+
+test('in Sketch, a long word that fits alone in a line is whole, and so is a title that fits in three lines', () => {
+  const words =
+    'Compartilhamento Interoperabilidade OrderManagement PaymentProcessor payments-gateway customer-accounts NOTIFICATIONS Kundenverwaltung документооборот';
+  for (const word of words.split(' ')) {
+    assert.deepEqual(boxTexts(`a = service "${word}"`).title, [word]);
+    assert.deepEqual(boxTexts(`a = service "Gestão ${word}"`).title, ['Gestão', word]);
+  }
+  assert.deepEqual(boxTexts('a = service "Gestão Management Cadastro Platform"').title, ['Gestão', 'Management', 'Cadastro Platform']);
+});
+
+// the width of each character of the font of Sketch, read from its file (WOFF 1): the table cmap gives the drawing of a
+// character, and hmtx the width of a drawing
+const widthsInFont = () => {
+  const file = Buffer.from(Arc23.FONT_CSS.match(/base64,([^)]+)/)[1], 'base64'),
+    tables = {},
+    widths = new Map();
+  for (let i = 0; i < file.readUInt16BE(12); i++) {
+    const at = 44 + i * 20,
+      [start, packed, size] = [4, 8, 12].map(d => file.readUInt32BE(at + d)),
+      data = file.subarray(start, start + packed);
+    tables[file.toString('latin1', at, at + 4)] = packed < size ? require('node:zlib').inflateSync(data) : data;
+  }
+  const { cmap, hmtx, hhea, head } = tables,
+    last = hhea.readUInt16BE(34) - 1;
+  assert.equal(head.readUInt16BE(18), 2048, 'the units of the em');
+  for (const name of ['kern', 'GPOS']) assert.ok(!tables[name], 'no kerning');
+  for (let i = 0; i < cmap.readUInt16BE(2); i++) {
+    const at = cmap.readUInt32BE(8 + i * 8);
+    // the format of the characters up to \uffff
+    if (cmap.readUInt16BE(at) !== 4) continue;
+    const bytes = cmap.readUInt16BE(at + 6),
+      [ends, starts, deltas, offsets] = [14, 16 + bytes, 16 + 2 * bytes, 16 + 3 * bytes].map(d => at + d);
+    for (let k = 0; k < bytes; k += 2)
+      for (let c = cmap.readUInt16BE(starts + k); c <= cmap.readUInt16BE(ends + k) && c < 0xffff; c++) {
+        const offset = cmap.readUInt16BE(offsets + k),
+          found = offset ? cmap.readUInt16BE(offsets + k + offset + 2 * (c - cmap.readUInt16BE(starts + k))) : c,
+          drawing = found && (found + cmap.readInt16BE(deltas + k)) & 0xffff;
+        if (drawing) widths.set(String.fromCharCode(c), hmtx.readUInt16BE(4 * Math.min(drawing, last)));
+      }
+  }
+  return widths;
+};
+
+test('the widths that Sketch counts are the ones of its font', () => {
+  const widths = widthsInFont(),
+    { titleWidth } = Arc23;
+  assert.ok(widths.size > 300);
+  // to make FONT_WIDTHS again: the width and the characters that are not in it, or are there with another one
+  const wrong = {};
+  for (const [c, width] of widths) if (Math.abs(titleWidth(c) - (width / 2048) * 21) > 1e-9) (wrong[width] ??= []).push(c);
+  assert.deepEqual(wrong, {});
+});
+
+test('in Sketch, only a word that does not fit alone is broken, and only a title that does not fit ends in an ellipsis', () => {
+  const next = (s => () => (s = (s * 48271) % 2147483647) / 2147483647)(65),
+    pick = letters => letters[Math.floor(next() * letters.length)],
+    ALPHABETS = ['abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'WM', 'áãâçéêíóõôúàüñ', 'ÁÃÂÇÉÊÍÓÕÔÚ'].map(a => [...a]);
+  let cut = 0,
+    whole = 0;
+  for (let i = 0; i < 400; i++) {
+    const letters = ALPHABETS[i % ALPHABETS.length],
+      words = Array.from({ length: i % 7 ? 1 + Math.floor(next() * 6) : 1 }, () =>
+        Array.from({ length: 1 + Math.floor(next() * (i % 7 ? 10 : 40)) }, () => pick(letters)).join(''),
+      ),
+      title = words.join(' '),
+      kids = i % 3 ? '' : ' {\n b = service "B"\n}',
+      { title: lines, size, bases, lines: texts, under } = boxTexts(`a = system "${title}" "${LONG}" "Java"${kids}`),
+      isCut = lines.at(-1).endsWith('…'),
+      shown = lines.join('').replace('…', '').replace(/\s/g, ''),
+      all = title.replace(/\s/g, '');
+    assert.equal(size, 21, title);
+    assert.ok(lines.length <= 3, title);
+    assert.ok(isCut ? lines.length === 3 && shown.length < all.length && all.startsWith(shown) : shown === all, title);
+    // a word of up to seven letters, even of the widest, is whole in a line
+    if (!isCut) for (const w of words) if (w.length < 8) assert.ok(lines.some(l => l.split(' ').includes(w)), `${w} in ${lines}`);
+    // from under the icon to over the line that says what is inside, or to the border, with every line apart
+    assert.ok(bases[0] >= 77 && [...under, ...bases].every(y => y <= (kids ? 125 : 146)), title);
+    bases.slice(1).forEach((y, j) => assert.equal(y - bases[j], 24));
+    if (under.length) assert.ok(under[0] - bases.at(-1) >= 21, title);
+    if (lines.length > 1 && texts.length) assert.ok(texts.at(-1).endsWith('…'), texts.at(-1));
+    assert.equal(Arc23.STYLE_LIST.find(s => s.id === 'sketch').box.cutsTitle(title), isCut, title);
+    isCut ? cut++ : whole++;
+  }
+  assert.ok(cut > 50 && whole > 50, `${cut} cut and ${whole} whole`);
+});
+
+test('in Sketch, a long title leaves to the description and the technology the lines that fit, in their order', () => {
+  const lines = (title, rest) => boxTexts(`a = system "${title}" ${rest}`).lines,
+    two = 'Core Banking System',
+    inside = '{\n b = service "B"\n}';
+  assert.deepEqual(lines(two, '"Keeps it" "Java"'), ['Keeps it', 'Java']);
+  assert.deepEqual(lines(two, '"Takes the orders of every store"'), ['Takes the orders of every', 'store']);
+  assert.deepEqual(lines(two, `"Takes the orders of every store" "Java" ${inside}`), ['Takes the orders of every…']);
+  assert.deepEqual(lines(LONG, '"Keeps it" "Java"'), ['Keeps it']);
+  assert.deepEqual(lines(LONG, '"" "Java"'), ['Java']);
+  assert.deepEqual(lines(LONG, `"Keeps it" "Java" ${inside}`), []);
+});
+
+test('in Sketch, an empty level shows its long title in the same lines, inside its frame', () => {
+  for (const [title, count] of [['Core Banking System', 2], [LONG, 3]]) {
+    const svg = Arc23.renderSvg(Arc23.parse(`x = system "${title}" "${LONG}" "Java, Spring Boot and many other things of the platform"`), 'x'),
+      [, y, h] = svg.match(/<rect x="[\d.-]+" y="([\d.-]+)" width="[\d.]+" height="([\d.]+)" rx="34"/).map(Number),
+      [, first, inside] = svg.match(/<text x="[\d.-]+" y="([\d.-]+)" text-anchor="middle" font-size="21"[^>]*>(.*?)<\/text>/),
+      under = [...svg.matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)">([^<]*)</g)];
+    assert.equal(inside.match(/<tspan/g).length, count);
+    assert.ok(+first - 60 > y, 'the icon is in the frame');
+    assert.ok(+under.at(-1)[1] + 20 < y + h, 'the last line is in the frame');
+    assert.ok(under.at(-1)[2].endsWith('…'));
+  }
+});
