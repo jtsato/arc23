@@ -5,7 +5,7 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 ## Backlog
 
 - [ ] **Text of gathered connections.** In very crowded drawings with no free spot, the text of a gathered arrow may still lean on another arrow or on a head. In the copies, a few texts larger than their room may still cross the frame or a box
-- [ ] **Editor opened from the folder on Linux.** Chromium may hand an empty storage to a page that is loaded again: the tab forgets which drawing it had, and shows the last one used. Very rarely, the list of drawings also looks empty until the next load. It does not happen on the site
+- [ ] **Editor opened from the folder on Linux.** Chromium may hand an empty storage to a page that is loaded again: the tab forgets which drawing it had, and shows the last one used. Very rarely, the list of drawings also looks empty until the next load, but it is read again before anything is written over it. It does not happen on the site
 - [ ] **Two fingers in the middle of something.** With **Connect**, two fingers on a box do not zoom. While a box is being dragged, a pinch leaves the message of the drop on the screen, and a second finger that only taps drops the box there
 - [ ] **Changing level beside the panel of the cloud.** With the list of boxes to check open, changing level or resizing the window fits the drawing to the whole screen, partly under the list
 - [ ] **Titles longer than the drawing.** In a narrow drawing in Sketch or in C4, the title under it and the name of the frame are cut at the edge of the image, with no sign that something is missing. C4 Classic makes the image wider. The preferred solution is to break them into lines

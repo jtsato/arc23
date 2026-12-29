@@ -120,7 +120,7 @@ What is of the whole screen.
 | `opening` | The drawing is made once on opening, on a computer and on a phone, however the page opens |
 | `screen` | Hand, screen modes, trail, legend, direction, dark theme and every shortcut in the list |
 | `sizes` | The sizes of the buttons, icons, lists and groups of the screen |
-| `storage` | What is saved in the browser: the same keys and values, with a full or blocked storage, and what version 50 saved |
+| `storage` | What is saved in the browser: the same keys and values, with a full or blocked storage, a list that cannot be read, two tabs with one drawing, a text with an error, leaving right after an edit, and what version 50 saved |
 | `theme` | One theme for the whole tool in the three styles, with the system light or dark, the contrast of every text, and the command line |
 
 ### `clouds/`
