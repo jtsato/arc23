@@ -521,6 +521,54 @@ for (const [width, height] of [
     await expect.poll(async () => (await view(e))[2] < free[2] - 1).toBe(true);
   });
 
+for (const [width, height, cloud, theme] of [
+  [390, 844, 'AWS', 'light'],
+  [390, 844, 'GCP', 'dark'],
+  [1280, 800, 'AWS', 'dark'],
+  [1280, 800, 'Azure', 'light'],
+  [1280, 800, 'GCP', 'light'],
+])
+  test(`another level fits to what the panel leaves free, at ${width}x${height}, ${cloud}, ${theme}`, async ({ editor: e }) => {
+    await e.page.setViewportSize({ width, height });
+    await e.page.emulateMedia({ colorScheme: theme });
+    await e.open(BANK);
+    await e.page.locator('#screen-diagram').click();
+    await change(e, cloud);
+    await expect(panel(e)).toBeVisible();
+    // in, out, and by the address
+    await e.enter('Digital Bank');
+    await e.page.waitForTimeout(900);
+    expect(await allShow(e)).toBe(true);
+    await e.page.locator('#levels [data-level=""]').click();
+    await expect(e.box('Digital Bank')).toBeVisible();
+    await e.page.waitForTimeout(900);
+    expect(await allShow(e)).toBe(true);
+    await e.page.goBack();
+    await expect(e.box('Statements')).toBeVisible();
+    await e.page.waitForTimeout(900);
+    expect(await allShow(e)).toBe(true);
+    // closed, the level is where it would be without the panel
+    await panel(e).getByRole('button', { name: 'Close' }).click();
+    await e.page.waitForTimeout(400);
+    const closed = await view(e);
+    await e.page.keyboard.press('Shift+1');
+    await e.page.waitForTimeout(400);
+    expect(near(await view(e), closed)).toBe(true);
+  });
+
+test('another level fits beside the panel also when the path of levels takes one more line', async ({ editor: e }) => {
+  await e.page.setViewportSize({ width: 390, height: 844 });
+  await openEmpty(e, 'a = system "A system with quite a long name" {\n  b = database "B" "" "Oracle"\n  c = service "C"\n  c -> b\n}\n');
+  await e.page.locator('#screen-diagram').click();
+  await change(e, 'AWS');
+  await expect(panel(e)).toBeVisible();
+  const { top } = await rect(e.page.locator('#canvas'));
+  await e.enter('A system with quite a long name');
+  await e.page.waitForTimeout(900);
+  expect((await rect(e.page.locator('#canvas'))).top).toBeGreaterThan(top);
+  expect(await allShow(e)).toBe(true);
+});
+
 test('a drawing that the person moved stays where it is when the panel opens, answers and closes', async ({ editor: e }) => {
   await e.open(BANK);
   await e.button('Zoom in').click();

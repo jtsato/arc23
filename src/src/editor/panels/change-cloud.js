@@ -75,7 +75,7 @@
     state.undoTime = -1e9;
   };
 
-  // where fitFree left the drawing
+  // where freeView last put the drawing
   let freeFit = null;
 
   const isFreeFit = () => !!freeFit && headedTo().every((v, i) => Math.abs(v - freeFit[i]) < 1);
@@ -276,27 +276,36 @@
 
   const MIN_ROOM = 80;
 
-  // Fits the drawing to what the panel leaves of the part that the toolbar, the legend and the properties leave. With less
-  // than MIN_ROOM pixels in one direction, the boxes would be under the panel or too small to see: the view stays
-  const fitFree = () => {
+  // The view that fits the drawing to what the panel leaves of the part that the toolbar, the legend and the properties
+  // leave. None with less than MIN_ROOM pixels in one direction: the boxes would be under the panel or too small to see
+  const freeView = () => {
     const d = drawing.getBoundingClientRect(),
       panel = $('change-cloud').getBoundingClientRect(),
       free = freePart(),
       { content } = state.scene;
     // the drawing is hidden, with only the code on the screen
-    if (!d.width || !panel.width) return;
+    if (!d.width || !panel.width) return null;
     if (isSheet(panel, d)) free.bottom = Math.max(free.bottom, d.bottom - panel.top + 8);
     else free.right = Math.max(free.right, d.right - panel.left + 8);
     const width = d.width - free.left - free.right,
       height = d.height - free.top - free.bottom;
     freeFit = null;
-    if (Math.min(width, height) < MIN_ROOM) return;
+    if (Math.min(width, height) < MIN_ROOM) return null;
     const zoom = Math.min(width / content[2], height / content[3], 1.5),
       middle = { d, x: d.left + free.left + width / 2, y: d.top + free.top + height / 2 };
-    freeFit = viewAt(content, middle, d.width / zoom);
-    animateTo(freeFit, 0);
+    return (freeFit = viewAt(content, middle, d.width / zoom));
+  };
+
+  // with no such view, the screen stays
+  const fitFree = () => {
+    const to = freeView();
+    if (!to) return;
+    animateTo(to, 0);
     editor.followPanel({ refitted: true });
   };
+
+  // the whole level on the screen, which is where a change of level ends: beside the panel, when it is open
+  const levelView = () => (shown && freeView()) || state.scene.bounds;
 
   const showFree = (id, ms, ease) => {
     const q = sceneBox(id);
@@ -402,5 +411,5 @@
   });
   listOptions();
 
-  Object.assign(editor, { canChangeCloud, changeCloud, checkChangeCloud });
+  Object.assign(editor, { canChangeCloud, changeCloud, checkChangeCloud, levelView });
 })(globalThis.Arc23);

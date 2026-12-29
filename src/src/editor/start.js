@@ -89,8 +89,10 @@
     const width = area.clientWidth, height = area.clientHeight;
     if (!width || !height || !state.model) return;
     if (Math.abs(width - lastWidth) > 1 || Math.abs(height - lastHeight) > 1) {
+      // already drawn for this size: the path of levels took a line more or less, and the window did not change
+      const drawn = state.scene?.size[0] === width && state.scene.size[1] === height;
       prepareVisibleDrawing();
-      animateTo(state.scene.bounds, 0);
+      animateTo(drawn ? editor.levelView() : state.scene.bounds, 0);
     }
   });
 

@@ -125,14 +125,14 @@
         Math.log(FAR),
         () => {
           change();
-          const t = state.scene.bounds;
+          const t = editor.levelView();
           return [around(t, FAR), t];
         },
         { arrived, move },
       );
     else if (out) {
       // the inverse: back to a little farther; outside, from the box to the whole level
-      const t = state.scene.bounds,
+      const t = editor.levelView(),
         far = around(t, FAR);
       twoStages(
         // already almost that far away: farther still, to move back anyway
@@ -141,13 +141,14 @@
         () => {
           change();
           const c = state.scene.nodes.find(holds);
-          return [c ? [c.x, c.y, BOX_WIDTH, BOX_HEIGHT] : state.scene.bounds, state.scene.bounds];
+          const whole = editor.levelView();
+          return [c ? [c.x, c.y, BOX_WIDTH, BOX_HEIGHT] : whole, whole];
         },
         { arrived, move },
       );
     } else {
       change();
-      setView(state.scene.bounds);
+      setView(editor.levelView());
       arrived?.();
       move?.();
     }
