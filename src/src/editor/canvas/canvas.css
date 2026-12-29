@@ -37,6 +37,11 @@
     url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%23fff%22 stroke-width=%225.2%22 stroke-linecap=%22round%22 fill=%22%23fff%22%3E%3Ccircle cx=%2214%22 cy=%2214%22 r=%227.5%22/%3E%3Cpath d=%22M19.8 19.8L25.5 25.5%22/%3E%3C/g%3E%3Cg stroke=%22%23111114%22 stroke-width=%222.4%22 stroke-linecap=%22round%22 fill=%22none%22%3E%3Ccircle cx=%2214%22 cy=%2214%22 r=%227.5%22/%3E%3Cpath d=%22M19.8 19.8L25.5 25.5%22/%3E%3C/g%3E%3Cpath d=%22M14 10.8v6.4M10.8 14h6.4%22 stroke=%22%23111114%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3C/svg%3E")
     14 14, zoom-in;
 }
+/* The titles of Sketch, which have the only letters of this weight. Without it the browser rounds the width of each letter
+   for the size on the screen, more on Linux, and in a small drawing a line that fits would pass the border of its box */
+#drawing text[font-weight='500'] {
+  text-rendering: geometricPrecision;
+}
 .select #drawing {
   cursor: var(--cursor-arrow);
 }
