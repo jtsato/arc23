@@ -27,7 +27,7 @@ test('Auto-arrange edits only this level immediately and a single undo restores 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(editor.toast).toContainText('Boxes arranged');
   const after = await editor.text();
-  expect(after).toContain('direction horizontal // keep this note\n  jobs below api // manual');
+  expect(after).toContain('direction vertical // keep this note\n  jobs below api // manual');
   expect(after).toContain('direction : "north"');
   expect(after.endsWith(flow.slice(flow.indexOf('\n}\n')))).toBe(true);
   const layoutHints = async () => (await editor.hints()).filter(line => !/^direction\s*:/.test(line));
@@ -43,6 +43,41 @@ test('Auto-arrange edits only this level immediately and a single undo restores 
   expect(await editor.text()).toContain('direction : "north"');
   await page.keyboard.press('Control+z');
   expect(await editor.text()).toBe(after);
+});
+
+test('Direction turns arranged boxes and each click takes one undo', async ({ editor }) => {
+  const { page } = editor;
+  await editor.open(flow);
+  await editor.enter('Application');
+  await editor.button('Auto-arrange').click();
+  const vertical = await editor.text();
+  const checkSides = async () => {
+    const titles = { ui: 'UI', api: 'API', db: 'Data', jobs: 'Jobs', user: 'User' };
+    const positions = (await editor.hints()).filter(line => !line.startsWith('direction'));
+    expect(positions).toHaveLength(4);
+    await expect.poll(async () => {
+      const boxes = {};
+      for (const [id, title] of Object.entries(titles)) boxes[id] = await editor.box(title).boundingBox();
+      return positions.filter(line => {
+        const [id, side, ref] = line.split(/\s+/), box = boxes[id], other = boxes[ref];
+        if (side === 'below') return box.y < other.y + other.height;
+        if (side === 'above') return other.y < box.y + box.height;
+        if (side === 'right-of') return box.x < other.x + other.width;
+        return other.x < box.x + box.width;
+      });
+    }).toEqual([]);
+  };
+  await checkSides();
+  await page.locator('#direction').click();
+  const horizontal = await editor.text();
+  expect(horizontal).toContain('direction horizontal // keep this note\n  jobs right-of api // manual');
+  await checkSides();
+  await page.locator('#direction').click();
+  expect(await editor.text()).toBe(vertical);
+  for (const source of [horizontal, vertical, flow]) {
+    await page.keyboard.press('Control+z');
+    expect(await editor.text()).toBe(source);
+  }
 });
 
 test('both position commands fit beside history on a small screen', async ({ editor }) => {
@@ -83,9 +118,11 @@ test('Auto-arrange works without hints in either theme and with every toolbar cl
       await page.locator('#cloud').click();
       await page.getByRole('menuitemradio', { name: cloud }).click();
       await expect(editor.button('Clear positions')).toBeDisabled();
+      const title = await page.locator('#direction').getAttribute('title');
+      const [, direction] = title.match(/^Direction: (horizontal|vertical)\./);
       await editor.button('Auto-arrange').click();
       const text = await editor.text();
-      expect(text).toContain('direction horizontal');
+      expect(text).toContain('direction ' + direction);
       expected ??= text;
       expect(text).toBe(expected);
       await page.keyboard.press('Control+z');

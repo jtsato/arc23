@@ -126,6 +126,32 @@
     );
   }
 
+  const TURNED = {
+    below: 'right-of', 'right-of': 'below',
+    above: 'left-of', 'left-of': 'above',
+    'own-column': 'own-row', 'own-row': 'own-column',
+  };
+
+  function matchCase(word, replacement) {
+    if (word === word.toUpperCase()) return replacement.toUpperCase();
+    if (/^[A-Z]/.test(word)) return replacement[0].toUpperCase() + replacement.slice(1);
+    return replacement;
+  }
+
+  const turnWord = (_, prefix, word) => prefix + matchCase(word, TURNED[word.toLowerCase()]);
+
+  // Change only the two keywords. A reference or a comment may itself say "above" or "below".
+  function turnPositions(lines, hints, level) {
+    for (const { scope, line, own } of hints) {
+      if (scope !== level) continue;
+      lines[line - 1] = lines[line - 1].replace(/^(\s*[\w.]+\s+)([\w-]+)/, turnWord);
+      if (own) lines[line - 1] = lines[line - 1].replace(/(\s)(own-column|own-row)(?=\s*(?:\/\/|$))/i, turnWord);
+    }
+  }
+
+  const setDirection = (line, direction) =>
+    line.replace(/^(\s*direction\s+)(horizontal|vertical)/i, (_, prefix, word) => prefix + matchCase(word, direction));
+
   // switches the open level between horizontal and vertical, by writing the direction line
   function flipDirection() {
     if (!canEdit()) return;
@@ -133,10 +159,9 @@
       lines = sourceLines(),
       i = directionLine(state.level, lines),
       box = state.model.nodes.get(state.level);
-    if (i >= 0) {
-      const c = trailingComment(lines[i]);
-      lines[i] = `${lines[i].match(/^\s*/)[0]}direction ${direction}${c ? '  ' + c : ''}`;
-    } else if (box && !box.opens) addBlock(lines, box, [`${lines[box.lineIndex].match(/^\s*/)[0]}  direction ${direction}`]);
+    turnPositions(lines, state.model.hints, state.level);
+    if (i >= 0) lines[i] = setDirection(lines[i], direction);
+    else if (box && !box.opens) addBlock(lines, box, [`${lines[box.lineIndex].match(/^\s*/)[0]}  direction ${direction}`]);
     else
       lines.splice(
         (box ? box.lineIndex : lines.findIndex(l => /^\s*title\s+"/i.test(l))) + 1,
@@ -281,24 +306,38 @@
   // Build each candidate from the same source. Only the winner enters the editor and its undo history.
   $('organize').onclick = () => {
     if (!canEdit()) return;
-    const { model, level, style } = state,
+    const { level, style } = state,
+      vertical = !state.scene.horizontal,
       original = sourceLines(),
-      direction = directionLine(level, original),
+      direction = directionLine(level, original);
+    // The search works from left to right. Turn a vertical level for the search and turn the winner back.
+    const turnManual = vertical && state.model.hints.some(h => h.scope === level);
+    if (turnManual) turnPositions(original, state.model.hints, level);
+    // With no manual hints the search compares against the original automatic layout.
+    const model = turnManual ? parse(original.join('\n')) : state.model,
       owner = model.nodes.get(level),
       indent = owner ? original[owner.lineIndex].match(/^\s*/)[0] + '  ' : '';
+    let end = owner?.endIndex ?? original.length;
+    while (end > 0 && !original[end - 1].trim()) end--;
     const text = Arc23.organizeLevel(model, level, style, hints => {
       const lines = [...original], added = hints.map(h => indent + h);
-      if (direction >= 0) lines[direction] = lines[direction].replace(/^(\s*direction\s+)vertical/i, '$1horizontal');
-      else added.unshift(`${indent}direction horizontal`);
-      let end = owner?.endIndex ?? lines.length;
-      while (end > 0 && !lines[end - 1].trim()) end--;
+      if (vertical && direction >= 0) lines[direction] = setDirection(lines[direction], 'horizontal');
+      if (direction < 0) added.unshift(`${indent}direction horizontal`);
       lines.splice(end, 0, ...added);
       return lines.join('\n');
     });
     if (!text) return toast(() => t('msg.noArrangement'));
     clearSelection();
     state.keptDirection = null;
-    writeLines([text]);
+    const lines = text.split('\n');
+    if (vertical) {
+      // Everything before the added lines stays exactly as typed, including mixed-case manual hints.
+      const source = sourceLines();
+      for (let i = 0; i < end; i++) lines[i] = source[i];
+      turnPositions(lines, parse(text).hints.filter(h => h.line > end), level);
+      if (direction < 0) lines[end] = setDirection(lines[end], 'vertical');
+    }
+    writeLines(lines);
     toast(() => t('msg.organized'));
   };
   $('auto-arrange').onclick = () => autoArrange();

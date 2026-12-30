@@ -87,8 +87,46 @@ function editorInNode() {
   };
 }
 
+test('Direction turns just the open level twice, keeping references, spacing and comments', () => {
+  const { flip } = editorInNode(),
+    text = `app = system "Application" {
+  metadata {
+    direction : "north"
+  }
+  a = service "A"
+  b = service "B"
+  c = service "C"
+  d = service "D"
+  e = service "E"
+  f = service "F"
+  direction   vertical // vertical
+  c   below  a , b   own-column    // below own-column
+  d above b
+  e right-of c own-row
+  f left-of d
+}
+other = system "Other"
+direction horizontal
+other below app
+`,
+    turned = text.replace('   vertical', '   horizontal')
+      .replace('below  a , b   own-column', 'right-of  a , b   own-row')
+      .replace('d above', 'd left-of').replace('e right-of c own-row', 'e below c own-column').replace('f left-of', 'f above');
+  assert.equal(flip(text, 'app'), turned);
+  assert.equal(flip(turned, 'app'), text);
+  for (const capitalize of [word => word.toUpperCase(), word => word[0].toUpperCase() + word.slice(1)]) {
+    const styled = text.replace(/direction|vertical|below|above|right-of|left-of|own-column|own-row/g, capitalize);
+    assert.equal(flip(flip(styled, 'app'), 'app'), styled);
+  }
+  const landscape = text.replace('direction horizontal', 'direction vertical').replace('other below', 'other right-of');
+  assert.equal(flip(text, ''), landscape);
+  assert.equal(flip(landscape, ''), text);
+  const implicit = text.replace('  direction   vertical // vertical\n', '');
+  assert.equal(flip(flip(implicit, 'app'), 'app'), implicit.replace('{\n', '{\n  direction vertical\n'));
+});
+
 test('Auto-arrange keeps metadata, comments and manual positions inside the open level', () => {
-  const { organize } = editorInNode(),
+  const { organize, flip } = editorInNode(),
     text = `app = system "Application" {
   metadata {
     direction : "north"
@@ -109,11 +147,15 @@ user -> app.ui "Uses"
 `,
     arranged = organize(text, 'app');
   assert.ok(arranged.startsWith(text.slice(0, text.indexOf('  direction vertical'))));
-  assert.ok(arranged.includes('  direction horizontal // keep this note\n  jobs below api // manual\n'));
+  assert.ok(arranged.includes('  direction vertical // keep this note\n  jobs below api // manual\n'));
   assert.ok(arranged.endsWith(text.slice(text.indexOf('\n}\n'))));
   assert.equal(Arc23.parse(arranged).hints.length, 4);
   assert.equal(organize(arranged, 'app'), arranged);
+  assert.equal(organize(flip(text, 'app'), 'app'), flip(arranged, 'app'));
+  const mixed = source => source.replace('direction vertical', 'Direction vErTical').replace('jobs below', 'jobs bELow');
+  assert.equal(organize(mixed(text), 'app'), mixed(arranged));
   const free = text.replace(/  direction vertical[^}]+/, '');
+  assert.equal(Arc23.parse(organize(free, 'app')).directions.get('app'), 'vertical');
   assert.equal(Arc23.parse(organize(free, 'app')).hints.length, 4);
 });
 
