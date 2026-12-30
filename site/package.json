@@ -4,7 +4,8 @@
   "description": "Builds the published site of Arc23, with the editor in one file. The tool does not depend on this folder.",
   "type": "module",
   "scripts": {
-    "build": "node build.js && node check.js"
+    "build": "node build.js && node check.js",
+    "smoke": "node smoke.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

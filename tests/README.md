@@ -206,6 +206,7 @@ The reference images, the command line, the pipeline and the tests themselves.
 | `images` | The models in every style and direction, the reference images and the command line |
 | `json` | The output of the command line in JSON |
 | `pipeline` | The pipeline of the repository points to files that exist, runs every part of the tests, and the images and the site wait for them. The site is built with every file of the editor, and checked before it is sent |
+| `smoke` | The check of the published site: what it accepts and refuses, its attempts, the evidence of a failure, and that the pipeline runs it |
 | `temp-folders` | The temporary folders of the tests are deleted, even when a test fails, with a warning when one cannot be |
 
 The tests use the screen, the text of the model and the generated images, and not the internal functions of the tool.
@@ -229,11 +230,11 @@ The reference image test will fail. Run `npm run reference` and review the diffe
 
 ## Pipelines
 
-The pipeline of this repository is in `.github/workflows/`, in three files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the examples again, and `deploy-static-site.yml` builds the site and publishes it in GitHub Pages, if Pages is on. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`. None of them has run in a real repository.
+The pipeline of this repository is in `.github/workflows/`, in four files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the examples again, and `deploy-static-site.yml` builds the site and publishes it in GitHub Pages, if Pages is on. After that, it calls `smoke-test.yml`, which opens the published site. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`. None of them has run in a real repository.
 
 ### The site
 
-The published editor is one file, with the CSS and the JavaScript inside. The folder `site/`, next to this one, builds it from the tested commit: `build.js` follows the order of `editor.html`, so a new file there enters by itself, and `check.js` opens the result in Chromium, with the Playwright of this folder. It checks that there is no error, that the boxes of the example and the version show, that the browser asks for no other file, that the Menu opens the Language manual, and that the manuals and the license of the font are there. If anything fails, nothing is published, and the site stays as it was.
+The published editor is one file, with the CSS and the JavaScript inside. The folder `site/`, next to this one, builds it from the tested commit: `build.js` follows the order of `editor.html`, so a new file there enters by itself, and `check.js` opens the result in Chromium, with the Playwright of this folder. It checks that there is no error, that the boxes of the first drawing and the version show, that the browser asks for no other file, that the Menu opens the Language manual, and that the manuals and the license of the font are there. If anything fails, nothing is published, and the site stays as it was.
 
 To build and check it on your machine, before a push, with `npm ci` and `npm run setup` already run in this folder:
 
@@ -244,3 +245,20 @@ npm run build     # builds and checks
 ```
 
 The result is in `site/dist/`, which Git ignores. To use the editor from the folder, none of this is needed.
+
+After each publication, the job **check the published site**, which is in `smoke-test.yml`, opens the public address, with `smoke.js`. It checks that the page loads with no error, that the Menu has the new version, and that every box of the first drawing is visible, with at least one title and one arrow, in both themes and with each cloud of the toolbar. GitHub Pages can go on serving the old version for some minutes, so it tries again for up to 5 minutes. If a newer version is already there, it says so and passes, because that publication has its own check. A publication with the same version number as the one before cannot be told from it, so the check may be looking at the old page. It does not take the site back: a failure is a warning for whoever published.
+
+The result is in GitHub, in Actions > Deploy Static Site, in the summary of the run. A failure also has the address, the expected version, the one found and the number of attempts, and the file `smoke-result`, with the screenshot, the page and the errors. A page that hangs leaves only the errors, `failures.txt`, and the page as it was served, `served.html`.
+
+To run it by hand in GitHub: Actions > Smoke Test > Run workflow, with the address and the commit that was published. The result is in the summary of that run.
+
+To run it on your machine, with the same preparation of `tests/` as above. It expects the version of your folder, so be in the commit that was published:
+
+```
+cd ../site
+npm run smoke                                          # the public site
+npm run smoke -- http://127.0.0.1:8080/arc23/ 0        # another address, and for how many seconds to try again
+npm run smoke -- http://127.0.0.1:8080/arc23/ 0 ../out # and another folder for the evidence
+```
+
+The evidence of a failure is in `site/smoke-result/`, which Git ignores, or in the folder of the third argument. There, each run deletes only the evidence of the one before, and leaves any other file.

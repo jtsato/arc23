@@ -2,27 +2,19 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { Arc23, boxesOf, chromium, expectedDrawing, menuVersion, newVisitor, same } from './page.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
   DIST = path.join(HERE, 'dist'),
-  BASE = '/arc23/', // the site is in a folder of the address, and not at its root
-  require = createRequire(import.meta.url),
-  // the one of the browser tests, so that there is a single version of it to keep
-  { chromium } = createRequire(path.join(HERE, '../tests/package.json'))('playwright');
-
-// what the page has to show comes from the source, and not from the built file
-const Arc23 = require('../src/src/index.js');
-require('../src/src/examples/examples.js');
-const expected = Arc23.compose(Arc23.parse(Arc23.EXAMPLES[0].text), '', 1200, 750).nodes.map(n => n.id);
+  BASE = '/arc23/'; // the site is in a folder of the address, and not at its root
 
 // besides the page. Written again here, and not taken from build.js, so that a file that leaves that list is noticed
 const PUBLISHED = ['LANGUAGE.html', 'LANGUAGE.md', 'LANGUAGE-AI.md', 'src/assets/font-OFL.txt'];
 
 const failures = [],
-  check = (ok, message) => ok || failures.push(message),
-  same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+  check = (ok, message) => ok || failures.push(message);
+let expected = [];
 
 const TYPES = { '.html': 'text/html; charset=utf-8' };
 const asked = []; // everything that reached the server, also what the browser asks for by itself, such as a favicon
@@ -42,23 +34,19 @@ check(same(built, ['index.html', ...names]), `site/dist has ${built.join(', ')},
 
 const browser = await chromium.launch();
 try {
-  const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 900 } }),
+  expected = (await expectedDrawing(browser)).boxes;
+  const context = await newVisitor(browser, failures),
     requests = []; // also the ones to other addresses, which do not reach the server
-  context.setDefaultTimeout(15_000);
   context.on('request', r => /^(data|blob):/.test(r.url()) || requests.push(r.url()));
-  context.on('weberror', e => failures.push(`JavaScript error: ${e.error().message}`));
-  context.on('console', m => m.type() === 'error' && failures.push(`error in the console: ${m.text()}`));
 
   const page = await context.newPage();
   await page.goto(url, { waitUntil: 'networkidle' });
-  await page.locator('#drawing .n').first().waitFor();
-  const boxes = await page.locator('#drawing .n').evaluateAll(l => l.map(n => n.dataset.id));
-  check(same(boxes, expected), `the drawing has the boxes ${boxes}, and the example has ${expected}`);
+  const boxes = await boxesOf(page);
+  check(same(boxes, expected), `the drawing has the boxes ${boxes}, and the first drawing of the editor has ${expected}`);
   // the page has its own icon inside, so not even a favicon is expected
   check(same(asked, [BASE]) && same(requests, [url]), `it asked for more than the page: ${[...asked, ...requests].join(' ')}`);
 
-  await page.locator('#menu-button').click();
-  const version = await page.locator('#version').innerText();
+  const version = await menuVersion(page);
   check(version.includes(Arc23.VERSION), `the Menu shows "${version}", and compose.js has "${Arc23.VERSION}"`);
 
   const opened = page.waitForEvent('popup');

@@ -1,0 +1,43 @@
+# Opens the published site, as a person does. Deploy Static Site calls it after each publication, in the same run.
+# To run it by hand: Actions > Smoke Test > Run workflow.
+# The result is in the summary of the run, and the evidence of a failure in the file smoke-result.
+name: Smoke Test
+on:
+  workflow_call:
+    inputs:
+      address: { type: string, required: true }
+      commit: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      address:
+        description: The address of the site
+        type: string
+        default: https://jtsato.github.io/arc23/
+      commit:
+        description: The commit that was published. Empty for the newest one
+        type: string
+jobs:
+  smoke:
+    name: open the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      # the commit that was published, which says the version and the drawing to expect
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+        working-directory: tests
+      - run: npx playwright install --with-deps chromium
+        working-directory: tests
+      - run: npm run smoke -- "$ADDRESS"
+        working-directory: site
+        env:
+          ADDRESS: ${{ inputs.address }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: smoke-result, path: site/smoke-result, if-no-files-found: ignore, overwrite: true }

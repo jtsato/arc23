@@ -20,4 +20,4 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 
 What depends on testing somewhere else.
 
-- [ ] **Run the ready-made pipelines** of `ci/` in a real repository, on GitHub and on GitLab. The pipeline of this repository already runs on GitHub
+- [ ] **Run the ready-made pipelines** of `ci/` in a real repository, on GitHub and on GitLab. The checks of this repository, including the published site, cover only its own workflows

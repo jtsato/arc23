@@ -208,6 +208,10 @@ The options are in the [README](../README.md#command-line).
 - `roles`: changes the role of a kind in Sketch.
 - `c4Arrows`: `'straight'` (default) or `'curved'`, for C4 and C4 Classic in every drawing, image and copy. Arrows between aligned boxes stay straight, and those around a box still go around it. **Menu > Preferences > Curved arrows in C4** changes it for the drawings, PNG and copies of that browser. Pipeline images follow only `colors.js`.
 
+## Published site
+
+After GitHub Pages publishes the editor, a fresh browser checks the version in the Menu and compares the visible boxes and arrow count with the first drawing of the published commit. It checks both themes and each cloud. A stale page gets another visit with a new address for the cache. A failure leaves a report and the available page and screenshot in GitHub Actions. See [the browser tests](../tests/README.md#the-site) for the manual check.
+
 ## Known limits
 
 - A box dropped in a taken place pushes its neighbors, and sometimes two swap order.

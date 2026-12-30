@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 78
+
+- After each publication, GitHub opens the site and checks the version in the Menu and the first drawing in both themes with every cloud. The **Deploy Static Site** run shows the result and keeps evidence of any failure
+
 ## 77
 
 - **Auto-arrange** keeps the direction on screen and writes it in the text. It tries more arrangements to find a clearer flow with fewer crossings

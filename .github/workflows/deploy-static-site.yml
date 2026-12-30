@@ -24,6 +24,9 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
+    # empty when nothing was published
+    outputs:
+      url: ${{ steps.publish.outputs.page_url }}
     steps:
       - id: pages
         env:
@@ -62,3 +65,15 @@ jobs:
       - id: publish
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         if: steps.pages.outputs.on
+
+  # opens the published site, in this same run. If it fails, the site stays published
+  smoke:
+    name: check the published site
+    needs: page
+    if: needs.page.outputs.url
+    permissions:
+      contents: read
+    uses: ./.github/workflows/smoke-test.yml
+    with:
+      address: ${{ needs.page.outputs.url }}
+      commit: ${{ github.event.workflow_run.head_sha }}
