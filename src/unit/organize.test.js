@@ -1,6 +1,6 @@
 const test = require('node:test'),
   assert = require('node:assert/strict'),
-  { Arc23 } = require('./helpers.js');
+  { Arc23, denseDrawing } = require('./helpers.js');
 
 const flow = `app = system "App" {
   ui = web "UI"
@@ -96,21 +96,7 @@ b right-of v
 
 test('roundoff in a dense drawing does not invalidate the manual row', t => {
   const compose = t.mock.method(Arc23, 'compose');
-  const rows = ['app = system "Application" {'];
-  for (let i = 0; i < 12; i++) rows.push(`  s${i} = service "Service ${i}"`);
-  for (let i = 1; i < 12; i++) {
-    const dashed = i % 4 === 3;
-    rows.push(`  s${i - (dashed ? 2 : 1)} ${dashed ? '-->' : '->'} s${i} "${dashed ? 'Notifies' : 'Calls'}"`);
-  }
-  for (let i = 0; i < 11; i++) {
-    for (let j = i + 1; j < 12; j++) {
-      if (i === j - (j % 4 === 3 ? 2 : 1)) continue;
-      if (j - i <= 3 || j - i === 10) rows.push(`  s${i} -> s${j} "Reads"`);
-    }
-    if (i % 4 === 0) rows.push(`  s${i} --> s${i + 1} "Publishes"`);
-  }
-  const text = [...rows, '  s1 right-of s0 // manual', '}', ''].join('\n'),
-    arranged = organize(text);
+  const arranged = organize(denseDrawing(12));
   assert.ok(arranged?.includes('s1 right-of s0 // manual'));
   assert.equal(compose.mock.callCount(), 1);
   assert.equal(compose.mock.calls[0].arguments[7], true, 'validate the only candidate without routing all arrows twice');

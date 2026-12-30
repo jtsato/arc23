@@ -3,7 +3,7 @@ const test = require('node:test'),
   fs = require('node:fs'),
   path = require('node:path'),
   vm = require('node:vm'),
-  { Arc23, TOOL, read, crowd } = require('./helpers.js');
+  { Arc23, TOOL, read, crowd, denseDrawing } = require('./helpers.js');
 
 // The part of the editor that drops a box or changes its owner, with the screen left out. complete counts the drawings
 // made with arrows for the attempts, and texts keeps the text of each composition
@@ -124,6 +124,18 @@ other below app
   const implicit = text.replace('  direction   vertical // vertical\n', '');
   assert.equal(flip(flip(implicit, 'app'), 'app'), implicit.replace('{\n', '{\n  direction vertical\n'));
 });
+
+for (const direction of ['horizontal', 'vertical'])
+  test(`Auto-arrange connects all 30 boxes of the dense benchmark in the ${direction} direction`, () => {
+    const { organize } = editorInNode(),
+      text = denseDrawing(30).replace('{', `{\n  direction ${direction}`),
+      arranged = organize(text, 'app'),
+      model = Arc23.parse(arranged);
+    assert.equal(model.directions.get('app'), direction);
+    assert.ok(arranged.split('\n').includes('  s1 right-of s0 // manual'));
+    assert.equal(model.hints.length, 29);
+    assert.equal(model.rels.length, 122);
+  });
 
 test('Auto-arrange keeps metadata, comments and manual positions inside the open level', () => {
   const { organize, flip } = editorInNode(),

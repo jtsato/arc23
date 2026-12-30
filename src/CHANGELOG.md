@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 77
+
+- **Auto-arrange** keeps the direction on screen and writes it in the text. It tries more arrangements to find a clearer flow with fewer crossings
+- **Direction** turns every position in the open level, including those set by hand. Two clicks bring the boxes back to their original positions
+
 ## 75
 
 - The short manual for an AI (`LANGUAGE-AI.md`) says what to do with frames of a cloud, a network or a subnet, services of other companies, dashed lines, arrows with two heads and pictures without a title. A picture with nested cloud frames now becomes one drawing, and not boxes inside boxes

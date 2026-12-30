@@ -124,6 +124,24 @@ const CLOUDS = ['aws', 'azure', 'gcp'];
 const convert = (kind, cloud, core = Arc23) => core.convertCloud(`a = ${kind} "A"`, cloud);
 const manual = require('../manual.js');
 
+// The dense case from tests/benchmark-organize.js, including its parallel arrows.
+function denseDrawing(n) {
+  const rows = ['app = system "Application" {'];
+  for (let i = 0; i < n; i++) rows.push(`  s${i} = service "Service ${i}"`);
+  for (let i = 1; i < n; i++) {
+    const dashed = i % 4 === 3;
+    rows.push(`  s${i - (dashed ? 2 : 1)} ${dashed ? '-->' : '->'} s${i} "${dashed ? 'Notifies' : 'Calls'}"`);
+  }
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (i === j - (j % 4 === 3 ? 2 : 1)) continue;
+      if (j - i <= 3 || (j - i) % 10 === 0) rows.push(`  s${i} -> s${j} "Reads"`);
+    }
+    if (i % 4 === 0) rows.push(`  s${i} --> s${i + 1} "Publishes"`);
+  }
+  return [...rows, '  s1 right-of s0 // manual', '}', ''].join('\n');
+}
+
 module.exports = {
   Arc23,
   TOOL,
@@ -140,6 +158,7 @@ module.exports = {
   copyOfTool,
   coreWith,
   crowd,
+  denseDrawing,
   LANGUAGE_FILES,
   TEXTS,
   translate,

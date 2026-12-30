@@ -15,7 +15,8 @@
       degree = nodes.map((n, i) => outgoing[i].length + incoming[i].length),
       front = nodes.map((n, i) => !n.ext && !person[i] && incoming[i].some(j => person[j])),
       entry = nodes.map((n, i) => !n.ext && incoming[i].some(j => nodes[j].ext && caller[j])),
-      guest = nodes.map((n, i) => front.some(Boolean) && !front[i] && !n.ext && !person[i] && !entry[i] && !outgoing[i].some(j => person[j]));
+      hasFront = front.some(Boolean),
+      guest = nodes.map((n, i) => hasFront && !front[i] && !n.ext && !person[i] && !entry[i] && !outgoing[i].some(j => person[j]));
     nodes.forEach((n, i) => {
       (n.ext ? outside : inside).push(i);
       if (person[i]) people.push(i);
@@ -48,36 +49,50 @@
     const { nodes, edges, inside, outside, degree, caller, front, guest, entry, incoming, outgoing, person, people, late, fan, manual } = g,
       n = nodes.length, m = edges.length, average = inside.reduce((s, i) => s + degree[i], 0) / inside.length,
       x = new Int32Array(n), y = new Int32Array(n), along = new Uint8Array(n), dirs = new Uint8Array(m),
-      occupied = new Set(), columns = new Set(), rows = new Set(), stride = 16 * n + 128,
+      // Marks by turn instead of Sets: nothing to clear and nothing to allocate in each candidate.
+      cells = new Int32Array(4096), columns = new Int32Array(64), rows = new Int32Array(64),
+      constraints = Array.from(manual, ([i, { refs, row, sign, own }]) => ({
+        i, refs, sign, axis: row ? x : y, align: own ? null : row ? y : x,
+      })),
+      chains = nodes.map((_, i) => i).filter(i => incoming[i].length && outgoing[i].length),
+      outgoingEdges = nodes.map(() => []),
+      from = Int32Array.from(edges, e => e[0]), to = Int32Array.from(edges, e => e[1]),
+      // With more edges than boxes, reuse each cross product across pairs of edges.
+      sides = m > n ? new Int16Array(m * n) : null,
       turn = (a, b, c) => (x[b] - x[a]) * (y[c] - y[a]) - (y[b] - y[a]) * (x[c] - x[a]);
 
-    // A straight segment passing through another box (not just touching its corner).
-    function blocked(a, b, i) {
-      const dx = x[b] - x[a], dy = y[b] - y[a], u = x[i] - x[a], v = y[i] - y[a];
-      return u * (u - dx) <= 0 && v * (v - dy) <= 0 && Math.abs(dx * v - dy * u) < .34 * Math.abs(dy) + .32 * Math.abs(dx);
+    for (let k = 0; k < m; k++) outgoingEdges[from[k]].push(k);
+
+    let turnNumber = 0;
+    function placeManual() {
+      for (const { i, refs, sign, axis, align } of constraints) {
+        let last = sign * axis[refs[0]];
+        for (let j = 1; j < refs.length; j++) last = Math.max(last, sign * axis[refs[j]]);
+        axis[i] = sign * (last + 1);
+        if (align) align[i] = align[refs[0]];
+      }
     }
 
     function cost(limit = Infinity) {
-      for (const [i, { refs, row, sign, own }] of manual) {
-        const axis = row ? x : y, other = row ? y : x;
-        let last = -Infinity;
-        for (const j of refs) last = Math.max(last, sign * axis[j]);
-        axis[i] = sign * (last + 1);
-        if (!own) other[i] = other[refs[0]];
-      }
       let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity, s = 0;
-      columns.clear(); rows.clear(); occupied.clear();
-      for (const i of inside) {
-        left = Math.min(left, x[i]); right = Math.max(right, x[i]);
-        top = Math.min(top, y[i]); bottom = Math.max(bottom, y[i]);
-        columns.add(x[i]); rows.add(y[i]);
+      turnNumber++;
+      let usedColumns = 0, usedRows = 0;
+      for (let k = 0; k < inside.length; k++) {
+        const i = inside[k], u = x[i], v = y[i];
+        if (u < left) left = u;
+        if (u > right) right = u;
+        if (v < top) top = v;
+        if (v > bottom) bottom = v;
+        if (columns[u & 63] !== turnNumber) { columns[u & 63] = turnNumber; usedColumns++; }
+        if (rows[v & 63] !== turnNumber) { rows[v & 63] = turnNumber; usedRows++; }
       }
+      if (right - left > 30 || bottom - top > 30) return Infinity;
       const w = right - left + 1, h = bottom - top + 1, mx = (left + right) / 2, my = (top + bottom) / 2;
       let l = left, r = right, t = top, b = bottom;
       for (let i = 0; i < n; i++) {
-        const cell = x[i] + stride * y[i];
-        if (occupied.has(cell)) s += 200;
-        occupied.add(cell);
+        const cell = (x[i] & 63) + 64 * (y[i] & 63);
+        if (cells[cell] === turnNumber) s += 200;
+        cells[cell] = turnNumber;
         if (late[i]) s += 3.954 * (my - y[i]);
         if (nodes[i].ext) continue;
         s += .08 * (degree[i] - average) * (Math.abs(x[i] - mx) + Math.abs(y[i] - my));
@@ -102,12 +117,12 @@
       if (l < left - 15 || r > right + 15 || t < top - 15 || b > bottom + 15) return Infinity;
       s += 32.366 * Math.max((r - l + 1) * .32, (h + (b - t + 1 - h) * .4) * .355);
       s += 10 * w + 4.246 * h + .1 * (r - l + b - t + 2 - w - h) + .055 * (w * h - inside.length);
-      s += 30 * (w + h - columns.size - rows.size);
+      s += 30 * (w + h - usedColumns - usedRows);
       // The length of the longest possible chain is constant across candidates. Only the straight run varies.
       if (s >= limit + 8 * 6.778) return Infinity;
       along.fill(0);
       for (let k = 0; k < m; k++) {
-        const [a, z] = edges[k], dx = x[z] - x[a], dy = y[z] - y[a], len = Math.abs(dx) + Math.abs(dy);
+        const a = from[k], z = to[k], dx = x[z] - x[a], dy = y[z] - y[a], len = Math.abs(dx) + Math.abs(dy);
         if (!dx || !dy) {
           s += 2.38 * Math.max(0, len - 1);
           const d = !dy ? (dx > 0 ? 1 : 2) : (dy > 0 ? 4 : 8);
@@ -117,36 +132,70 @@
         }
         s += dx < 0 ? 2 - 1.277 * dx : dx === 0 ? 2.841 : 0;
         if (len > 2 || (len === 2 && dirs[k]))
-          for (let i = 0; i < n; i++) if (i !== a && i !== z && blocked(a, z, i)) s += 28;
+          for (let i = 0; i < n; i++) {
+            const u = x[i] - x[a], v = y[i] - y[a];
+            if (u * (u - dx) <= 0 && v * (v - dy) <= 0 && i !== a && i !== z && Math.abs(dx * v - dy * u) < .34 * Math.abs(dy) + .32 * Math.abs(dx)) s += 28;
+          }
         if (s >= limit + 8 * 6.778) return Infinity;
       }
       let spine = 0;
       for (let k = 0; k < m; k++) if (dirs[k]) {
-        let at = edges[k][1], run = 1;
-        while (run < 8) {
+        let run = 1;
+        const d = dirs[k];
+        for (let e = k; run < 8; run++) {
+          const list = outgoingEdges[to[e]];
           let j = 0;
-          while (j < m && (dirs[j] !== dirs[k] || edges[j][0] !== at)) j++;
-          if (j === m) break;
-          at = edges[j][1]; run++;
+          while (j < list.length && dirs[list[j]] !== d) j++;
+          if (j === list.length) break;
+          e = list[j];
         }
         spine = Math.max(spine, run);
       }
       s -= 6.778 * spine;
-      for (let i = 0; i < n; i++) if (incoming[i].length && outgoing[i].length && !(along[i] & (along[i] >> 4))) s += .3;
-      for (const [o, a, z] of fan) if (x[a] === x[z]) {
+      if (s >= limit) return Infinity;
+      for (const i of chains) if (!(along[i] & (along[i] >> 4))) s += .3;
+      for (let k = 0; k < fan.length; k++) {
+        const o = fan[k][0], a = fan[k][1], z = fan[k][2];
+        if (x[a] !== x[z]) continue;
         if (x[a] !== x[o] && (y[a] - y[o]) * (y[z] - y[o]) > 0) s += 9;
         if ((a < z) !== (y[a] < y[z])) s += .08;
       }
       if (s >= limit) return Infinity;
-      for (let k = 1; k < m; k++) for (let j = 0; j < k; j++) {
-        const [a, z] = edges[k], [c, d] = edges[j];
-        if (turn(a, z, c) * turn(a, z, d) < 0 && turn(c, d, a) * turn(c, d, z) < 0) s += 28;
+      return withCrossings(s, limit);
+    }
+
+    function withCrossings(s, limit) {
+      // For sparse graphs, testing pairs directly avoids building a mostly unused table.
+      if (!sides) {
+        for (let k = 1; k < m; k++) {
+          const a = from[k], z = to[k];
+          for (let j = 0; j < k; j++) {
+            const c = from[j], d = to[j];
+            if (turn(a, z, c) * turn(a, z, d) < 0 && turn(c, d, a) * turn(c, d, z) < 0) {
+              s += 28;
+              if (s >= limit) return Infinity;
+            }
+          }
+        }
+        return s;
+      }
+      // The span checks above bound each axis to 60. Cross products fit in 16 bits.
+      // Pairs sharing a box have a zero side, so they never count as a crossing.
+      for (let k = 0; k < m; k++) {
+        const a = from[k], z = to[k], u = x[a], v = y[a], dx = x[z] - u, dy = y[z] - v, row = k * n;
+        for (let i = 0; i < n; i++) sides[row + i] = dx * (y[i] - v) - dy * (x[i] - u);
+        for (let j = 0; j < k; j++) {
+          if (sides[row + from[j]] * sides[row + to[j]] < 0 && sides[j * n + a] * sides[j * n + z] < 0) {
+            s += 28;
+            if (s >= limit) return Infinity;
+          }
+        }
       }
       return s;
     }
 
     // Deterministic annealing. Count work, not milliseconds: the same input gets the same candidates on slow machines.
-    let seed = 7919;
+    let seed = 66;
     const random = () => {
       seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
       return (seed >>> 0) / 4294967296;
@@ -175,12 +224,50 @@
         for (let k = 0; k < n; k++) if (delta * (axis[k] - start) >= 0) axis[k] += delta;
       }
     }
+    // Every free cell for each box, every swap of two, and every swap of two rows or columns, until nothing improves.
+    function polish(p) {
+      let best = p;
+      const better = () => {
+        placeManual();
+        const score = cost(best.score - 1e-6);
+        if (score < best.score - 1e-6) best = save(score);
+      };
+      for (let pass = 0; pass < 8; pass++) {
+        const before = best;
+        for (let i = 0; i < n; i++) {
+          if (manual.has(i) && !manual.get(i).own) continue;
+          const l = Math.min(...best.x) - 1, r = Math.max(...best.x) + 1, t = Math.min(...best.y) - 1, b = Math.max(...best.y) + 1;
+          for (let u = l; u <= r; u++) for (let v = t; v <= b; v++) {
+            if (u === best.x[i] && v === best.y[i]) continue;
+            restore(best); x[i] = u; y[i] = v; better();
+          }
+        }
+        for (let i = 1; i < n; i++) for (let j = 0; j < i; j++) {
+          restore(best); swap(x, i, j); swap(y, i, j); better();
+        }
+        for (const axis of [x, y]) for (let i = 1; i < n; i++) for (let j = 0; j < i; j++) {
+          restore(best);
+          if (axis[i] === axis[j]) continue;
+          exchange(axis, axis[i], axis[j]); better();
+        }
+        if (before === best) break;
+      }
+      return best;
+    }
+    function unchanged() {
+      for (let i = 0; i < n; i++) if (x[i] !== savedX[i] || y[i] !== savedY[i]) return false;
+      return true;
+    }
     function walk(steps, hot, cold) {
       let score = cost(), best = save(score), heat = hot;
       const cooling = Math.pow(cold / hot, 1 / steps);
       for (let k = 0; k < steps; k++) {
-        savedX.set(x); savedY.set(y); move(); heat *= cooling;
-        const limit = score - heat * Math.log(random() + 1e-12), next = cost(limit);
+        savedX.set(x); savedY.set(y); move(); placeManual(); heat *= cooling;
+        // An exchange of equal rows, a self-swap or a zero step leaves the score unchanged.
+        // Still consume the draw and cool the walk, so later moves stay identical.
+        const draw = random();
+        if (unchanged()) continue;
+        const limit = score - heat * Math.log(draw + 1e-12), next = cost(limit);
         if (next < limit) {
           score = next;
           if (score < best.score - 1e-9) best = save(score);
@@ -188,42 +275,36 @@
       }
       return best;
     }
-    const work = Math.min(5000, Math.floor(550000 / (12 * n + m * (n + 2 * m) + people.length ** 2 + fan.length))),
-      starts = work >= 5000 ? 6 : work >= 1000 ? 3 : 1, pool = [], size = Math.ceil(Math.sqrt(inside.length)) + 1;
-    // A connected seed also gives dense drawings a usable candidate without waiting for random cells to line up.
+    // Many short starts, the best ones again from where they stopped, and a last pass on each finalist. A drawing with
+    // many arrows costs more for each candidate, so it gets fewer of them and takes about the same time.
+    const order = (a, b) => a.score - b.score,
+      different = list => list.sort(order).filter((p, i) => !i || p.score - list[i - 1].score > 1e-6),
+      // Leave time to route the arrows after the search, especially when many pairs can cross.
+      work = 12 * n + m * (n + 2 * m) + people.length ** 2 + fan.length,
+      effort = Math.min(1, (n / 13) ** 1.5, 1100 / work) * Math.min(1, (1400 / work) ** 2),
+      starts = effort < .01 ? 4 : effort < .1 ? 8 : 20,
+      size = Math.ceil(Math.sqrt(inside.length)) + 1;
+    let pool = [], connected;
     for (let k = 0; k < starts; k++) {
-      const cells = Array.from({ length: size * size }, (_, i) => i);
+      const free = Array.from({ length: size * size }, (_, i) => i);
       inside.forEach((i, j) => {
-        const cell = k ? cells.splice(pick(cells.length), 1)[0] : j;
+        const cell = k ? free.splice(pick(free.length), 1)[0] : j;
         x[i] = cell % size; y[i] = Math.floor(cell / size);
       });
       let west = 0, east = 0;
       for (const i of outside) {
-        x[i] = caller[i] ? -1 : Math.min(size, inside.length);
+        x[i] = caller[i] ? -1 : size;
         y[i] = caller[i] ? west++ : east++;
       }
-      if (!k) pool.push(save(cost()));
-      pool.push(walk(Math.floor(work * .45 / starts), 14, 4));
+      placeManual();
+      if (!k) pool.push(connected = save(cost()));
+      pool.push(walk(Math.ceil(2500 * effort), 14, 4));
     }
-    // Stable sorting breaks ties by seed and move order. Refine the best starts, then polish individual slots and swaps.
-    const order = (a, b) => a.score - b.score, keep = Math.min(starts, 3);
-    for (const p of pool.sort(order).slice(0, keep)) {
-      restore(p);
-      let best = walk(Math.floor(work * .4 / keep), 5, 1.2), left = Math.floor(work * .15 / keep);
-      for (let pass = 0; pass < 2 && left > 0; pass++) {
-        const before = best;
-        for (let i = 0; i < n && left > 0; i++) for (let j = -8; j < i && left > 0; j++, left--) {
-          restore(best);
-          if (j < 0) { const d = j + 8 + (j >= -4 ? 1 : 0); x[i] += d % 3 - 1; y[i] += Math.floor(d / 3) - 1; }
-          else { swap(x, i, j); swap(y, i, j); }
-          const score = cost(best.score);
-          if (score < best.score - 1e-6) best = save(score);
-        }
-        if (before === best) break;
-      }
-      pool.push(best);
-    }
-    return pool.sort(order);
+    pool = different(pool).slice(0, 6).flatMap(p =>
+      [p, ...[0, 1].map(() => { restore(p); return walk(Math.ceil(5000 * effort), 5, 1.2); })]);
+    pool = different(pool).slice(0, 4).map(p => (effort > .1 ? polish(p) : p));
+    // The connected seed goes last: in a dense drawing, no finalist may have its boxes in line to be written as positions.
+    return [...pool.sort(order), connected];
   }
 
   // Turn aligned cells into an acyclic set of hints. Never rewrite an existing hint or use a shadowed name.
