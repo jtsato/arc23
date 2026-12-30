@@ -105,7 +105,11 @@ export class Editor {
     await this.page.locator('#style-button').click();
     await this.page.locator(`#style-menu [data-style="${style}"]`).click();
   }
-  // the example that opens first is of GCP: back to the generic types in the toolbar
+  // the shop, of the examples: a larger drawing than the one of the first visit, and of GCP
+  openShop() {
+    return this.menu('Examples', 'E-commerce');
+  }
+  // the generic types in the toolbar, whatever the cloud of the drawing
   async generic() {
     await this.page.locator('#cloud').click();
     await this.page.locator('#clouds [data-cloud=""]').click();

@@ -7,7 +7,10 @@ const sizes = l =>
 const style = (l, ...names) => l.evaluate((e, names) => names.map(n => getComputedStyle(e)[n]), names);
 
 test('buttons of 40 with icons of 20, in the floating groups and in the top bar', async ({ editor }) => {
-  await editor.open(model('store'));
+  // the shop leaves GCP in the toolbar, whose selector is a text: the icon of Cloud-agnostic is larger, on purpose
+  await editor.open();
+  await editor.openShop();
+  await editor.write(model('store'));
   const { page } = editor;
   for (const i of ['#toolbar button', '#history button', '#screen-both', '#menu-button', '#find', '#theme', '#help', '#zoom-out', '#zoom-in'])
     expect(await sizes(page.locator(i)), i).toEqual(['40 x 40']);

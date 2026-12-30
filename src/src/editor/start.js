@@ -1,6 +1,6 @@
 // Starts the editor: the drawing, the style and the theme of the last visit.
 (Arc23 => {
-  const { editor, parse, EXAMPLES, STYLES, DEFAULT_STYLE } = Arc23;
+  const { editor, parse, BLANK, STYLES, DEFAULT_STYLE } = Arc23;
 
   const {
     state,
@@ -20,8 +20,8 @@
     readSaved,
   } = editor;
 
-  // the drawing of the first visit
-  const FIRST = EXAMPLES[0].text;
+  // the drawing of the first visit, with none saved: the same as New
+  const FIRST = BLANK;
 
   // the size of the area of the drawing at the last time the drawing was made for it
   let lastWidth = 0,

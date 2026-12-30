@@ -17,7 +17,7 @@
     scene.style.paint(scene, model, level, interactive);
 
   // the number, and when the version received it, in the time of Brasília
-  const VERSION = 'v78 · 2026-12-30 09:44 (GMT-3)';
+  const VERSION = 'v79 · 2026-12-30 11:47 (GMT-3)';
 
   // the styles, by name, in the order of the menu and of the command line, and the one that a new drawing has
   STYLE_LIST.sort((a, b) => a.place - b.place);

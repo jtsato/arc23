@@ -74,7 +74,7 @@ for (const saved of [null, 'en'])
     await page.goto('http://arc23.test/editor.html', { waitUntil: 'commit' });
     await expect(page.locator('#menu-button')).toBeVisible();
     release();
-    await expect(page.locator('#title')).toHaveText('E-commerce Platform');
+    await expect(page.locator('#title')).toHaveText('My system');
   });
 
 test('a saved language that does not exist gives the one of the browser', async ({ editor: { page } }) => {
@@ -134,7 +134,7 @@ test.describe('a browser in Portuguese', () => {
       });
       release();
       expect(texts.flatMap(words).filter(w => !KNOWN.has(w))).toEqual([]);
-      await expect(page.locator('#title')).toHaveText('E-commerce Platform');
+      await expect(page.locator('#title')).toHaveText('My system');
     });
 
   test('the choice made by hand wins over the browser', async ({ editor: { page } }) => {

@@ -1,7 +1,6 @@
 // The models that come with the editor. The original of each one is its file in the folder example.
 (Arc23 => {
-  // The examples of the Menu, in its order. The first one is also the drawing of the first visit. What each field is, in
-  // src/CONTRIBUTING.md
+  // The examples of the Menu, in its order. What each field is, in src/CONTRIBUTING.md
   const LIST = [
     {
       id: 'ecommerce',
@@ -319,13 +318,29 @@ ses -> customer "Sends e-mails to"
 user = person "User" "Uses the system"
 
 main = system "My system" "What it solves" {
-  site = web "Website" "System screens"
-  db = database "Database" "What is stored"
+  web = web "Web" "Screens in the browser"
+  app = mobile "Mobile App" "Screens on the phone"
+  gateway = gateway "API Gateway" "Single entry to the system"
+  bff = service "BFF" "Prepares the data for the screens"
+  serviceA = service "Service A" "First part of the business"
+  serviceB = service "Service B" "Second part of the business"
+  dbA = database "Database A" "Data of Service A"
+  dbB = database "Database B" "Data of Service B"
 
-  site -> db "Reads and writes data in" "SQL"
+  web -> gateway "Sends requests to the" "HTTPS"
+  app -> gateway "Sends requests to the" "HTTPS"
+  gateway -> bff "Routes requests to the" "HTTPS"
+  bff -> serviceA "Gets data from" "HTTPS"
+  bff -> serviceB "Gets data from" "HTTPS"
+  serviceA -> dbA "Reads and writes data in" "SQL"
+  serviceB -> dbB "Reads and writes data in" "SQL"
 }
 
-user -> main.site "Uses the system through" "HTTPS"
+external = external "External System" "Something you depend on"
+
+user -> main.web "Uses" "HTTPS"
+user -> main.app "Uses" "HTTPS"
+main.serviceB -> external "Sends data to the" "HTTPS"
 `;
 
   Object.assign(Arc23, { EXAMPLES: LIST.map(e => ({ ...e, text: TEXTS[e.id] })), BLANK });

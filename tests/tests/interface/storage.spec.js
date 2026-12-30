@@ -1,8 +1,14 @@
 // What the browser keeps from one visit to the next: the drawings and the choices saved by version 50 open the same, and a
 // storage that is blocked, full or has something else in it stops nothing.
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { test, expect, model, TOOL, Editor } from '../../helpers.js';
+
+// the model of New, as the tool has it
+const require = createRequire(import.meta.url);
+require(path.join(TOOL, 'src/examples/examples.js'));
+const NEW = require(path.join(TOOL, 'src/namespace.js')).BLANK;
 
 const URL_ = pathToFileURL(path.join(TOOL, 'editor.html')).href,
   SHOP = 'title "Loja"\nloja = system "Loja" {\n  api = fargate "API"\n}\n',
@@ -115,11 +121,11 @@ test('each choice is kept with the key and the value of version 50', async ({ ed
 test('with other values in the storage, the editor opens as for the first time', async ({ editor }) => {
   const { page } = editor;
   await visit(page, Object.fromEntries(Object.keys(LOCAL).map(key => [key, '{oops'])), { 'desenho-v1': 'gone' });
-  await expect(page.locator('#title')).toHaveText('E-commerce Platform');
+  await expect(page.locator('#title')).toHaveText('My system');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('#style-menu [aria-checked=true]')).toHaveAttribute('data-style', 'sketch');
-  await expect(page.locator('#clouds [aria-checked=true]')).toHaveAttribute('data-cloud', 'gcp');
+  await expect(page.locator('#clouds [aria-checked=true]')).toHaveAttribute('data-cloud', '');
 });
 
 // the text of an example may change from one version to the next. Whoever has the old one open has it as a drawing of
@@ -189,7 +195,6 @@ for (const [what, script] of [
 // What follows is about never losing a drawing: with an error in it, in two tabs, and with a storage that fails
 const SITE = 'https://arc23.test/editor.html',
   WRONG = SHOP + 'loja -> \n',
-  SHOP_EXAMPLE = 'E-commerce Platform',
   title = editor => editor.page.locator('#title'),
   stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('desenhos-v1') || '[]')),
   texts = async page => (await stored(page)).map(d => d.t),
@@ -209,6 +214,159 @@ const otherTab = async (editor, script) => {
 };
 const openFile = (editor, text) =>
   editor.page.locator('#file').setInputFiles({ name: 'mine.arc', mimeType: 'text/plain', buffer: Buffer.from(text) });
+
+// The first opening is New, and only when there is no drawing to open. EXAMPLE is what it was before version 79, and
+// OLD_NEW the model that New had then
+const EXAMPLE = model('../../src/example/ecommerce'),
+  OLD_NEW = `title "My system"
+
+user = person "User" "Uses the system"
+
+main = system "My system" "What it solves" {
+  site = web "Website" "System screens"
+  db = database "Database" "What is stored"
+
+  site -> db "Reads and writes data in" "SQL"
+}
+
+user -> main.site "Uses the system through" "HTTPS"
+`;
+
+for (const [what, local, session] of [
+  ['nothing saved', {}],
+  ['the shop of the first visit that nobody changed, which was never saved', {}, { 'desenho-v1': 'start' }],
+  ['the last drawing of the list deleted', { 'desenhos-v1': '[]' }, { 'desenho-v1': 'gone' }],
+])
+  test(`with ${what}, the first opening is New, and nothing is saved until it changes`, async ({ editor }) => {
+    const { page } = editor;
+    await visit(page, local, session);
+    await expect(editor.code).toHaveValue(NEW);
+    await expect(title(editor)).toHaveText('My system');
+    expect(await editor.titles()).toEqual(['External System', 'My system', 'User']);
+    await editor.button('Menu').click();
+    await page.keyboard.press('Escape');
+    expect(await texts(page)).toEqual([]);
+    // the first change makes it a drawing of the person
+    await editor.write(NEW + '// mine\n');
+    await page.reload();
+    await expect(editor.code).toHaveValue(NEW + '// mine\n');
+    expect(await texts(page)).toEqual([NEW + '// mine\n']);
+  });
+
+for (const [what, id, text] of [
+  ['a drawing of the person', 'mine', BANK],
+  ['the shop as it is in the examples', 'start', EXAMPLE],
+  ['the shop with a change', 'start', EXAMPLE + '// mine\n'],
+  ['the New of before, as it was', 'mine', OLD_NEW],
+  ['the New of before, with a change', 'mine', OLD_NEW + '// mine\n'],
+])
+  for (const [tab, session] of [
+    ['a new tab', {}],
+    ['the same tab', { 'desenho-v1': id }],
+    ['a tab with another drawing, deleted since', { 'desenho-v1': 'gone' }],
+  ])
+    test(`${tab} opens ${what} that was saved, and not New`, async ({ editor }) => {
+      const { page } = editor,
+        local = keptDrawings([id, text]);
+      await visit(page, local, session);
+      await expect(editor.code).toHaveValue(text);
+      await editor.button('Menu').click();
+      await page.keyboard.press('Escape');
+      expect(await stored(page)).toEqual(JSON.parse(local['desenhos-v1']));
+    });
+
+for (const [what, text] of [
+  ['as it was', OLD_NEW],
+  ['with a change', OLD_NEW + '// mine\n'],
+])
+  test(`the New of before, ${what}, stays in the list when the one of now opens`, async ({ editor }) => {
+    const { page } = editor;
+    await visit(page, keptDrawings(['old', text]));
+    await editor.menu('New');
+    await expect(editor.code).toHaveValue(NEW);
+    expect(await texts(page)).toEqual([NEW, text]);
+    await editor.menu('Examples', 'E-commerce');
+    await expect(editor.code).toHaveValue(EXAMPLE);
+    expect(await texts(page)).toContain(text);
+    await editor.button('Menu').click();
+    await page.locator('#menu-recent').click();
+    await page.locator('#recent [data-recent=old]').click();
+    await expect(editor.code).toHaveValue(text);
+  });
+
+test('a list that cannot be read opens New, and stays as it was', async ({ editor }) => {
+  const kept = keptDrawings(['start', SHOP], ['two', BANK]);
+  await visit(editor.page, kept);
+  const other = await otherTab(editor, () => {
+    const read = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'desenhos-v1') throw new DOMException('failed', 'UnknownError');
+      return read.call(this, key);
+    };
+  });
+  await expect(other.code).toHaveValue(NEW);
+  await other.menu('New');
+  await other.write(NEW + '// mine\n');
+  expect(await stored(editor.page)).toEqual(JSON.parse(kept['desenhos-v1']));
+});
+
+test('two tabs in the first opening: the one that nobody changed takes nothing from the other', async ({ editor }) => {
+  const { page } = editor;
+  await visit(page, {});
+  const idle = await otherTab(editor);
+  await expect(idle.code).toHaveValue(NEW);
+  await editor.write(NEW + '// mine\n');
+  await idle.button('Menu').click();
+  await idle.page.keyboard.press('Escape');
+  expect(await texts(page)).toEqual([NEW + '// mine\n']);
+  await idle.page.reload();
+  await expect(idle.code).toHaveValue(NEW + '// mine\n');
+});
+
+test('the shop is still in the examples, and opens from the first opening', { tag: '@browsers' }, async ({ editor }) => {
+  await visit(editor.page, {});
+  await expect(editor.code).toHaveValue(NEW);
+  await editor.openShop();
+  await expect(editor.code).toHaveValue(EXAMPLE);
+  await expect(title(editor)).toHaveText('E-commerce Platform');
+  await editor.menu('New');
+  await expect(editor.code).toHaveValue(NEW);
+});
+
+for (const theme of ['light', 'dark'])
+  for (const [cloud, database] of [
+    ['', 'database'],
+    ['aws', 'rds'],
+    ['azure', 'azuresql'],
+    ['gcp', 'cloudsql'],
+  ])
+    test(`New opens whole in the ${theme} theme with ${cloud || 'no cloud'} in the toolbar`, async ({ editor }) => {
+      const { page } = editor,
+        choose = async () => {
+          await page.locator('#cloud').click();
+          await page.locator(`#clouds [data-cloud="${cloud}"]`).click();
+        };
+      await visit(page, { 'tema-v1': theme });
+      const whole = async () => {
+        await expect(editor.code).toHaveValue(NEW);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        expect(await editor.titles()).toEqual(['External System', 'My system', 'User']);
+        await editor.enter('My system');
+        const inside = ['API Gateway', 'BFF', 'Database A', 'Database B', 'External System', 'Mobile App', 'Service A', 'Service B', 'User', 'Web'];
+        expect(await editor.titles()).toEqual(inside);
+        await expect(editor.status).not.toHaveClass('error');
+      };
+      await choose();
+      await whole();
+      // New from another drawing, with the cloud chosen in both
+      await editor.openShop();
+      await choose();
+      await editor.menu('New');
+      await choose();
+      await whole();
+      await page.locator(`#toolbar [data-kind=${database}]`).click();
+      await expect(editor.code).toHaveValue(new RegExp(`= ${database} `));
+    });
 
 test('a drawing with an error opens with its last valid drawing, and never the example', { tag: '@browsers' }, async ({ editor }) => {
   await visit(editor.page, keptDrawings(['one', SHOP]));
@@ -334,7 +492,7 @@ test('a storage that gives nothing when the page opens does not lose the drawing
       return window.empty_ && key === 'desenhos-v1' ? null : read.call(this, key);
     };
   });
-  await expect(title(late)).toHaveText(SHOP_EXAMPLE);
+  await expect(title(late)).toHaveText('My system');
   expect(await texts(editor.page)).toEqual([SHOP, BANK]);
   await late.page.evaluate(() => (window.empty_ = false));
   await late.write('title "Late"\n');

@@ -24,11 +24,18 @@ const openFile = async (e, text) => {
   await e.page.locator('#file').setInputFiles({ name: 'other.arc', mimeType: 'text/plain', buffer: Buffer.from(text) });
 };
 
-// the first drawing is the example, which is of GCP: these start from an empty one
+// these start from New, kept as a drawing
 const openEmpty = async (e, text) => {
   await e.open();
   await newDrawing(e);
   if (text) await e.write(text);
+};
+
+// and these from the shop, which is of GCP: the drawing keeps that cloud with another text
+const openGcp = async (e, text) => {
+  await e.open();
+  await e.openShop();
+  await e.write(text);
 };
 
 test.beforeEach(({ page }) => page.setViewportSize({ width: 1440, height: 1000 }));
@@ -226,6 +233,7 @@ test('a drawing opens with the cloud that has the most boxes, and keeps it while
   editor,
 }) => {
   await editor.open();
+  await editor.openShop();
   await isCloud(editor, 'GCP');
   await newDrawing(editor);
   await isCloud(editor, 'Cloud-agnostic');
@@ -554,7 +562,7 @@ test('the types that do not fit leave one by one, and come back with the room', 
 });
 
 test('the tip of a type that leaves the toolbar goes with it', async ({ editor }) => {
-  await editor.open(GCP);
+  await openGcp(editor, GCP);
   await editor.page.mouse.move(0, 0);
   await selector(editor).focus();
   const last = editor.button('BigQuery');
@@ -578,7 +586,7 @@ test('a drawing with an error is not counted by the boxes of another one, on a r
 });
 
 test('a file with an error opens in Cloud-agnostic, and keeps it when the text is fixed', async ({ editor }) => {
-  await editor.open(GCP);
+  await openGcp(editor, GCP);
   await isCloud(editor, 'GCP');
   await openFile(editor, BROKEN);
   await isCloud(editor, 'Cloud-agnostic');
@@ -613,7 +621,7 @@ test('Esc closes the list also after a press between its items, and only closes 
 test('in high contrast, only the chosen cloud is checked, and the mark of the selector is a corner', async ({
   editor,
 }) => {
-  await editor.open('');
+  await openGcp(editor, '');
   await editor.page.emulateMedia({ forcedColors: 'active' });
   await selector(editor).click();
   const after = (l, p) => l.evaluate((e, p) => getComputedStyle(e, '::after')[p], p);
@@ -957,6 +965,7 @@ test('opening the page or a drawing, another language and the same cloud move no
   });
   await editor.page.emulateMedia({ reducedMotion: 'no-preference' });
   await editor.open();
+  await editor.openShop();
   await isCloud(editor, 'GCP');
   await newDrawing(editor);
   await isCloud(editor, 'Cloud-agnostic');

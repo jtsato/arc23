@@ -4,7 +4,7 @@ Only what is still to be done. What already exists is in [SPEC.md](SPEC.md).
 
 ## Backlog
 
-- [ ] **Editor opened from the folder on Linux.** Chromium may hand an empty storage to a page that is loaded again: the tab forgets which drawing it had, and shows the last one used. Very rarely, the list of drawings also looks empty until the next load, but it is read again before anything is written over it. It does not happen on the site
+- [ ] **Editor opened from the folder on Linux.** Chromium may hand an empty storage to a page that is loaded again: the tab forgets which drawing it had, and shows the last one used. In rare cases the whole list looks empty until the next load and the editor shows **New**. It reads the list again before writing to it. It does not happen on the site
 - [ ] **Two fingers in the middle of something.** With **Connect**, two fingers on a box do not zoom. While a box is being dragged, a pinch leaves the message of the drop on the screen, and a second finger that only taps drops the box there
 - [ ] **Titles longer than the drawing.** In a narrow drawing in Sketch or in C4, the title under it and the name of the frame are cut at the edge of the image, with no sign that something is missing. C4 Classic makes the image wider. The preferred solution is to break them into lines
 - [ ] **Long titles in Sketch.** The title of a box stays on one line and shrinks to fit, down to less than 8 px, smaller than its own description, as "Amazon Web Services Simple Email Service" in the Internet Banking example. C4 and C4 Classic use up to three lines

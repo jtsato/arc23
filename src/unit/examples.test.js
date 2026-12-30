@@ -40,9 +40,9 @@ test('the help at the top of the examples has its two lines in columns, joined b
   }
 });
 
-test('in the examples, arrow texts are not behind boxes or over other texts', () => {
-  for (const name of ['ecommerce', 'digital-bank', 'always-on-agent', 'internet-banking']) {
-    const M = Arc23.parse(fs.readFileSync(path.join(TOOL, 'example', name + '.arc'), 'utf8'));
+test('in the examples and in New, arrow texts are not behind boxes or over other texts', () => {
+  for (const name of ['ecommerce', 'digital-bank', 'always-on-agent', 'internet-banking', 'New']) {
+    const M = Arc23.parse(name === 'New' ? Arc23.BLANK : fs.readFileSync(path.join(TOOL, 'example', name + '.arc'), 'utf8'));
     for (const style of Arc23.STYLES)
       for (const direction of ['horizontal', 'vertical'])
         for (const level of Arc23.levelsOf(M)) {

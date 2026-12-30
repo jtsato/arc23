@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 79
+
+- **New** starts with web and mobile clients, an API gateway, a BFF, two services with their own databases and an external system. The editor starts with this drawing when there is no saved work. The shop remains in **Menu > Examples**
+
 ## 78
 
 - After each publication, GitHub opens the site and checks the version in the Menu and the first drawing in both themes with every cloud. The **Deploy Static Site** run shows the result and keeps evidence of any failure

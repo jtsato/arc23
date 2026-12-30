@@ -30,8 +30,8 @@ function toolWithClinic() {
 test('a new example is in the Menu, by its name in each language, and opens as its file', async ({ editor }) => {
   const { page } = editor;
   await page.goto(toolWithClinic());
-  // the drawing of the first visit is still the first of the list
-  await expect(page.locator('#title')).toHaveText('E-commerce Platform');
+  // the drawing of the first visit is still the one of New
+  await expect(page.locator('#title')).toHaveText('My system');
   await editor.menu('Examples');
   await expect(page.locator('#examples [data-example]')).toHaveText(['E-commerce', 'Digital bank', 'Always-on agent', 'Internet Banking', 'Small clinic']);
   await expect(page.locator('#examples [data-example] svg')).toHaveCount(5);
