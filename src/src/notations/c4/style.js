@@ -162,56 +162,21 @@
       )
       .join('');
 
-  // shapes with a mark besides the outline, which is their first part: the prompt of a service, the bar of a browser...
-  const MARKED = ['service', 'web', 'mobile', 'component'];
-
-  // the mark of a shape, in the same place of a frame as of a box. The tabs of a component go across the left side
-  function marks(shape, [x0, y0, x1, y1], colors) {
-    if (!MARKED.includes(shape)) return '';
-    const out = shape === 'component' ? 13 : 0;
-    return shapeParts(shape, x0 - out, y0, x1 - x0 + out, y1 - y0)
-      .slice(1)
-      .map(p => partSvg(p, colors))
-      .join('');
-  }
-
-  // a level with nothing inside shows what its box shows from outside: the mark of its shape and, in the middle of its
-  // frame, the texts, in the colors of paint
-  function emptyC4({ frame, own }, model, node, paint) {
-    const shape = shapeOf(node.kind),
-      [a, b] = TEXT_AREA[shape],
-      // without a kept place, the middle of the area of the text, which depends on the shape, goes to the middle of the
-      // frame
-      [x, y] = own || [(frame[0] + frame[2] - BOX_WIDTH) / 2, (frame[1] + frame[3] - (a + BOX_HEIGHT - b)) / 2];
-    return (
-      marks(shape, frame, paint) +
-      textSvg(c4TextLines(model, { ...node, y }, ''), x + BOX_WIDTH / 2, paint.text)
-    );
-  }
-
   function paintC4(scene, model, level, interactive) {
     const frame = scene.frame,
       o = [],
-      { fillsEmpty, paints } = scene.style,
+      { paints } = scene.style,
       colorOf = paints(model, scene),
       theme = themeColors(scene),
       lineColor = theme.line,
       keep = inSight(scene);
     if (frame) {
       const n = frameOwner(model, level),
-        c = colorOf(level).frame,
-        empty = scene.nodes.every(n => n.ext),
-        // the bar of a browser has the corners of its box
-        radius = empty && shapeOf(n.kind) === 'web' ? 10 : 14,
-        // the box of a level with nothing inside may be filled, as it is from outside. With no fill, its texts take the
-        // color of the frame
-        filled = empty && fillsEmpty,
-        paint = filled ? colorOf(level) : { fill: theme.background, stroke: c, text: c };
+        c = colorOf(level).frame;
       o.push(
-        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="${radius}" fill="${filled ? paint.fill : 'none'}" stroke="${paint.stroke}" stroke-width="2"/>`,
+        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="14" fill="none" stroke="${c}" stroke-width="2"/>`,
       );
-      if (empty) o.push(emptyC4(scene, model, n, paint));
-      else if (scene.titleAt !== null)
+      if (scene.titleAt !== null)
         o.push(
           `<text x="${scene.titleAt}" y="${scene.titleBase - 30 - ((scene.titleLines?.length ?? 1) - 1) * FRAME_TITLE.line}" font-size="${FRAME_TITLE.size}" font-weight="700" fill="${c}">${titleSpans(scene, n.title, FRAME_TITLE.line)}</text><text x="${scene.titleAt}" y="${scene.titleBase - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
         );

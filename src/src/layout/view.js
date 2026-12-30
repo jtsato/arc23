@@ -133,14 +133,13 @@
     const landscape = !level && isLandscape(model),
       visible = [...edges.values()].flat();
     if (landscape) markOutside([...nodes.values()], visible);
-    return {
-      landscape,
-      nodes: [...nodes.values()],
-      edges: visible,
-      wholeEdges: [...wholeEdges.values()].flat(),
-      lost,
-      wholeOnly: [...wholeOnly.values()],
-    };
+    const found = [...nodes.values()],
+      toWhole = [...wholeEdges.values()].flat();
+    // Nothing inside: the box itself is in the middle, as it is from outside, and what is linked to it is linked to a box
+    // as any other. There is no frame before the first box inside
+    if (level && found.every(n => n.ext))
+      return { alone: true, nodes: [{ ...model.nodes.get(level), ext: 0 }, ...found], edges: [...toWhole, ...visible], wholeEdges: [], lost, wholeOnly: [] };
+    return { landscape, nodes: found, edges: visible, wholeEdges: toWhole, lost, wholeOnly: [...wholeOnly.values()] };
   }
 
   // Opposite directions share the available space on the same two boxes.

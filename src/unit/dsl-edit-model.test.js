@@ -393,3 +393,41 @@ web -> service.api`;
   assert.deepStrictEqual([result.rels[0].a, result.rels[0].b], ['root.web', 'root.service.api']);
   assert.match(pasted.src, /web -> service\.api/);
 });
+
+test('a component takes no new box, and an older model with boxes inside one still reads and saves', () => {
+  const { parse, takesBoxes, movesTooDeep, pastesTooDeep, moveBox } = Arc23,
+    model = parse(`a = system "A" {
+  b = service "B" {
+    c = service "C" {
+      d = service "D" {
+        e = service "E"
+      }
+    }
+    f = service "F"
+  }
+  g = service "G"
+}
+h = service "H" {
+  i = service "I"
+}
+p = person "P"
+`);
+  assert.ok(model.nodes.has('a.b.c.d.e'), 'the parser reads it');
+  assert.deepEqual(['', 'a', 'a.b', 'a.b.c', 'a.b.c.d'].map(takesBoxes), [true, true, true, false, false]);
+  const moves = (id, to) => movesTooDeep(model, id, to);
+  assert.equal(moves('a.b.f', 'a.b.c'), true, 'into a component');
+  assert.equal(moves('h', 'a.b'), true, 'a box whose inside would be too deep');
+  assert.equal(moves('h', 'a'), false);
+  assert.equal(moves('a.g', 'a.b'), false);
+  assert.equal(moves('a.b.c', 'a.g'), true, 'the same depth in another container');
+  assert.equal(moves('a.b.c.d.e', 'a.b.c'), true, 'out of one component into another');
+  assert.equal(moves('a.b.c.d', 'a.b'), false, 'the way out of an older model: less deep than before');
+  assert.equal(moves('a.b', ''), false, 'less deep than before');
+  const pastes = (clip, to) => pastesTooDeep(model, clip, to);
+  assert.equal(pastes('x = service "X"', 'a.b'), false);
+  assert.equal(pastes('x = service "X"\r\ny = service "Y"', 'a.b.c'), true);
+  assert.equal(pastes('x = service "X" {\n  y = service "Y"\n}', 'a.b'), true);
+  assert.equal(pastes('x = service "X" {\n  y = service "Y"\n}', 'a'), false);
+  assert.equal(pastes('x = person "X"', 'a.b.c'), false, 'a person goes to the Overview');
+  assert.ok(moveBox('a = system "A" {\n  b = service "B"\n}\n', 'a.b', '').src);
+});

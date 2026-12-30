@@ -2,8 +2,8 @@
 (Arc23 => {
   const { escapeXml, iconSvg, themeColors, frameOwner, shapeParts, partSvg, titleEm, wrapWhole } = Arc23;
 
-  // the boxes that the legend speaks of: the ones of the scene and the one of a level with nothing inside
-  const boxesOf = scene => (scene.levelBox ? [scene.levelBox, ...scene.nodes] : scene.nodes);
+  // The scene includes the box of the open level when it has no children.
+  const boxesOf = scene => scene.nodes;
 
   // This symbol belongs only to the legend, not to the catalog of kinds.
   const LEGEND_LIFEBUOY = [
@@ -79,7 +79,7 @@
       // and the one of its frame
       texts = lines.map((t, i) => [title.x - x + Math.ceil(textWidth(t, title.size)) + 20, title.y + i * line - y - title.size]);
     // in lines, the title of the frame is inside it
-    if (scene.frame && !scene.levelBox && scene.titleAt !== null && !scene.titleLines) {
+    if (scene.frame && scene.titleAt !== null && !scene.titleLines) {
       const { width, middle, halfHeight } = scene.style.frame.title;
       texts.push([scene.titleAt - x + width(model, frameOwner(model, level)) + 20, scene.titleBase + middle - halfHeight - y]);
     }

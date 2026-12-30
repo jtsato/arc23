@@ -162,7 +162,7 @@ for (const [what, titles] of [['chosen', TITLES], ['random', randomTitles(65)]])
   });
 }
 
-test('the box of an empty level has the same lines, inside its frame', async ({ editor }) => {
+test('the box of an empty level has the same lines, inside its border', async ({ editor }) => {
   await editor.open(`a = system "${CUT}" "${TEXT}" "Java"\nu = person "U"\nu -> a "Uses"\na -> u "Answers"\n`);
   const lines = () => editor.drawing.locator('text[font-weight="500"][font-size="21"]').first().locator('tspan').allTextContents();
   const outside = await editor.box(CUT).locator('text[font-weight="500"] tspan').allTextContents();

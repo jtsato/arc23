@@ -241,43 +241,36 @@ test('colors that show side by side can be told apart, also with color blindness
     }
 });
 
-test('a level with nothing inside shows in its frame what its box shows from outside', () => {
-  const model = Arc23.parse('shop = system "Shop" "Sells to people all over the country and ships the orders" "Java"');
-  for (const style of Arc23.STYLES) {
-    const svg = Arc23.renderSvg(model, 'shop', 'auto', style),
-      drawing = svg.slice(svg.indexOf('<rect x='));
-    assert.equal(drawing.match(/>Shop</g).length, style === 'c4' ? 2 : 1, `${style}: once in the frame, and the owner in the C4 legend`);
-    assert.match(drawing, /Sells to people/, style);
-    // in Sketch a description of two lines takes the place of the technology in the box, but not in the frame
-    assert.match(drawing, style === 'sketch' ? />Java</ : /\[Software System: Java\]/, style);
-  }
+// what a model of a single box draws, open and from outside: the place is the same, so the drawing has to be too
+const openAndOutside = (text, id, style, theme) => {
+  const model = Arc23.parse(text),
+    [open, outside] = [id, ''].map(level => Arc23.compose(model, level, 1200, 750, 'horizontal', style, theme));
+  return { open, outside, svg: Arc23.paint(open, model, id, false), svgOutside: Arc23.paint(outside, model, '', false) };
+};
+
+test('a level with nothing inside shows the box as it is from outside, once', () => {
+  const text = 'shop = system "Shop" "Sells to people all over the country and ships the orders" "Java"';
+  for (const style of Arc23.STYLES)
+    for (const theme of ['light', 'dark']) {
+      const { open, svg, svgOutside } = openAndOutside(text, 'shop', style, theme);
+      assert.equal(open.frame, null, style);
+      assert.equal(svg, svgOutside, `${style} ${theme}`);
+      assert.equal(svg.match(/>Shop</g).length, 1, style);
+      assert.match(svg, /Sells to people/, style);
+      // in Sketch a description of two lines takes the place of the technology, as from outside
+      if (style === 'sketch') assert.doesNotMatch(svg, />Java</);
+      else assert.match(svg, /\[Software System: Java\]/, style);
+    }
 });
 
-test('the frame of a level with nothing inside has the mark of the shape, in the same place as in the box', () => {
-  const at = (svg, part) => svg.match(new RegExp(part))?.slice(1).map(Number),
-    drawn = (kind, style) => {
-      const model = Arc23.parse(`x = ${kind} "X"`),
-        scene = Arc23.compose(model, 'x', 1200, 750, 'auto', style);
-      return { svg: Arc23.paint(scene, model, 'x', false), frame: scene.frame };
-    };
-  // where the first mark of each shape is, from the left and the top of what has it
-  const marks = {
-    service: ['d="M(-?[\\d.]+) (-?[\\d.]+)L', 14, 13],
-    web: ['<ellipse cx="([\\d.-]+)" cy="([\\d.-]+)" rx="4"', 14, 12],
-    mobile: ['<ellipse cx="([\\d.-]+)" cy="([\\d.-]+)" rx="4.5"', null, null],
-    component: ['<rect x="([\\d.-]+)" y="([\\d.-]+)" width="26" height="15"', -13, 26],
-  };
-  for (const [kind, [part, left, top]] of Object.entries(marks))
-    for (const style of ['c4', 'c4-classic']) {
-      const { svg, frame } = drawn(kind, style),
-        found = at(svg, part);
-      assert.ok(found, `${kind} has its mark in ${style}`);
-      // the home button of a phone is at the middle of its right side
-      const [x, y] = left === null ? [frame[2] - 10, (frame[1] + frame[3]) / 2] : [frame[0] + left, frame[1] + top];
-      assert.deepEqual(found.map(Math.round), [x, y].map(Math.round), `${kind} in ${style}`);
+test('the box of a level with nothing inside has the shape and the mark that it has from outside, for every type', () => {
+  const marks = { service: /<path d="M/, web: /<ellipse [^>]*rx="4"/, mobile: /<ellipse [^>]*rx="4.5"/, component: /width="26" height="15"/ };
+  for (const style of ['c4', 'c4-classic'])
+    for (const kind of ['service', 'web', 'mobile', 'component', 'system', 'database', 'queue', 'files']) {
+      const { svg, svgOutside } = openAndOutside(`x = ${kind} "X"`, 'x', style);
+      assert.equal(svg, svgOutside, `${kind} in ${style}`);
+      if (marks[kind]) assert.match(svg, marks[kind], `${kind} has its mark in ${style}`);
     }
-  for (const kind of ['system', 'database', 'queue', 'files'])
-    assert.doesNotMatch(drawn(kind, 'c4').svg, /<ellipse|<path/, `${kind} has no mark`);
 });
 
 test('c4Arrows takes straight or curved, a wrong value warns, and a colors.js without it gives no warning', () => {

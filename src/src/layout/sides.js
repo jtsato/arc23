@@ -64,7 +64,7 @@
   // How many texts have no place clear of the border of the frame right beside their arrows, in the size that a copy to
   // Excalidraw gives them, the largest one: the ones that copySpots() leaves over the border, and more than 4 away from
   // their lines
-  function withoutRoom({ nodes, edges, frame, own, titleBox, titleAt, ...title }, view) {
+  function withoutRoom({ nodes, edges, frame, titleBox, titleAt, ...title }, view) {
     const size = e => [(Math.max(...e.text.map(t => t.length)) * 15 * 0.55) / 2, e.text.length * 9.4],
       written = edges.flatMap((e, index) => (e.text.length ? [{ e, index, at: e.labelAt, size: size(e), gap: 0 }] : [])),
       rect = ([x, y], [w, h]) => [x - w, y - h, x + w, y + h],
@@ -75,7 +75,7 @@
     if (!written.some(t => isAcross(rect(t.at, t.size)))) return [0, 0];
     const [x, y, w, h] = titleAt === null ? [] : titleSpot(view.style, { titleAt, ...title }),
       spots = copySpots(
-        { nodes, frame, own },
+        { nodes, frame },
         written,
         edges.map(e => ({ line: e.pts, head: 16 })),
         w ? [rect([x, y], [w, h])] : [],

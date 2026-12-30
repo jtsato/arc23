@@ -15,7 +15,7 @@ const details = editor => editor.panel.getByRole('button', { name: 'Details' }).
 const hash = editor => new URL(editor.page.url()).hash;
 
 for (const style of ['sketch', 'c4'])
-  test(`the level opens empty, with its frame and who connects to it, in ${style}`, async ({ editor }) => {
+  test(`the level opens empty, with its box and who connects to it, in ${style}`, async ({ editor }) => {
     await editor.open(BASE, { style });
     await editor.enter('Shop');
     await editor.select('API');
@@ -24,8 +24,9 @@ for (const style of ['sketch', 'c4'])
     expect(hash(editor)).toBe('#n-shop-api');
     expect(await editor.text(), 'nothing was written').toBe(BASE);
     expect(await editor.titles()).toEqual(['API', 'Database', 'Site']);
-    await expect(editor.status).toHaveText('Nothing here yet. Pick a box from the toolbar.');
-    const frame = await editor.frame();
+    await expect(editor.status).toHaveText('Code and diagram change together.');
+    await expect(editor.drawing.locator(':scope > rect'), 'no frame').toHaveCount(0);
+    const frame = await editor.box('API').boundingBox();
     for (const title of ['Site', 'Database']) {
       const b = await editor.box(title).boundingBox();
       expect(
@@ -33,7 +34,7 @@ for (const style of ['sketch', 'c4'])
           b.x + b.width < frame.x ||
           b.y > frame.y + frame.height ||
           b.y + b.height < frame.y,
-        `${title} is outside the frame`,
+        `${title} is outside the box`,
       ).toBe(true);
     }
     // it is still open after a reload
@@ -140,20 +141,23 @@ pay = external "Payments"
 shop -> pay "Charges with" "REST"
 `;
 for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
-  test(`the empty frame repeats the box until something is inside, in ${style}`, async ({ editor }) => {
+  test(`the empty level has the box until something is inside, in ${style}`, async ({ editor }) => {
     await editor.open(ABOUT, { style: style === 'Sketch' ? 'sketch' : 'c4' });
     await editor.generic();
     await editor.setStyle(style === 'Sketch' ? 'sketch' : style === 'C4 Model Classic' ? 'c4-classic' : 'c4');
     await expect.poll(() => editor.page.evaluate(() => Arc23.editor.state.style)).toBe(style === 'Sketch' ? 'sketch' : style === 'C4 Model Classic' ? 'c4-classic' : 'c4');
     await editor.select('Shop');
     await details(editor);
-    const frame = editor.drawing.locator(':scope > rect, :scope > .level-box > rect').first(),
+    await expect(editor.drawing.locator(':scope > rect')).toHaveCount(0);
+    const frame = editor.drawing.locator('.level-box'),
       written = text =>
         editor.drawing.locator(':scope > text, :scope > g:not(.n, .g) > text, :scope > .level-box text', {
           hasText: text,
         }),
       technology = style === 'Sketch' ? 'Java' : '[Software System: Java]';
-    for (const text of ['Shop', 'Sells to people', technology]) {
+    // in Sketch, a description of two lines takes the place of the technology, as from outside
+    if (style === 'Sketch') await expect(written(technology)).toHaveCount(0);
+    for (const text of ['Shop', 'Sells to people', ...(style === 'Sketch' ? [] : [technology])]) {
       await expect(written(text)).toHaveCount(1);
       const t = await written(text).boundingBox(),
         f = await frame.boundingBox();
@@ -164,6 +168,7 @@ for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
     expect(await editor.titles()).toEqual(['Payments', 'Shop']);
 
     await editor.button('Service').click();
+    await expect(editor.drawing.locator(':scope > rect')).toHaveCount(1);
     await expect(written('Shop')).toHaveCount(1);
     await expect(written('Sells to people')).toHaveCount(0);
     await editor.panel.getByRole('button', { name: 'Delete' }).click();
@@ -214,7 +219,7 @@ for (const colors of ['none', 'active'])
     expect(await outline()).toBe('solid 2px -2px');
   });
 
-// The frame of an empty level repeats the box one is in, and reacts as a box does
+// The box of an empty level reacts as any box does
 const BANK = `bank = system "Bank" {
   api = api "Accounts API"
   ledger = rules "Ledger" "Double-entry bookkeeping"
@@ -344,7 +349,7 @@ test('the box of an empty level is not dragged, and a rectangle around its middl
       await editor.page.mouse.move(...to, { steps: 6 });
       await editor.page.mouse.up();
     };
-  await drag([b.x + 30, b.y + 30], [b.x + 130, b.y + 90]);
+  await drag([b.x + 10, b.y + 10], [b.x + b.width * 0.4, b.y + b.height * 0.4]);
   expect(await editor.text()).toBe(before);
   expect((await editor.box('Ledger').boundingBox()).x).toBeCloseTo(b.x, 0);
   await expect(editor.panel).toBeHidden();
@@ -380,7 +385,7 @@ test('deleting the box of an empty level goes up, and one undo brings it back wi
   }
 });
 
-test('with the first box inside, the box of the level is a frame again, and its selection ends', async ({ editor }) => {
+test('with the first box inside, the level has its frame, and its selection ends', async ({ editor }) => {
   await inLedger(editor);
   const page = editor.page,
     frameOnly = async () => {

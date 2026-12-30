@@ -17,7 +17,7 @@
     scene.style.paint(scene, model, level, interactive);
 
   // the number, and when the version received it, in the time of Brasília
-  const VERSION = 'v79 · 2026-12-30 11:47 (GMT-3)';
+  const VERSION = 'v80 · 2026-12-30 12:26 (GMT-3)';
 
   // the styles, by name, in the order of the menu and of the command line, and the one that a new drawing has
   STYLE_LIST.sort((a, b) => a.place - b.place);
@@ -32,11 +32,11 @@
     view.level = level;
     view.style = styleOf(style);
     const owner = frameOwner(model, level);
-    view.title = owner?.title ?? '';
+    // the box of a level with nothing inside has its title in it
+    view.title = view.alone ? '' : (owner?.title ?? '');
     // how wide the title of the frame is, so that the arrows and it stay apart
     if (owner) {
-      // with nothing inside, the frame has no title to keep the arrows away from, and does not grow for one
-      view.titleWidth = view.nodes.every(i => i.ext) ? 0 : view.style.frame.title.width(model, owner);
+      view.titleWidth = view.alone ? 0 : view.style.frame.title.width(model, owner);
       // the same with no title: the room of what the style writes with it, such as its type
       view.underTitle = view.style.frame.title.width(model, { ...owner, title: '' });
     }
@@ -60,8 +60,6 @@
     const view = viewOf(model, level, style),
       { choice } = view.style.arrows,
       finish = scene => {
-        // a level with nothing inside draws its own box, which is not one of scene.nodes: the legend counts it
-        scene.levelBox = level && view.nodes.every(n => n.ext) ? { id: level, kind: model.nodes.get(level).kind } : null;
         scene.lost = view.lost;
         scene.wholeOnly = view.wholeOnly;
         scene.style = view.style;
@@ -112,7 +110,7 @@
         }),
       );
     return [
-      `${level ? titleOf(level) + ' contains' : 'Shows'}: ${inner.join(', ') || 'nothing yet'}.`,
+      `${level && inner.length && !scene.nodes.some(n => n.id === level) ? titleOf(level) + ' contains' : 'Shows'}: ${inner.join(', ') || 'nothing yet'}.`,
       ...new Set(sentences),
     ].join(' ');
   }

@@ -254,7 +254,7 @@ test('of the paths around a box that cost the same, the one found first stays', 
   ]);
 });
 
-test('in a level with nothing inside, the arrows between outer boxes go around what the frame shows', () => {
+test('in a level with nothing inside, the arrows between outer boxes go around its box', () => {
   const model = Arc23.parse(`customer = person "Customer"
 shop = system "Shop"
 pay = external "Payments"
@@ -270,9 +270,9 @@ box2 -> customer`);
   for (const style of ['sketch', 'c4'])
     for (const direction of ['horizontal', 'vertical']) {
       const scene = Arc23.compose(model, 'shop', 1200, 750, direction, style),
-        [x, y] = scene.own,
+        { x, y } = scene.nodes.find(n => n.id === 'shop'),
         inside = ([u, v]) => u > x + 7 && u < x + 197 && v > y + 14 && v < y + 144;
-      assert.ok(!scene.nodes.some(n => !n.ext), 'no box was added');
+      assert.deepEqual(scene.nodes.filter(n => !n.ext).map(n => n.id), ['shop'], 'only the box of the level');
       for (const e of scene.edges)
         e.pts.slice(1).forEach((q, i) => {
           const p = e.pts[i];

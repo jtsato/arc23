@@ -1,6 +1,6 @@
 // Copying and pasting boxes.
 (Arc23 => {
-  const { editor, parse, copyBoxes, pasteBoxes } = Arc23;
+  const { editor, parse, copyBoxes, pasteBoxes, pastesTooDeep } = Arc23;
 
   const {
     state,
@@ -49,6 +49,7 @@
       if (!x.m) throw x;
       return toast(() => t('msg.noBoxesInClipboard'));
     }
+    if (pastesTooDeep(state.model, text, state.level)) return toast(() => t('msg.componentInside'));
     try {
       r = pasteBoxes(source.value, text, state.level);
     } catch (x) {

@@ -160,17 +160,28 @@ test('pasting in the same level makes copies with another name and leaves them s
 });
 
 test('pasting in another diagram and inside an empty box', async ({ editor }) => {
-  await editor.open(S);
-  await editor.hideCode();
-  await editor.useSelect();
-  await click(editor, 'Shop');
-  await click(editor, 'Customer', ['Shift']);
-  await press(editor, 'Control+c');
-  await editor.button('Side by side').click();
-  await editor.write('title "New"\nbase = system "Base" {\n  x = web "X"\n}\n');
-  await editor.enter('Base');
-  await editor.page.evaluate(() => document.activeElement.blur());
-  await press(editor, 'Control+v');
+  // with parts inside its API, the Shop would leave them in a component of the Base: nothing is pasted, and the reason is
+  // told. With no part there, it goes
+  for (const [text, fits] of [
+    [S, false],
+    [S.replace(/ \{\n    rules =[\s\S]*?\n  \}/, '').replace('api.repo ->', 'api ->'), true],
+  ]) {
+    await editor.open(text);
+    await editor.hideCode();
+    await editor.useSelect();
+    await click(editor, 'Shop');
+    await click(editor, 'Customer', ['Shift']);
+    await press(editor, 'Control+c');
+    await editor.button('Side by side').click();
+    const base = 'title "New"\nbase = system "Base" {\n  x = web "X"\n}\n';
+    await editor.write(base);
+    await editor.enter('Base');
+    await editor.page.evaluate(() => document.activeElement.blur());
+    await press(editor, 'Control+v');
+    if (fits) break;
+    await expect(editor.toast).toContainText('A Component takes no boxes inside. Nothing was changed.');
+    expect(await editor.text()).toBe(base);
+  }
   await expect(editor.toast).toContainText('1 person or external system went to the Overview');
   const t = await editor.text();
   expect(t).toContain('\nuser = person "Customer"');

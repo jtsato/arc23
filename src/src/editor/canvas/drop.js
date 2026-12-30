@@ -1,6 +1,6 @@
 // Dropping a box: the best slot, the new position and the change of owner.
 (Arc23 => {
-  const { editor, moveBox, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose, boxesMayBe, addBlock } = Arc23;
+  const { editor, moveBox, movesTooDeep, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose, boxesMayBe, addBlock } = Arc23;
 
   const {
     state,
@@ -313,6 +313,7 @@
 
   function changeOwner(id, to) {
     if (!canEdit()) return;
+    if (movesTooDeep(state.model, id, to)) return toast(() => t('msg.componentInside'));
     const box = state.model.nodes.get(id),
       from = parentId(id),
       stayedExternal = box.kind === 'external' && to;
@@ -397,13 +398,13 @@
   // In the level of a box with nothing inside, where an outer box with a position goes without it: null when there is no
   // such place, or when the box is already there. The direction goes too, as with Automatic in the panel, but not when
   // that would turn the drawing: the box would not be where it was. The whole drawing may shift with the change, so the
-  // place is measured from the frame. It is the same during a whole drag
+  // place is measured from the box of the level. It is the same during a whole drag
   let found = {};
   function automaticSpot(box) {
     const { scene, model, level } = state;
     if (found.scene === scene && found.id === box.id) return found.spot;
     let spot = null;
-    if (box.ext && scene.frame && level && !model.nodes.get(level).kids && hintOf(box.id)) {
+    if (box.ext && scene.self && hintOf(box.id)) {
       // as the drawing will be made (view.js)
       const direction = state.keptDirection?.level === level ? state.keptDirection.d : 'auto',
         sceneOf = keepDirection =>
@@ -421,9 +422,9 @@
       const keepDirection = model.directions.has(level) && after.horizontal !== scene.horizontal;
       if (keepDirection) after = sceneOf(true);
       const n = after.nodes.find(n => n.id === box.id),
-        middle = (f, i) => (f[i] + f[i + 2]) / 2;
+        self = after.nodes.find(n => n.id === level);
       if (n) {
-        const [x, y] = [n.x, n.y].map((v, i) => v - middle(after.frame, i) + middle(scene.frame, i));
+        const [x, y] = [n.x - self.x + scene.self.x, n.y - self.y + scene.self.y];
         if (Math.hypot(x - box.x, y - box.y) >= 6) spot = { x, y, automatic: true, keepDirection };
       }
     }
@@ -431,11 +432,17 @@
     return spot;
   }
 
+  // the frame of the level or, with nothing inside, its box
+  const levelArea = () => {
+    const { frame, self } = state.scene;
+    return frame || (self && [self.x, self.y, self.x + BOX_WIDTH, self.y + BOX_HEIGHT]);
+  };
+
   function findSlot(box, px, py) {
     const all = [];
     let best = null,
       bestDistance = Math.hypot(px - box.x, py - box.y) * 1.05;
-    const frame = state.scene.frame,
+    const frame = levelArea(),
       candidates = referencesFor(box),
       point = [px, py],
       size = [BOX_WIDTH, BOX_HEIGHT];
@@ -586,7 +593,7 @@
   // In the middle of a closed system, or of a box with something inside: enters it. In a System Landscape the type says
   // who is outside the frame: an outer box dropped in it goes back, and an inner one stays inside, wherever it is dropped
   function findOwner(box, px, py, u, v) {
-    const frame = state.scene.frame,
+    const frame = levelArea(),
       nearMiddle = (n, a, b) =>
         Math.abs(a - n.x - BOX_WIDTH / 2) < BOX_WIDTH * 0.3 && Math.abs(b - n.y - BOX_HEIGHT / 2) < BOX_HEIGHT * 0.3,
       z =
@@ -594,22 +601,28 @@
         state.scene.nodes.find(
           n =>
             n !== box &&
+            n !== state.scene.self &&
             (n.kids || n.kind === 'system') &&
             (nearMiddle(n, u, v) || nearMiddle(n, px + BOX_WIDTH / 2, py + BOX_HEIGHT / 2)),
         );
-    if (z) return { to: z.id, target: z };
+    const refusedAt = to => movesTooDeep(state.model, box.id, to) && 'drop.componentInside';
+    if (z) return { to: z.id, target: z, refused: refusedAt(z.id) };
     if (!frame) return null;
     if (!box.ext)
       return state.level && (px > frame[2] + 30 ||
         px + BOX_WIDTH < frame[0] - 30 ||
         py > frame[3] + 30 ||
         py + BOX_HEIGHT < frame[1] - 30)
-        ? { to: parentId(state.level), leaves: true }
+        ? { to: parentId(state.level), leaves: true, area: frame, refused: refusedAt(parentId(state.level)) }
         : null;
     const a = px + BOX_WIDTH / 2,
       b = py + BOX_HEIGHT / 2;
     return a > frame[0] && a < frame[2] && b > frame[1] && b < frame[3]
-      ? { to: state.level, refused: !state.level ? 'drop.outsideFrame' : isPerson(box.kind) && 'drop.peopleOutside' }
+      ? {
+          to: state.level,
+          area: frame,
+          refused: !state.level ? 'drop.outsideFrame' : isPerson(box.kind) ? 'drop.peopleOutside' : refusedAt(state.level),
+        }
       : null;
   }
 

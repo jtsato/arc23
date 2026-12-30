@@ -175,7 +175,6 @@
       '{n} conexão liga uma caixa ao sistema em que ela está, por isso não aparece.',
       '{n} conexões ligam caixas ao sistema em que elas estão, por isso não aparecem.',
     ],
-    'status.emptyLevel': 'Nada aqui ainda. Escolha uma caixa na barra de ferramentas.',
     'status.together': 'O código e o diagrama mudam juntos.',
     'status.start': 'Escolha uma caixa na barra de ferramentas para começar.',
 
@@ -383,6 +382,7 @@
     ],
     'msg.noBoxesInClipboard': 'A área de transferência não tem caixas de um modelo.',
     'msg.cannotPaste': 'Não foi possível colar estas caixas aqui.',
+    'msg.componentInside': 'Um Componente não recebe caixas dentro dele. Nada mudou.',
     'msg.pasted': ['{n} caixa colada.', '{n} caixas coladas.'],
     'msg.pastedToOverview': [
       '{n} pessoa ou sistema externo foi para a Visão geral.',
@@ -422,6 +422,7 @@
     'drop.arrowPoints': 'Soltar: a conexão aponta para “{title}”',
     'drop.dragEnd': 'Arraste a ponta até outra caixa',
     'drop.peopleOutside': 'Pessoas sempre ficam fora dos sistemas',
+    'drop.componentInside': 'Um Componente não recebe caixas dentro dele: soltar aqui não muda nada',
     'drop.outsideFrame': 'Pessoas e sistemas externos ficam fora da moldura da empresa',
     'drop.leaves': 'Soltar: “{box}” sai de “{from}”',
     'drop.leavesInto': 'Soltar: “{box}” sai de “{from}” e vai para “{to}”',

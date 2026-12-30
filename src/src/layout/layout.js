@@ -107,16 +107,6 @@
   }
 
   function arrange(view, horizontal) {
-    // Nothing inside, but arrows between outer boxes, which would cross what the frame shows: a box that is not drawn
-    // holds its place while they are routed, and the style draws there (scene.own)
-    if (view.level && view.edges.length && view.nodes.every(n => n.ext)) {
-      const hole = { id: view.level + '._', ext: 0, kind: 'service', title: '', description: '', tech: '', kids: 0 },
-        [scene] = layoutLayers({ ...view, empty: true, nodes: [hole, ...view.nodes] }, horizontal);
-      const at = scene.nodes.find(n => n.id === hole.id);
-      scene.own = [at.x, at.y];
-      scene.nodes = scene.nodes.filter(n => n !== at);
-      return scene;
-    }
     const loose = looseBoxes(view);
     if (!loose.length) return layoutLayers(view, horizontal)[0];
     const [scene, isGrouped] = arrangeLoose(view, horizontal, loose, layoutLayers);
@@ -164,27 +154,31 @@
   // Gives the scene and the groups of outer boxes that share a side of the frame. ways says how to place each group
   function drawLayers(view, horizontal, ways) {
     const hasFrame = view.level || view.landscape,
+      // around a single box, the outer ones are already in the middle of their side
+      hasSides = hasFrame && !view.alone,
       // with hints, placeHints() is the one that places the groups
       placedLayers = placeLayers(view, horizontal, view.hints.length ? new Map() : ways),
       { layers, size, mainSize, offset, lastRank, rankStart, toPoint, verticalGap, nodes } = placedLayers;
     // without hints, the boxes do not move anymore
-    if (view.onlyBoxes && !view.hints.length) return [{ nodes, horizontal }, hasFrame ? placedLayers.sides : []];
+    if (view.onlyBoxes && !view.hints.length) return [{ nodes, horizontal }, hasSides ? placedLayers.sides : []];
     const tools = arrowTools(view, nodes),
       swappable = spreadLayerPorts(view, horizontal, placedLayers, tools);
     let edges,
-      sides = hasFrame ? placedLayers.sides : [],
+      sides = hasSides ? placedLayers.sides : [],
       frame = null;
     const inner = nodes.filter(n => !n.ext),
-      empty = view.empty || !inner.length,
+      empty = !inner.length,
+      // The box of an empty level has no frame. For the positions, the room that the arrows need around it counts as one
+      room = view.alone && [46, verticalGap - 96, 46, verticalGap - 96],
       frameAround = a => {
         const b = boundsOf(a),
-          [left, top, right, bottom] = frameMargins(view.style, empty);
+          [left, top, right, bottom] = room || frameMargins(view.style, empty);
         return [b[0] - left, b[1] - top, b[2] + right, b[3] + bottom];
       },
       boxRect = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT];
     if (!view.hints.length) {
       edges = routeLayers(view, horizontal, placedLayers, swappable, tools);
-      if (hasFrame) {
+      if (hasFrame && !view.alone) {
         const a = inner.map(boxRect);
         // an open box with nothing inside still shows its frame, with room for one box
         if (!a.length) {
@@ -204,6 +198,7 @@
       }
     } else {
       const hinted = placeHints(view, horizontal, placedLayers, ways, { inner, hasFrame, frameAround, boxRect });
+      if (view.alone) Object.assign(hinted, { frame: null, sides: [] });
       ({ frame, sides } = hinted);
       if (view.onlyBoxes) return [{ nodes, horizontal }, sides];
       edges = routeSides(view, horizontal, placedLayers, hinted, tools);

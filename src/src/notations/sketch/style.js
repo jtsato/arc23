@@ -104,17 +104,16 @@
 
   // Where things go in a box, from its top. By how many lines the title has: the icon, which goes up a little to leave the
   // accents of the capitals clear, the baseline of the first line, and from the last one to the text under it. And the last
-  // baseline that a text may have: in a box, over the line that says what is inside, and in the frame of an empty level
+  // baseline a text may have, leaving room for the line that says what is inside when the box has children
   const ICON_TOP = [20, 16, 16],
     FIRST_BASE = [84, 79, 77],
     UNDER = [23, 21, 21],
     TEXT_LINE = 17,
-    LAST_BASE = { box: 146, open: 124, alone: 166 };
+    LAST_BASE = { box: 146, open: 124 };
 
-  // Under the title, a description of up to two lines and then the technology. alone is for an empty level, which has room
-  // for the technology even after the two lines. most is how many lines a long title leaves: there, a text that does not
-  // fit says so with an ellipsis
-  function textLines({ description, tech }, alone, most = Infinity) {
+  // Under the title, a description of up to two lines and then the technology. A long title leaves at most
+  // `most` lines, with an ellipsis when the text does not fit.
+  function textLines({ description, tech }, most = Infinity) {
     const some = (text, width, count) => {
         const all = wrap(text, width),
           seen = all.slice(0, count);
@@ -122,7 +121,7 @@
         return seen;
       },
       lines = some(description, 25, Math.min(2, most));
-    if (tech && (alone || lines.length < 2)) lines.push(...some(tech, 28, Math.min(alone ? 2 : 1, most - lines.length)));
+    if (tech && lines.length < 2) lines.push(...some(tech, 28, Math.min(1, most - lines.length)));
     return lines;
   }
 
@@ -134,43 +133,24 @@
       titleBase = FIRST_BASE[extra],
       base = titleBase + extra * TITLE.line + UNDER[extra],
       most = extra ? Math.max(0, Math.floor((LAST_BASE[place] - base) / TEXT_LINE) + 1) : undefined;
-    return { iconTop: ICON_TOP[extra], title, titleBase, base, lines: textLines(n, place === 'alone', most) };
+    return { iconTop: ICON_TOP[extra], title, titleBase, base, lines: textLines(n, most) };
   }
 
-  // what is inside a box: icon, title and lines; the lines from apart on come a little lower
-  const sketchContent = (n, color, theme, { iconTop, title, titleBase, base, lines }, apart = lines.length) => {
+  // what is inside a box: icon, title and lines
+  const sketchContent = (n, color, theme, { iconTop, title, titleBase, base, lines }) => {
     const cx = n.x + BOX_WIDTH / 2,
       titleLines = title.length > 1 && title;
     return `<g fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSvg(n.kind, cx - 18, n.y + iconTop, 1.5)}</g>
 <text x="${cx}" y="${n.y + titleBase}" text-anchor="middle" font-size="${TITLE.size}" font-weight="500" fill="${theme.text}">${titleSpans({ titleLines, titleAt: cx }, n.title, TITLE.line)}</text>
-<text text-anchor="middle" font-size="14" fill="${theme.muted}">${lines.map((t, j) => `<tspan x="${cx}" y="${n.y + base + j * TEXT_LINE + (j < apart ? 0 : GAP)}">${escapeXml(t)}</tspan>`).join('')}</text>`;
+<text text-anchor="middle" font-size="14" fill="${theme.muted}">${lines.map((t, j) => `<tspan x="${cx}" y="${n.y + base + j * TEXT_LINE}">${escapeXml(t)}</tspan>`).join('')}</text>`;
   };
-
-  // between a description of two lines and the technology, which would read as one sentence
-  const GAP = 8;
-
-  // a level with nothing inside shows what its box shows from outside: in the middle of its frame, or in the place the
-  // layout kept for it between the arrows of the outer boxes (scene.own)
-  function emptySketch({ frame, own }, node, theme) {
-    const texts = sketchTexts(node, 'alone'),
-      { lines } = texts,
-      apart = node.tech && wrap(node.description, 25).length > 1 ? 2 : lines.length,
-      top = texts.iconTop,
-      bottom = lines.length
-        ? texts.base + 4 + (lines.length - 1) * TEXT_LINE + (apart < lines.length ? GAP : 0)
-        : texts.titleBase + (texts.title.length - 1) * TITLE.line + 6,
-      [x, y] = own || [(frame[0] + frame[2] - BOX_WIDTH) / 2, (frame[1] + frame[3] - top - bottom) / 2],
-      n = { ...node, x, y };
-    return sketchContent(n, KIND_COLORS[n.kind][theme.tone], theme, texts, apart);
-  }
 
   // returns the inside of the SVG; interactive is for the page only: the boxes are clickable, and its open(n) gives
   // the text that invites to open a box, in the language of the screen, which a style does not know
   function paintSketch(scene, model, level, interactive) {
     const frame = scene.frame,
       o = [],
-      theme = themeColors(scene),
-      empty = frame && scene.nodes.every(n => n.ext);
+      theme = themeColors(scene);
     // neutral and dashed, so that it is not taken for one more box
     if (frame)
       o.push(
@@ -189,8 +169,7 @@
       );
     });
     // the title comes after the arrows, outlined with the background, in case there is no free place for it
-    if (empty) o.push(emptySketch(scene, model.nodes.get(level), theme));
-    else if (frame && scene.titleAt !== null)
+    if (frame && scene.titleAt !== null)
       o.push(
         `<text x="${scene.titleAt}" y="${scene.titleBase + 40}" text-anchor="middle" font-size="${FRAME_TITLE.size}" font-weight="500" fill="${theme.text}" stroke="${theme.background}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${titleSpans(scene, frameOwner(model, level).title, FRAME_TITLE.line)}</text>`,
       );

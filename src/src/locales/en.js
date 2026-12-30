@@ -175,7 +175,6 @@
       '{n} connection links a box to the system it is in, so it is not shown.',
       '{n} connections link boxes to the system they are in, so they are not shown.',
     ],
-    'status.emptyLevel': 'Nothing here yet. Pick a box from the toolbar.',
     'status.together': 'Code and diagram change together.',
     'status.start': 'Pick a box from the toolbar to start.',
 
@@ -386,6 +385,7 @@
     ],
     'msg.noBoxesInClipboard': 'The clipboard does not have boxes of a model.',
     'msg.cannotPaste': 'Could not paste these boxes here.',
+    'msg.componentInside': 'A Component takes no boxes inside. Nothing was changed.',
     'msg.pasted': ['{n} box pasted.', '{n} boxes pasted.'],
     'msg.pastedToOverview': ['{n} person or external system went to the Overview.', '{n} people or external systems went to the Overview.'],
     'msg.undoIt': '{message} {undo}',
@@ -422,6 +422,7 @@
     'drop.arrowPoints': 'Drop: the arrow points to “{title}”',
     'drop.dragEnd': 'Drag the end onto another box',
     'drop.peopleOutside': 'People always stay outside systems',
+    'drop.componentInside': 'A Component takes no boxes inside: dropping here changes nothing',
     'drop.outsideFrame': 'People and external systems stay outside the frame of the company',
     'drop.leaves': 'Drop: “{box}” leaves “{from}”',
     'drop.leavesInto': 'Drop: “{box}” leaves “{from}”, into “{to}”',

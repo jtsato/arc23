@@ -79,6 +79,30 @@
     return lines.join('\n');
   }
 
+  // ---------- how deep a box may go: a system, a container and a component (decision 5). A component takes no new box
+  // inside. The parser reads deeper ones, of older models, and what they already have stays
+  const DEEPEST = 3,
+    depthOf = id => (id ? id.split('.').length : 0),
+    takesBoxes = to => depthOf(to) < DEEPEST,
+    // of a box and of all inside it
+    deepestIn = (nodes, id) => Math.max(...[...nodes.keys()].filter(i => i === id || i.startsWith(id + '.')).map(depthOf));
+
+  // whether moving the box there puts it, or something inside it, in a component. A move that makes it less deep may leave
+  // it there, but never as a new box of a component
+  function movesTooDeep(model, id, to) {
+    const now = deepestIn(model.nodes, id),
+      then = now - depthOf(id) + depthOf(to) + 1;
+    return !takesBoxes(to) || (then > DEEPEST && then >= now);
+  }
+
+  // the same for the boxes of a copied text. People and external systems always go to the top, as pasteBoxes says
+  function pastesTooDeep(model, clip, to) {
+    const { nodes } = parse(clip.replace(/\r\n?/g, '\n'));
+    return [...nodes.values()].some(
+      n => !n.id.includes('.') && depthOf(pasteTarget(model, n, to)) + deepestIn(nodes, n.id) > DEEPEST,
+    );
+  }
+
   // how many connections reach it and how many position hints were dropped. The kind does not change.
   function moveBox(src, id, to) {
     const model = parse(src),
@@ -351,6 +375,8 @@
     ].join('\n');
   }
 
+  const pasteTarget = (model, n, to) => (isPerson(n.kind) || n.kind === 'external' || !model.nodes.has(to) ? '' : to);
+
   // puts the boxes of a copied text inside "to"; returns {src, ids}. People and external systems always go to the top
   function pasteBoxes(src, clip, to) {
     const pasted = parse(clip.replace(/\r\n?/g, '\n')),
@@ -360,7 +386,7 @@
       },
       tops = [...pasted.nodes.values()].filter(n => !parentOf(n.id));
     if (!tops.length) fail('error.nothingToPaste', 'there are no boxes to paste');
-    const targetOf = n => (isPerson(n.kind) || n.kind === 'external' || !model.nodes.has(to) ? '' : to),
+    const targetOf = n => pasteTarget(model, n, to),
       names = new Map(),
       used = new Set(model.nodes.keys()),
       join = (to, x) => (to ? to + '.' : '') + x;
@@ -497,5 +523,5 @@
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
 
-  Object.assign(Arc23, { moveBox, copyBoxes, pasteBoxes, addBlock, removeEmptyBlock, addMetadata, setMetadata, renameMetadata });
+  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, moveBox, copyBoxes, pasteBoxes, addBlock, removeEmptyBlock, addMetadata, setMetadata, renameMetadata });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

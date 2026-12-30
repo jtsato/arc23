@@ -37,7 +37,7 @@ for (const theme of ['light', 'dark'])
   }) => {
     await editor.open(fs.readFileSync(path.join(TOOL, 'example', 'digital-bank.arc'), 'utf8'), { style: 'c4' });
     if (theme === 'dark') await editor.page.locator('#theme').click();
-    const frame = editor.drawing.locator('.level-box > rect[stroke-width="2"]'),
+    const frame = editor.drawing.locator('.level-box').locator('path, rect').first(),
       title = editor.drawing.locator('.level-box > text', { hasText: 'Ledger' }),
       paint = l => l.evaluate(e => [e.getAttribute('fill'), e.getAttribute('stroke')]);
     // an empty component is opened with the keyboard
@@ -49,7 +49,9 @@ for (const theme of ['light', 'dark'])
     await editor.enter('Digital Bank');
     await editor.enter('Accounts');
     await openLedger();
-    expect((await paint(frame))[0], 'C4 Model does not change').toBe('none');
+    const inC4 = await paint(frame);
+    expect(inC4[0], 'C4 Model has the background').toBe(theme === 'dark' ? '#121212' : '#ffffff');
+    await expect(editor.drawing.locator(':scope > rect'), 'no frame').toHaveCount(0);
     await editor.setStyle('c4-classic');
     await expect(editor.page.locator('#canvas')).toHaveClass(new RegExp(`\\b${theme}\\b`));
     await editor.page.getByRole('navigation', { name: 'Levels' }).getByText('Accounts').click();
@@ -63,12 +65,12 @@ for (const theme of ['light', 'dark'])
     await editor.menu('Export', 'Copy to Excalidraw');
     await expect(editor.toast).toHaveText('Level copied. Paste it into Excalidraw.');
     const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
-      copied = elements.find(e => e.type === 'rectangle' && !e.groupIds.length),
-      name = elements.find(e => e.type === 'text' && e.text === 'Ledger' && !e.groupIds.length);
+      name = elements.find(e => e.type === 'text' && e.text === 'Ledger'),
+      copied = elements.find(e => e.type !== 'text' && e.groupIds[0] === name.groupIds[0] && e.backgroundColor !== 'transparent');
     // the copies always have the light colors
     if (theme === 'light')
       expect([copied.backgroundColor, copied.strokeColor, name.strokeColor]).toEqual([...outside, text]);
-    else expect(copied.backgroundColor).not.toBe('transparent');
+    else expect(copied.backgroundColor).toMatch(/^#/);
 
     // the copy to draw.io has the colors of its library, the same for this frame and for the box outside
     const styles = async () => {
@@ -79,7 +81,9 @@ for (const theme of ['light', 'dark'])
           cell = [...d.querySelectorAll('mxCell[vertex]')].find(
             c => c.id.startsWith('box-') && c.getAttribute('style').includes('rounded=1'),
           ),
-          box = [...d.querySelectorAll('mxCell[vertex]')].find(c => c.id === 'box-bank-accounts-ledger'),
+          // in the library of C4, the names are around the cell
+          named = d.querySelector('[id="box-bank-accounts-ledger"]'),
+          box = named?.matches('mxCell') ? named : named?.querySelector('mxCell'),
           title = d.querySelector('mxCell[id="title"]'),
           colors = c => ['fillColor', 'strokeColor'].map(k => c.getAttribute('style').match(`${k}=([^;]+)`)[1]);
         return { frame: cell && colors(cell), box: box && colors(box), title: title?.getAttribute('value') };
@@ -88,5 +92,6 @@ for (const theme of ['light', 'dark'])
     const inside = await styles();
     await editor.page.getByRole('navigation', { name: 'Levels' }).getByText('Accounts').click();
     const from = await styles();
-    expect(inside.box, 'the frame of the level is its box').toEqual(from.box);
+    expect(from.box).toBeTruthy();
+    expect(inside.box, 'the box of the level is the one from outside').toEqual(from.box);
   });

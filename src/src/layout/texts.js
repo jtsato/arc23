@@ -108,8 +108,6 @@
       meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
       rect = ([x, y], [w, h]) => [x - w, y - h, x + w, y + h],
       boxes = nodes.map(n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT]),
-      // in a level with nothing inside, the frame is a box with texts of its own
-      empty = frame && (scene.own || nodes.every(n => n.ext)),
       // the two strokes of the head of the line of an arrow, and the rectangle around them
       headOn = (line, length) => {
         const [x, y] = line.at(-1),
@@ -125,7 +123,6 @@
       reaches = paths.map(line => boundsOf(line.map(([x, y]) => [x, y, x, y]))),
       wider = (r, d) => [r[0] - d, r[1] - d, r[2] + d, r[3] + d],
       now = written.map(t => rect(t.at, t.size));
-    if (empty) boxes.push(frame);
     boxes.push(...titles);
     // gap is the one of a text where the copy would put it, and undefined for a new spot, which keeps a pixel from a box
     const cost = (r, i, most, gap) => {
@@ -136,7 +133,7 @@
       let c = 0;
       // the quickest ones to see are first: a spot that already covers as much as the best one is of no use
       const whole = wider(r, 1);
-      if (frame && !empty && meet(whole, frame)) {
+      if (frame && meet(whole, frame)) {
         const [x0, y0, x1, y1] = frame;
         if (whole[0] < x0 || whole[1] < y0 || whole[2] > x1 || whole[3] > y1) c += COVERS.frame;
       }
@@ -238,14 +235,12 @@
       { text } = view.style.arrows,
       [left, top, right, bottom] = frame,
       [bx, by, bw, bh] = scene.bounds,
-      // in a level with nothing inside, the frame is a box with texts of its own
-      empty = scene.own || nodes.every(n => n.ext),
       meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
       rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
       outside = r => !meet(r, [left - 2, top - 2, right + 2, bottom + 2]),
       inside = r => r[0] > left + 2 && r[2] < right - 2 && r[1] > top + 2 && r[3] < bottom - 2,
       blocked = nodes.map(n => [n.x - 7, n.y - 7, n.x + BOX_WIDTH + 13, n.y + BOX_HEIGHT + 13]);
-    if (!empty && scene.titleAt !== null) blocked.push(rect(...titleSpot(view.style, scene)));
+    if (scene.titleAt !== null) blocked.push(rect(...titleSpot(view.style, scene)));
     blocked.push(...edges.map(e => headOf(e.pts)));
     const written = edges.filter(e => e.text.length),
       // the room a text needs: the one kept for it, or more when its letters are wide
@@ -269,7 +264,7 @@
           const r = rect(px, py, w, h),
             out = +outside(r),
             far = Math.hypot(px - x, py - y);
-          if ((!out && (empty || !inside(r))) || (nearest[out] && far >= nearest[out][0])) return;
+          if ((!out && !inside(r)) || (nearest[out] && far >= nearest[out][0])) return;
           if (!copy && (r[0] < bx || r[1] < by || r[2] > bx + bw || r[3] > by + bh)) return;
           if (blocked.some(b => meet(r, b))) return;
           if (labelBoxes.some((l, j) => j !== i && meet(r, rect(l[0], l[1], room[j], l[3])))) return;

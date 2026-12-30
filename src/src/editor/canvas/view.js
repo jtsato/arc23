@@ -436,7 +436,7 @@
     editor.keepFocus(() => {
       drawing.innerHTML =
         paint(state.scene, state.model, state.level, { open: n => t('drawing.open', { n }) }) + '<g id="overlay" pointer-events="none"></g>';
-      editor.boxTheFrame();
+      editor.markLevelBox();
       nameBoxes();
     });
     updateCanvasClass();
@@ -451,33 +451,18 @@
         ? ['error', coreText(warningDetails[0]) + '.']
         : state.scene.lost
           ? ['', t('status.lost', { n: state.scene.lost })]
-          : state.level && !state.model.nodes.get(state.level).kids
-            ? ['', t('status.emptyLevel')]
-            : state.model.nodes.size
-              ? ['together', t('status.together')]
-              : ['', t('status.start')];
+          : state.model.nodes.size
+            ? ['together', t('status.together')]
+            : ['', t('status.start')];
       $('status').className = kind;
       $('status').textContent = message;
     }
-    sayEmptyLevel();
     $('auto-arrange').disabled = !editor.hasHints(state.level);
     $('direction').disabled = state.scene.nodes.length < 2;
     $('direction').innerHTML = DIRECTION_ICONS[+state.scene.horizontal];
     $('direction').title = t(state.scene.horizontal ? 'dir.toVertical' : 'dir.toHorizontal');
     $('direction').ariaLabel = $('direction').title;
     editor.drawOverlay();
-  }
-
-  // In Diagram only, #status is not on screen, so a screen reader hears here that the level is empty: once, on entering
-  // it, and not again when the drawing is made again or the code is hidden
-  let emptyLevelSaid = '';
-  function sayEmptyLevel() {
-    const place = $('level-status'),
-      empty = state.level && !state.model.nodes.get(state.level).kids ? state.level : '',
-      message = t('status.emptyLevel');
-    if (!empty || state.screenMode !== 'diagram') place.textContent = '';
-    else if (empty !== emptyLevelSaid || (place.textContent && place.textContent !== message)) place.textContent = message;
-    emptyLevelSaid = empty;
   }
 
   const updateLegend = () => {
@@ -538,7 +523,6 @@
   });
 
   Object.assign(editor, {
-    sayEmptyLevel,
     curvesArrows,
     setCurvedArrows,
     legendSpace,

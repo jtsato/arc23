@@ -73,7 +73,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `organize` | Auto-arrange, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |
 | `accessible-names` | The name of each box and of the zoom has the text seen in them |
 | `box-label` | The label with the texts of a box below 50% of zoom, and at any zoom for a title that is cut in Sketch: its place, `Esc`, the pointer over it, and when it does not show |
-| `empty-level` | What an empty level says on screen, and that no image or copy has it |
+| `empty-level` | How an empty level shows its box without a frame or instructions, with both themes and every style |
 | `pinch` | Two fingers with each tool, on the background and on a box. Only in Chromium, which can send real touches |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `details` | Opening the inside of a box that has nothing yet |

@@ -29,17 +29,24 @@ test('in Sketch, a system has a role and a color of its own, apart from what is 
   assert.deepEqual(Object.keys(Arc23.KIND_ROLES).filter(k => Arc23.KIND_ROLES[k] === 'system'), ['system']);
 });
 
-test('in Sketch, the frame is dashed and neutral at every level, also at an empty one', () => {
+test('in Sketch, the frame is dashed and neutral at every level, and an empty one has only its box', () => {
   const M = Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8') + '\nempty = system "Empty"\nbase = database "Base"'),
-    levels = Arc23.levelsOf(M).filter(Boolean).concat('empty', 'base');
-  assert.ok(levels.length > 3);
-  const { margins, emptyMargins } = Arc23.styleOf('sketch').frame;
-  for (const [left, , right] of [margins, emptyMargins]) assert.deepEqual([left, right], [36, 36]);
-  for (const level of levels)
-    for (const theme of ['light', 'dark']) {
+    levels = Arc23.levelsOf(M).filter(Boolean);
+  assert.ok(levels.length > 1);
+  const [left, , right] = Arc23.styleOf('sketch').frame.margins;
+  assert.deepEqual([left, right], [36, 36]);
+  for (const theme of ['light', 'dark']) {
+    for (const level of levels) {
       const [frame] = Arc23.renderSvg(M, level, 'auto', 'sketch', theme).match(/<rect [^>]*rx="34"[^>]*>/);
       assert.match(frame, new RegExp(`stroke="#777777" stroke-width="1.8" stroke-dasharray="12 7"/>$`), `${level} in ${theme}`);
     }
+    for (const level of ['empty', 'base']) {
+      const svg = Arc23.renderSvg(M, level, 'auto', 'sketch', theme),
+        color = Arc23.KIND_COLORS[M.nodes.get(level).kind][theme === 'dark' ? 0 : 2];
+      assert.doesNotMatch(svg, /rx="34"|stroke-dasharray="12 7"/, `${level} in ${theme}`);
+      assert.match(svg, new RegExp(`<rect class="hit"[^>]*rx="26"[^>]*stroke="${color}" stroke-width="2.2"/>`), `${level} in ${theme}`);
+    }
+  }
 });
 
 test('the Sketch title is centered, with no background in the frame', () => {
@@ -184,14 +191,20 @@ test('the Sketch legend does not go out of the image', () => {
   }
 });
 
-test('in the Sketch frame of an empty level, the technology is apart from a description of two lines', () => {
-  const steps = description => {
-    const model = Arc23.parse(`x = system "X" "${description}" "Java"`),
-      y = [...Arc23.renderSvg(model, 'x').matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)"/g)].map(m => +m[1]);
-    return y.slice(1).map((v, i) => Math.round(v - y[i]));
+test('in an empty level of Sketch, the lines under the title are the ones of the box from outside', () => {
+  const under = (description, level) => {
+    const model = Arc23.parse(`x = system "X" "${description}" "Java"`);
+    return [...Arc23.renderSvg(model, level).matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)">([^<]*)</g)].map(m => [+m[1], m[2]]);
   };
-  assert.deepEqual(steps('Sells to people all over the country'), [17, 25]);
-  assert.deepEqual(steps('Sells'), [17]);
+  for (const [description, lines] of [
+    ['Sells to people all over the country', ['Sells to people all over', 'the country']],
+    ['Sells', ['Sells', 'Java']],
+  ]) {
+    const inside = under(description, 'x');
+    assert.deepEqual(inside.map(l => l[1]), lines);
+    assert.equal(Math.round(inside[1][0] - inside[0][0]), 17);
+    assert.deepEqual(inside, under(description, ''));
+  }
 });
 
 // the texts of the box a in an image of Sketch: the lines of its title, their size, their baselines from the top of the
@@ -333,15 +346,15 @@ test('in Sketch, a long title leaves to the description and the technology the l
   assert.deepEqual(lines(LONG, `"Keeps it" "Java" ${inside}`), []);
 });
 
-test('in Sketch, an empty level shows its long title in the same lines, inside its frame', () => {
+test('in Sketch, an empty level shows its long title in the same lines, inside its box', () => {
   for (const [title, count] of [['Core Banking System', 2], [LONG, 3]]) {
     const svg = Arc23.renderSvg(Arc23.parse(`x = system "${title}" "${LONG}" "Java, Spring Boot and many other things of the platform"`), 'x'),
-      [, y, h] = svg.match(/<rect x="[\d.-]+" y="([\d.-]+)" width="[\d.]+" height="([\d.]+)" rx="34"/).map(Number),
+      [, y, h] = svg.match(/<rect class="hit" x="[\d.-]+" y="([\d.-]+)" width="[\d.]+" height="([\d.]+)" rx="26"/).map(Number),
       [, first, inside] = svg.match(/<text x="[\d.-]+" y="([\d.-]+)" text-anchor="middle" font-size="21"[^>]*>(.*?)<\/text>/),
       under = [...svg.matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)">([^<]*)</g)];
     assert.equal(inside.match(/<tspan/g).length, count);
-    assert.ok(+first - 60 > y, 'the icon is in the frame');
-    assert.ok(+under.at(-1)[1] + 20 < y + h, 'the last line is in the frame');
+    assert.ok(+first - 64 >= y, 'the icon is in the box');
+    assert.ok(+under.at(-1)[1] + 4 < y + h, 'the last line is in the box');
     assert.ok(under.at(-1)[2].endsWith('…'));
   }
 });

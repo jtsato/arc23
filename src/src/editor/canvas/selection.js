@@ -1,13 +1,11 @@
 // What is selected, and the outlines drawn over the diagram.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT, escapeXml, wrapEven } = Arc23;
+  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
   const { state, $, drawing, animateTo, slideTo, headedTo, freePart, isNarrow, fitView, isFitted, t, readSaved, save } = editor;
 
-  // The frame of an empty level repeats the box of that level, and on screen it is that box (boxTheFrame): everything
-  // that asks for the boxes of the screen finds it here. The layout and the copies go on with scene.nodes, without it
-  const boxes = () => (state.scene.self ? [state.scene.self, ...state.scene.nodes] : state.scene.nodes);
-  // the frame has its own size and corners
-  const sizeOf = n => [n.w || BOX_WIDTH, n.h || BOX_HEIGHT];
+  // The box of an empty level is one of the boxes of the screen: scene.self is the same one
+  const boxes = () => state.scene.nodes;
+  const sizeOf = () => [BOX_WIDTH, BOX_HEIGHT];
 
   const sceneBox = id => boxes().find(n => n.id === id),
     boxElement = id => drawing.querySelector(`.n[data-id="${id}"]`);
@@ -57,49 +55,10 @@
     runPulses();
   };
 
-  // What the style draws for the frame of an empty level, the border and what is inside it, becomes one group like the
-  // one of a box, the first in the order of Tab. Called with each new drawing
-  function boxTheFrame() {
-    const scene = state.scene,
-      frame = state.level && scene.frame;
-    scene.self = null;
-    if (!frame || !scene.nodes.every(n => n.ext)) return;
-    const [x, y, right, bottom] = frame,
-      border = drawing.querySelector(':scope > rect'),
-      group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    scene.self = { id: state.level, x, y, w: right - x, h: bottom - y, r: +border.getAttribute('rx') };
-    for (const [name, value] of [
-      ['class', 'n level-box'],
-      ['data-id', state.level],
-      ['tabindex', '0'],
-      ['role', 'button'],
-      ['aria-label', state.model.nodes.get(state.level).title],
-    ])
-      group.setAttribute(name, value);
-    const parts = [...drawing.children].filter(el => !el.matches('.n, .g, #overlay'));
-    border.before(group);
-    group.append(...parts);
-    writeEmptyNote(group, bottom);
-  }
-
-  // Under the data of the empty level, what to do in it. It is of the screen only, so the page writes it and not the
-  // styles, and out of the group of the box, as it is no data of it. A screen reader hears it from #level-status
-  function writeEmptyNote(box, bottom) {
-    const LINE = 17,
-      data = [...box.querySelectorAll('text, tspan')].filter(el => el.hasAttribute('y')),
-      last = data.reduce((a, b) => (+b.getAttribute('y') > +a.getAttribute('y') ? b : a)),
-      lines = wrapEven(t('status.emptyLevel'), 32),
-      // near the data, and never under the edge of the frame when they take most of it
-      y = Math.min(+last.getAttribute('y') + 2 * LINE, bottom - 16 - LINE * (lines.length - 1)),
-      note = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    note.setAttribute('class', 'empty-note');
-    note.setAttribute('aria-hidden', 'true');
-    // the color of the data is readable on each style and theme
-    note.setAttribute('fill', last.closest('[fill]').getAttribute('fill'));
-    note.innerHTML = `<text text-anchor="middle" font-size="13">${lines
-      .map((l, i) => `<tspan x="${last.getAttribute('x')}" y="${y + i * LINE}">${escapeXml(l)}</tspan>`)
-      .join('')}</text>`;
-    box.after(note);
+  // The box of an empty level, the first in the order of Tab, or null. Called with each new drawing
+  function markLevelBox() {
+    state.scene.self = (state.level && sceneBox(state.level)) || null;
+    if (state.scene.self) boxElement(state.level).classList.add('level-box');
   }
 
   // how long, in ms, the mouse or the focus of the keyboard stays on a box before it gets the focus on screen
@@ -119,13 +78,13 @@
     drawnLink = state.linkFrom;
     let html = '';
     // each state has its own outline, told apart without the color: solid, double and dashed
-    // around a box, at a distance from it; on the frame of an empty level, the corners follow its own
+    // around a box, at a distance from it
     const around = (n, gap) => {
       const [w, h] = sizeOf(n);
       return `x="${n.x - gap}" y="${n.y - gap}" width="${w + 2 * gap}" height="${h + 2 * gap}"`;
     };
     const ring = (n, mark, gap, c, width, dash = '') =>
-        `<rect class="${mark}" ${around(n, gap)} rx="${gap + (n.r || 7)}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
+        `<rect class="${mark}" ${around(n, gap)} rx="${gap + 7}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
       outline = (id, draw) => {
         const n = sceneBox(id);
         return n ? draw(n) : '';
@@ -137,7 +96,7 @@
     if (state.found && state.found !== state.linkFrom && !selectedIds().includes(state.found))
       html += outline(state.found, n => ring(n, 'mark-found', 9, '#e8590c', 2.5) + ring(n, 'mark-found', 17, '#e8590c', 2.5));
     const ringed = ringedBox && sceneBox(ringedBox);
-    if (ringed) html += `<rect class="focus-ring" ${around(ringed, 15)} rx="${ringed.r ? ringed.r + 15 : 20}"/>`;
+    if (ringed) html += `<rect class="focus-ring" ${around(ringed, 15)} rx="20"/>`;
     const arrow = selectedArrow();
     if (arrow)
       html +=
@@ -443,7 +402,7 @@
       // what differs only by the rounding of the computer is equal. The values are rounded, instead of compared with a
       // tolerance, so that the order stays consistent
       round = v => Math.round(v * 100) / 100,
-      // from middle to middle: the frame of an empty level is larger than a box
+      // from middle to middle
       middle = n => {
         const [w, h] = sizeOf(n);
         return [n.x + w / 2, n.y + h / 2];
@@ -531,7 +490,7 @@
   Object.assign(editor, {
     boxes,
     sizeOf,
-    boxTheFrame,
+    markLevelBox,
     homeView,
     isMovedUnderPanel,
     sceneBox,

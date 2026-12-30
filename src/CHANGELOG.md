@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 80
+
+- Open an empty box to see its connections. The box keeps its appearance until its first child turns it into a frame
+- The drawing editor prevents adding boxes inside components. Existing models with deeper nesting still open with their contents
+
 ## 79
 
 - **New** starts with web and mobile clients, an API gateway, a BFF, two services with their own databases and an external system. The editor starts with this drawing when there is no saved work. The shop remains in **Menu > Examples**

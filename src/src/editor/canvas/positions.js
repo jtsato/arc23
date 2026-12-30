@@ -62,7 +62,9 @@
     return v;
   };
 
-  const referencesFor = x => state.scene.nodes.filter(y => y.id !== x.id && (x.ext || !y.ext));
+  // a position belongs to the level, and the box of an empty one is in none of its positions
+  const referencesFor = x =>
+    x.id === state.level ? [] : state.scene.nodes.filter(y => y.id !== x.id && y.id !== state.level && (x.ext || !y.ext));
 
   const directionLine = (level, sourceLines) => {
     let found = -1;
@@ -199,7 +201,7 @@
       // looks for the neighbor, or pair of neighbors, that keeps it closest to where it already is
       const z = state.scene.nodes.find(n => n.id === d.x),
         no = follow(d.x),
-        candidates = z ? state.scene.nodes.filter(n => n.id !== box && !no.has(n.id) && (z.ext || !n.ext) && state.model.shortName(n.id, state.level) != null) : [];
+        candidates = z ? state.scene.nodes.filter(n => n.id !== box && n.id !== state.level && !no.has(n.id) && (z.ext || !n.ext) && state.model.shortName(n.id, state.level) != null) : [];
       let best = 1e9,
         m = null;
       for (const l of SIDES)

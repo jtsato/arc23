@@ -431,7 +431,7 @@
             .map(sceneBox)
             .map(
               n =>
-                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${sizeOf(n)[0] + 18}" height="${sizeOf(n)[1] + 18}" rx="${n.r ? n.r + 9 : 16}" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
+                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${sizeOf(n)[0] + 18}" height="${sizeOf(n)[1] + 18}" rx="16" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
             )
             .join(''),
       );
@@ -451,7 +451,7 @@
       drawOverlay(
         `<path d="M${o[0]} ${o[1]}L${a} ${b}" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" fill="none"/><circle cx="${a}" cy="${b}" r="7" fill="${c}"/>` +
           (n
-            ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${sizeOf(n)[0] + 16}" height="${sizeOf(n)[1] + 16}" rx="${n.r ? n.r + 8 : 22}" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
+            ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${sizeOf(n)[0] + 16}" height="${sizeOf(n)[1] + 16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
             : ''),
       );
       const key = !n ? 'drop.dragEnd' : state.press.end === 'a' ? 'drop.arrowStarts' : 'drop.arrowPoints';
@@ -499,7 +499,7 @@
       }
       if (d) {
         const z = d.target,
-          f = z ? [z.x - 3, z.y - 3, z.x + BOX_WIDTH + 3, z.y + BOX_HEIGHT + 3] : state.scene.frame,
+          f = z ? [z.x - 3, z.y - 3, z.x + BOX_WIDTH + 3, z.y + BOX_HEIGHT + 3] : d.area,
           x = state.drag.box,
           titleOf = id => state.model.nodes.get(id).title,
           k = state.model.rels.filter(
