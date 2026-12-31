@@ -1,4 +1,6 @@
 # Runs the tests. When they pass, Diagrams Generation and Deploy Static Site start by themselves.
+# A push to main does not repeat the tests that the same commit passed in its pull request: the run ends with success, and
+# the other two start all the same. By hand, or in a pull request, every test runs.
 # To run the three by hand: Actions > Continuous Integration > Run workflow.
 # The other two find this workflow by its name. Whoever changes it here has to change it there.
 name: Continuous Integration
@@ -12,8 +14,60 @@ on:
 concurrency:
   group: continuous-integration-${{ github.ref }}
 jobs:
+  # Looks for a run of this workflow that passed, in a pull request of this repository into main, with the same commit.
+  # A pull request tests its branch joined with main. That is what enters only when the push is a fast-forward: then the
+  # branch already had all of main. Without a clear yes, or if anything here fails, every test runs
+  lookup:
+    name: look for the same commit already tested
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.lookup.outputs.tested }}
+    steps:
+      - id: lookup
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run_all() { echo "::notice::Every test runs: $1"; exit 0; }
+
+          push=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq .status) ||
+            run_all "the commit could not be compared with the one before it in main"
+          [ "$push" = ahead ] || run_all "the push is not a fast-forward"
+
+          branches=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/continuous-integration.yml/runs" \
+            -f event=pull_request -f status=success -f head_sha="$GITHUB_SHA" --jq '.workflow_runs[] | select(
+              .event == "pull_request" and .conclusion == "success" and .head_sha == env.GITHUB_SHA and
+              .head_repository.full_name == env.GITHUB_REPOSITORY) | .head_branch') ||
+            run_all "the runs could not be read"
+
+          for branch in $branches; do
+            into_main=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=all -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$branch" --jq 'any(.[];
+                .base.ref == "main" and .head.sha == env.GITHUB_SHA and
+                .head.repo.full_name == env.GITHUB_REPOSITORY)') ||
+              run_all "the pull requests could not be read"
+            if [ "$into_main" = true ]; then
+              echo "::notice::The tests are skipped: this commit passed them in the pull request of $branch"
+              echo "tested=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          run_all "no pull request into main passed with this commit"
+
+  # A lookup that was skipped or that failed gives no answer, and the tests run
   unit:
     name: node --test
+    needs: lookup
+    if: ${{ !cancelled() && needs.lookup.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -29,6 +83,8 @@ jobs:
   # faster than installing it here (21 to 29 s to start the container, 16 to 19 s to install), so it is not used
   browser:
     name: browser tests
+    needs: lookup
+    if: ${{ !cancelled() && needs.lookup.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -58,6 +114,8 @@ jobs:
   # the main actions, in Firefox and in WebKit, the engine of Safari: the tests tagged @browsers
   other-browsers:
     name: browser tests in ${{ matrix.browser }}
+    needs: lookup
+    if: ${{ !cancelled() && needs.lookup.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -84,10 +142,11 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  # one report of all the parts, also when they fail. A part that fails still fails the run
+  # one report of all the parts, also when they fail. A part that fails still fails the run.
+  # When the tests are skipped there is nothing to join
   report:
-    needs: [browser, other-browsers]
-    if: ${{ !cancelled() }}
+    needs: [lookup, browser, other-browsers]
+    if: ${{ !cancelled() && needs.lookup.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

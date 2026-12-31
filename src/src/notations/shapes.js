@@ -56,7 +56,7 @@
 
   // The hexagon of a service, with the proportion of the C4 library of draw.io, 200 by 170, in the middle of the box.
   // CORNER is how far the corners of the top and of the bottom are from its ends, and ROUND how far the curve of each one goes
-  const HEXAGON = { width: 186, corner: 46.5, round: 20 },
+  const HEXAGON = { width: 186, corner: 46.5, round: 9 },
     hexagon = (x, y, h) => {
       const { width, corner, round } = HEXAGON,
         left = x + (BOX_WIDTH - width) / 2,

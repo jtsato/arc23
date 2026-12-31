@@ -400,7 +400,7 @@ test('in C4 Classic, a service and a product that runs one are a hexagon of 186 
       near(Math.max(...x), node.x + 9 + 186, 7, 'right');
       near(Math.min(...x) + Math.max(...x), 2 * node.x + 204, 0.1, 'in the middle');
       // half way up, a slanted side is half way between the corner of the top and the one of the side
-      near(Math.min(...x.filter((_, i) => Math.abs(y[i] - node.y) < 0.1)), node.x + 9 + 46.5 + 20, 0.6, 'the top, after its round corner');
+      near(Math.min(...x.filter((_, i) => Math.abs(y[i] - node.y) < 0.05)), node.x + 9 + 46.5 + 9, 0.6, 'the top, after its round corner');
     }
 });
 

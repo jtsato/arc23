@@ -38,7 +38,7 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 
 ## In the pipeline of the repository
 
-`node --test`, inside `src/`, runs every test file of the core in a job of its own. The browser tests run in Chromium in four machines, and Firefox and WebKit each in one more. The last job joins them all in one report, the file `report` of the run.
+`node --test`, inside `src/`, runs every test file of the core in a job of its own. The browser tests run in Chromium in four machines, and Firefox and WebKit each in one more. The last job joins them all in one report, the file `report` of the run. A push to `main` does not repeat the tests that the same commit passed in its pull request.
 
 ## What is tested
 
