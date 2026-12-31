@@ -84,11 +84,8 @@
     most: Infinity,
     pick: (box, byKey) => {
       $('search').close();
-      const moved = editor.changeOwner(id, box.id);
-      if (!moved) return;
-      // the box, or the one on the screen that has it inside now
-      const shown = state.scene.nodes.find(n => (moved + '.').startsWith(n.id + '.'));
-      if (shown) focusQuietly(shown.id, { ring: byKey });
+      // the box, or the one on the screen that has it inside now. On the way to another level, the screen goes on by itself
+      editor.changeOwner(id, box.id, { arrived: (at, still) => focusQuietly(at, { still, ring: byKey }) });
     },
   });
 

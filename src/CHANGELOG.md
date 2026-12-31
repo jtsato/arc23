@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 91
+
+- A box taken to a level that is not open no longer disappears: the screen goes with it and highlights it. When only its new system or container shows, that one is highlighted. `Ctrl+Z` brings back the box, the level, the zoom and the place of the screen
+
 ## 90
 
 - The legend of **Sketch** always shows the same generic icon for each color, in every level and in any cloud. Look for the color and the name to find the boxes

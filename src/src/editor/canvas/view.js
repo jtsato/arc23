@@ -242,13 +242,31 @@
 
   // For the area of now, the view with the same zoom as this one, which may be of another area, and the same point in the
   // middle
-  const viewForNow = view => {
-    const area = viewScene || state.scene,
-      unit = view[2] / area.size[0],
+  const viewForNow = (view, area = viewScene || state.scene) => {
+    const unit = view[2] / area.size[0],
       [x, y] = middleOf(area),
       [toX, toY] = middleOf(state.scene),
       [width, height] = state.scene.size;
     return [view[0] + (x - toX) * unit, view[1] + (y - toY) * unit, width * unit, height * unit];
+  };
+
+  // How the screen is, or is going to be, for Undo and Redo to bring it back (history.js). The view is without what the
+  // panel over the drawing moved it
+  const screenNow = (view = editor.homeView()) => ({
+    level: state.level,
+    view,
+    size: state.scene.size,
+    margins: state.scene.margins,
+    fitted: isLeftFitted(view),
+    found: state.found,
+  });
+
+  // Goes to the view of screenNow, with its level open. In an area of another size, as in any change of size, a fitted
+  // drawing is fitted, and another one keeps its zoom and what is in the middle
+  const showScreen = ({ view, size, margins, fitted }) => {
+    const same = [...size, ...margins].every((v, i) => v === [...state.scene.size, ...state.scene.margins][i]);
+    animateTo(same ? view : fitted ? editor.levelView() : viewForNow(view, { size, margins }), 0);
+    editor.followPanel({ refitted: true });
   };
 
   // The room around the drawing on the screen, in units of it: FIT_MARGIN pixels, or what the ring of the focus needs around
@@ -585,6 +603,8 @@
     isFitted,
     isLeftFitted,
     viewForNow,
+    screenNow,
+    showScreen,
     build,
     toScene,
     zoomBy,

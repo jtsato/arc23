@@ -218,7 +218,7 @@
 
   // On drop, tries the ways to write the same slot and keeps the one that puts the box closest to the outline, moving the others the least.
   // A hole left by the box may close. What matters: it stays where the outline showed it next to its neighbor, and nobody swaps order
-  function dropInto(box, slot) {
+  function writeSlot(box, slot) {
     if (!canEdit()) return;
     if (slot.automatic) {
       if (state.selection?.type === 'arrow') state.selection = null;
@@ -311,6 +311,14 @@
     return bestSlot;
   }
 
+  // screen: how it was before, for Undo. The code tests load this file without the screen
+  function dropInto(box, slot, screen = editor.screenNow?.()) {
+    const text = source.value,
+      done = writeSlot(box, slot);
+    if (done && source.value !== text) editor.keepScreens?.(screen);
+    return done;
+  }
+
   // why a box cannot go into another, as the message of the drag says it, or null. '' is the Overview
   const refusedIn = (id, to) =>
     to && isPerson(state.model.nodes.get(id).kind)
@@ -330,8 +338,10 @@
   // of the type system, the middle is for the position too
   const entersEmpty = n => n.kind === 'system' || (!!parentId(n.id) && takesBoxes(n.id));
 
-  // gives the new path of the box, or nothing when it stays
-  function changeOwner(id, to) {
+  // Gives the new path of the box, or nothing when it stays. When neither the box nor its new owner shows in the open
+  // level, the screen goes to the level of the box. screen: how it was before, for Undo. arrived(id, followed): the box is
+  // on the screen, or the owner that has it inside
+  function changeOwner(id, to, { screen = editor.screenNow?.(), arrived } = {}) {
     if (!canEdit()) return;
     if (movesTooDeep(state.model, id, to)) return toast('warning', () => t('msg.componentInside'));
     const box = state.model.nodes.get(id),
@@ -396,18 +406,19 @@
       }
       return { [moved.id]: id };
     });
+    const shows = i => state.scene.nodes.some(x => x.id === i),
+      inside = !shows(moved.id),
+      follows = inside && !shows(to);
     const gone =
-      state.level === levelBefore
+      state.level === levelBefore && !follows
         ? [...shown]
             .filter(([i]) => i !== id && !i.startsWith(id + '.') && !state.scene.nodes.some(x => x.id === i))
             .map(([, title]) => `“${title}”`)
         : [];
-    const visible = state.scene.nodes.some(x => x.id === moved.id || x.id === to);
     const message = () =>
       [
         t(to ? 'msg.nowIn' : 'msg.nowInOverview', { box: box.title, level }),
         moved.links && t('msg.movedLinks', { n: moved.links }),
-        !visible && t('msg.notShown'),
         gone.length && t('msg.gone', { n: gone.length, titles: gone.join(', ') }),
         stayedExternal && t('msg.stayedExternal'),
         newName !== oldName && t('msg.renamed', { name: newName, old: oldName }),
@@ -416,6 +427,21 @@
         .filter(Boolean)
         .join(' ');
     toast('done', () => t('msg.undoIt', { message: message() }));
+    const mark = i => {
+      state.found = i;
+      editor.drawOverlay?.();
+    };
+    if (inside && !follows) mark(to);
+    const step = editor.keepScreens?.(screen, { before: id, after: inside && !follows ? to : moved.id });
+    if (follows)
+      editor.goTo(parentId(moved.id), true, {
+        arrived: () => {
+          mark(moved.id);
+          step.after = editor.screenNow(editor.levelView());
+          arrived?.(moved.id, true);
+        },
+      });
+    else arrived?.(inside ? to : moved.id, false);
     return moved.id;
   }
 

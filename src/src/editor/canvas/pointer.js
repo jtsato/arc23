@@ -499,7 +499,7 @@
             (b - g[1]) / (b - state.view[1]),
           );
         if (k > 1 && k < 3) {
-          state.drag.zoomedOut = true;
+          state.drag.zoomedOut = editor.screenNow();
           zoomBy(k * 1.02, a, b);
         }
       }
@@ -657,13 +657,13 @@
       }
     }
     if (state.drag) {
-      const { box: x, slot: m, owner: d } = state.drag,
+      const { box: x, slot: m, owner: d, zoomedOut: screen } = state.drag,
         ok = type === 'pointerup' && m;
       cancelDrag();
-      if (type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
+      if (type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to, { screen });
       else if (ok) {
         clearSelection();
-        if (dropInto(x, m)) toast('done', () => t('msg.placed', { box: x.title, place: describeSlot(m) }));
+        if (dropInto(x, m, screen)) toast('done', () => t('msg.placed', { box: x.title, place: describeSlot(m) }));
       } else hideToast();
     }
     if (!pointers.size) {

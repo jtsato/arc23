@@ -423,7 +423,6 @@
     'msg.nowIn': '“{box}” agora está em “{level}”.',
     'msg.nowInOverview': '“{box}” agora está na Visão geral.',
     'msg.movedLinks': ['{n} conexão foi junto.', '{n} conexões foram junto.'],
-    'msg.notShown': 'Ela não aparece neste nível porque nada aqui se conecta a ela.',
     'msg.gone': [
       '{titles} deixou de aparecer neste nível, porque nada aqui se conecta a ela.',
       '{titles} deixaram de aparecer neste nível, porque nada aqui se conecta a elas.',

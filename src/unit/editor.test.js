@@ -277,7 +277,7 @@ const MESSAGE_TYPES = {
     msg.arrangedOverview msg.nowVertical msg.nowHorizontal msg.overviewVertical msg.overviewHorizontal msg.placed change.notice`,
   // a part of another message, or the name of something
   none: `msg.close msg.undo msg.restore msg.pasted msg.duplicated msg.pastedToOverview msg.removedPositions msg.removedDirection msg.removedBoth
-    msg.nowIn msg.nowInOverview msg.movedLinks msg.notShown msg.gone msg.stayedExternal msg.renamed msg.hintsRemoved drop.handle
+    msg.nowIn msg.nowInOverview msg.movedLinks msg.gone msg.stayedExternal msg.renamed msg.hintsRemoved drop.handle
     drop.automatic drop.gapColumn drop.gapRow drop.newRow drop.newColumn drop.newRowInColumn drop.newColumnInRow drop.below
     drop.above drop.right drop.left`,
 };

@@ -1,4 +1,4 @@
-import { test, expect, model, STYLES } from '../../helpers.js';
+import { test, expect, model, STYLES, marked } from '../../helpers.js';
 
 const AGENT = model('agent'),
   SYSTEM = 'Always-on agent';
@@ -112,12 +112,16 @@ test('people do not enter systems', async ({ editor }) => {
   expect(await editor.text()).toBe(AGENT);
 });
 
-test('a box with no connection leaves the level, and the message says so', async ({ editor }) => {
+test('a box with no connection leaves the level, and the screen goes with it', async ({ editor }) => {
   await editor.open('s = system "S" {\n  a = web "A"\n  b = web "B"\n}\n');
   await editor.hideCode();
   await editor.enter('S');
   await dragOut(editor, 'B');
-  await expect(editor.toast).toContainText('It is not shown at this level');
+  await expect(editor.toast).toHaveText('“B” is now in the Overview. Ctrl+Z undoes it.');
+  expect(await editor.level()).toBe('Overview');
+  expect(await editor.titles()).toEqual(['B', 'S']);
+  expect(await marked(editor)).toEqual(['B']);
+  await editor.enter('S');
   expect(await editor.titles()).toEqual(['A']);
 });
 
@@ -131,7 +135,10 @@ for (const style of STYLES)
     await editor.hideCode();
     await editor.enter('System');
     await dragOut(editor, 'C');
-    expect(await editor.titles()).not.toContain('C');
+    // it is out of the system: the screen goes with it to the Overview
+    expect(await editor.level()).toBe('Overview');
+    expect(await editor.titles()).toEqual(['C', 'Empty', 'Person', 'System']);
+    expect(await marked(editor)).toEqual(['C']);
     await editor.page.keyboard.press('Escape');
     await editor.page.keyboard.press('Escape');
     await expect.poll(() => editor.level()).toBe('Overview');

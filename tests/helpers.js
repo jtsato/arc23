@@ -352,6 +352,19 @@ export const test = base.extend({
 });
 export { expect };
 
+// the titles of the boxes with the double outline of what was found, around the box on the screen
+export const marked = editor =>
+  editor.page.evaluate(() => {
+    const middle = e => {
+        const r = e.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      },
+      marks = [...document.querySelectorAll('.mark-found')].map(middle);
+    return [...document.querySelectorAll('#drawing .n')]
+      .filter(n => marks.filter(m => middle(n.querySelector('.hit') || n).every((v, i) => Math.abs(v - m[i]) < 8)).length === 2)
+      .map(n => n.getAttribute('aria-label').split(', ')[0]);
+  });
+
 // measures a generated SVG: arrow texts, boxes and lines, as they show in the browser
 export const measure = (page, svg) =>
   page.evaluate(svg => {
