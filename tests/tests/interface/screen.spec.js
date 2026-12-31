@@ -830,6 +830,15 @@ const PROOFS = {
     await e.box('Customer').click({ ...(await e.point('Customer')), modifiers: ['Shift'] });
     await expect(e.panel.locator('.what')).toHaveText('2 elements');
   },
+  'Ctrl+Drag': async e => {
+    await e.write(S + '\nb = system "Billing"\n');
+    const f = await e.frame(),
+      b = await e.box('Billing').boundingBox();
+    await e.page.keyboard.down('Control');
+    await e.drag(e.box('Billing'), b.x + b.width / 2, f.y + f.height + b.height);
+    await e.page.keyboard.up('Control');
+    expect(await e.lines(/"Billing"/)).toEqual(['b = external "Billing"']);
+  },
   'Ctrl+C': async e => {
     await e.select('Customer');
     await e.page.keyboard.press('Control+c');

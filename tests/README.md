@@ -85,7 +85,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `focus-wait` | The half second before a box gets the focus, and what cancels it, with the clock of the test |
 | `hand` | The button of the hand, opening a box with one click of the hand, without opening it when dragging, and the double click |
 | `keyboard` | Going through the boxes and the levels with the keyboard, the focus, which always shows, and its return from the panel |
-| `landscape` | The System Landscape: the frame of the company, the positions and drags across it, staff, and the copies |
+| `landscape` | The System Landscape: the frame of the company, the positions and drags across it, the drag with Ctrl that makes a system external, staff, and the copies |
 | `levels` | Entering and leaving a level: the two stages, their speed and what ends them |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
 | `paste-names` | Pasting beside a box of the same name |

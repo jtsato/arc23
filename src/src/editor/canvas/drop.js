@@ -1,6 +1,6 @@
 // Dropping a box: the best slot, the new position and the change of owner.
 (Arc23 => {
-  const { editor, moveBox, movesTooDeep, takesBoxes, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose, boxesMayBe, addBlock } = Arc23;
+  const { editor, setKind, moveBox, movesTooDeep, takesBoxes, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose, boxesMayBe, addBlock } = Arc23;
 
   const {
     state,
@@ -16,6 +16,7 @@
     t,
     coreText,
     positions,
+    asIf,
     hintOf,
     referencesFor,
     hintText,
@@ -216,18 +217,9 @@
     return out.join('\n');
   }
 
-  // On drop, tries the ways to write the same slot and keeps the one that puts the box closest to the outline, moving the others the least.
-  // A hole left by the box may close. What matters: it stays where the outline showed it next to its neighbor, and nobody swaps order
-  function writeSlot(box, slot) {
-    if (!canEdit()) return;
-    if (slot.automatic) {
-      if (state.selection?.type === 'arrow') state.selection = null;
-      smoothly(() => {
-        putText(unplacedText(box.id, slot.keepDirection));
-        update();
-      });
-      return slot;
-    }
+  // On drop, tries the ways to write the same slot and gives the text that puts the box closest to the outline, moving the others the least,
+  // or null. A hole left by the box may close. What matters: it stays where the outline showed it next to its neighbor, and nobody swaps order
+  function textFor(box, slot) {
     const spots = box.ext
         ? new Map(
             state.scene.nodes.filter(n => n.ext).map(n => [n.id, n.id === box.id ? [slot.x, slot.y] : [n.x, n.y]]),
@@ -236,8 +228,7 @@
       reference = spots.get(slot.reference.id) || [slot.reference.x, slot.reference.y],
       vertical = AXIS[slot.side][0];
     let best = 1e18,
-      bestText = null,
-      bestSlot = slot;
+      bestText = null;
     // a box that is missing, or not there yet, counts nothing
     const rate = (nodes, all) => {
         const has = id => all.some(n => n.id === id);
@@ -302,13 +293,19 @@
       }
       if (better) bestText = dropExtraHints(better, q => attempt(q, r => r <= best + 8) !== null);
     }
-    if (bestText === null) return toast('error', () => t('msg.cannotPlace'));
+    return bestText;
+  }
+
+  function writeSlot(box, slot) {
+    if (!canEdit()) return;
+    const text = slot.automatic ? unplacedText(box.id, slot.keepDirection) : textFor(box, slot);
+    if (text === null) return toast('error', () => t('msg.cannotPlace'));
     if (state.selection?.type === 'arrow') state.selection = null;
     smoothly(() => {
-      putText(bestText);
+      putText(text);
       update();
     });
-    return bestSlot;
+    return slot;
   }
 
   // screen: how it was before, for Undo. The code tests load this file without the screen
@@ -338,6 +335,34 @@
   // of the type system, the middle is for the position too
   const entersEmpty = n => n.kind === 'system' || (!!parentId(n.id) && takesBoxes(n.id));
 
+  // Where the inner boxes of the open level are, without this one, for keepOrder
+  const innerSpots = id => new Map(state.scene.nodes.filter(x => !x.ext && x.id !== id).map(x => [x.id, [x.x, x.y]]));
+
+  // Right after a box left them: the others go back to the order that they had in before, in the same step of undo.
+  // keeps: what a text without some position still has to have
+  function keepOrder(before, keeps = () => true) {
+    const spots = new Map([...before].filter(([i]) => state.scene.nodes.some(n => n.id === i && !n.ext)));
+    if (spots.size < 2 || !countSwaps(spots, state.scene.nodes)) return;
+    const attempt = attempts(nodes => countSwaps(spots, nodes));
+    let b = null,
+      bv = 1e9;
+    for (const root of [...spots.keys()].slice(0, 8)) {
+      const t = fullyHintedText(spots, root),
+        v = attempt(t, v => v < bv);
+      if (v !== null) {
+        bv = v;
+        b = t;
+      }
+      if (!bv) break;
+    }
+    if (b && bv < countSwaps(spots, state.scene.nodes)) {
+      putText(dropExtraHints(b, t => attempt(t, v => v <= bv) !== null && keeps(t)));
+      undoStack.length = state.undoIndex + 1;
+      undoStack[state.undoIndex] = source.value;
+      update(false);
+    }
+  }
+
   // Gives the new path of the box, or nothing when it stays. When neither the box nor its new owner shows in the open
   // level, the screen goes to the level of the box. screen: how it was before, for Undo. arrived(id, followed): the box is
   // on the screen, or the owner that has it inside
@@ -353,7 +378,7 @@
       shown = new Map(state.scene.nodes.map(x => [x.id, x.title])),
       levelBefore = state.level,
       wasHorizontal = state.scene.horizontal,
-      before = new Map(state.scene.nodes.filter(x => !x.ext && x.id !== id).map(x => [x.id, [x.x, x.y]]));
+      before = innerSpots(id);
     if (release) releaseFollowers(lines, id);
     try {
       moved = moveBox(lines.filter(l => l !== null).join('\n'), id, to);
@@ -381,29 +406,7 @@
     state.keptDirection = { level: state.level, d: wasHorizontal ? 'horizontal' : 'vertical' };
     smoothly(() => {
       update();
-      if (state.level === levelBefore) {
-        const spots = new Map([...before].filter(([i]) => state.scene.nodes.some(n => n.id === i && !n.ext)));
-        if (spots.size > 1 && countSwaps(spots, state.scene.nodes)) {
-          const attempt = attempts(nodes => countSwaps(spots, nodes));
-          let b = null,
-            bv = 1e9;
-          for (const root of [...spots.keys()].slice(0, 8)) {
-            const t = fullyHintedText(spots, root),
-              v = attempt(t, v => v < bv);
-            if (v !== null) {
-              bv = v;
-              b = t;
-            }
-            if (!bv) break;
-          }
-          if (b && bv < countSwaps(spots, state.scene.nodes)) {
-            putText(dropExtraHints(b, t => attempt(t, v => v <= bv) !== null));
-            undoStack.length = state.undoIndex + 1;
-            undoStack[state.undoIndex] = source.value;
-            update(false);
-          }
-        }
-      }
+      if (state.level === levelBefore) keepOrder(before);
       return { [moved.id]: id };
     });
     const shows = i => state.scene.nodes.some(x => x.id === i),
@@ -443,6 +446,71 @@
       });
     else arrived?.(inside ? to : moved.id, false);
     return moved.id;
+  }
+
+  // on which side of the frame an outer box is; at a corner, the one that it is farther from
+  const sideOf = ({ x, y }, frame) => {
+    const beyond = { right: x - frame[2], left: frame[0] - x - BOX_WIDTH, below: y - frame[3], above: frame[1] - y - BOX_HEIGHT };
+    return SIDES.reduce((a, b) => (beyond[b] > beyond[a] ? b : a));
+  };
+
+  // The text with the box in the slot. A slot beside another outer box follows it, and that one may change sides when the
+  // connections across the frame change: then the box goes beside the closest inner one, on the side of the slot
+  function outsideText(box, slot) {
+    const { frame, nodes, horizontal } = state.scene,
+      side = sideOf(slot, frame),
+      text = textFor(box, slot);
+    if (!slot.reference.ext || text === null) return text;
+    const { nodes: after, frame: frameAfter } = compose(
+      parse(text), '', 1200, 750, horizontal ? 'horizontal' : 'vertical', state.style, undefined, false, editor.curvesArrows?.(),
+    );
+    if (!frameAfter || sideOf(after.find(n => n.id === box.id), frameAfter) === side) return text;
+    const cross = AXIS[side][0] ? 'x' : 'y',
+      reference = nodes.filter(n => !n.ext).sort((a, b) => Math.abs(a[cross] - slot[cross]) - Math.abs(b[cross] - slot[cross]))[0],
+      [x, y] = slotBeside(box, reference, side, state.scene);
+    return textFor(box, { reference, side, x, y, others: [], same: [] }) ?? text;
+  }
+
+  // In a System Landscape, a system dropped outside the frame of the company with the key held: it becomes external, and
+  // goes to a slot of the outer boxes. Only its type changes, so what is inside it and its connections stay as they are.
+  // The boxes that had a position beside it stay where they are, beside another one
+  function leaveCompany(box, slot, screen = editor.screenNow?.()) {
+    if (!canEdit()) return;
+    const { id, title } = box,
+      { scene } = state,
+      { hints, lines } = positions(),
+      besideIt = hints.filter(d => !d.scope && [d.y, ...d.ys].includes(id));
+    releaseFollowers(lines, id);
+    const removed = besideIt.filter(d => lines[d.line - 1] === null).length,
+      changed = besideIt.length - removed,
+      before = innerSpots(id),
+      text = setKind(lines.filter(l => l !== null).join('\n'), id, 'external'),
+      outer = { ...box, kind: 'external', ext: 1 },
+      placed =
+        slot &&
+        asIf({ text, model: parse(text), scene: { ...scene, nodes: scene.nodes.map(n => (n.id === id ? outer : n)) } }, () =>
+          outsideText(outer, slot),
+        ),
+      // who has a position and is not one of the inner boxes
+      placedOuter = model => model.hints.filter(d => !d.scope && !before.has(d.x)).length;
+    clearSelection();
+    state.keptDirection = { level: '', d: scene.horizontal ? 'horizontal' : 'vertical' };
+    smoothly(() => {
+      putText(placed ?? text);
+      update();
+      const n = placedOuter(state.model);
+      keepOrder(before, t => placedOuter(parse(t)) === n);
+    });
+    editor.keepScreens?.(screen, { before: id, after: id });
+    const message = () =>
+      [
+        t('msg.nowExternal', { box: title }),
+        changed && t('msg.hintsChanged', { n: changed }),
+        removed && t('msg.hintsRemoved', { n: removed }),
+      ]
+        .filter(Boolean)
+        .join(' ');
+    toast('done', () => t('msg.undoIt', { message: message() }));
   }
 
   // In the level of a box with nothing inside, where an outer box with a position goes without it: null when there is no
@@ -488,10 +556,12 @@
     return frame || (self && [self.x, self.y, self.x + BOX_WIDTH, self.y + BOX_HEIGHT]);
   };
 
-  function findSlot(box, px, py) {
+  // leaving: the box does not go back to where it was, so there is always a slot, however far, and one over another outer
+  // box, which would only push it aside, is the last choice
+  function findSlot(box, px, py, leaving = false) {
     const all = [];
     let best = null,
-      bestDistance = Math.hypot(px - box.x, py - box.y) * 1.05;
+      bestDistance = leaving ? Infinity : Math.hypot(px - box.x, py - box.y) * 1.05;
     const frame = levelArea(),
       candidates = referencesFor(box),
       point = [px, py],
@@ -584,6 +654,7 @@
           const d =
             (edge ? Math.abs(point[1 - vertical] - v[1 - vertical]) : Math.hypot(px - a, py - c)) +
             (others.length ? 12 : 0) +
+            (leaving && candidates.some(q => q.ext && Math.abs(q.x - a) < BOX_WIDTH && Math.abs(q.y - c) < BOX_HEIGHT) ? 400 : 0) +
             (state.scene.edges.some(e => [e.a, e.b].includes(box.id) && [e.a, e.b].includes(y.id)) ? 0 : 8);
           all.push({ reference: y, side: l, x: a, y: c, others: others.map(q => q.id) });
           if (edge ? !best || d < best.distance : d < bestDistance) {
@@ -642,8 +713,8 @@
   // dropped well outside the frame: leaves its owner. An outer box with its center inside the frame: enters
   // In the middle of a system or container, even with nothing inside, or of a box with something inside: enters it. In a
   // System Landscape the type says who is outside the frame: an outer box dropped in it goes back, and an inner one stays
-  // inside, wherever it is dropped
-  function findOwner(box, px, py, u, v) {
+  // inside, wherever it is dropped. With the key held (freed), a system with its center outside the frame becomes external
+  function findOwner(box, px, py, u, v, freed = false) {
     const frame = levelArea(),
       nearMiddle = (n, a, b) =>
         Math.abs(a - n.x - BOX_WIDTH / 2) < BOX_WIDTH * 0.3 && Math.abs(b - n.y - BOX_HEIGHT / 2) < BOX_HEIGHT * 0.3,
@@ -658,6 +729,10 @@
         );
     if (z) return { to: z.id, target: z, refused: refusedIn(box.id, z.id) };
     if (!frame) return null;
+    const a = px + BOX_WIDTH / 2,
+      b = py + BOX_HEIGHT / 2,
+      within = a > frame[0] && a < frame[2] && b > frame[1] && b < frame[3];
+    if (freed && !within && !state.level && !box.ext && box.kind === 'system') return { external: true, leaves: true, area: frame };
     if (!box.ext)
       return state.level && (px > frame[2] + 30 ||
         px + BOX_WIDTH < frame[0] - 30 ||
@@ -665,9 +740,7 @@
         py + BOX_HEIGHT < frame[1] - 30)
         ? { to: parentId(state.level), leaves: true, area: frame, refused: refusedIn(box.id, parentId(state.level)) }
         : null;
-    const a = px + BOX_WIDTH / 2,
-      b = py + BOX_HEIGHT / 2;
-    return a > frame[0] && a < frame[2] && b > frame[1] && b < frame[3]
+    return within
       ? {
           to: state.level,
           area: frame,
@@ -676,5 +749,5 @@
       : null;
   }
 
-  Object.assign(editor, { dropInto, changeOwner, destinationsOf, findSlot, describeSlot, findOwner });
+  Object.assign(editor, { dropInto, changeOwner, leaveCompany, destinationsOf, findSlot, describeSlot, findOwner });
 })(globalThis.Arc23);

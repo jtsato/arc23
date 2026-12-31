@@ -174,6 +174,227 @@ test('an inner box dropped far outside stays inside: the frame grows, and nothin
   expect(await editor.text()).toBe(LANDSCAPE);
 });
 
+// a system taken by the mouse to the right of the frame, or to another side, and not dropped. key: held from the start
+const RIGHT = f => [f.x + f.width + 70, f.y + f.height / 2],
+  LEAVES = title => new RegExp(`^Drop: “${title}” leaves the company and becomes external`);
+async function takeOut(editor, title, { key, to = RIGHT } = {}) {
+  const f = await editor.frame();
+  if (key) await editor.page.keyboard.down(key);
+  await editor.drag(editor.box(title), ...to(f), undefined, { release: false });
+}
+// the connections and what is inside each box, without the positions
+const content = text => text.split('\n').filter(l => l.trim() && !/^(direction|\w+ (below|above|right-of|left-of)) /.test(l));
+const places = async editor => Object.fromEntries(await Promise.all((await editor.titles()).map(async t => [t, await middle(editor, t)])));
+const orange = editor => editor.drawing.locator('#overlay rect[stroke="#e8590c"]');
+
+test('with Ctrl, a system dragged out of the frame becomes external, with all it had, and one undo brings it back', { tag: '@browsers' }, async ({
+  editor,
+}) => {
+  const model = LANDSCAPE + '\nbilling = system "Billing"\n';
+  await start(editor, '', model);
+  const before = await places(editor);
+  await takeOut(editor, 'Online Store', { key: 'Control' });
+  await expect(editor.toast).toHaveText('Drop: “Online Store” leaves the company and becomes external. 4 connections move with it');
+  await expect(orange(editor)).toHaveCount(1);
+  await editor.page.mouse.up();
+  await editor.page.keyboard.up('Control');
+  await expect(editor.toast).toContainText('“Online Store” left the company and is now an external system.');
+  await editor.waitDrawing();
+  const text = await editor.text(),
+    outside = [...OUTSIDE, 'Online Store'];
+  expect(content(text)).toEqual(content(model.replace('shop = system', 'shop = external')));
+  expect(await misplaced(editor, outside)).toEqual([]);
+  const f = await editor.frame();
+  expect((await middle(editor, 'Online Store'))[0], 'on the side where it was dropped').toBeGreaterThan(f.x + f.width);
+  await editor.undo();
+  await editor.waitDrawing();
+  expect(await editor.text()).toBe(model);
+  expect(await places(editor)).toEqual(before);
+  await editor.button('Redo').click();
+  await editor.waitDrawing();
+  expect(await editor.text()).toBe(text);
+  expect(await misplaced(editor, outside)).toEqual([]);
+});
+
+test('what is inside a system that became external opens, is edited and goes back with it', async ({ editor }) => {
+  await start(editor, '\nreader -> shop.site "Reads the news in"\n');
+  await takeOut(editor, 'Online Store', { key: 'Control' });
+  await editor.page.mouse.up();
+  await editor.page.keyboard.up('Control');
+  await editor.waitDrawing();
+  await expect(editor.box('Online Store')).toContainText('Open: 2 parts');
+  await editor.enter('Online Store');
+  expect(await editor.titles()).toEqual(expect.arrayContaining(['Orders', 'Reader', 'Website']));
+  await expect(editor.arrow('reader', 'shop.site')).toHaveCount(1);
+  await expect(editor.arrow('shop.site', 'shop.orders')).toHaveCount(1);
+  await editor.page.keyboard.press('Escape');
+  await expect.poll(() => editor.level()).toBe('Overview');
+  await editor.waitDrawing();
+  await editor.select('Online Store');
+  await editor.panel.locator('#box-kind').selectOption('system');
+  expect(content(await editor.text())).toEqual(content(LANDSCAPE + 'reader -> shop.site "Reads the news in"'));
+  expect(await misplaced(editor)).toEqual([]);
+});
+
+test('Ctrl pressed or released in the middle of the drag changes what the screen says at once', { tag: '@browsers' }, async ({ editor }) => {
+  await start(editor);
+  const { page } = editor;
+  await takeOut(editor, 'Stock');
+  const without = await editor.toast.innerText(),
+    frame = await editor.frame();
+  expect(without).toMatch(/^Drop: in a new /);
+  // the mouse is still from here on
+  await page.keyboard.down('Control');
+  await expect(editor.toast).toHaveText(LEAVES('Stock'));
+  await expect(orange(editor)).toHaveCount(1);
+  await page.keyboard.up('Control');
+  await expect(editor.toast).toHaveText(without);
+  await expect(orange(editor)).toHaveCount(0);
+  await page.keyboard.down('Control');
+  await expect(editor.toast).toHaveText(LEAVES('Stock'));
+  // the window lost the focus, and the browser will not tell the release
+  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  await expect(editor.toast).toHaveText(without);
+  await page.keyboard.up('Control');
+  await page.keyboard.down('Control');
+  await expect(editor.toast).toHaveText(LEAVES('Stock'));
+  // Esc ends it, and the key does nothing more
+  await page.keyboard.press('Escape');
+  await expect(editor.toast).toBeHidden();
+  await page.keyboard.up('Control');
+  await page.keyboard.down('Control');
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await expect(editor.toast).toBeHidden();
+  expect(await editor.text()).toBe(LANDSCAPE);
+  expect((await editor.frame()).width).toBeGreaterThan(frame.width * 0.5);
+  // released before the drop: the frame grows, as without it
+  await editor.page.keyboard.press('Shift+Digit1');
+  await takeOut(editor, 'Stock', { key: 'Control' });
+  await expect(editor.toast).toHaveText(LEAVES('Stock'));
+  await page.keyboard.up('Control');
+  await page.mouse.up();
+  await editor.waitDrawing();
+  expect(await editor.lines(/^stock =/)).toEqual(['stock = system "Stock" "Books in each warehouse"']);
+  expect(await misplaced(editor)).toEqual([]);
+});
+
+test('on a Mac the key is Command, and Control does nothing in the drag', async ({ editor }) => {
+  await editor.page.addInitScript(() => Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' }));
+  await start(editor);
+  await takeOut(editor, 'Stock');
+  const without = await editor.toast.innerText();
+  await editor.page.keyboard.down('Control');
+  await expect(editor.toast).toHaveText(without);
+  await editor.page.keyboard.up('Control');
+  await editor.page.keyboard.down('Meta');
+  await expect(editor.toast).toHaveText(LEAVES('Stock'));
+  await editor.page.mouse.up();
+  await editor.page.keyboard.up('Meta');
+  await editor.waitDrawing();
+  expect(await editor.lines(/^stock =/)).toEqual(['stock = external "Stock" "Books in each warehouse"']);
+  await editor.button('Keyboard shortcuts').click();
+  await expect(editor.page.locator('#shortcuts-list p', { hasText: 'out of the frame of the company' }).locator('kbd')).toHaveText(['⌘', 'Drag']);
+});
+
+test('with only one system left the frame goes, the box stays on the screen, and undo brings both back', async ({ editor }) => {
+  await start(editor);
+  for (const to of [RIGHT, f => [f.x - 70, f.y + f.height / 2], f => [f.x + f.width / 2, f.y + f.height + 60], f => [f.x + f.width / 2, f.y - 40]]) {
+    await takeOut(editor, 'Stock', { key: 'Control', to });
+    await expect(editor.toast).toHaveText(LEAVES('Stock'));
+    await editor.page.mouse.up();
+    await editor.page.keyboard.up('Control');
+    await editor.waitDrawing();
+    expect(await framed(editor)).toBe(0);
+    const v = await editor.drawing.boundingBox(),
+      [x, y] = await middle(editor, 'Stock');
+    expect(x > v.x && x < v.x + v.width && y > v.y && y < v.y + v.height).toBe(true);
+    await editor.undo();
+    await editor.waitDrawing();
+    expect(await editor.text()).toBe(LANDSCAPE);
+    expect(await misplaced(editor)).toEqual([]);
+  }
+});
+
+test('Ctrl changes nothing for a box still in the frame, for staff, for a queue and inside a system', async ({ editor }) => {
+  await start(editor);
+  // what each drag says and writes, with the key and without it
+  const drag = async (title, key, to) => {
+    if (key) await editor.page.keyboard.down(key);
+    const f = await editor.frame(),
+      said = await editor.drag(editor.box(title), ...to(f), () => editor.toast.innerText());
+    if (key) await editor.page.keyboard.up(key);
+    await editor.waitDrawing();
+    const text = await editor.text();
+    if (text !== LANDSCAPE) await editor.undo();
+    await editor.waitDrawing();
+    return [said, text];
+  };
+  for (const [title, to] of [
+    ['Stock', f => [f.x + f.width / 2, f.y + f.height - 20]],
+    ['Support agent', RIGHT],
+    ['Order events', RIGHT],
+  ])
+    expect(await drag(title, 'Control', to), title).toEqual(await drag(title, '', to));
+  await editor.enter('Online Store');
+  await editor.waitDrawing();
+  expect(await drag('Website', 'Control', RIGHT)).toEqual(await drag('Website', '', RIGHT));
+});
+
+test('a position beside the system that leaves names another box, and the message says so', async ({ editor }) => {
+  const company = 'title "Company"\nshop = system "Shop"\nstock = system "Stock"\nbilling = system "Billing"\nshop -> stock "Reads"\nstock -> billing "Tells"\n';
+  await start(editor, 'direction horizontal\nstock right-of shop // first\nbilling below stock // second\n', company);
+  await takeOut(editor, 'Stock', { key: 'Control' });
+  await editor.page.mouse.up();
+  await editor.page.keyboard.up('Control');
+  await expect(editor.toast).toContainText('external system. 1 position beside it now names another element.');
+  await editor.waitDrawing();
+  const hints = await editor.hints();
+  expect(hints).toHaveLength(3);
+  expect(hints[1]).toMatch(/^stock .*\/\/ first$/);
+  expect(hints[2]).toMatch(/^billing (?!.*stock).*\/\/ second$/);
+  expect(await misplaced(editor, ['Stock'])).toEqual([]);
+});
+
+for (const style of ['sketch', 'c4', 'c4-classic'])
+  test(`in ${style}, light and dark, the system that left is drawn as an external one`, async ({ editor }) => {
+    await editor.open(LANDSCAPE + 'billing = system "Billing"\n', { style });
+    await editor.hideCode();
+    if (style !== 'sketch') await editor.page.locator('#theme').click();
+    await takeOut(editor, 'Billing', { key: 'Control' });
+    await expect(editor.toast).toHaveText(LEAVES('Billing'));
+    await editor.page.mouse.up();
+    await editor.page.keyboard.up('Control');
+    await editor.waitDrawing();
+    expect(await misplaced(editor, [...OUTSIDE, 'Billing'])).toEqual([]);
+    const colors = title =>
+      editor.box(title).evaluate(n => [...new Set([...n.querySelectorAll('[fill],[stroke]')].flatMap(e => [e.getAttribute('fill'), e.getAttribute('stroke')]))].sort());
+    // in C4 Model, each system has a color of its own
+    if (style !== 'c4') expect(await colors('Billing')).toEqual(await colors('Card Issuer'));
+    if (style !== 'sketch') await expect(editor.box('Billing')).toContainText('[External System]');
+  });
+
+test.describe('in Portuguese, the drag with Ctrl', () => {
+  test.use({ locale: 'pt-BR' });
+  test('says that the system leaves', async ({ page }) => {
+    await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);
+    const code = page.locator('#source');
+    if (!(await code.isVisible())) await page.keyboard.press('Control+b');
+    await code.fill('a = system "Loja"\nb = system "Estoque"\n');
+    await expect(page.locator('#drawing > rect')).toHaveCount(1);
+    const f = await page.locator('#drawing > rect').boundingBox(),
+      b = await page.locator('#drawing .n[data-id="b"]').boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.3);
+    await page.keyboard.down('Control');
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, f.y + f.height + b.height, { steps: 6 });
+    await expect(page.locator('#toast')).toHaveText('Soltar: “Estoque” sai da empresa e vira sistema externo');
+    await page.mouse.up();
+    await page.keyboard.up('Control');
+    await expect(page.locator('#toast')).toHaveText('“Estoque” saiu da empresa e agora é um sistema externo. Ctrl+Z desfaz.');
+  });
+});
+
 test('an external system dropped in the middle of a system enters it, and a person or staff does not', async ({ editor }) => {
   await start(editor);
   await editor.drag(editor.box('Support agent'), ...(await middle(editor, 'Stock')));

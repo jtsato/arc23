@@ -44,6 +44,7 @@ function editorInNode() {
     $: id => (buttons[id] ??= {}),
     t: key => key,
     DIRECTIONS: ['vertical', 'horizontal'],
+    canOpen: () => false,
     toast: () => {},
     smoothly: change => change(),
     settleDrawing: () => true,
@@ -73,6 +74,18 @@ function editorInNode() {
         if (!slot) return false;
         editor.dropInto(box, slot);
       }),
+    // the same with the key held: gives also the place, in the frame of before, and the scene of after
+    leave: (text, id, x, y) => {
+      let owner, slot;
+      const after = act(text, '', () => {
+        const box = state.scene.nodes.find(n => n.id === id);
+        owner = editor.findOwner(box, x, y, x, y, true);
+        if (!owner?.external) return false;
+        slot = editor.findSlot({ ...box, ext: 1 }, x, y, true);
+        editor.leaveCompany(box, slot);
+      });
+      return after && { ...after, slot, scene: state.scene, model: state.model };
+    },
     changeOwner: (text, level, id, to) => act(text, level, () => editor.changeOwner(id, to)),
     place: (text, level, ...position) => act(text, level, () => editor.placeBeside(...position)).text,
     flip: (text, level) => act(text, level, buttons.direction.onclick).text,
@@ -231,6 +244,91 @@ test('changing the owner of a box composes no arrows for the attempts', () => {
     after.text,
     's = system "S" {\n  a = service "A" {\n    z = service "Z"\n    e = service "E"\n  }\n  b = service "B"\n  c = service "C"\n  d = service "D"\n  a -> b\n  b -> c\n  c -> d\n  c -> a.e\n\n  direction vertical\n  b below a\n}\n',
   );
+});
+
+// Systems of a company, one of them with something inside, connections to the inside and positions beside it
+const COMPANY = `title "Company"
+shop = system "Shop" "Sells" { // the first one
+  web = web "Site"
+  api = service "API"
+  web -> api "Calls"
+  api right-of web
+}
+stock = system "Stock"
+bill = system "Billing"
+buyer = person "Buyer"
+bank = external "Bank"
+buyer -> shop.web "Buys in"
+shop.api -> stock "Reserves in"
+stock -> bill "Tells"
+bill -> bank "Charges"
+`,
+  POSITIONS = 'direction horizontal\nstock right-of shop // after the shop\nbill below stock\nbuyer left-of shop\n';
+
+test('a system that leaves the company only changes its type, and goes to the side where it was dropped', () => {
+  const { leave } = editorInNode();
+  for (const hints of ['', POSITIONS])
+    for (const id of ['shop', 'stock', 'bill']) {
+      const text = COMPANY + hints,
+        { frame: f, nodes } = Arc23.compose(Arc23.parse(text), '', 1200, 750, 'vertical'),
+        [x, y] = [(f[0] + f[2]) / 2 - 100, (f[1] + f[3]) / 2 - 50],
+        places = { right: [f[2] + 60, y], left: [f[0] - 300, y], below: [x, f[3] + 60], above: [x, f[1] - 200] };
+      for (const [side, at] of Object.entries(places)) {
+        const after = leave(text, id, ...at),
+          where = `${id} ${side}`,
+          // without the positions, which may change
+          lines = t => t.split('\n').filter(l => l && !/^(direction|\w+ (above|below|left-of|right-of)) /.test(l));
+        assert.deepEqual(lines(after.text), lines(text.replace(id + ' = system', id + ' = external')), where);
+        const g = after.scene.frame,
+          n = after.scene.nodes.find(n => n.id === id);
+        assert.ok({ right: n.x >= g[2], left: n.x + 200 <= g[0], below: n.y >= g[3], above: n.y + 100 <= g[1] }[side], where);
+        // the ones that stay keep their order
+        const inner = scene => scene.filter(n => !n.ext && n.id !== id),
+          [a, b] = inner(nodes),
+          [c, d] = [a, b].map(q => inner(after.scene.nodes).find(n => n.id === q.id));
+        for (const axis of ['x', 'y'])
+          if (Math.abs(a[axis] - b[axis]) > 40 && Math.abs(c[axis] - d[axis]) > 40)
+            assert.equal(Math.sign(a[axis] - b[axis]), Math.sign(c[axis] - d[axis]), where);
+        // the positions beside it have another box
+        for (const h of after.model.hints) if (!h.scope) assert.ok(![h.y, ...h.ys].includes(id), after.text);
+      }
+    }
+});
+
+test('a system placed beside a box outside the frame stays on the side where it was dropped', () => {
+  // without the connection of c, p0 and the box beside it go to the other side of the frame
+  const text = `a = system "A"
+b = system "B"
+c = system "C"
+p0 = person "P0"
+p1 = external "P1"
+p2 = person "P2"
+c -> p1
+a -> p1
+a -> p2
+a -> b
+p0 -> c
+b right-of a
+c below a
+p1 above a
+p2 right-of p0
+`,
+    { frame: f } = Arc23.compose(Arc23.parse(text), '', 1200, 750, 'vertical'),
+    { slot, scene } = editorInNode().leave(text, 'c', (f[0] + f[2]) / 2 - 100, f[1] - 220);
+  assert.equal(slot.reference.id, 'p2');
+  assert.ok(scene.nodes.find(n => n.id === 'c').y + 100 <= scene.frame[1]);
+});
+
+test('only a system in the frame of a company leaves it, with its center outside', () => {
+  const { leave } = editorInNode(),
+    company = COMPANY + 'team = staff "Team"\nevents = queue "Events"\n',
+    f = Arc23.compose(Arc23.parse(company), '', 1200, 750, 'vertical').frame,
+    out = [f[2] + 60, f[1] + 50];
+  assert.ok(leave(company, 'bill', ...out));
+  // more than half of it still inside
+  assert.equal(leave(company, 'bill', f[2] - 110, f[1] + 50), null);
+  for (const id of ['team', 'events', 'bank', 'buyer']) assert.equal(leave(company, id, ...out), null, id);
+  assert.equal(leave('a = system "A"\nb = service "B"\n', 'a', 5000, 0), null, 'with one system there is no frame');
 });
 
 // the rule of the arrow keys, with the little of the page that selection.js uses when it loads

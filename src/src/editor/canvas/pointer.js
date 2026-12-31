@@ -27,6 +27,7 @@
     dropInto,
     t,
     changeOwner,
+    leaveCompany,
     clearSelection,
     select,
     toggleTypes,
@@ -387,6 +388,105 @@
     setView([state.view[0] - b[0] + a[0], state.view[1] - b[1] + a[1], state.view[2], state.view[3]]);
   };
 
+  // Held in the drag of a system, this key takes it out of the frame of the company, and it becomes external. It is not
+  // Control on a Mac, where Control and click is the right button
+  const FREE_KEY = isMac ? { key: 'Meta', held: 'metaKey' } : { key: 'Control', held: 'ctrlKey' };
+
+  // where the box in the air goes
+  const slotRect = m =>
+    `<rect x="${m.x}" y="${m.y}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>`;
+
+  // the box in the air goes with the pointer, and the screen says what dropping it there does
+  function moveDrag() {
+    const [a, b] = toScene(...state.drag.at),
+      dx = a - state.drag.from[0],
+      dy = b - state.drag.from[1];
+    state.drag.element.setAttribute('transform', `translate(${dx} ${dy})`);
+    const d = (state.drag.owner = findOwner(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy, a, b, state.drag.freed)),
+      found = d?.external
+        ? findSlot({ ...state.drag.box, ext: 1 }, state.drag.box.x + dx, state.drag.box.y + dy, true)
+        : d
+          ? null
+          : findSlot(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy),
+      m = (state.drag.slot = found && !d && backToOrigin(found, dx, dy) ? null : found);
+    // the frame does not follow the box that leaves the company, but the screen has to show where it goes
+    let g = growFrame(d ? null : m);
+    if (d && m) g = [Math.min(g[0], m.x), Math.min(g[1], m.y), Math.max(g[2], m.x + BOX_WIDTH), Math.max(g[3], m.y + BOX_HEIGHT)];
+    // no room on screen for the new row, or for the place outside the frame: zooms out once for each, with the box still
+    // under the pointer
+    const zoom = d ? 'zoomedOutside' : 'zoomedEdge';
+    if (m && (d || m.onEdge) && !state.drag[zoom]) {
+      const pe = (70 * state.view[2]) / drawing.clientWidth,
+        k = Math.max(
+          (g[2] - a) / (state.view[0] + state.view[2] - a),
+          (a - g[0]) / (a - state.view[0]),
+          (g[3] + pe - b) / (state.view[1] + state.view[3] - b),
+          (b - g[1]) / (b - state.view[1]),
+        );
+      if (k > 1 && k < 3) {
+        state.drag[zoom] = true;
+        // how the screen was before the first one, for Undo
+        state.drag.zoomedOut ??= editor.screenNow();
+        zoomBy(k * 1.02, a, b);
+      }
+    }
+    if (d) {
+      const z = d.target,
+        f = z ? [z.x - 3, z.y - 3, z.x + BOX_WIDTH + 3, z.y + BOX_HEIGHT + 3] : d.area,
+        x = state.drag.box,
+        titleOf = id => state.model.nodes.get(id).title,
+        k = state.model.rels.filter(
+          r => [r.a, r.b].filter(i => i === x.id || i.startsWith(x.id + '.')).length === 1,
+        ).length;
+      drawOverlay(
+        (d.refused
+          ? ''
+          : `<rect x="${f[0] - 6}" y="${f[1] - 6}" width="${f[2] - f[0] + 12}" height="${f[3] - f[1] + 12}" rx="24" fill="${d.leaves ? 'none' : '#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`) +
+          (m ? slotRect(m) : '') +
+          originRect(),
+      );
+      // it leaves the open level, or enters a box of it
+      const key = d.refused
+          ? d.refused
+          : d.external
+            ? 'drop.leavesCompany'
+            : !d.leaves
+              ? 'drop.enters'
+              : d.to
+                ? 'drop.leavesInto'
+                : 'drop.leaves',
+        values = d.refused
+          ? {}
+          : { box: x.title, from: d.leaves && !d.external && titleOf(state.level), to: d.to && titleOf(d.to) };
+      toast(
+        d.refused ? 'warning' : 'tip',
+        () => (k && !d.refused ? t('drop.withLinks', { message: t(key, values), n: k }) : t(key, values)),
+        'drag',
+      );
+      return;
+    }
+    drawOverlay(
+      (m
+        ? slotRect(m) +
+            (m.own || m.automatic
+              ? ''
+              : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
+        : '') + originRect(),
+    );
+    toast('tip', () => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), 'drag');
+  }
+
+  // pressed or released with the pointer still, the key changes what the screen says at once. The browser does not tell
+  // the release when the window has lost the focus
+  const holdFreeKey = held => {
+    if (!state.drag || !!state.drag.freed === held) return;
+    state.drag.freed = held;
+    moveDrag();
+  };
+  addEventListener('keydown', e => e.key === FREE_KEY.key && holdFreeKey(true), true);
+  addEventListener('keyup', e => e.key === FREE_KEY.key && holdFreeKey(false), true);
+  addEventListener('blur', () => holdFreeKey(false));
+
   drawing.addEventListener('pointermove', e => {
     const q = [e.clientX, e.clientY],
       p = pointers.get(e.pointerId);
@@ -490,69 +590,9 @@
     }
     if (state.drag && pointers.size > 1) (cancelDrag(), (state.press.pan = true));
     if (state.drag) {
-      const [a, b] = toScene(...q),
-        dx = a - state.drag.from[0],
-        dy = b - state.drag.from[1];
-      state.drag.element.setAttribute('transform', `translate(${dx} ${dy})`);
-      const d = (state.drag.owner = findOwner(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy, a, b)),
-        found = d ? null : findSlot(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy),
-        m = (state.drag.slot = found && backToOrigin(found, dx, dy) ? null : found);
-      const g = growFrame(m);
-      // no room on screen for the new row: zooms out once, with the box still under the pointer
-      if (m?.onEdge && !state.drag.zoomedOut) {
-        const pe = (70 * state.view[2]) / drawing.clientWidth,
-          k = Math.max(
-            (g[2] - a) / (state.view[0] + state.view[2] - a),
-            (a - g[0]) / (a - state.view[0]),
-            (g[3] + pe - b) / (state.view[1] + state.view[3] - b),
-            (b - g[1]) / (b - state.view[1]),
-          );
-        if (k > 1 && k < 3) {
-          state.drag.zoomedOut = editor.screenNow();
-          zoomBy(k * 1.02, a, b);
-        }
-      }
-      if (d) {
-        const z = d.target,
-          f = z ? [z.x - 3, z.y - 3, z.x + BOX_WIDTH + 3, z.y + BOX_HEIGHT + 3] : d.area,
-          x = state.drag.box,
-          titleOf = id => state.model.nodes.get(id).title,
-          k = state.model.rels.filter(
-            r => [r.a, r.b].filter(i => i === x.id || i.startsWith(x.id + '.')).length === 1,
-          ).length;
-        drawOverlay(
-          (d.refused
-            ? ''
-            : `<rect x="${f[0] - 6}" y="${f[1] - 6}" width="${f[2] - f[0] + 12}" height="${f[3] - f[1] + 12}" rx="24" fill="${d.leaves ? 'none' : '#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`) + originRect(),
-        );
-        // it leaves the open level, or enters a box of it
-        const key = d.refused
-            ? d.refused
-            : !d.leaves
-              ? 'drop.enters'
-              : d.to
-                ? 'drop.leavesInto'
-                : 'drop.leaves',
-          values = d.refused
-            ? {}
-            : { box: x.title, from: d.leaves && titleOf(state.level), to: d.to && titleOf(d.to) };
-        toast(
-          d.refused ? 'warning' : 'tip',
-          () => (k && !d.refused ? t('drop.withLinks', { message: t(key, values), n: k }) : t(key, values)),
-          'drag',
-        );
-        pointers.set(e.pointerId, q);
-        return;
-      }
-      drawOverlay(
-        (m
-          ? `<rect x="${m.x}" y="${m.y}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>` +
-              (m.own || m.automatic
-                ? ''
-                : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
-          : '') + originRect(),
-      );
-      toast('tip', () => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), 'drag');
+      state.drag.at = q;
+      state.drag.freed = e[FREE_KEY.held];
+      moveDrag();
       pointers.set(e.pointerId, q);
       return;
     }
@@ -669,7 +709,8 @@
       const { box: x, slot: m, owner: d, zoomedOut: screen } = state.drag,
         ok = type === 'pointerup' && m;
       cancelDrag();
-      if (type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to, { screen });
+      if (type === 'pointerup' && d?.external) leaveCompany(x, m, screen);
+      else if (type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to, { screen });
       else if (ok) {
         clearSelection();
         if (dropInto(x, m, screen)) toast('done', () => t('msg.placed', { box: x.title, place: describeSlot(m) }));

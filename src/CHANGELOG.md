@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 99
+
+- On the Overview, drag a system out of the frame of the company with `Ctrl` (`Command` on a Mac), and it becomes external, with its contents and connections. The screen says so before the drop, and one undo brings it back
+
 ## 98
 
 - **Menu > Preferences > Transition animations** turns the zoom between levels on or off. Arc23 remembers the choice, and with reduced motion in the system nothing moves

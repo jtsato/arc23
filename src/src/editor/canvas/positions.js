@@ -24,12 +24,14 @@
   // The positions of the drawing and the lines of the text that say them. In a System Landscape, one that puts an inner box
   // beside an outer one is drawn the other way around (landscapeHints): the panel says what is drawn, and so does the text
   // from the first position changed there. In every other case, the text as it is
-  let drawn = {};
+  let drawn = {},
+    // the text of asIf, while it runs
+    imagined = null;
   function positions() {
     const { model, level } = state,
-      text = source.value;
+      text = imagined ?? source.value;
     if (drawn.model === model && drawn.level === level && drawn.text === text) return { hints: drawn.hints, lines: [...drawn.lines] };
-    const lines = sourceLines();
+    const lines = text.split('\n');
     let { hints } = model;
     if (!level && isLandscape(model)) {
       const read = landscapeHints(model),
@@ -47,6 +49,19 @@
     }
     drawn = { model, level, text, hints, lines };
     return { hints, lines: [...lines] };
+  }
+
+  // what f gives with another text, model and scene in the place of the ones on the screen, which stay as they are
+  function asIf({ text, model, scene }, f) {
+    const now = { model: state.model, scene: state.scene };
+    imagined = text;
+    Object.assign(state, { model, scene });
+    try {
+      return f();
+    } finally {
+      imagined = null;
+      Object.assign(state, now);
+    }
   }
 
   const hintOf = id => positions().hints.find(d => d.scope === state.level && d.x === id);
@@ -348,6 +363,7 @@
   Object.assign(editor, {
     SIDES,
     positions,
+    asIf,
     hintOf,
     referencesFor,
     hasHints,

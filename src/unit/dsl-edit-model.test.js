@@ -56,6 +56,19 @@ test('changing owner does not mix up boxes with the same name', () => {
   );
 });
 
+test('another type for a box changes one word of its line, and coming back gives the same text', () => {
+  const text = OWNED.replace('"Shop" {', '"Shop"   "Says system = system" { // system').replace('shop = system', 'shop  =  system'),
+    external = Arc23.setKind(text, 'shop', 'external');
+  assert.equal(external, text.replace('=  system', '=  external'));
+  const model = Arc23.parse(external);
+  assert.equal(model.nodes.get('shop').kind, 'external');
+  assert.deepEqual([...model.nodes.keys()], [...Arc23.parse(text).nodes.keys()]);
+  assert.equal(Arc23.setKind(external, 'shop', 'system'), text);
+  // the type may be written with accents, capitals and signs (LANGUAGE.md)
+  for (const kind of ['systém', 'sys-tem', 'Sys/Tem', 'SYS_TEM'])
+    assert.equal(Arc23.setKind(`a = ${kind} "A" // ${kind}\n`, 'a', 'external'), `a = external "A" // ${kind}\n`);
+});
+
 test('copy and paste: names, references and what is left out', () => {
   const s =
     's = system "S" {\n  a = service "A" {\n    x = component "X"\n    y = component "Y"\n    x -> y\n    y -> b "leaves"\n    y below x\n  }\n  b = database "B"\n  a.y -> b "Reads"\n}\nu = person "U"\nu -> s.a.x "Uses"\n';

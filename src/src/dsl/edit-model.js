@@ -142,6 +142,14 @@
       n => depthOf(pasteTarget(model, n, parentOf(n.id))) + deepestIn(model.nodes, n.id) - depthOf(n.id) + 1 > DEEPEST,
     );
 
+  // another type for a box, and nothing else: its texts, its comment and what is inside stay as they were written
+  function setKind(src, id, kind) {
+    const lines = src.split('\n'),
+      at = parse(src).nodes.get(id).lineIndex;
+    lines[at] = lines[at].replace(/^(\s*\w+\s*=\s*)[^\s"]+/, (_, name) => name + kind);
+    return lines.join('\n');
+  }
+
   // how many connections reach it and how many position hints were dropped. The kind does not change.
   function moveBox(src, id, to) {
     const model = parse(src),
@@ -574,5 +582,5 @@
     return pasteBoxes(src, copyBoxes(src, ids), inside.length === 1 ? inside[0] : '', owners);
   }
 
-  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, duplicatesTooDeep, moveBox, copyBoxes, pasteBoxes, duplicateBoxes, addBlock, removeEmptyBlock, addMetadata: inEach(addMetadata), setMetadata: inEach(setMetadata), putMetadata: inEach(putMetadata), renameMetadata: inEach(renameMetadata), moveMetadata: inEach(moveMetadata) });
+  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, duplicatesTooDeep, setKind, moveBox, copyBoxes, pasteBoxes, duplicateBoxes, addBlock, removeEmptyBlock, addMetadata: inEach(addMetadata), setMetadata: inEach(setMetadata), putMetadata: inEach(putMetadata), renameMetadata: inEach(renameMetadata), moveMetadata: inEach(moveMetadata) });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

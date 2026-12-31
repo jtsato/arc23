@@ -67,7 +67,7 @@ test('the help shows every shortcut of the table, in its order, but the ones tha
     [...help.matchAll(/<h3>([^<]*)<\/h3>|<p>([^<]*)<span>(.*?)<\/span><\/p>/g)].map(m => m[1] ?? [m[2], m[3].replace(/<\/kbd><kbd>/g, '+').replace(/<\/?kbd>/g, '')]),
     groups.flatMap(([group, list]) => [group, ...list.filter(l => !l.hidden).map(l => [l.does, l.keys])]),
   );
-  assert.equal(lines.filter(l => !l.hidden).length, 41);
+  assert.equal(lines.filter(l => !l.hidden).length, 42);
   for (const line of lines) {
     const { keys, does, hidden, by, run, on, code } = line;
     // it is in the help, or it says why not
@@ -123,7 +123,7 @@ const KEY_LISTENERS = {
   keyboard: [4, 'the table itself'],
   'canvas/label': [1],
   'canvas/levels': [1, 'any key ends the way to another level, and then does what the table says'],
-  'canvas/pointer': [1],
+  'canvas/pointer': [3],
   'code/code': [3],
   'code/complete': [1],
   'panels/change-cloud': [1, 'Esc closes the panel with the focus in it'],
@@ -270,7 +270,7 @@ const MESSAGE_TYPES = {
     msg.positionNameConflict msg.declined msg.notFormatted drop.peopleOutside drop.outsideFrame drop.componentInside
     msg.keyMissing msg.keyWaits`,
   tip: `msg.selectFirst msg.clickUsed msg.nowClickUsed msg.clickSource msg.nameBox msg.completeSentence msg.inOverview
-    drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.enters drop.withLinks drop.place drop.stays`,
+    drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.leavesCompany drop.enters drop.withLinks drop.place drop.stays`,
   info: 'msg.noArrangement msg.alreadyArranged msg.alreadyInside msg.nothingInside msg.nothingToSave change.nothing linked.none',
   done: `msg.organized msg.levelCopiedExcalidraw msg.levelCopiedDrawio msg.codeCopied msg.newModel msg.opened msg.previousKept
     msg.downloadedTxt msg.downloaded msg.imageDownloaded msg.connectionDeleted msg.connectionDeletedOthers msg.boxesDeleted msg.boxDeleted msg.nowConnected
@@ -278,7 +278,7 @@ const MESSAGE_TYPES = {
     msg.arrangedOverview msg.nowVertical msg.nowHorizontal msg.overviewVertical msg.overviewHorizontal msg.placed change.notice`,
   // a part of another message, or the name of something
   none: `msg.close msg.undo msg.restore msg.pasted msg.duplicated msg.pastedToOverview msg.removedPositions msg.removedDirection msg.removedBoth
-    msg.nowIn msg.nowInOverview msg.movedLinks msg.gone msg.stayedExternal msg.renamed msg.hintsRemoved drop.handle
+    msg.nowIn msg.nowInOverview msg.movedLinks msg.gone msg.stayedExternal msg.renamed msg.hintsRemoved msg.nowExternal msg.hintsChanged drop.handle
     drop.automatic drop.gapColumn drop.gapRow drop.newRow drop.newColumn drop.newRowInColumn drop.newColumnInRow drop.below
     drop.above drop.right drop.left`,
 };

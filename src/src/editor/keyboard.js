@@ -226,6 +226,7 @@
           run: e => e.repeat || editor.openMenuByKey(),
         },
         { keys: 'keys.shiftClick', does: 'keys.addRemove', by: 'canvas/pointer' },
+        { keys: 'keys.ctrlDrag', does: 'keys.toExternal', by: 'canvas/pointer' },
         { keys: 'Ctrl+C', does: 'keys.copy', by: 'canvas/clipboard' },
         { keys: 'Ctrl+V', does: 'keys.paste', by: 'canvas/clipboard' },
         // on a recent drawing, in panels/recent

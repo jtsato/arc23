@@ -50,10 +50,10 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Decision:** the language of the model, file names, code, comments, tests, documentation, examples, pipelines, labels and legends are in English. The interface is in English and in Portuguese. In the drawing, what invites to a click is interface, as "Open: 3 parts" in a box with something inside; what is notation, as the terms of C4 and the legends of the images, is in English. Titles and sentences stay in the language of whoever writes them.
 **Consequence:** a model is written with English words, whatever the language of the screen. Every text of the screen has to be kept in two languages. The images, the copies and the command line have no invitation to click, so they are the same in both. A style receives the text of the invitation ready, as it does not know the languages (ADR 33).
 
-## 9. Changing owner does not change the kind
+## 9. Changing owner does not change the kind, unless asked
 
 **Context:** a box that leaves a system could be taken as external.
-**Decision:** the kind stays. A database that leaves the system is still a database.
+**Decision:** the kind stays. A database that leaves the system is still a database. The exception is asked for with a key: a system dragged out of the frame of the company with `Ctrl` becomes external, since there the kind is what says who is outside.
 **Consequence:** taking the box out and back loses nothing. Whoever wants to mark it as external changes the kind in the panel.
 
 ## 10. Changing owner by dragging or by the menu of the box
@@ -246,8 +246,8 @@ Medians in Chromium on one Windows machine, with the versions opened in turns: 4
 ## 37. The frame of the company appears by itself
 
 **Context:** a company with more than one system wants to see them together, with who works in it and what is outside. In C4 this is the system landscape, a view of its own.
-**Decision:** two or more systems at the top make the Overview a System Landscape, with a frame around what belongs to the company. There is no new level and nothing to write. The kind says who is inside: `staff` in, `person` and `external` out.
-**Consequence:** a second system rearranges the Overview at once, and removing it brings the old drawing back. The images show only the landscape, without the context of each system.
+**Decision:** two or more systems at the top make the Overview a System Landscape, with a frame around what belongs to the company. There is no new level and nothing to write. The kind says who is inside: `staff` in, `person` and `external` out. Without a key, dragging out of the frame never changes who is inside: the frame grows. With `Ctrl`, a system leaves it and becomes `external`.
+**Consequence:** a second system rearranges the Overview at once, and removing it brings the old drawing back. What is inside a system that left, and its connections, stay in the text, so changing the kind back brings the same system back. The images show only the landscape, without the context of each system.
 
 ## Discarded ideas
 
