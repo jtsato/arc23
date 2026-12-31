@@ -67,7 +67,7 @@ test('the help shows every shortcut of the table, in its order, but the ones tha
     [...help.matchAll(/<h3>([^<]*)<\/h3>|<p>([^<]*)<span>(.*?)<\/span><\/p>/g)].map(m => m[1] ?? [m[2], m[3].replace(/<\/kbd><kbd>/g, '+').replace(/<\/?kbd>/g, '')]),
     groups.flatMap(([group, list]) => [group, ...list.filter(l => !l.hidden).map(l => [l.does, l.keys])]),
   );
-  assert.equal(lines.filter(l => !l.hidden).length, 39);
+  assert.equal(lines.filter(l => !l.hidden).length, 41);
   for (const line of lines) {
     const { keys, does, hidden, by, run, on, code } = line;
     // it is in the help, or it says why not
@@ -127,6 +127,7 @@ const KEY_LISTENERS = {
   'code/code': [3],
   'code/complete': [1],
   'panels/change-cloud': [1, 'Esc closes the panel with the focus in it'],
+  'panels/context': [1, 'the keys of the drawing do nothing in the menu of the right button; it goes with the arrows of panels/toolbar'],
   'panels/linked': [2],
   'panels/list': [1, 'the arrows and Enter in a list, as in panels/menu'],
   'panels/menu': [4],
@@ -275,7 +276,7 @@ const MESSAGE_TYPES = {
     msg.nowConnectedIncomplete msg.nowStarts msg.nowPoints msg.nowDetailed msg.copied msg.undoIt msg.arranged
     msg.arrangedOverview msg.nowVertical msg.nowHorizontal msg.overviewVertical msg.overviewHorizontal msg.placed change.notice`,
   // a part of another message, or the name of something
-  none: `msg.close msg.undo msg.restore msg.pasted msg.pastedToOverview msg.removedPositions msg.removedDirection msg.removedBoth
+  none: `msg.close msg.undo msg.restore msg.pasted msg.duplicated msg.pastedToOverview msg.removedPositions msg.removedDirection msg.removedBoth
     msg.nowIn msg.nowInOverview msg.movedLinks msg.notShown msg.gone msg.stayedExternal msg.renamed msg.hintsRemoved drop.handle
     drop.automatic drop.gapColumn drop.gapRow drop.newRow drop.newColumn drop.newRowInColumn drop.newColumnInRow drop.below
     drop.above drop.right drop.left`,

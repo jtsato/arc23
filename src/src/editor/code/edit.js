@@ -10,7 +10,6 @@
     toast,
     selectedIds,
     build,
-    levelHash,
     update,
     parentId,
     clearSelection,
@@ -125,7 +124,7 @@
     if (changes) {
       state.level = parent;
       try {
-        history.pushState(null, '', '#' + levelHash(state.level));
+        editor.writeAddress(state.level, true);
       } catch {}
     }
     const path = (parent ? parent + '.' : '') + id;

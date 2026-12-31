@@ -115,7 +115,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/start` | Starts the editor. It is the last one to load |
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
 | `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `positions`, `connections`, `clipboard`, `pulse` (the light on the arrows) and `label` (the texts of a box in a small drawing, or with its title or technology cut) |
-| `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked` and `shortcuts`. `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
+| `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked`, `context` (the menu of the right button) and `shortcuts`. `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
 | `editor/base.css` and the other `.css` | The look of the screen. See [The look of the screen](#the-look-of-the-screen) |
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
 | `locales/i18n` | The choice of the language, and the text of a key in it |

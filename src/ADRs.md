@@ -56,11 +56,11 @@ One decision per item: the context, what was decided and what it brings. When a 
 **Decision:** the kind stays. A database that leaves the system is still a database.
 **Consequence:** taking the box out and back loses nothing. Whoever wants to mark it as external changes the kind in the panel.
 
-## 10. Changing owner only by dragging
+## 10. Changing owner by dragging or by the menu of the box
 
-**Context:** a field in the panel to choose the owner confuses more than it helps.
-**Decision:** there is no such field. At the edge of the frame, dragging changes the position of the box. Well outside it, the box leaves the system.
-**Consequence:** to go straight to a distant level, the line has to be moved in the text.
+**Context:** a field in the panel to choose the owner confuses more than it helps. Dragging only reaches what is on the screen.
+**Decision:** there is no such field. At the edge of the frame, dragging changes the position of the box. Well outside it, the box leaves the system. For a system or container out of the screen, **Move to…**, in the menu of the right button, lists every one that can take the box. Both use the same rules and make the same change.
+**Consequence:** a box goes straight to a distant level without touching the text. The list has only systems and containers: a box still leaves to the Overview by dragging.
 
 ## 11. Simple arrows in Excalidraw
 

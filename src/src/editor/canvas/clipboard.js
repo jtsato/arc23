@@ -1,6 +1,6 @@
 // Copying and pasting boxes.
 (Arc23 => {
-  const { editor, parse, copyBoxes, pasteBoxes, pastesTooDeep } = Arc23;
+  const { editor, parse, isPerson, copyBoxes, pasteBoxes, pastesTooDeep, duplicateBoxes, duplicatesTooDeep } = Arc23;
 
   const {
     state,
@@ -42,7 +42,6 @@
     const text = e.clipboardData.getData('text/plain');
     e.preventDefault();
     if (!text.trim() || !canEdit()) return;
-    let r;
     try {
       if (!parse(text.replace(/\r\n?/g, '\n')).nodes.size) throw { m: 1 };
     } catch (x) {
@@ -50,8 +49,15 @@
       return toast('warning', () => t('msg.noBoxesInClipboard'));
     }
     if (pastesTooDeep(state.model, text, state.level)) return toast('warning', () => t('msg.componentInside'));
+    addCopies(() => pasteBoxes(source.value, text, state.level), 'msg.pasted');
+  });
+
+  // writes the new boxes that make gives, and selects the ones on the screen. Gives their paths, or nothing when they
+  // cannot go there
+  function addCopies(make, message) {
+    let r;
     try {
-      r = pasteBoxes(source.value, text, state.level);
+      r = make();
     } catch (x) {
       if (!x.m) throw x;
       return toast('error', () => t('msg.cannotPaste'));
@@ -62,16 +68,22 @@
       editor.replaceSource(r.src);
       update();
     });
-    const toTop = state.level ? r.ids.filter(i => !parentId(i)).length : 0;
+    const goesToTop = ({ kind }) => isPerson(kind) || kind === 'external',
+      toTop = state.level ? r.ids.filter(i => !parentId(i) && goesToTop(state.model.nodes.get(i))).length : 0;
     selectIds(r.ids.filter(sceneBox));
     toast('done', () =>
       t('msg.undoIt', {
-        message: [t('msg.pasted', { n: r.ids.length }), toTop && t('msg.pastedToOverview', { n: toTop })]
+        message: [t(message, { n: r.ids.length }), toTop && t('msg.pastedToOverview', { n: toTop })]
           .filter(Boolean)
           .join(' '),
       }),
     );
-  });
+    return r.ids;
+  }
 
-  Object.assign(editor, { copiedMessage });
+  // a copy of each box beside it, also when it is out of the open level, without the clipboard
+  const canDuplicate = ids => !duplicatesTooDeep(state.model, ids),
+    duplicate = ids => canEdit() && addCopies(() => duplicateBoxes(source.value, ids), 'msg.duplicated');
+
+  Object.assign(editor, { copiedMessage, canDuplicate, duplicate });
 })(globalThis.Arc23);

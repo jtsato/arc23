@@ -1,4 +1,5 @@
-// The right and the middle buttons move the screen with any tool, and do nothing else.
+// The right and the middle buttons move the screen with any tool. A click of the right one opens its menu, whose options are
+// in context-menu.spec.js, and neither does anything else.
 import { test, expect, cursorName } from '../../helpers.js';
 
 const TEXT = 'a = system "A" {\n c = web "C"\n}\nb = service "B"\ne = web "E"\na -> b "Calls"\nb -> e\n';
@@ -62,15 +63,20 @@ for (const name of ['Hand', 'Select', 'Connect'])
     });
 
 for (const name of ['Hand', 'Select', 'Connect'])
-  test(`with ${name}, a click and a double click of the right and the middle buttons do nothing`, async ({ editor }) => {
+  test(`with ${name}, a click and a double click of the right button only open its menu, and of the middle one do nothing`, async ({ editor }) => {
     await editor.open(TEXT);
     await useTool(editor, name);
     const v = await view(editor);
-    for (const button of BUTTONS)
+    for (const button of BUTTONS) {
       for (const p of [await at(editor.box('A')), await at(editor.box('B')), await blank(editor)]) {
         await editor.page.mouse.click(...p, { button });
         await editor.page.mouse.click(...p, { button });
+        await expect(editor.page.locator('#context')).toBeVisible({ visible: button === 'right' });
       }
+      // the menu of the last click may be over the first box, where the middle button would press the menu itself
+      if (button === 'right') await editor.page.keyboard.press('Escape');
+      await expect(editor.page.locator('#context')).toBeHidden();
+    }
     await expect(editor.panel).toBeHidden();
     await nothingHappened(editor);
     expect(await view(editor)).toBe(v);
@@ -298,7 +304,7 @@ test('a right press begun outside opens no menu over the drawing', async ({ edit
   expect(await menus(page)).toEqual([false]);
 });
 
-test('the menu asked for by the keyboard always opens, also right after a right drag', async ({ editor }) => {
+test('the menu asked for by the keyboard is the one of the tool over the drawing and of the browser in the code, also right after a right drag', async ({ editor }) => {
   await editor.open(TEXT);
   const { page } = editor;
   await watchMenus(page);
@@ -309,9 +315,18 @@ test('the menu asked for by the keyboard always opens, also right after a right 
     await expect(editor.box('B')).toBeFocused();
     await page.keyboard.press(key);
     await askMenu(editor.box('B'));
-    const seen = await menus(page);
+    let seen = await menus(page);
+    expect(seen.length, key).toBeGreaterThan(0);
+    expect(seen, key).not.toContain(false);
+    await expect(page.locator('#context'), key).toBeVisible();
+    await page.keyboard.press('Escape');
+    await editor.code.focus();
+    await page.keyboard.press(key);
+    await askMenu(editor.code);
+    seen = await menus(page);
     expect(seen.length, key).toBeGreaterThan(0);
     expect(seen, key).not.toContain(true);
+    await expect(page.locator('#context'), key).toBeHidden();
   }
 });
 

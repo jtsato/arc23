@@ -55,16 +55,24 @@
     if (next) boxElement(next).focus({ preventScroll: true });
   };
 
+  // chooses a box, as a click on it does with the tool in use
+  const choose = (id, focusField = true) => {
+    // not the second click of a double click, which would open the box
+    state.lastTap = [0, ''];
+    tap({ box: id });
+    if (state.selection && focusField) $('panel').querySelector('input')?.focus();
+  };
+
+  const openProperties = (id, focusField) => {
+    if (state.mode !== 'select') setMode('select');
+    choose(id, focusField);
+  };
+
   const openBox = (e, id, properties) => {
     // a key held down would go on into the boxes of the next level
     if (e.repeat || !settleHit({ box: id })) return;
-    if (properties || state.mode === 'connect') {
-      if (properties && state.mode !== 'select') setMode('select');
-      // not the second click of a double click, which would open the box
-      state.lastTap = [0, ''];
-      tap({ box: id });
-      if (state.selection) $('panel').querySelector('input')?.focus();
-    }
+    if (properties) openProperties(id);
+    else if (state.mode === 'connect') choose(id);
     // the box of an empty level: the person is inside it already
     else if (id === state.level) return;
     else if (canOpen(state.model.nodes.get(id))) {
@@ -147,6 +155,14 @@
     zooms = e => command(e) && !e.altKey && state.screenMode !== 'code',
     fits = e => e.shiftKey && letter(e),
     // in the code or in the drawing, not in a field
+    // the browser keeps its own menu in a field, and in the menus and lists of the page
+    asksMenu = e =>
+      (e.key === 'ContextMenu' || e.shiftKey) &&
+      !command(e) &&
+      !e.altKey &&
+      !inField(e) &&
+      state.screenMode !== 'code' &&
+      !e.target.closest?.('[role="menu"]'),
     formats = e => e.shiftKey && e.altKey && !command(e) && (e.target === source || !inField(e)),
     givesHand = e =>
       !inField(e) &&
@@ -199,6 +215,15 @@
           keys: 'Ctrl+Enter',
           hidden: 'in the list of connected boxes, edits the connection of the marked row, as the button of the list says',
           by: 'panels/linked',
+        },
+        { keys: 'keys.rightClick', does: 'keys.menu', by: 'canvas/pointer' },
+        {
+          keys: 'Shift+F10',
+          does: 'keys.menuByKey',
+          also: ['ContextMenu'],
+          on: ['f10', 'contextmenu'],
+          when: asksMenu,
+          run: e => e.repeat || editor.openMenuByKey(),
         },
         { keys: 'keys.shiftClick', does: 'keys.addRemove', by: 'canvas/pointer' },
         { keys: 'Ctrl+C', does: 'keys.copy', by: 'canvas/clipboard' },
@@ -364,5 +389,5 @@
   // with a dialog open, the keys belong to it
   addEventListener('keydown', e => answer(lineOf(e, document.querySelector('dialog[open]') ? 'dialog' : 'page'), e));
 
-  Object.assign(editor, { SHORTCUTS });
+  Object.assign(editor, { SHORTCUTS, openProperties });
 })(globalThis.Arc23);

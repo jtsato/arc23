@@ -75,6 +75,7 @@ The complete language and the list of kinds are in the [manual of the language](
 | Move around | Drag the screen with the hand (`H`), with the space bar held or with the right button. On touch, the editor opens with the hand |
 | Open a level, and go back | Click the box. `Esc` goes back |
 | Edit or move | Turn **Select** on, then click or drag |
+| Move a box to another system | Right click, **Move to…** |
 | Find a box | `Ctrl+K` |
 | Write the model | Choose drawing, drawing and code, or code only in the top bar; `Ctrl+B` switches the code on or off, `Ctrl+Space` lists what fits at the cursor, `Tab` indents (`Esc`, then `Tab`, leaves the code) and `Shift+Alt+F` formats it |
 | Take the drawing elsewhere | **Menu > Export**: PNG image, Excalidraw or draw.io |

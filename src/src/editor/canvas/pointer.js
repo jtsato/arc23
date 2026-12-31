@@ -70,14 +70,15 @@
 
   // on a Mac, Ctrl and click is the right button
   const isCtrlClick = e => isMac && e.button === 0 && e.ctrlKey;
-  // The right and the middle buttons move the screen with any tool, and do nothing else. Gives the one of the press, as
-  // a bit of e.buttons, or 0
+  // The right and the middle buttons move the screen with any tool. A click of the right one opens its menu, and one of
+  // the middle does nothing. Gives the one of the press, as a bit of e.buttons, or 0
   const grabButton = e =>
     e.pointerType === 'touch' ? 0 : e.button === 2 ? 2 : e.button === 1 ? 4 : isCtrlClick(e) ? 1 : 0;
 
   // The menu of the browser does not open for a press that began on the drawing, wherever the pointer is when it comes:
   // Windows asks for it on the release, Mac and Linux on the press. Nor does it open over the drawing for one that began
-  // outside. The one asked for by the keyboard always opens, and a long press of a finger is as before
+  // outside. The key of the menu opens the one of the tool (keyboard.js) or, in a field, the one of the browser; and a long
+  // press of a finger is as before
   let menuPress = '',
     // the middle button is down on the drawing, or has just been let go: what it pastes, as on Linux, is not for the
     // editor
@@ -106,6 +107,8 @@
     true,
   );
   const middlePressed = () => middle;
+  // the tool answered to the key of the menu: Windows still asks for the one of the browser when the key is let go
+  const takeMenuKey = () => (menuPress = 'drawing');
 
   // neither the autoscroll of the middle button, nor the focus going away from where it is
   drawing.addEventListener('mousedown', e => {
@@ -622,7 +625,9 @@
   };
 
   const release = (e, type = e.type) => {
-    const had = pointers.delete(e.pointerId);
+    const had = pointers.delete(e.pointerId),
+      // a click of the right button, and not a drag of the screen, nor a click of the middle one
+      asksMenu = had && type === 'pointerup' && [1, 2].includes(state.press?.grab) && moved < 6 && !state.press.chord;
     if (had && (state.press?.done || state.press?.grab)) {
     } else if (had && state.press?.lasso && moved >= 6) {
       if (type === 'pointerup' && !(state.errorLine && !canEdit()))
@@ -667,6 +672,7 @@
       draggingLink = false;
       drawing.classList.remove('panning', 'grabbed');
     }
+    if (asksMenu) editor.openMenuAt(e.clientX, e.clientY);
   };
 
   // the panel that the first click opened may be where the second one falls: it still opens the box, and nothing of the
@@ -700,5 +706,5 @@
     { passive: false },
   );
 
-  Object.assign(editor, { pointers, cancelDrag, endGesture, settleHit, tap, middlePressed });
+  Object.assign(editor, { pointers, cancelDrag, endGesture, settleHit, tap, middlePressed, takeMenuKey });
 })(globalThis.Arc23);

@@ -53,6 +53,10 @@ dialog button {
   padding: 12px;
   margin-top: 12vh;
 }
+#search h2 {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
 #search-list {
   max-height: min(420px, 50vh);
   overflow: auto;

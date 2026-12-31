@@ -103,6 +103,12 @@
     );
   }
 
+  // and for a copy of each box beside it
+  const duplicatesTooDeep = (model, ids) =>
+    topBoxes(model, ids).some(
+      n => depthOf(pasteTarget(model, n, parentOf(n.id))) + deepestIn(model.nodes, n.id) - depthOf(n.id) + 1 > DEEPEST,
+    );
+
   // how many connections reach it and how many position hints were dropped. The kind does not change.
   function moveBox(src, id, to) {
     const model = parse(src),
@@ -326,14 +332,18 @@
     return n;
   };
 
+  // the chosen boxes in the order of the text, without the ones that go inside another
+  const topBoxes = (model, ids) =>
+    ids
+      .map(i => model.nodes.get(i))
+      .filter(Boolean)
+      .filter((n, _, l) => !l.some(q => n.id.startsWith(q.id + '.')))
+      .sort((a, b) => a.lineIndex - b.lineIndex);
+
   // text of the chosen boxes, with their contents and the connections between them
   function copyBoxes(src, ids) {
     const model = parse(src),
-      tops = ids
-        .map(i => model.nodes.get(i))
-        .filter(Boolean)
-        .filter((n, _, l) => !l.some(q => n.id.startsWith(q.id + '.')))
-        .sort((a, b) => a.lineIndex - b.lineIndex),
+      tops = topBoxes(model, ids),
       names = new Map(),
       used = new Set();
     for (const n of tops) {
@@ -377,8 +387,9 @@
 
   const pasteTarget = (model, n, to) => (isPerson(n.kind) || n.kind === 'external' || !model.nodes.has(to) ? '' : to);
 
-  // puts the boxes of a copied text inside "to"; returns {src, ids}. People and external systems always go to the top
-  function pasteBoxes(src, clip, to) {
+  // puts the boxes of a copied text inside "to"; returns {src, ids}. People and external systems always go to the top.
+  // owners, when given, has one place for each box, in the order of the text; "to" is then where their connections go
+  function pasteBoxes(src, clip, to, owners) {
     const pasted = parse(clip.replace(/\r\n?/g, '\n')),
       model = parse(src),
       fail = (key, m) => {
@@ -386,7 +397,7 @@
       },
       tops = [...pasted.nodes.values()].filter(n => !parentOf(n.id));
     if (!tops.length) fail('error.nothingToPaste', 'there are no boxes to paste');
-    const targetOf = n => pasteTarget(model, n, to),
+    const targetOf = n => pasteTarget(model, n, owners ? owners[tops.indexOf(n)] : to),
       names = new Map(),
       used = new Set(model.nodes.keys()),
       join = (to, x) => (to ? to + '.' : '') + x;
@@ -523,5 +534,12 @@
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
 
-  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, moveBox, copyBoxes, pasteBoxes, addBlock, removeEmptyBlock, addMetadata, setMetadata, renameMetadata });
+  // a copy of each box beside it, with the same owner, and the connections between them; returns {src, ids}
+  function duplicateBoxes(src, ids) {
+    const owners = topBoxes(parse(src), ids).map(n => parentOf(n.id)),
+      inside = [...new Set(owners.filter(Boolean))];
+    return pasteBoxes(src, copyBoxes(src, ids), inside.length === 1 ? inside[0] : '', owners);
+  }
+
+  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, duplicatesTooDeep, moveBox, copyBoxes, pasteBoxes, duplicateBoxes, addBlock, removeEmptyBlock, addMetadata, setMetadata, renameMetadata });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

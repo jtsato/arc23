@@ -431,3 +431,15 @@ p = person "P"
   assert.equal(pastes('x = person "X"', 'a.b.c'), false, 'a person goes to the Overview');
   assert.ok(moveBox('a = system "A" {\n  b = service "B"\n}\n', 'a.b', '').src);
 });
+
+test('duplicate: each copy goes to the owner of its original, people and external systems to the top', () => {
+  const src = 'u = person "U"\ns = system "S" {\n  a = web "A"\n  a -> t.b "One"\n}\nt = system "T" {\n  b = web "B"\n  m = external "M"\n}\nu -> s.a "Two"\n',
+    { ids, src: text } = Arc23.duplicateBoxes(src, ['t.b', 'u', 's.a', 't.m']),
+    model = Arc23.parse(text);
+  assert.deepEqual([...ids].sort(), ['m', 's.a2', 't.b2', 'u2']);
+  assert.deepEqual(model.rels.map(r => [r.a, r.b, r.label] + '').sort(), ['s.a,t.b,One', 's.a2,t.b2,One', 'u,s.a,Two', 'u2,s.a2,Two']);
+  const deep = Arc23.parse('a = system "A" {\n  b = web "B" {\n    c = component "C" {\n      d = web "D"\n    }\n  }\n}\n');
+  assert.deepEqual(['a', 'a.b', 'a.b.c', 'a.b.c.d'].map(id => Arc23.duplicatesTooDeep(deep, [id])), [true, true, true, true]);
+  const well = Arc23.parse('a = system "A" {\n  b = web "B" {\n    c = component "C"\n  }\n}\n');
+  assert.deepEqual(['a', 'a.b', 'a.b.c'].map(id => Arc23.duplicatesTooDeep(well, [id])), [false, false, false]);
+});

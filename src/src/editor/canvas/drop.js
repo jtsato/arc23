@@ -311,6 +311,21 @@
     return bestSlot;
   }
 
+  // why a box cannot go into another, as the message of the drag says it, or null. '' is the Overview
+  const refusedIn = (id, to) =>
+    to && isPerson(state.model.nodes.get(id).kind)
+      ? 'drop.peopleOutside'
+      : movesTooDeep(state.model, id, to)
+        ? 'drop.componentInside'
+        : null;
+
+  // every box that may take this one inside, in any level, also out of the screen and with nothing inside yet
+  const destinationsOf = id =>
+    [...state.model.nodes.values()].filter(
+      n => editor.canOpen(n) && !(n.id + '.').startsWith(id + '.') && n.id !== parentId(id) && !refusedIn(id, n.id),
+    );
+
+  // gives the new path of the box, or nothing when it stays
   function changeOwner(id, to) {
     if (!canEdit()) return;
     if (movesTooDeep(state.model, id, to)) return toast('warning', () => t('msg.componentInside'));
@@ -339,8 +354,15 @@
       newName = moved.id.split('.').pop(),
       oldName = id.split('.').pop();
     clearSelection();
+    const textBefore = source.value;
     putText(moved.src);
-    if (state.level === id || state.level.startsWith(id + '.')) state.level = moved.id + state.level.slice(id.length);
+    if (state.level === id || state.level.startsWith(id + '.')) {
+      editor.keepLevelMove({ before: textBefore, after: source.value, from: id, to: moved.id });
+      state.level = moved.id + state.level.slice(id.length);
+      try {
+        editor.writeAddress(state.level);
+      } catch {}
+    }
     state.keptDirection = { level: state.level, d: wasHorizontal ? 'horizontal' : 'vertical' };
     smoothly(() => {
       update();
@@ -389,6 +411,7 @@
         .filter(Boolean)
         .join(' ');
     toast('done', () => t('msg.undoIt', { message: message() }));
+    return moved.id;
   }
 
   // In the level of a box with nothing inside, where an outer box with a position goes without it: null when there is no
@@ -601,15 +624,14 @@
             (n.kids || n.kind === 'system') &&
             (nearMiddle(n, u, v) || nearMiddle(n, px + BOX_WIDTH / 2, py + BOX_HEIGHT / 2)),
         );
-    const refusedAt = to => movesTooDeep(state.model, box.id, to) && 'drop.componentInside';
-    if (z) return { to: z.id, target: z, refused: refusedAt(z.id) };
+    if (z) return { to: z.id, target: z, refused: refusedIn(box.id, z.id) };
     if (!frame) return null;
     if (!box.ext)
       return state.level && (px > frame[2] + 30 ||
         px + BOX_WIDTH < frame[0] - 30 ||
         py > frame[3] + 30 ||
         py + BOX_HEIGHT < frame[1] - 30)
-        ? { to: parentId(state.level), leaves: true, area: frame, refused: refusedAt(parentId(state.level)) }
+        ? { to: parentId(state.level), leaves: true, area: frame, refused: refusedIn(box.id, parentId(state.level)) }
         : null;
     const a = px + BOX_WIDTH / 2,
       b = py + BOX_HEIGHT / 2;
@@ -617,10 +639,10 @@
       ? {
           to: state.level,
           area: frame,
-          refused: !state.level ? 'drop.outsideFrame' : isPerson(box.kind) ? 'drop.peopleOutside' : refusedAt(state.level),
+          refused: !state.level ? 'drop.outsideFrame' : refusedIn(box.id, state.level),
         }
       : null;
   }
 
-  Object.assign(editor, { dropInto, changeOwner, findSlot, describeSlot, findOwner });
+  Object.assign(editor, { dropInto, changeOwner, destinationsOf, findSlot, describeSlot, findOwner });
 })(globalThis.Arc23);

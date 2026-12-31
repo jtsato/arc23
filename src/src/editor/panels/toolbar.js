@@ -389,27 +389,24 @@
 
   // A button of the toolbar that opens a row of buttons beside it, or under it where the toolbar lies down. The items are of
   // whoever asks for it, by their role: there may be a title with them. tips: they show less than their name. All four arrows
-  // go through them, and Esc, Tab or a press anywhere else closes the row
-  const popupMenu = (button, id, { tips = false } = {}) => {
+  // go through them, and Esc, Tab or a press anywhere else closes the row.
+  // With no button, whoever asks for it opens it: place(list) puts it on the screen, first() is what gets the focus, and
+  // closed(hadFocus) gives the focus back
+  const popupMenu = (button, id, { tips = false, place, first, closed } = {}) => {
     const list = document.createElement('div');
-    button.setAttribute('aria-haspopup', 'menu');
-    button.setAttribute('aria-expanded', false);
-    button.setAttribute('aria-controls', id);
+    button?.setAttribute('aria-haspopup', 'menu');
+    button?.setAttribute('aria-expanded', false);
+    button?.setAttribute('aria-controls', id);
     list.id = id;
     list.className = 'float popup';
     list.hidden = true;
     list.setAttribute('role', 'menu');
-    list.setAttribute('aria-orientation', 'horizontal');
+    if (button) list.setAttribute('aria-orientation', 'horizontal');
     if (tips) giveTips(list);
-    $('canvas').append(list);
-    const itemsOf = () => [...list.querySelectorAll('[role^=menuitem]')];
+    (button ? $('canvas') : document.body).append(list);
+    const itemsOf = () => [...list.querySelectorAll('[role^=menuitem]:not(:disabled)')];
 
-    const toggle = on => {
-      list.hidden = !on;
-      button.setAttribute('aria-expanded', on);
-      if (list.contains(tipOf) || tipOf === button) hideTip();
-      if (!on) return;
-      toggleTypes(false);
+    const placeBeside = () => {
       const origin = $('canvas').getBoundingClientRect(),
         r = button.getBoundingClientRect(),
         lying = isNarrow(),
@@ -418,21 +415,32 @@
         above = itemsOf()[0].offsetTop - list.firstElementChild.offsetTop;
       list.style.left = inside((lying ? r.left : r.right + 8) - origin.left, origin.width - list.offsetWidth) + 'px';
       list.style.top = inside((lying ? r.bottom + 8 : r.top - above) - origin.top, origin.height - list.offsetHeight) + 'px';
-      (list.querySelector('[aria-checked=true]') || itemsOf()[0]).focus();
+    };
+
+    const toggle = on => {
+      const wasOpen = !list.hidden,
+        hadFocus = list.contains(document.activeElement);
+      list.hidden = !on;
+      button?.setAttribute('aria-expanded', on);
+      if (list.contains(tipOf) || (button && tipOf === button)) hideTip();
+      if (!on) return wasOpen && closed?.(hadFocus);
+      toggleTypes(false);
+      (place || placeBeside)(list);
+      (first?.(itemsOf()) || list.querySelector('[aria-checked=true]') || itemsOf()[0]).focus();
     };
 
     const close = () => {
       toggle(false);
-      button.focus();
+      button?.focus();
     };
 
-    button.addEventListener('click', () => toggle(list.hidden));
+    button?.addEventListener('click', () => toggle(list.hidden));
     // a press between the items would take the focus, and Esc, out of the list
     list.addEventListener('mousedown', e => e.preventDefault());
     list.addEventListener('keydown', e => {
       const items = itemsOf(),
         at = items.indexOf(document.activeElement),
-        to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: -1 }[e.key];
+        to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: Math.max(at, 0) - 1, ArrowLeft: Math.max(at, 0) - 1, Home: 0, End: -1 }[e.key];
       // Tab leaves from the button, so that the list does not stay open behind
       if (e.key === 'Tab') return close();
       if (e.key !== 'Escape' && to === undefined) return;
@@ -440,7 +448,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (e.key === 'Escape') return close();
-      items.at(to % items.length).focus();
+      items.at(to % items.length)?.focus();
     });
     // Tab, or a press anywhere else, closes it
     list.addEventListener('focusout', e => {
@@ -449,12 +457,12 @@
     document.addEventListener(
       'pointerdown',
       e => {
-        if (!list.hidden && !list.contains(e.target) && !button.contains(e.target)) toggle(false);
+        if (!list.hidden && !list.contains(e.target) && !button?.contains(e.target)) toggle(false);
       },
       true,
     );
     addEventListener('resize', () => toggle(false));
-    return { list, close };
+    return { list, close, toggle };
   };
 
   const clientMenu = popupMenu(clientButton, 'clients');

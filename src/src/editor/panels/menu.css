@@ -159,7 +159,8 @@ nav i {
 }
 /* icon, or the mark of chosen, or nothing, in one column, so that all the texts start at the same place */
 #menu button,
-#menu a {
+#menu a,
+#context button {
   display: flex;
   align-items: center;
   gap: var(--gap);
@@ -168,6 +169,23 @@ nav i {
   /* with a wide font, a text longer than the Menu takes another line, and only its option grows */
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* the menu of the right button: where the pointer or the box is, over any part of the page, and always whole in it */
+#context {
+  position: fixed;
+  flex-direction: column;
+  gap: 0;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 8px));
+  max-height: calc(100vh - 8px);
+  padding: 6px;
+  overflow: auto;
+  outline: 0;
+  z-index: 6;
+}
+#context button {
+  flex: none;
+  border-color: transparent;
 }
 /* the link to the manual looks like the options, which are buttons */
 #menu a {
@@ -181,7 +199,8 @@ nav i {
   background: var(--soft);
 }
 #menu button > .icon,
-#menu a > .icon {
+#menu a > .icon,
+#context button > .icon {
   flex: none;
   width: var(--icon);
   height: var(--icon);

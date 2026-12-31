@@ -919,6 +919,15 @@ const PROOFS = {
       await expect(e.panel).toBeHidden();
     }
   },
+  'Right click': async e => {
+    await e.box('Shop').click({ button: 'right' });
+    await expect(e.page.getByRole('menu', { name: 'Shop' })).toBeVisible();
+  },
+  'Shift+F10': async e => {
+    await e.box('Shop').focus();
+    await e.page.keyboard.press('Shift+F10');
+    await expect(e.page.getByRole('menu', { name: 'Shop' })).toBeVisible();
+  },
   Scroll: async e => {
     const v = await viewOf(e);
     await e.drawing.hover();
@@ -1047,6 +1056,10 @@ const UNSHOWN = {
       await e.page.keyboard.press('Tab');
     await e.page.keyboard.press('Space');
     await expect.poll(() => e.level()).toBe('Overview > Shop');
+  },
+  ContextMenu: async e => {
+    await e.page.keyboard.press('ContextMenu');
+    await expect(e.page.getByRole('menu', { name: 'Diagram' })).toBeVisible();
   },
   // it closes the label, and leaves the level as it is
   'canvas/label Esc': async e => {

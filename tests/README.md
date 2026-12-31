@@ -86,7 +86,8 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `levels` | Entering and leaving a level: the two stages, their speed and what ends them |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
 | `paste-names` | Pasting beside a box of the same name |
-| `right-button` | Moving the screen with the right or the middle button, and the menu of the browser |
+| `context-menu` | The menu of the right button and of the menu key, and **Move to…** |
+| `right-button` | Moving the screen with the right or the middle button, and when each menu opens |
 | `selection` | Selecting several boxes, copying, pasting and deleting |
 | `start-tool` | The tool that the editor opens with and goes back to, with the mouse and with the finger, and the keys `H` and `V` |
 | `trail` | The trail of levels in the bar: its icon, and the menu of the levels beside the open one, which open fitted to the screen |

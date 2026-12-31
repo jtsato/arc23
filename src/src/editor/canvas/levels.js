@@ -51,6 +51,54 @@
   const zooming = (zoom, progress) => k =>
     Math.abs(zoom) < 0.01 ? progress(k) : Math.expm1(-zoom * progress(k)) / Math.expm1(-zoom);
 
+  // Back and forward go through the levels that this tab visited. The browser does not say whether there is one on each side,
+  // so each address has its number and the number of the last one: they come back with it, also after a reload. The count
+  // is of one drawing, from when it was opened: an address of the one before it, met on the way back, does not count
+  const newCount = () => ({ at: 0, last: 0, opening: Date.now() + Math.random() });
+  let visit = newCount(),
+    // on an address of another drawing: what that address had
+    foreign = null;
+
+  // a drawing was opened. The next address written is its first one
+  const restartVisits = () => {
+    visit = newCount();
+    foreign = null;
+  };
+
+  // the address of a level: a new step for the browser to go back from, or the same step. Throws when the browser refuses
+  const writeAddress = (level, push) => {
+    if (!push) return history.replaceState(foreign ? { visit: foreign, now: visit } : { visit }, '', '#' + levelHash(level));
+    // whoever goes on from an address of another drawing comes back to it, so it is now the first one of this drawing
+    if (foreign) {
+      const first = { ...visit, at: 0, last: 1 };
+      history.replaceState({ visit: first }, '');
+      visit = first;
+      foreign = null;
+    }
+    const next = { ...visit, at: visit.at + 1, last: visit.at + 1 };
+    history.pushState({ visit: next }, '', '#' + levelHash(level));
+    visit = next;
+  };
+
+  // the address on the screen may have been written before this page loaded, or by the person: then it is a new step
+  const readVisit = first => {
+    try {
+      const { visit: saved, now } = history.state || {};
+      if (first) visit = now || saved || visit;
+      if (saved && saved.opening !== visit.opening) foreign = saved;
+      else {
+        const at = saved ? saved.at : first || foreign ? 0 : visit.at + 1;
+        visit = { ...visit, at, last: saved || first ? visit.last : at };
+        foreign = null;
+      }
+      history.replaceState(foreign ? { visit: foreign, now: visit } : { visit }, '');
+    } catch {}
+  };
+  readVisit(true);
+
+  const canGoBack = () => !foreign && visit.at > 0,
+    canGoForward = () => !foreign && visit.at < visit.last;
+
   // Goes to a view of this level, changes the level, and goes from the first view of the other one to its last.
   // expected is how much the second stage should zoom. arrived and move are the ones of goTo
   function twoStages(near, expected, change, { arrived, move }) {
@@ -114,7 +162,7 @@
       };
     if (push)
       try {
-        history.pushState(null, '', '#' + levelHash(target));
+        writeAddress(target, true);
       } catch {
         location.hash = levelHash(target);
       }
@@ -176,6 +224,7 @@
   // back, forward and the address, by the browser: the person going on, as with a key, so the box with the focus of the
   // keyboard counts its wait again after a search. A change of the address that the tool itself made is already there
   const followAddress = () => {
+    readVisit();
     const target = levelFromHash();
     if (target !== (state.arrive ? state.goingTo : state.level)) editor.unhushFocus();
     goTo(target, false);
@@ -189,5 +238,5 @@
 
   const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '');
 
-  Object.assign(editor, { levelCurves, levelHash, canOpen, goTo, levelFromHash, goUp, parentId });
+  Object.assign(editor, { levelCurves, levelHash, canOpen, goTo, levelFromHash, goUp, parentId, restartVisits, writeAddress, canGoBack, canGoForward });
 })(globalThis.Arc23);

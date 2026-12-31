@@ -34,7 +34,8 @@
       }
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (l[index]) pick(l[index]);
+        // a key still held since before the list opened chooses nothing
+        if (l[index] && !e.repeat) pick(l[index]);
       }
     });
 

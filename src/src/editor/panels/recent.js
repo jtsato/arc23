@@ -260,8 +260,9 @@
     editor.setMode(editor.restingTool());
     state.keptDirection = null;
     state.level = '';
+    editor.restartVisits();
     try {
-      history.replaceState(null, '', '#');
+      editor.writeAddress('');
     } catch {}
     setCurrent(drawing.i);
     state.fileName = drawing.n;

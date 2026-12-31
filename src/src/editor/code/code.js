@@ -363,7 +363,7 @@
       // the open box is gone: goes up, and the address follows
       if (state.level !== levelBefore)
         try {
-          history.replaceState(null, '', '#' + levelHash(state.level));
+          editor.writeAddress(state.level);
         } catch {}
       if (
         selectedIds().some(i => !state.model.nodes.has(i)) ||

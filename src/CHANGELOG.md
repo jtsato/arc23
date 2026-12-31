@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 87
+
+- The right button opens a menu. On a box: open, connect, duplicate, delete, properties and **Move to…**. On the background: back, forward, up a level, auto-arrange, direction and fit. The menu key and `Shift+F10` open the same menu
+- **Move to…** lists, with a search, the systems and containers that can take the box, also out of the screen. Its contents and connections go along
+
 ## 86
 
 - A button beside **Select** goes up one level, with one click. It closes the properties and keeps what was typed

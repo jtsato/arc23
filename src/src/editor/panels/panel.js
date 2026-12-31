@@ -768,6 +768,16 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     }
   });
 
+  // starts a connection at a box: the next one chosen is its other end
+  const connectFrom = id => {
+    clearSelection();
+    editor.setMode('connect');
+    state.linkFrom = id;
+    drawOverlay();
+    const { title } = state.model.nodes.get(id);
+    toast('tip', () => t('msg.clickUsed', { title }), 'stays');
+  };
+
   $('panel').addEventListener('click', e => {
     const a = e.target.closest('[data-action]')?.dataset.action;
     if (!a) return;
@@ -776,15 +786,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (a === 'delete') deleteSelection();
     if (a === 'copy') editor.copyText(copyBoxes(source.value, selectedIds()), editor.copiedMessage());
     if (a === 'open') goTo(state.selection.id);
-    if (a === 'connect') {
-      const id = state.selection.id;
-      clearSelection();
-      editor.setMode('connect');
-      state.linkFrom = id;
-      drawOverlay();
-      const title = state.model.nodes.get(id).title;
-      toast('tip', () => t('msg.clickUsed', { title }), 'stays');
-    }
+    if (a === 'connect') connectFrom(state.selection.id);
     if (a === 'reverse' && canEdit()) {
       state.undoTime = -1e9;
       const r = state.model.rels.find(r => r.line === state.selection.line);
@@ -798,5 +800,5 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (state.selection) renderPanel();
   });
 
-  Object.assign(editor, { renderPanel, orderKinds, inPanel, finishPanel });
+  Object.assign(editor, { renderPanel, orderKinds, inPanel, finishPanel, connectFrom });
 })(globalThis.Arc23);

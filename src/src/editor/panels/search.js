@@ -1,4 +1,4 @@
-// Search: finds a box in any level and goes to it.
+// Search: finds a box in any level and goes to it. The same window chooses where a box moves to.
 (Arc23 => {
   const { editor, BOX_WIDTH, BOX_HEIGHT, escapeXml } = Arc23;
 
@@ -23,7 +23,9 @@
     focusQuietly,
   } = editor;
 
-  let results = [];
+  let results = [],
+    // what the window is open for: the boxes that it lists, how many at most, and what is done with the chosen one
+    use;
 
   const pathOf = id =>
     [
@@ -37,7 +39,7 @@
   const markFirst = markedList({
     field: $('search-input'),
     list: $('search-list'),
-    pick: o => goToResult(results[o.dataset.i], true),
+    pick: o => use.pick(results[o.dataset.i], true),
   });
 
   const listResults = () => {
@@ -54,27 +56,60 @@
                 ? 3
                 : 9;
       };
-    results = [...state.model.nodes.values()]
+    results = use
+      .boxes()
       .map(n => [points(n), n])
       .filter(x => x[0] < 9)
       .sort((a, b) => a[0] - b[0])
-      .slice(0, 60)
+      .slice(0, use.most)
       .map(x => x[1]);
+    // where a box moves to has to be told apart, also with the same title and the same path: then by the name in the code
+    const place = n => pathOf(n.id),
+      isTwin = n => use !== FIND && results.some(o => o !== n && o.title === n.title && place(o) === place(n));
     $('search-list').innerHTML =
       results
         .map(
           (n, i) =>
-            `<button type="button" role="option" tabindex="-1" data-i="${i}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}<small>${escapeXml(pathOf(n.id))}</small></span></button>`,
+            `<button type="button" role="option" tabindex="-1" data-i="${i}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}<small>${escapeXml(place(n) + (isTwin(n) ? ` (${n.id})` : ''))}</small></span></button>`,
         )
         .join('') || `<p>${t('search.none')}</p>`;
     markFirst();
   };
 
-  const openSearch = () => {
+  const FIND = { boxes: () => [...state.model.nodes.values()], most: 60, pick: (box, byKey) => goToResult(box, byKey) };
+
+  // Moving a box, from its menu, with the same change as dragging it
+  const moveTo = id => ({
+    boxes: () => editor.destinationsOf(id),
+    most: Infinity,
+    pick: (box, byKey) => {
+      $('search').close();
+      const moved = editor.changeOwner(id, box.id);
+      if (!moved) return;
+      // the box, or the one on the screen that has it inside now
+      const shown = state.scene.nodes.find(n => (moved + '.').startsWith(n.id + '.'));
+      if (shown) focusQuietly(shown.id, { ring: byKey });
+    },
+  });
+
+  const openSearch = () => openWindow(FIND, t('search.title'), t('search.field'));
+
+  const chooseOwner = id => {
+    const title = t('move.title', { title: state.model.nodes.get(id).title });
+    openWindow(moveTo(id), title, t('move.field'), title);
+  };
+
+  const openWindow = (what, name, field, heading = '') => {
     ensureDiagram();
     toggleMenu(false);
     toggleTypes(false);
     if (!canEdit()) return;
+    use = what;
+    $('search').setAttribute('aria-label', name);
+    $('search-heading').textContent = heading;
+    $('search-heading').hidden = !heading;
+    $('search-input').placeholder = field;
+    $('search-input').setAttribute('aria-label', field);
     $('search-input').value = '';
     listResults();
     $('search').showModal();
@@ -110,8 +145,8 @@
   $('search').addEventListener('click', e => {
     if (e.target === $('search')) return $('search').close();
     const b = e.target.closest('[data-i]');
-    if (b) goToResult(results[b.dataset.i]);
+    if (b) use.pick(results[b.dataset.i]);
   });
 
-  Object.assign(editor, { openSearch });
+  Object.assign(editor, { openSearch, chooseOwner });
 })(globalThis.Arc23);
