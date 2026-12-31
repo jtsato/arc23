@@ -15,6 +15,7 @@
     'lines-indented': '<path d="M4 5.5h16M9 10h11M9 14.5h8M4 19h16"/>',
     'arrow-back': '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>',
     'arrow-up': '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    'arrow-down': '<path d="M12 5v14M6 13l6 6 6-6"/>',
     'arrow-left': '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     'arrow-right': '<path d="M5 12h14M13 6l6 6-6 6"/>',
     'arrow-forward': '<path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/>',

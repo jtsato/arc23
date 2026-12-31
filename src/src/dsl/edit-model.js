@@ -79,6 +79,31 @@
     return lines.join('\n');
   }
 
+  // Changes places with the key before (by = -1) or after (by = 1). Whole lines move: the key takes the comment at the end of
+  // its line and the ones right above it. What is between the two keys, a blank line or a comment on its own, stays there
+  function moveMetadata(src, id, key, by) {
+    const lines = src.split('\n'),
+      // the parser does not read a comment before the end of a line of Windows
+      own = [...(parse(src.replace(/\r\n/g, '\n')).nodes.get(id).metadataBlock?.lines ?? [])],
+      at = own.findIndex(([name]) => name === key),
+      pair = [own[at], own[at + by]];
+    if (at < 0 || !pair[1]) return src;
+    const [first, second] = pair
+      .map(([, end]) => {
+        let start = end;
+        while (lines[start - 1].trim().startsWith('//')) start--;
+        return { start, end: end + 1 };
+      })
+      .sort((a, b) => a.start - b.start);
+    return [
+      ...lines.slice(0, first.start),
+      ...lines.slice(second.start, second.end),
+      ...lines.slice(first.end, second.start),
+      ...lines.slice(first.start, first.end),
+      ...lines.slice(second.end),
+    ].join('\n');
+  }
+
   // ---------- how deep a box may go: a system, a container and a component (decision 5). A component takes no new box
   // inside. The parser reads deeper ones, of older models, and what they already have stays
   const DEEPEST = 3,
@@ -541,5 +566,5 @@
     return pasteBoxes(src, copyBoxes(src, ids), inside.length === 1 ? inside[0] : '', owners);
   }
 
-  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, duplicatesTooDeep, moveBox, copyBoxes, pasteBoxes, duplicateBoxes, addBlock, removeEmptyBlock, addMetadata, setMetadata, renameMetadata });
+  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, duplicatesTooDeep, moveBox, copyBoxes, pasteBoxes, duplicateBoxes, addBlock, removeEmptyBlock, addMetadata, setMetadata, renameMetadata, moveMetadata });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

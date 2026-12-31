@@ -122,3 +122,59 @@ test('adding, changing and deleting metadata writes only its lines', () => {
     'a = web "A" {\n  metadata {\n    k: "1"\n  }\n  c = web "C"\n}',
   );
 });
+
+test('a key changes places with its neighbor, with its values and comments, and no other line changes', () => {
+  const block = inside => `a = web "A" {\n  metadata { // of the team\n${inside}\n  } // end\n  // of c\n  c = web "C"\n}\n`,
+    move = (inside, key, by, id = 'a') => Arc23.moveMetadata(block(inside), id, key, by),
+    one = '    // why\n    // and since when\n    one: "1", "2"   // at the end',
+    two = '\ttwo :"a // b"',
+    three = '      three: ""  // last';
+
+  assert.equal(move([one, two, three].join('\n'), 'one', 1), block([two, one, three].join('\n')));
+  assert.equal(move([one, two, three].join('\n'), 'two', -1), block([two, one, three].join('\n')));
+  assert.equal(move([two, one, three].join('\n'), 'three', -1), block([two, three, one].join('\n')));
+  // a blank line, and a comment that touches no key below it, stay where they are
+  const gap = '\n    // of nobody\n   ',
+    around = ['', '    // first of all', '', '%', '    // below', ''].join('\n');
+  assert.equal(move([one, gap, two].join('\n'), 'two', -1), block([two, gap, one].join('\n')));
+  assert.equal(move(around.replace('%', [one, two].join('\n')), 'one', 1), block(around.replace('%', [two, one].join('\n'))));
+  // there and back is the same text
+  const mixed = [one, gap, two, three].join('\n'),
+    there = move(mixed, 'one', 1);
+  assert.equal(Arc23.moveMetadata(there, 'a', 'one', -1), block(mixed));
+
+  // the ends, one key only, a key that is not there and a box without metadata
+  for (const [inside, key, by, id] of [[one, 'one', -1], [one, 'one', 1], [mixed, 'one', -1], [mixed, 'three', 1], [mixed, 'four', 1], [mixed, 'one', 1, 'a.c']])
+    assert.equal(move(inside, key, by, id), block(inside));
+  // a text with an error is not written
+  for (const wrong of ['one: "1"\none: "2"', 'one: "1"\nwhat is this\ntwo: "2"'])
+    assert.throws(() => move(wrong, 'one', 1), { line: 4 });
+
+  // the ends of the lines go with them
+  const crlf = s => s.replace(/\n/g, '\r\n');
+  assert.equal(Arc23.moveMetadata(crlf(block(mixed)), 'a', 'one', 1), crlf(there));
+});
+
+test('a key moves only in the metadata of its own box, with other boxes inside and beside it', () => {
+  const text = (outer, inner) => `s = system "S" {
+  metadata {
+    ${outer}
+  }
+  a = web "A" {
+    metadata {
+      ${inner}
+    }
+  }
+  b = web "B" {
+    metadata {
+      x: "5"
+      y: "6"
+    }
+  }
+}`,
+    first = text('x: "1"\n    y: "2"', 'x: "3"\n      y: "4"');
+  assert.equal(Arc23.moveMetadata(first, 's', 'x', 1), text('y: "2"\n    x: "1"', 'x: "3"\n      y: "4"'));
+  const moved = Arc23.moveMetadata(first, 's.a', 'y', -1);
+  assert.equal(moved, text('x: "1"\n    y: "2"', 'y: "4"\n      x: "3"'));
+  assert.deepEqual(Object.keys(Arc23.parse(moved).nodes.get('s.a').metadata), ['y', 'x']);
+});

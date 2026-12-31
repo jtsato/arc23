@@ -1,6 +1,6 @@
 // The properties panel of the selected box or arrow.
 (Arc23 => {
-  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, interfaceIcon, parse, copyBoxes, addMetadata, setMetadata, renameMetadata } = Arc23;
+  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, interfaceIcon, parse, copyBoxes, addMetadata, setMetadata, renameMetadata, moveMetadata } = Arc23;
 
   const {
     state,
@@ -187,21 +187,34 @@
     deleteKeyButton = () => `<button type="button" data-action="metadata-delete" class="outline danger metadata-delete">${deleteKeyLabel()}</button>`;
 
   // the buttons at the end of the line of a key: class, action, icon and name
-  const ROW_TOOLS = [
+  const WAY_ICONS = { up: 'arrow-up', down: 'arrow-down' },
+    ROW_TOOLS = [
+      ['metadata-up', 'metadata-up', WAY_ICONS.up, 'panel.metadataUp'],
+      ['metadata-down', 'metadata-down', WAY_ICONS.down, 'panel.metadataDown'],
       ['metadata-pencil', 'metadata-open', 'pencil', 'panel.metadataEditKey'],
       ['metadata-bin', 'metadata-delete', 'bin', 'panel.metadataDeleteKey'],
     ],
+    isMove = action => /^metadata-(up|down)$/.test(action),
     // a new key that waits may have only its value
     toolName = (text, name, value) => t(text, { name: name.trim() || value });
 
   // it opens with a click on its text or on the pencil
   function rowLine(key, name, value, expanded, noteId) {
     const does = action => ` data-action="${action}" data-key="${escapeXml(key)}"${action === 'metadata-open' ? ` aria-expanded="${expanded}"` : ''}`,
-      tools = ROW_TOOLS.map(([className, action, icon, text]) => {
+      // a new key that waits is not in the text yet, and has no place to change
+      tools = ROW_TOOLS.filter(([, action]) => key || !isMove(action)).map(([className, action, icon, text]) => {
         const label = escapeXml(toolName(text, name, value));
         return `<button type="button" class="metadata-tool ${className}"${does(action)} aria-label="${label}" title="${label}">${interfaceIcon(icon)}</button>`;
       });
     return `<div class="metadata-line"><button type="button" class="metadata-summary"${does('metadata-open')} aria-label="${escapeXml(name + ': ' + value)}"${noteId ? ` aria-describedby="${noteId}"` : ''}><span>${escapeXml(name)}</span><span>${escapeXml(value)}</span></button>${tools.join('')}</div>`;
+  }
+
+  // The first key does not go up, nor the last one down. Not with "disabled", which would lose the focus of who got there
+  function markEnds() {
+    for (const [name, end] of [['up', 0], ['down', -1]]) {
+      const all = [...$('panel').querySelectorAll('.metadata-' + name)];
+      for (const button of all) button.setAttribute('aria-disabled', button === all.at(end));
+    }
   }
 
   function metadataSection(n, draftValues) {
@@ -241,7 +254,7 @@
     const panel = $('panel'), top = panel.scrollTop;
     renderPanel();
     panel.scrollTop = top;
-    const target = /^\.metadata-(summary|pencil)$/.test(selector) ? [...panel.querySelectorAll(selector)].find(x => x.dataset.key === focusKey) : panel.querySelector(selector);
+    const target = /^\.metadata-(summary|pencil|up|down)$/.test(selector) ? [...panel.querySelectorAll(selector)].find(x => x.dataset.key === focusKey) : panel.querySelector(selector);
     target?.focus();
   }
 
@@ -299,6 +312,7 @@
         line.innerHTML = rowLine(name, name, values.join(', '), true);
         group.before(row);
         row.append(line.content, group);
+        markEnds();
         if (active && document.activeElement !== active) {
           active.focus({ preventScroll: true });
           if (typeof start === 'number') active.setSelectionRange(start, end, direction);
@@ -340,6 +354,12 @@
     if (action === 'metadata-add') {
       openKey = null; newMetadata = true;
       return renderMetadata('.metadata-key');
+    }
+    if (isMove(action)) {
+      const key = button.dataset.key;
+      if (button.getAttribute('aria-disabled') === 'true') return button.focus();
+      if (writeMetadata(moveMetadata(source.value, id, key, action === 'metadata-up' ? -1 : 1), true)) renderMetadata('.' + action, key);
+      return;
     }
     if (action === 'metadata-delete') {
       // from the bin of a row, or from inside a new key, which has no row
@@ -442,6 +462,9 @@
     widths.observe($('panel'));
   }
 
+  // The last click of the pointer on up, down or a bin, for the next one of a double click. It ends with the panel or the box
+  let rowClicked = null;
+
   function renderPanel() {
     const panel = $('panel'),
       field = (i, l, v, ph = '') =>
@@ -460,6 +483,7 @@
       draft = sameBox && oldGroup && ((newMetadata && oldGroup.hasAttribute('data-new')) || (!newMetadata && oldGroup.dataset.key === openKey))
         ? [oldGroup.querySelector('.metadata-key').value, ...[...oldGroup.querySelectorAll('.metadata-value')].map(x => x.value)] : null,
       top = panel.scrollTop;
+    if (!sameSelection) rowClicked = null;
     if (draftsDrawing !== state.currentId) { draftsDrawing = state.currentId; drafts.clear(); fixed = null; metadataBox = null; }
     // a box just made, maybe with the name or the title of one that was deleted, starts with nothing waiting
     if (selection.type === 'box' && selection.id === state.newBox && !sameSelection) {
@@ -550,6 +574,7 @@ ${(() => {
 ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r.label, t('panel.sentenceHint'))}${endField('b', t('panel.to'))}${field('link-protocol', t('panel.protocol'), r.tech, t('panel.protocolHint'))}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>${t('panel.async')}</label>
 <div class="buttons">${action('reverse', 'panel.reverse')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
     }
+    markEnds();
     fitDescription();
     restorePanelFocus(panel, focused);
     if (sameSelection) panel.scrollTop = top;
@@ -813,14 +838,38 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     toast('tip', () => t('msg.clickUsed', { title }), 'stays');
   };
 
-  let binClicked = false;
+  // The next click of a double click finds under the pointer whatever came to the place of the row. On a bin it does nothing,
+  // and on the arrows it goes on moving the same key. The focus stays where the first one left it
+  let byFinger = false,
+    again = false;
+  $('panel').addEventListener('pointerdown', e => (byFinger = e.pointerType === 'touch'), true);
+  function rememberClick(e, action, key) {
+    rowClicked = { action, key, time: e.timeStamp, x: e.clientX, y: e.clientY };
+    // a press outside the panel ends it
+    addEventListener('pointerdown', e => $('panel').contains(e.target) || (rowClicked = null), { capture: true, once: true });
+  }
+  // In the same place and soon after the last one. The system says when two clicks are a double one, and may wait 900 ms for
+  // the second; but only Chromium counts the touches, and in the others a short time says it
+  $('panel').addEventListener('mousedown', e => {
+    const wait = e.detail > 1 ? 900 : byFinger ? 500 : 0;
+    again = !!rowClicked && e.timeStamp - rowClicked.time < wait && Math.hypot(e.clientX - rowClicked.x, e.clientY - rowClicked.y) < 20;
+    if (again) e.preventDefault();
+  });
   $('panel').addEventListener('click', e => {
-    const a = e.target.closest('[data-action]')?.dataset.action;
-    // the second click of a double click on a bin finds under the pointer whatever came to its place
-    if (e.detail > 1 && binClicked) return;
-    binClicked = a === 'metadata-delete';
+    let button = e.target.closest('[data-action]');
+    // the keyboard clicks with no count (0)
+    const goesOn = again && e.detail > 0 && rowClicked;
+    again = false;
+    if (goesOn) {
+      const { action, key } = rowClicked;
+      button = isMove(action) && [...$('panel').querySelectorAll('.' + action)].find(x => x.dataset.key === key);
+      if (!button) return rememberClick(e, action, key);
+    }
+    const a = button?.dataset.action;
+    rowClicked = null;
+    if (e.detail && (a === 'metadata-delete' || isMove(a))) rememberClick(e, a, button.dataset.key);
     if (!a) return;
-    if (/^metadata-/.test(a)) return metadataAction(a, e.target.closest('[data-action]'));
+    if (/^metadata-/.test(a)) return metadataAction(a, button);
     if (a === 'close') clearSelection();
     if (a === 'delete') deleteSelection();
     if (a === 'copy') editor.copyText(copyBoxes(source.value, selectedIds()), editor.copiedMessage());

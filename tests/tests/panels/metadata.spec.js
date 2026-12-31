@@ -804,15 +804,15 @@ test('the error of a closed row goes and comes with the key it repeats', async (
 const LONG = METADATA.replace('"critical"\n', `"critical"\n      ${'long_key_'.repeat(8)}: "${'a value with no end '.repeat(6).trim()}"\n`);
 
 for (const [locale, words] of [
-  ['en-US', { edit: 'Edit', drop: 'Delete', add: 'Add' }],
-  ['pt-BR', { edit: 'Editar', drop: 'Excluir', add: 'Adicionar' }],
+  ['en-US', { tools: ['Move % up', 'Move % down', 'Edit %', 'Delete %'], edit: 'Edit', drop: 'Delete', add: 'Add' }],
+  ['pt-BR', { tools: ['Mover % para cima', 'Mover % para baixo', 'Editar %', 'Excluir %'], edit: 'Editar', drop: 'Excluir', add: 'Adicionar' }],
 ])
   for (const theme of ['light', 'dark'])
     for (const width of [1440, 390, 320])
       test.describe(`the buttons of a key, ${locale}, ${theme}, ${width} px`, () => {
         test.use({ locale, viewport: { width, height: 844 }, hasTouch: width < 1000 });
 
-        test('a pencil and a bin in each row, with its name, and a single Add below them', locale === 'en-US' ? { tag: '@browsers' } : {}, async ({ editor }) => {
+        test('up, down, a pencil and a bin in each row, with its name, and a single Add below them', locale === 'en-US' ? { tag: '@browsers' } : {}, async ({ editor }) => {
           const { page } = editor,
             panel = page.locator('#panel'),
             named = name => panel.getByRole('button', { name, exact: true }),
@@ -832,10 +832,10 @@ for (const [locale, words] of [
           const inside = await panel.evaluate(p => p.getBoundingClientRect().left + p.clientLeft + p.clientWidth - parseFloat(getComputedStyle(p).paddingRight));
           for (const [i, key] of keys.entries()) {
             const tools = lines.nth(i).locator('.metadata-tool');
-            await expect(tools).toHaveCount(2);
-            for (const [k, word] of [words.edit, words.drop].entries()) {
-              await expect(tools.nth(k)).toHaveAccessibleName(`${word} ${key}`);
-              await expect(tools.nth(k)).toHaveAttribute('title', `${word} ${key}`);
+            await expect(tools).toHaveCount(4);
+            for (const [k, name] of words.tools.map(x => x.replace('%', key)).entries()) {
+              await expect(tools.nth(k)).toHaveAccessibleName(name);
+              await expect(tools.nth(k)).toHaveAttribute('title', name);
               expect(await tools.nth(k).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
               const b = await tools.nth(k).boundingBox();
               expect(Math.round(b.height)).toBeGreaterThanOrEqual(40);
@@ -844,14 +844,8 @@ for (const [locale, words] of [
             }
           }
           expect(await panel.evaluate(e => e.scrollWidth - e.clientWidth)).toBe(0);
-          // two more buttons still leave room for the texts
-          expect(await lines.nth(2).evaluate(line => {
-            const more = [...line.querySelectorAll('.metadata-tool')].map(b => line.appendChild(b.cloneNode(true))),
-              room = line.querySelector('.metadata-summary').offsetWidth,
-              over = line.scrollWidth - line.clientWidth;
-            more.forEach(b => b.remove());
-            return room >= 100 && over <= 0;
-          })).toBe(true);
+          // the four buttons leave room for the texts
+          expect(await lines.nth(2).evaluate(line => line.querySelector('.metadata-summary').offsetWidth >= 100 && line.scrollWidth <= line.clientWidth)).toBe(true);
 
           const add = named(words.add), last = await lines.nth(2).boundingBox();
           await expect(add).toHaveCount(1);
@@ -887,8 +881,8 @@ test('with only the keyboard: the pencil opens and closes, the bin deletes in on
     pencil = named('Edit squad');
   await named('squad: Payments').focus();
   await named('squad: Payments').press('Shift+Tab');
-  await keyboard.press('Tab');
-  await keyboard.press('Tab');
+  // after up and down
+  for (let i = 0; i < 4; i++) await keyboard.press('Tab');
   await expect(pencil).toBeFocused();
   expect(await pencil.evaluate(e => getComputedStyle(e).outlineStyle)).toBe('solid');
   await keyboard.press('Enter');
@@ -913,8 +907,7 @@ test('with only the keyboard: the pencil opens and closes, the bin deletes in on
   await named('Delete squad').press('Enter');
   expect(await block(editor)).toEqual(['tags: "pci", "critical"']);
   await expect(named('tags: pci, critical')).toBeFocused();
-  await keyboard.press('Tab');
-  await keyboard.press('Tab');
+  for (let i = 0; i < 4; i++) await keyboard.press('Tab');
   await expect(named('Delete tags')).toBeFocused();
   await keyboard.press('Enter');
   expect(await block(editor)).toBeNull();
@@ -1025,8 +1018,7 @@ test('a double click on a bin deletes one key, and opens no new one in the place
   expect(await block(editor)).toEqual(['tags: "pci", "critical"', 'zone: "a"']);
   // Enter and Space are no double click
   await bin('Delete tags').press('Enter');
-  await editor.page.keyboard.press('Tab');
-  await editor.page.keyboard.press('Tab');
+  for (let i = 0; i < 4; i++) await editor.page.keyboard.press('Tab');
   await expect(bin('Delete zone')).toBeFocused();
   await editor.page.keyboard.press(' ');
   expect(await block(editor)).toBeNull();
@@ -1036,3 +1028,294 @@ test('a double click on a bin deletes one key, and opens no new one in the place
   expect(await block(editor)).toBeNull();
   await expect(editor.panel.locator('.metadata-edit')).toHaveCount(0);
 });
+
+const FOUR = METADATA.replace('"critical"\n', '"critical"  // by law\n\n      // where it runs\n      zone: "a"\n      cost: "1"\n'),
+  // the keys as the panel and the code have them, which is always the same order
+  order = async editor => {
+    const shown = await editor.panel.locator('.metadata-summary').evaluateAll(all => all.map(b => b.dataset.key));
+    expect((await editor.lines(/^\w+: "/)).map(l => l.split(':')[0])).toEqual(shown);
+    return shown.join(' ');
+  };
+
+test('up and down change a key with its neighbor, many times in a row with the mouse, and each is one undo step', { tag: '@browsers' }, async ({ editor }) => {
+  const { keyboard, mouse } = editor.page,
+    named = name => editor.panel.getByRole('button', { name, exact: true }),
+    // fast, and always in the same place
+    clicks = async (button, times) => {
+      const b = await button.boundingBox();
+      await mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      for (let clickCount = 1; clickCount <= times; clickCount++) {
+        await mouse.down({ clickCount });
+        await mouse.up({ clickCount });
+      }
+    };
+  await open(editor, FOUR);
+  await expect(named('Move squad up')).toBeDisabled();
+  await expect(named('Move cost down')).toBeDisabled();
+  await expect(editor.panel.locator('.metadata-tool[aria-disabled="true"]')).toHaveCount(2);
+
+  // the key that moved goes on moving, and not the one that came to be under the pointer
+  await clicks(named('Move cost up'), 2);
+  expect(await order(editor)).toBe('squad cost tags zone');
+  await expect(named('Move cost up')).toBeFocused();
+  await clicks(named('Move squad down'), 3);
+  expect(await order(editor)).toBe('cost tags zone squad');
+  await expect(named('Move squad down')).toBeFocused();
+  // at the end, one click more changes nothing, and the focus stays
+  await expect(named('Move squad down')).toBeDisabled();
+  await clicks(named('Move tags up'), 3);
+  expect(await order(editor)).toBe('tags cost zone squad');
+  await expect(named('Move tags up')).toBeFocused();
+  await expect(named('Move tags up')).toBeDisabled();
+  const last = await editor.text();
+  expect(last).toBe(METADATA.replace(/ {6}squad[^}]*\n(?= +\})/, '      tags: "pci", "critical"  // by law\n      cost: "1"\n\n      // where it runs\n      zone: "a"\n      squad: "Payments"\n'));
+
+  const steps = ['cost tags zone squad', 'cost tags squad zone', 'cost squad tags zone', 'squad cost tags zone', 'squad tags cost zone', 'squad tags zone cost'];
+  for (const step of steps) {
+    await keyboard.press('Control+z');
+    await openAgain(editor);
+    expect(await order(editor)).toBe(step);
+  }
+  expect(await editor.text()).toBe(FOUR);
+  for (const step of [...steps.slice(0, -1).reverse(), 'tags cost zone squad']) {
+    await keyboard.press('Control+Shift+z');
+    await openAgain(editor);
+    expect(await order(editor)).toBe(step);
+  }
+  expect(await editor.text()).toBe(last);
+});
+
+test('with only the keyboard, a key goes to the end and back without losing the focus', { tag: '@browsers' }, async ({ editor }) => {
+  await open(editor, FOUR);
+  const { keyboard } = editor.page,
+    named = name => editor.panel.getByRole('button', { name, exact: true }),
+    down = named('Move squad down');
+  await named('squad: Payments').focus();
+  // the one that is disabled is still a stop, and does nothing
+  await keyboard.press('Tab');
+  await expect(named('Move squad up')).toBeFocused();
+  await keyboard.press('Enter');
+  expect(await editor.text()).toBe(FOUR);
+  await keyboard.press('Tab');
+  for (const [key, then] of [['Enter', 'tags squad zone cost'], [' ', 'tags zone squad cost'], ['Enter', 'tags zone cost squad'], ['Enter', 'tags zone cost squad'], [' ', 'tags zone cost squad']]) {
+    await expect(down).toBeFocused();
+    await keyboard.press(key);
+    expect(await order(editor)).toBe(then);
+  }
+  await expect(down).toBeFocused();
+  await expect(down).toBeDisabled();
+  expect(await down.evaluate(e => [getComputedStyle(e).outlineStyle, getComputedStyle(e).opacity])).toEqual(['solid', '1']);
+  await keyboard.press('Shift+Tab');
+  await expect(named('Move squad up')).toBeFocused();
+  for (let i = 0; i < 3; i++) await keyboard.press('Enter');
+  expect(await order(editor)).toBe('squad tags zone cost');
+  // the comments are with their keys, and the blank line is where it was
+  expect(await editor.text()).toBe(FOUR);
+  for (let i = 0; i < 6; i++) await keyboard.press('Control+z');
+  expect(await editor.text()).toBe(FOUR);
+});
+
+test('moving keeps the open row, what is typed in it and what waits, and a key with no line yet does not move', async ({ editor }) => {
+  const named = name => editor.panel.getByRole('button', { name, exact: true });
+  await open(editor, THREE);
+  // a value is already in the text, and a key is written when its field is left, each in its own step
+  await press(editor, 'Edit tags');
+  await field(editor, 'Value 1 of tags').fill('law');
+  await field(editor, 'Key').fill('labels');
+  await press(editor, 'Move tags down');
+  expect(await block(editor)).toEqual(['squad: "Payments"', 'zone: "a"', 'labels: "law", "critical"']);
+  await expect(field(editor, 'Key')).toHaveValue('labels');
+  await expect(named('Move labels down')).toBeFocused();
+  await expect(editor.panel.locator('.metadata-row').nth(2).locator('.metadata-edit')).toHaveCount(1);
+  await editor.page.keyboard.press('Control+z');
+  expect(await block(editor)).toEqual(['squad: "Payments"', 'labels: "law", "critical"', 'zone: "a"']);
+
+  // a refused key goes on waiting, open and closed, and says the new line of the one it repeats
+  await openAgain(editor);
+  await expect(field(editor, 'Key')).toHaveValue('labels');
+  await field(editor, 'Key').fill('squad');
+  await press(editor, 'Move labels up');
+  expect(await block(editor)).toEqual(['labels: "law", "critical"', 'squad: "Payments"', 'zone: "a"']);
+  await expect(field(editor, 'Key')).toHaveValue('squad');
+  await expect(note(editor)).toContainText('already on line 7');
+  await press(editor, 'Edit zone');
+  await press(editor, 'Move squad down');
+  await expect(named('labels: law, critical')).toHaveAccessibleDescription(/already on line 8/);
+
+  // a new key that waits, open and then closed
+  await press(editor, 'Add');
+  await editor.panel.locator('.metadata-value').fill('kept');
+  await field(editor, 'Key').fill('123');
+  await press(editor, 'Move zone up');
+  expect(await block(editor)).toEqual(['zone: "a"', 'labels: "law", "critical"', 'squad: "Payments"']);
+  await expect(field(editor, 'Key')).toHaveValue('123');
+  await expect(editor.panel.locator('.metadata-edit .metadata-value')).toHaveValue('kept');
+  await press(editor, 'Edit zone');
+  await expect(named('Edit 123')).toBeVisible();
+  await expect(editor.panel.getByRole('button', { name: /^Move 123/ })).toHaveCount(0);
+  await expect(named('Move squad down')).toBeDisabled();
+
+  // once it has a name it is the last, and the one before may go down
+  await press(editor, 'Edit 123');
+  await field(editor, 'Key').fill('owner');
+  await field(editor, 'Key').press('Tab');
+  await expect(named('Move owner down')).toBeDisabled();
+  await expect(named('Move squad down')).toBeEnabled();
+  await press(editor, 'Move owner up');
+  expect(await block(editor)).toEqual(['zone: "a"', 'labels: "law", "critical"', 'owner: "kept"', 'squad: "Payments"']);
+});
+
+test('after a double click on a bin, the focus is in the next row, in the one before or in Add', { tag: '@browsers' }, async ({ editor }) => {
+  const named = name => editor.panel.getByRole('button', { name, exact: true });
+  await open(editor, THREE);
+  await named('Delete squad').dblclick();
+  expect(await block(editor)).toEqual(['tags: "pci", "critical"', 'zone: "a"']);
+  await expect(named('tags: pci, critical')).toBeFocused();
+  await named('Delete zone').dblclick();
+  expect(await block(editor)).toEqual(['tags: "pci", "critical"']);
+  await expect(named('tags: pci, critical')).toBeFocused();
+  await named('Delete tags').dblclick();
+  expect(await block(editor)).toBeNull();
+  await expect(named('Add')).toBeFocused();
+});
+
+for (const [locale, up, down] of [['en-US', 'Move squad up', 'Move squad down'], ['pt-BR', 'Mover squad para cima', 'Mover squad para baixo']])
+  for (const theme of ['light', 'dark'])
+    for (const width of [1440, 1024, 390, 320])
+      test.describe(`the order of the keys, ${locale}, ${theme}, ${width} px`, () => {
+        const touch = width !== 1440;
+        test.use({ locale, viewport: { width, height: 844 }, hasTouch: touch });
+
+        test('up and down have a name, room and size, and work with the finger', locale === 'en-US' && theme === 'light' ? { tag: '@browsers' } : {}, async ({ editor }) => {
+          const { page } = editor,
+            panel = page.locator('#panel'),
+            named = name => panel.getByRole('button', { name, exact: true }),
+            keys = () => panel.locator('.metadata-summary').evaluateAll(all => all.map(b => b.dataset.key.slice(0, 5)).join(' '));
+          await page.goto(url);
+          if (theme === 'dark') await page.locator('#theme').click();
+          await page.evaluate(text => {
+            const ed = Arc23.editor;
+            ed.writeLines(text.split('\n'), true);
+            ed.goTo('shop');
+            ed.select({ type: 'box', id: 'shop.api' });
+          }, LONG);
+          for (const [name, disabled] of [[up, true], [down, false]]) {
+            await expect(named(name)).toHaveAttribute('title', name);
+            await expect(named(name)).toHaveAttribute('aria-disabled', String(disabled));
+            expect(await named(name).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
+          }
+          for (const line of await panel.locator('.metadata-line').all()) {
+            const sizes = await line.evaluate(l => ({
+              tools: [...l.querySelectorAll('.metadata-tool')].map(b => [b.offsetWidth, b.offsetHeight]),
+              texts: [...l.querySelectorAll('.metadata-summary span')].map(s => s.offsetWidth),
+              over: l.scrollWidth - l.clientWidth,
+            }));
+            expect(sizes.tools).toHaveLength(4);
+            for (const [w, h] of sizes.tools) {
+              expect(w).toBeGreaterThanOrEqual(touch ? 40 : 32);
+              expect(h).toBeGreaterThanOrEqual(40);
+            }
+            for (const w of sizes.texts) expect(w).toBeGreaterThanOrEqual(35);
+            expect(sizes.over).toBeLessThanOrEqual(0);
+          }
+          expect(await panel.evaluate(e => e.scrollWidth - e.clientWidth)).toBe(0);
+
+          // twice fast in the same place
+          const at = async name => {
+            await named(name).scrollIntoViewIfNeeded();
+            const b = await named(name).boundingBox();
+            return [b.x + b.width / 2, b.y + b.height / 2];
+          };
+          if (touch) {
+            const place = await at(down);
+            for (let i = 0; i < 2; i++) await page.touchscreen.tap(...place);
+          } else await page.mouse.dblclick(...(await at(down)));
+          expect(await keys()).toBe('tags long_ squad');
+          await expect(named(down)).toHaveAttribute('aria-disabled', 'true');
+          await expect(named(down)).toBeFocused();
+        });
+      });
+
+test('a slow double click deletes one key, and on an arrow goes on with the same key', { tag: '@browsers' }, async ({ editor }) => {
+  const named = name => editor.panel.getByRole('button', { name, exact: true }),
+    { mouse } = editor.page,
+    // the longest wait of Windows is 900 ms
+    slow = async button => {
+      const b = await button.boundingBox();
+      await mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      for (const clickCount of [1, 2]) {
+        if (clickCount > 1) await editor.page.waitForTimeout(700);
+        await mouse.down({ clickCount });
+        await mouse.up({ clickCount });
+      }
+    };
+  await open(editor, FOUR);
+  await slow(named('Move squad down'));
+  expect(await order(editor)).toBe('tags zone squad cost');
+  await slow(named('Delete tags'));
+  expect(await order(editor)).toBe('zone squad cost');
+  await expect(named('zone: a')).toBeFocused();
+});
+
+// up to 380 ms the second click still opens the box (canvas/pointer.js); after that it is of the panel
+for (const width of [390, 1440])
+  for (const [what, name, enter, left, wait] of [
+    ['a click on an arrow', 'Move squad down', false, 'tags squad zone', 450],
+    ['a click on an arrow', 'Move squad down', false, 'tags squad zone', 350],
+    ['a click on a bin', 'Delete squad', false, 'tags zone', 450],
+    ['Enter on an arrow', 'Move squad down', true, 'tags squad zone', 450],
+  ])
+    test.describe(`${width} px`, () => {
+      test.use({ viewport: { width, height: 844 } });
+
+      test(`after ${what}, a double click of ${wait} ms on another box, with the panel opening under the pointer, changes no key`, { tag: '@browsers' }, async ({ editor }) => {
+        const { page } = editor,
+          keys = '    metadata {\n      squad: "P"\n      tags: "t"\n      zone: "z"\n    }\n',
+          title = editor.panel.locator('#box-title'),
+          keysOf = id => page.evaluate(id => Object.keys(Arc23.editor.state.model.nodes.get(id).metadata).join(' '), id);
+        await editor.open(`shop = system "Shop" {\n  aa = service "Aa" {\n${keys}  }\n  dd = service "Dd" {\n${keys}  }\n  aa -> dd "Calls"\n}\n`);
+        await page.evaluate(() => {
+          const ed = Arc23.editor;
+          ed.goTo('shop');
+          ed.select({ type: 'box', id: 'shop.aa' });
+        });
+        await editor.useSelect();
+        if (!(await editor.panel.isVisible())) await page.evaluate(() => Arc23.editor.select({ type: 'box', id: 'shop.aa' }));
+        const field = await title.boundingBox(),
+          [x, y] = [field.x + field.width / 2, field.y + field.height / 2],
+          button = editor.panel.getByRole('button', { name, exact: true });
+        await (enter ? button.press('Enter') : button.click());
+        expect(await keysOf('shop.aa')).toBe(left);
+        await page.keyboard.press('Escape');
+        await expect(editor.panel).toBeHidden();
+        // Dd is drawn where the panel opens
+        const place = async () => {
+          const b = await editor.box('Dd').boundingBox();
+          return [b.x + b.width * 0.2, b.y + b.height * 0.55];
+        };
+        await page.waitForTimeout(400);
+        const from = await place();
+        await page.evaluate(([dx, dy]) => {
+          const { state, setView, drawing } = Arc23.editor,
+            [a, b, w, h] = state.view,
+            k = drawing.getScreenCTM().a;
+          setView([a - dx / k, b - dy / k, w, h]);
+        }, [x - from[0], y - from[1]]);
+        const now = await place();
+        expect(Math.hypot(now[0] - x, now[1] - y)).toBeLessThan(3);
+
+        await page.mouse.move(x, y);
+        for (const clickCount of [1, 2]) {
+          if (clickCount > 1) await page.waitForTimeout(wait);
+          await page.mouse.down({ clickCount });
+          await page.mouse.up({ clickCount });
+        }
+        // the field under the pointer works as with any click
+        if (wait > 380) {
+          await expect(title).toHaveValue('Dd');
+          await expect(title).toBeFocused();
+        }
+        expect(await keysOf('shop.dd')).toBe('squad tags zone');
+        expect(await keysOf('shop.aa')).toBe(left);
+      });
+    });

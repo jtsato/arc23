@@ -219,6 +219,8 @@
     'panel.metadataKeyLabel': 'Chave',
     'panel.metadataKeyFixed': 'Trocada para {name}: a chave não tem acentos nem espaços.',
     'panel.metadataValuesLabel': 'Valores',
+    'panel.metadataUp': 'Mover {name} para cima',
+    'panel.metadataDown': 'Mover {name} para baixo',
     'panel.metadataEditKey': 'Editar {name}',
     'panel.metadataDeleteKey': 'Excluir {name}',
     'panel.metadataDelete': 'Excluir chave',

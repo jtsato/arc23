@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 94
+
+- In **Properties**, each key of the metadata has two buttons, up and down, which change its order in the panel and in the code
+- After a double click on the bin of a key, the focus goes to the next row, and a quick double tap no longer deletes two keys
+
 ## 93
 
 - While a key of the metadata is edited, it is no longer bold: it has the same letter as its values

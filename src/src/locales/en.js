@@ -219,6 +219,8 @@
     'panel.metadataKeyLabel': 'Key',
     'panel.metadataKeyFixed': 'Changed to {name}: a key has no accents or spaces.',
     'panel.metadataValuesLabel': 'Values',
+    'panel.metadataUp': 'Move {name} up',
+    'panel.metadataDown': 'Move {name} down',
     'panel.metadataEditKey': 'Edit {name}',
     'panel.metadataDeleteKey': 'Delete {name}',
     'panel.metadataDelete': 'Delete key',

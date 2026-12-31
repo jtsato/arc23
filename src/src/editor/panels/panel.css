@@ -90,6 +90,13 @@
 @media (max-width: 860px), (pointer: coarse) {
   #panel .metadata-tool { width: var(--button); }
 }
+/* at an end of the list. Only the icon fades: the button keeps the focus, and its outline */
+#panel .metadata-tool[aria-disabled="true"] { background: none; cursor: default; }
+#panel .metadata-tool[aria-disabled="true"] .icon { opacity: 0.35; }
+/* the panel is as narrow as with the mouse and the buttons are larger: the key goes above its values */
+@media (min-width: 861px) and (pointer: coarse) {
+  #panel .metadata-summary { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; }
+}
 #panel .metadata-edit {
   display: grid;
   gap: 6px;
