@@ -182,7 +182,7 @@ test('with other values in the storage, the editor opens as for the first time',
 test('an example kept with the text of an older version opens the same, and is not lost', async ({ editor }) => {
   const { page } = editor,
     now = model('../../src/example/ecommerce'),
-    old = now.replace('// Box.......: ', '// Box:        ');
+    old = now.replace('// Element...: ', '// Box:        ');
   expect(old).not.toBe(now);
   await visit(page, { 'desenhos-v1': JSON.stringify([{ i: 'old', t: old, n: 'architecture.arc', q: 1766800000000 }]) });
   await expect(editor.code).toHaveValue(old);
@@ -194,6 +194,28 @@ test('an example kept with the text of an older version opens the same, and is n
   await page.locator('#recent [data-recent=old]').click();
   await expect(editor.code).toHaveValue(old);
 });
+
+// the examples of version 98 said Box in their help. One that nobody changed is still only an example: opening it again
+// keeps it, and it takes no place in the list
+for (const [what, help] of [
+  ['of today', '// Element...: '],
+  ['with the help of version 98', '// Box.......: '],
+])
+  test(`an example ${what} that nobody changed is known as one`, async ({ editor }) => {
+    const { page } = editor,
+      now = model('../../src/example/ecommerce'),
+      text = now.replace('// Element...: ', help);
+    expect(text).toContain(help);
+    await visit(page, { 'desenhos-v1': JSON.stringify([{ i: 'mine', t: text, n: 'architecture.arc', q: 1766800000000 }]) });
+    await expect(editor.code).toHaveValue(text);
+    await editor.menu('Examples', 'E-commerce');
+    await expect(editor.toast).toBeVisible();
+    await expect(editor.code).toHaveValue(text);
+    expect(await texts(page)).toEqual([text]);
+    await editor.menu('New');
+    await expect(editor.code).toHaveValue(NEW);
+    expect(await texts(page)).toEqual([NEW]);
+  });
 
 for (const [what, script] of [
   [

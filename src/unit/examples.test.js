@@ -28,7 +28,7 @@ test('the examples of the editor are the ones in the example folder', () => {
 
 test('the help at the top of the examples has its two lines in columns, joined by dots', () => {
   const HELP = [
-    '// Box.......: name = kind "Title" "Description" "Technology"',
+    '// Element...: name = kind "Title" "Description" "Technology"',
     '// Connection: source -> target "Sentence that links the two" "Protocol"',
   ];
   for (const { id, text } of Arc23.EXAMPLES) {
@@ -36,7 +36,7 @@ test('the help at the top of the examples has its two lines in columns, joined b
       at = lines.indexOf(HELP[0]);
     assert.ok(at > 0, id);
     assert.equal(lines[at + 1], HELP[1], id);
-    assert.doesNotMatch(text, /^\/\/ Box: /m, id);
+    assert.doesNotMatch(text, /^\/\/ (Box|Element: )/m, id);
   }
 });
 

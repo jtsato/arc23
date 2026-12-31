@@ -33,7 +33,7 @@
     // <texts>
     'ecommerce': `title "E-commerce Platform"   // made-up example
 
-// Box.......: name = kind "Title" "Description" "Technology"
+// Element...: name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
 
 customer = person "Customer" "Browses products and places orders"
@@ -103,7 +103,7 @@ direction horizontal
 `,
     'digital-bank': `title "Digital Bank"   // made-up example
 
-// Box.......: name = kind "Title" "Description" "Technology"
+// Element...: name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
 
 customer = person "Customer" "Has an account and a card"
@@ -206,7 +206,7 @@ messages below payments, agent
 // https://claude.com/resources/articles/building-always-on-agents
 // The article describes the pattern without naming products. Protocols appear only where it mentions them or the term is direct.
 
-// Box.......: name = kind "Title" "Description" "Technology"
+// Element...: name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
 
 user = person "User" "Talks to it and approves actions"
@@ -263,7 +263,7 @@ agent.dispatcher --> user "Delivers messages and requests to the"
 // Changes: written in the Arc23 language, with its types, colors and legend. The texts are the ones of the site.
 // Each arrow is written once, at the deepest level, and Arc23 shows it in the levels above
 
-// Box.......: name = kind "Title" "Description" "Technology"
+// Element...: name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
 
 customer = person "Personal Banking Customer" "A customer of the bank with one or more personal bank accounts."

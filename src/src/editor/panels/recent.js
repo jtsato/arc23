@@ -140,7 +140,10 @@
     save('openDrawing', id);
   };
 
-  const isReadyMade = t => !t.trim() || t === BLANK || EXAMPLES.some(e => e.text === t);
+  // the text of today of an example that nobody changed, also of one from when its help said Box
+  const asToday = t => EXAMPLES.find(e => e.text === t || e.text.replace('// Element...:', '// Box.......:') === t)?.text ?? t;
+
+  const isReadyMade = t => !t.trim() || t === BLANK || EXAMPLES.some(e => e.text === asToday(t));
 
   // the text of the open drawing that the browser has, which is an older one while it refuses to save
   const storedText = () => (memoryList ? (known.find(d => d.i === state.currentId)?.t ?? null) : state.savedText);
@@ -298,17 +301,18 @@
   async function newDrawing(text, name, message) {
     editor.toggleMenu(false);
     saveRecent();
+    const isSame = t => t === text || asToday(t) === text;
     let list, existing;
     const agreed = [];
     for (;;) {
       // read again after each question: another tab may have written while it waited
       list = readRecent();
       // the same text is already in the list: goes back to it. An example that nobody changed takes no place
-      existing = list.find(d => d.t === text && d.n === name);
-      const isOpen = source.value === text && state.fileName === name && !list.some(d => d.i === state.currentId);
+      existing = list.find(d => isSame(d.t) && d.n === name);
+      const isOpen = isSame(source.value) && state.fileName === name && !list.some(d => d.i === state.currentId);
       // the open one may be on the screen as it was before another tab changed it: then it opens again. What this tab had
       // to save is already in the list
-      if (isOpen || (existing?.i === state.currentId && source.value === text)) return toast('done', message);
+      if (isOpen || (existing?.i === state.currentId && isSame(source.value))) return toast('done', message);
       list = list.filter(d => d === existing || d.i !== state.currentId || !isReadyMade(d.t));
       if (existing) break;
       // one that changed since is not the one that the person agreed to remove

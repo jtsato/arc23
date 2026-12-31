@@ -4,7 +4,7 @@ title "Internet Banking System"
 // Changes: written in the Arc23 language, with its types, colors and legend. The texts are the ones of the site.
 // Each arrow is written once, at the deepest level, and Arc23 shows it in the levels above
 
-// Box.......: name = kind "Title" "Description" "Technology"
+// Element...: name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
 
 customer = person "Personal Banking Customer" "A customer of the bank with one or more personal bank accounts."

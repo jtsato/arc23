@@ -5,6 +5,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 ## 98
 
 - **Menu > Preferences > Transition animations** turns the zoom between levels on or off. Arc23 remembers the choice, and with reduced motion in the system nothing moves
+- The help at the top of the examples says **Element** in place of Box. Saved drawings do not change
 
 ## 97
 

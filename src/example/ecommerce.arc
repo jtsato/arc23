@@ -1,6 +1,6 @@
 title "E-commerce Platform"   // made-up example
 
-// Box.......: name = kind "Title" "Description" "Technology"
+// Element...: name = kind "Title" "Description" "Technology"
 // Connection: source -> target "Sentence that links the two" "Protocol"
 
 customer = person "Customer" "Browses products and places orders"
