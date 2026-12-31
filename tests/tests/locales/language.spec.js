@@ -158,11 +158,11 @@ test.describe('a browser in Portuguese', () => {
     await button(page, 'Selecionar').click();
     await page.locator('#drawing .n[data-id="banco"]').click();
     await expect(page.locator('#panel h2')).toHaveText('Propriedades');
-    await expect(page.locator('#panel .what')).toHaveText('Caixa');
+    await expect(page.locator('#panel .what')).toHaveText('Elemento');
     await page.keyboard.press('Control+c');
     await expect(page.locator('#toast')).toHaveText(pt['msg.copied'][0].replace('{n}', 1));
     await page.locator('#drawing .n[data-id="cliente"]').click({ modifiers: ['Shift'] });
-    await expect(page.locator('#panel .what')).toHaveText('2 caixas');
+    await expect(page.locator('#panel .what')).toHaveText('2 elementos');
   });
 });
 
@@ -204,7 +204,7 @@ test('changing the language applies at once and keeps the work', async ({ editor
   // the Menu stays open, translated
   await expect(page.getByRole('menuitem', { name: 'Voltar' }).or(item(page, 'Preferências')).first()).toBeVisible();
   expect(await language(page)).toBe('pt-BR');
-  await expect(page.locator('#panel .what')).toHaveText('Caixa');
+  await expect(page.locator('#panel .what')).toHaveText('Elemento');
   await expect(page.locator('#box-title')).toHaveValue('Compras');
   await expect(page.locator('#levels [aria-current]')).toHaveText('Loja');
   await expect(page.locator('#levels .level-step').first()).toHaveAccessibleName('Visão geral: Loja');
@@ -220,12 +220,12 @@ test('changing the language applies at once and keeps the work', async ({ editor
 test('a message on screen is written again in the other language', async ({ editor: { page } }) => {
   await open(page);
   await button(page, 'Connect').click();
-  await expect(page.locator('#toast')).toHaveText('Click the source box, then the target box.');
+  await expect(page.locator('#toast')).toHaveText('Click the source element, then the target element.');
   await page.locator('#menu-button').focus();
   await page.keyboard.press('ArrowDown');
   await item(page, 'Preferences').press('Enter');
   await page.getByRole('menuitemradio', { name: 'Português' }).press('Enter');
-  await expect(page.locator('#toast')).toHaveText('Clique na caixa de origem e depois na de destino.');
+  await expect(page.locator('#toast')).toHaveText('Clique no elemento de origem e depois no de destino.');
 });
 
 test('a type is found by its name in either language and in the code', async ({ editor: { page } }) => {

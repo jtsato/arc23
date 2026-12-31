@@ -194,7 +194,7 @@ test('in a level with something inside there is no such place: the box gets a po
 test('a box with no position has no such place', async ({ editor }) => {
   await open(editor, SAME, 's.x');
   const { places } = await look(editor);
-  expect(await dragTo(editor, A, [places['s.a'][0] + 20, places['s.a'][1] + 10])).toBe('Dropping here leaves the box where it was');
+  expect(await dragTo(editor, A, [places['s.a'][0] + 20, places['s.a'][1] + 10])).toBe('Dropping here leaves the element where it was');
   expect(await editor.text()).toBe(SAME);
 });
 

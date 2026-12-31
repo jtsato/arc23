@@ -215,7 +215,7 @@ test('a message leaves after 8 seconds, and waits with the pointer or the focus 
   await editor.button('Connect').click();
   await page.mouse.move(5, 5);
   await page.clock.runFor(60000);
-  await expect(editor.toast).toHaveText('Click the source box, then the target box.');
+  await expect(editor.toast).toHaveText('Click the source element, then the target element.');
 });
 
 test('the X closes a message at once, and the focus goes back to where it was', async ({ editor }) => {
@@ -291,7 +291,7 @@ test('with Connect, a box under the message takes the click and the end of a dra
       return [r.left + r.width / 2, r.top + r.height / 2];
     }, q);
   await page.mouse.click(...(await under('#toast')));
-  await expect(editor.toast).toHaveText('Now click the box that “B” uses.');
+  await expect(editor.toast).toHaveText('Now click the element that “B” uses.');
   await editor.button('Connect').click();
   await editor.button('Connect').click();
   const at = await under('#notice-close');

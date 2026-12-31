@@ -121,7 +121,7 @@ for (const [how, undo, redo] of [
     expect(await editor.text()).toBe(text);
     // any other message, and with redo
     await page.keyboard.press('Shift+Digit2');
-    await expect(toast).toHaveText('Select a box or an arrow first.');
+    await expect(toast).toHaveText('Select an element or an arrow first.');
     await redo(editor);
     expect(await toast.isHidden()).toBe(true);
     expect(await editor.hints()).toEqual([]);
@@ -132,7 +132,7 @@ for (const [how, undo, redo] of [
     // what to do with the tool in use goes on being so
     await editor.button('Connect').click();
     await undo(editor);
-    await expect(toast).toHaveText('Click the source box, then the target box.');
+    await expect(toast).toHaveText('Click the source element, then the target element.');
   });
 
 test('an error that comes back with undo stays in sight', async ({ editor }) => {

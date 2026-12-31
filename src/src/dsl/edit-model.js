@@ -153,11 +153,11 @@
       inside = i => i === id || i.startsWith(id + '.');
     const undefinedName = name => {
       const block = parentId(name) || model.title || 'Overview';
-      fail('error.undefined', `"${name}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`, { name, block });
+      fail('error.undefined', `"${name}" is not defined. Declare the element as name = type "Title", or use the name of the element, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`, { name, block });
     };
     if (!n) undefinedName(id);
     if (to && !model.nodes.has(to)) undefinedName(to);
-    if (inside(to)) fail('error.insideItself', 'a box cannot go inside itself');
+    if (inside(to)) fail('error.insideItself', 'an element cannot go inside itself');
     if (to && isPerson(n.kind)) fail('error.peopleOverview', 'people always stay in the Overview');
     const links = model.rels.filter(r => inside(r.a) !== inside(r.b)).length;
     if (parentId(id) === to) return { src, id, links, hints: 0 };
@@ -284,8 +284,8 @@
         return { src: text, id: newId, links, hints: model.hints.length - kept.length };
     }
     if (conflict)
-      fail('error.moveNameConflict', `could not move this box: "${conflict.target}" is hidden by "${conflict.shadow}". Rename one of these boxes and try again`, conflict);
-    fail('error.moveChangesLinks', 'could not move this box without changing its connections. Move it in the code');
+      fail('error.moveNameConflict', `could not move this element: "${conflict.target}" is hidden by "${conflict.shadow}". Rename one of these elements and try again`, conflict);
+    fail('error.moveChangesLinks', 'could not move this element without changing its connections. Move it in the code');
   }
 
   // ---------- copying and pasting boxes, as text of the model itself
@@ -429,7 +429,7 @@
         throw { line: 1, m, key };
       },
       tops = [...pasted.nodes.values()].filter(n => !parentOf(n.id));
-    if (!tops.length) fail('error.nothingToPaste', 'there are no boxes to paste');
+    if (!tops.length) fail('error.nothingToPaste', 'there are no elements to paste');
     const targetOf = n => pasteTarget(model, n, owners ? owners[tops.indexOf(n)] : to),
       names = new Map(),
       used = new Set(model.nodes.keys()),
@@ -563,7 +563,7 @@
         signature([...model.rels.map(indent => e(indent, same)), ...pasted.rels.map(indent => e(indent, renamed))]) ||
       result.hints.length !== model.hints.length + pasted.hints.filter(to => renamed(to.scope)).length
     )
-      fail('error.pasteHere', 'could not paste these boxes here');
+      fail('error.pasteHere', 'could not paste these elements here');
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
 

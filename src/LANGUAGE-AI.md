@@ -6,9 +6,9 @@ You are given this text and a picture of a software architecture. Write it in th
 
 - Return only the `.arc` text, with no explanation and no code fence.
 - Use the most specific type the picture shows (a product, such as `rds`), and a generic one (`database`) when in doubt.
-- Do not invent boxes, connections or protocols that are not in the picture.
-- Put inside each system what is inside its frame. A frame of the whole company, around several systems, is not a box: write the systems at the top, and the frame shows by itself, with the `title`. Who is inside it is `staff`; customers are `person`.
-- A frame of infrastructure (a cloud, account, region, VPC, subnet, cluster or resource group) is not a box either: write what is inside it as if the frame were not there.
+- Do not invent elements, connections or protocols that are not in the picture.
+- Put inside each system what is inside its frame. A frame of the whole company, around several systems, is not an element: write the systems at the top, and the frame shows by itself, with the `title`. Who is inside it is `staff`; customers are `person`.
+- A frame of infrastructure (a cloud, account, region, VPC, subnet, cluster or resource group) is not an element either: write what is inside it as if the frame were not there.
 - A service of another company that the system calls, such as a payment provider, is `external`. Drawn inside a frame of infrastructure, it still goes at the top. A database or a tool that the team uses as part of its own system takes the type of what it does, inside that system, whoever makes it. Devices, such as sensors, are `external`.
 - A solid line is `->`, a dashed one is `-->`. A line with a head at both ends is two arrows, one each way; only the first has the sentence.
 - Without a title in the picture, leave `title` out.
@@ -17,24 +17,24 @@ You are given this text and a picture of a software architecture. Write it in th
 
 ## Syntax
 
-One element on each line:
+One statement on each line:
 
 - `title "Name of the diagram"`
-- `name = type "Title" "Description" "Technology"` is a box. Description and technology are optional: a programming language, framework or product is the technology, and the rest is the description. To give only the technology, leave the description empty: `db = database "Orders" "" "PostgreSQL"`.
-- A box with things inside ends with `{`; `}` alone on a line closes it.
-- Inside a box, `metadata {` opens free metadata. Write one `key: "value"` per line; lists use `key: "one", "two"`. Close the block with `}` alone. Keys follow the same naming rules as boxes.
+- `name = type "Title" "Description" "Technology"` is an element. Description and technology are optional: a programming language, framework or product is the technology, and the rest is the description. To give only the technology, leave the description empty: `db = database "Orders" "" "PostgreSQL"`.
+- An element with things inside ends with `{`; `}` alone on a line closes it.
+- Inside an element, `metadata {` opens free metadata. Write one `key: "value"` per line; lists use `key: "one", "two"`. Close the block with `}` alone. Keys follow the same naming rules as elements.
 - `a -> b "Sentence" "Protocol"` is a call; `a --> b` is an asynchronous message. Sentence and protocol are optional; a protocol alone is `a -> b "" "MQTT"`.
 - `direction horizontal` or `direction vertical`, if the picture clearly flows one way.
-- `b below a` (also `above`, `left-of`, `right-of`) places a box. Use only when the layout matters.
+- `b below a` (also `above`, `left-of`, `right-of`) places an element. Use only when the layout matters.
 - `// comment`
 
 ## Rules that cause most errors
 
 - A name starts with a letter and has only letters, digits and `_`. No spaces, hyphens or accents. Titles can have them.
 - Use straight quotes `"`. A text cannot contain a quote.
-- `{` stays on the line of its box. Never `{ }` on one line.
-- Declare every box you connect. Do not connect to a type or a title, only to a name.
-- Names are looked up in the current block, then outer blocks. A local name hides an outer one: to use the outer box, write the arrow at the top or rename one of the boxes. Use paths such as `store.api` or `store.api.rules` for boxes inside another box.
+- `{` stays on the line of its element. Never `{ }` on one line.
+- Declare every element you connect. Do not connect to a type or a title, only to a name.
+- Names are looked up in the current block, then outer blocks. A local name hides an outer one: to use the outer element, write the arrow at the top or rename one of the elements. Use paths such as `store.api` or `store.api.rules` for elements inside another element.
 - Cloud types already add the product name to the technology. Do not repeat it.
 - If the editor shows an error, it tells the line: fix that line and return the whole text again.
 

@@ -15,7 +15,7 @@ api --> db "Writes later to"
 api -> q "Publishes to"
 `;
 
-const list = e => e.page.getByRole('listbox', { name: 'Connected boxes' }),
+const list = e => e.page.getByRole('listbox', { name: 'Connected elements' }),
   rows = e => list(e).getByRole('option'),
   marked = e => list(e).getByRole('option', { selected: true }),
   outline = e => e.drawing.locator('#overlay rect.mark-linked');
@@ -254,7 +254,7 @@ test('the list closes when the drawing changes, and other keys go on from the bo
   await openList(editor, 'Api');
   await press(editor, 'Control+k');
   await expect(list(editor)).toBeHidden();
-  await expect(editor.page.getByRole('combobox', { name: 'Find a box in any level' })).toBeFocused();
+  await expect(editor.page.getByRole('combobox', { name: 'Find an element in any level' })).toBeFocused();
 });
 
 test('the list and its notice speak Portuguese, and the list of shortcuts has G', async ({ editor }) => {
@@ -262,7 +262,7 @@ test('the list and its notice speak Portuguese, and the list of shortcuts has G'
   await press(editor, 'Escape');
   await editor.box('Api').focus();
   await press(editor, '?');
-  await expect(editor.page.getByRole('dialog')).toContainText('Go to a connected boxG');
+  await expect(editor.page.getByRole('dialog')).toContainText('Go to a connected elementG');
   await press(editor, 'Escape');
   await editor.menu('Preferences');
   await editor.page.getByRole('menuitemradio', { name: 'Português', exact: true }).click();
@@ -272,11 +272,11 @@ test('the list and its notice speak Portuguese, and the list of shortcuts has G'
   await expect(editor.toast).toHaveText('Nenhuma conexão');
   await editor.box('Api').focus();
   await press(editor, 'g');
-  const l = editor.page.getByRole('listbox', { name: 'Caixas conectadas' });
+  const l = editor.page.getByRole('listbox', { name: 'Elementos conectados' });
   await expect(l.getByRole('option').first()).toContainText('Vai para Billing');
   await expect(l.getByRole('option').last()).toContainText('Vem de Events');
   await press(editor, 'Escape', '?');
-  await expect(editor.page.getByRole('dialog')).toContainText('Ir para uma caixa conectadaG');
+  await expect(editor.page.getByRole('dialog')).toContainText('Ir para um elemento conectadoG');
 });
 
 // drags the drawing until the box is past an edge of the screen

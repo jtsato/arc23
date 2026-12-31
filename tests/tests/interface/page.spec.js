@@ -250,7 +250,7 @@ test('the text and the style are kept after a reload', async ({ editor }) => {
 test('an empty model breaks nothing', async ({ editor }) => {
   for (const t of ['', '\n\n', 'title "Only the title"\n', '// only a comment']) {
     await editor.open(t);
-    await expect(editor.status).toHaveText('Pick a box from the toolbar to start.');
+    await expect(editor.status).toHaveText('Pick an element from the toolbar to start.');
   }
   await editor.button('Zoom in').click();
   await editor.setStyle('c4');
@@ -306,7 +306,7 @@ test('the interface is in English', async ({ editor }) => {
   t += await collect();
   // the list of languages says each one in its own
   expect(t.replaceAll('Português', '')).not.toMatch(/[ãõáéíóúâêôç]/i);
-  expect(t).not.toMatch(/\b(caixa|seta|abrir|excluir|ligar|nível|texto|cores)\b/i);
+  expect(t).not.toMatch(/\b(caixa|elemento|seta|abrir|excluir|ligar|nível|texto|cores)\b/i);
 });
 
 // moving or zooming during the animation does not leave the address in one level and the drawing in another

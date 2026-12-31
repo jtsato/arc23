@@ -127,8 +127,8 @@ test('with no other drawing, Open recent is disabled', async ({ editor }) => {
 
 test('the search is a button of the top bar, and Ctrl+K still opens it', async ({ editor }) => {
   await editor.open(S);
-  const search = editor.page.getByRole('dialog', { name: 'Find a box' });
-  await editor.page.getByRole('banner').getByRole('button', { name: 'Find a box' }).click();
+  const search = editor.page.getByRole('dialog', { name: 'Find an element' });
+  await editor.page.getByRole('banner').getByRole('button', { name: 'Find an element' }).click();
   await expect(search).toBeVisible();
   await editor.page.keyboard.press('Escape');
   await expect(search).toBeHidden();

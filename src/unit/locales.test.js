@@ -121,6 +121,31 @@ test('in English, the page says what its texts say', () => {
     assert.equal(text.trim(), TEXTS.en[key], key);
 });
 
+test('no text of the screen says box or caixa: it is an element, in Portuguese elemento', () => {
+  const old = /(?<![\p{L}\p{N}_])(?:box(?:es)?|caixas?)(?![\p{L}\p{N}_])/iu,
+    // the page as it opens: what it shows, and what a tip, a screen reader or a search engine reads
+    page = read('editor.html').replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g, ''),
+    shown = [
+      ...[...page.matchAll(/\s(title|aria-(?:label|description|roledescription|valuetext)|placeholder|alt|content|label|value)="([^"]*)"/g)].map(m => [`editor.html ${m[1]}`, m[2]]),
+      ...page
+        .replace(/<[a-z!/](?:"[^"]*"|[^">])*>/gi, '\n')
+        .split('\n')
+        .map(text => ['editor.html', text.trim()]),
+    ];
+  for (const [id, texts] of Object.entries(TEXTS))
+    // a placeholder, such as {box}, is a name of the code
+    for (const [key, text] of Object.entries(texts)) for (const t of [text].flat()) shown.push([`${id} ${key}`, t.replace(/\{\w+\}/g, '')]);
+  for (const text of ['Find a box', 'BOXES', 'Uma caixa.', 'duas caixas']) assert.match(text, old);
+  for (const text of ['Dropbox', 'encaixar', 'an element']) assert.doesNotMatch(text, old);
+  // the reading of the page finds each kind of text
+  for (const from of ['editor.html', ...['title', 'aria-label', 'placeholder', 'content'].map(name => 'editor.html ' + name)])
+    assert.ok(shown.some(([f, text]) => f === from && text), from);
+  assert.deepEqual(
+    shown.filter(([, text]) => old.test(text)),
+    [],
+  );
+});
+
 test('every error of the core has a key, in both languages, with the English message of the command line', () => {
   const sources = ['src/dsl/parse.js', 'src/dsl/edit-model.js', 'src/notations/palette.js', 'src/clouds/equivalences.js'].map(read),
     keys = new Set();

@@ -119,7 +119,7 @@ test('with nothing to check there is only a short notice that goes away', async 
   await openEmpty(e, SURE);
   await e.page.clock.runFor(500);
   await change(e, 'AWS');
-  await expect(e.toast).toHaveText('2 boxes changed to AWS.');
+  await expect(e.toast).toHaveText('2 elements changed to AWS.');
   await expect(panel(e)).toBeHidden();
   await e.page.clock.runFor(5000);
   await expect(e.toast).toBeHidden();
@@ -130,7 +130,7 @@ test('the panel counts and lists each box to check, and never blocks the screen'
   await change(e, 'AWS');
   await expect(panel(e)).toBeVisible();
   await expect(panel(e)).toBeFocused();
-  await expect(counts(e)).toHaveText('1 box changed · 1 approximate · 2 not changed');
+  await expect(counts(e)).toHaveText('1 element changed · 1 approximate · 2 not changed');
   await expect(rows(e)).toHaveCount(3);
   await expect(go(e, 'Events')).toContainText('Bigtable → DynamoDB');
   await expect(go(e, 'Events')).toContainText('Approximate');
@@ -166,7 +166,7 @@ test('Change anyway changes the type, removes the technology and has its own Ctr
   await anyway(e, 'Jobs').click();
   await expect(e.code).toHaveValue(changed.replace('service "Jobs" "Runs the jobs" "GKE"', 'fargate "Jobs" "Runs the jobs"'));
   await expect(rows(e)).toHaveCount(2);
-  await expect(counts(e)).toHaveText('2 boxes changed · 1 approximate · 1 not changed');
+  await expect(counts(e)).toHaveText('2 elements changed · 1 approximate · 1 not changed');
   // the focus goes on in the list
   await expect(go(e, 'Ledger')).toBeFocused();
   await e.page.keyboard.press('Control+z');
@@ -185,7 +185,7 @@ test('Keep only takes the line out', async ({ editor: e }) => {
   await keep(e, 'Jobs').click();
   await keep(e, 'Ledger').click();
   await expect(rows(e)).toHaveCount(1);
-  await expect(counts(e)).toHaveText('1 box changed · 1 approximate · 2 not changed');
+  await expect(counts(e)).toHaveText('1 element changed · 1 approximate · 2 not changed');
   expect(await e.text()).toBe(changed);
 });
 
@@ -193,7 +193,7 @@ test('with only held boxes, the panel stays open and Change anyway can be undone
   const text = 'a = database "A" "" "Oracle"\n';
   await openEmpty(e, text);
   await change(e, 'GCP');
-  await expect(counts(e)).toHaveText('0 boxes changed · 0 approximate · 1 not changed');
+  await expect(counts(e)).toHaveText('0 elements changed · 0 approximate · 1 not changed');
   await anyway(e, 'A').click();
   await expect(e.code).toHaveValue('a = cloudsql "A" ""\n');
   await expect(rows(e)).toHaveCount(0);
@@ -247,12 +247,12 @@ test('in Portuguese', async ({ editor: e }) => {
   await e.page.getByRole('menuitemradio', { name: 'Português' }).click();
   await expect(option(e)).toHaveText('Trocar a nuvem do desenho');
   await expect(panel(e)).toHaveAccessibleName('Troca para AWS');
-  await expect(counts(e)).toHaveText('1 caixa mudou · 1 aproximada · 2 não mudaram');
+  await expect(counts(e)).toHaveText('1 elemento mudou · 1 aproximado · 2 não mudaram');
   await expect(go(e, 'Jobs')).toContainText('Serviço → Fargate');
   await expect(go(e, 'Jobs')).toContainText('a tecnologia diz “GKE”');
   await expect(row(e, 'Jobs').getByRole('button', { name: 'Trocar mesmo assim' })).toBeVisible();
   await expect(row(e, 'Jobs').getByRole('button', { name: 'Manter' })).toBeVisible();
-  await expect(panel(e).getByRole('button', { name: 'Trocar todas', exact: true })).toBeVisible();
+  await expect(panel(e).getByRole('button', { name: 'Trocar todos', exact: true })).toBeVisible();
   await expect(panel(e).getByRole('button', { name: 'Fechar' })).toBeVisible();
 });
 
@@ -343,10 +343,10 @@ for (const [cloud, kind, product] of [
     const text = 'a = ai "Assistant" "" "Gemini"\n';
     await openEmpty(e, text);
     await change(e, cloud);
-    await expect(counts(e)).toHaveText('0 boxes changed · 0 approximate · 1 not changed');
+    await expect(counts(e)).toHaveText('0 elements changed · 0 approximate · 1 not changed');
     await anyway(e, 'Assistant').click();
     await expect(e.code).toHaveValue(`a = ${kind} "Assistant" ""\n`);
-    await expect(counts(e)).toHaveText('1 box changed · 1 approximate · 0 not changed');
+    await expect(counts(e)).toHaveText('1 element changed · 1 approximate · 0 not changed');
     await expect(rows(e)).toHaveCount(1);
     await expect(go(e, 'Assistant')).toContainText(`AI model → ${product}`);
     await expect(go(e, 'Assistant')).toContainText('Approximate');
@@ -354,7 +354,7 @@ for (const [cloud, kind, product] of [
     await expect(go(e, 'Assistant')).toBeFocused();
     await e.page.keyboard.press('Control+z');
     await expect(anyway(e, 'Assistant')).toBeVisible();
-    await expect(counts(e)).toHaveText('0 boxes changed · 0 approximate · 1 not changed');
+    await expect(counts(e)).toHaveText('0 elements changed · 0 approximate · 1 not changed');
   });
 
 for (const [name, from, to] of [
@@ -368,7 +368,7 @@ for (const [name, from, to] of [
     const changed = await e.text();
     await e.write(changed.replace(from, to));
     await expect(row(e, 'Jobs')).toHaveCount(0);
-    await expect(counts(e)).toHaveText('1 box changed · 1 approximate · 1 not changed');
+    await expect(counts(e)).toHaveText('1 element changed · 1 approximate · 1 not changed');
   });
 
 test('an approximate line goes away when the type was changed by hand', async ({ editor: e }) => {
@@ -376,7 +376,7 @@ test('an approximate line goes away when the type was changed by hand', async ({
   await change(e, 'AWS');
   await e.write((await e.text()).replace('dynamodb', 'redshift'));
   await expect(row(e, 'Events')).toHaveCount(0);
-  await expect(counts(e)).toHaveText('1 box changed · 0 approximate · 2 not changed');
+  await expect(counts(e)).toHaveText('1 element changed · 0 approximate · 2 not changed');
 });
 
 test('with nothing changed in the text, the zoom and the position stay', async ({ editor: e }) => {
@@ -395,9 +395,9 @@ test('a technology written after Change anyway does not take the box out of the 
   await openEmpty(e, 'a = service "Jobs" "" "GKE"\n');
   await change(e, 'AWS');
   await anyway(e, 'Jobs').click();
-  await expect(counts(e)).toHaveText(/^1 box changed/);
+  await expect(counts(e)).toHaveText(/^1 element changed/);
   await e.write('a = fargate "Jobs" "" "Java"\n');
-  await expect(counts(e)).toHaveText(/^1 box changed/);
+  await expect(counts(e)).toHaveText(/^1 element changed/);
 });
 
 const all = e => e.page.locator('#change-cloud-all');
@@ -448,9 +448,9 @@ test('Change all by the keyboard: before the list, and the focus goes to what is
   await expect(go(e, 'Events')).toBeFocused();
   // what a screen reader hears
   await expect(said(e)).toHaveRole('status');
-  await expect(said(e)).toHaveText('3 boxes changed · 1 approximate · 0 not changed');
+  await expect(said(e)).toHaveText('3 elements changed · 1 approximate · 0 not changed');
   await e.page.keyboard.press('Control+z');
-  await expect(said(e)).toHaveText('1 box changed · 1 approximate · 2 not changed');
+  await expect(said(e)).toHaveText('1 element changed · 1 approximate · 2 not changed');
   // the button is not in the way of the focus when Redo takes it out
   await all(e).focus();
   await e.page.keyboard.press('Control+Shift+z');
@@ -469,7 +469,7 @@ test('Change all with one line only leaves the list empty and the focus on Close
   await expect(e.code).toHaveValue('a = cloudsql "A" ""\n');
   await expect(rows(e)).toHaveCount(0);
   await expect(panel(e).getByRole('button', { name: 'Close' })).toBeFocused();
-  await expect(said(e)).toHaveText('1 box changed · 0 approximate · 0 not changed');
+  await expect(said(e)).toHaveText('1 element changed · 0 approximate · 0 not changed');
 });
 
 test('Change all leaves what was kept, and is not there with nothing to answer', async ({ editor: e }) => {
@@ -479,7 +479,7 @@ test('Change all leaves what was kept, and is not there with nothing to answer',
   await keep(e, 'Jobs').click();
   await all(e).click();
   await expect(e.code).toHaveValue(changed.replace('database "Ledger" "" "Oracle"', 'rds "Ledger" ""'));
-  await expect(counts(e)).toHaveText('2 boxes changed · 1 approximate · 1 not changed');
+  await expect(counts(e)).toHaveText('2 elements changed · 1 approximate · 1 not changed');
   // only an approximate one, which has no answer to give
   await e.write('a = bigtable "A"\n');
   await change(e, 'AWS');
@@ -717,8 +717,8 @@ test('to Cloud-agnostic only the types change, and the panel says that the way b
   await expect(e.page.locator('#toolbar [data-kind="service"]')).toBeVisible();
   await expect(panel(e)).toBeFocused();
   await expect(panel(e)).toHaveAccessibleName('Change to Cloud-agnostic');
-  await expect(counts(e)).toHaveText('2 boxes changed · 1 approximate · 2 not changed');
-  await expect(back(e)).toHaveText('The way back is not exact: some boxes would return as another type.');
+  await expect(counts(e)).toHaveText('2 elements changed · 1 approximate · 2 not changed');
+  await expect(back(e)).toHaveText('The way back is not exact: some elements would return as another type.');
   await expect(panel(e)).toHaveAccessibleDescription(/1 approximate.*The way back is not exact/);
   await expect(rows(e)).toHaveCount(3);
   await expect(go(e, 'Jobs')).toContainText('EKS → Service');
@@ -741,7 +741,7 @@ test('to Cloud-agnostic, Change all takes the names of the products out in one s
   await expect(all(e)).toBeFocused();
   await e.page.keyboard.press('Enter');
   await expect(e.code).toHaveValue(ANSWERED);
-  await expect(said(e)).toHaveText('4 boxes changed · 2 approximate · 0 not changed');
+  await expect(said(e)).toHaveText('4 elements changed · 2 approximate · 0 not changed');
   await expect(rows(e)).toHaveCount(2);
   await expect(go(e, 'Jobs')).toBeFocused();
   await expect(go(e, 'Search')).toContainText('Back in AWS, it would be Fargate');
@@ -777,7 +777,7 @@ test('to Cloud-agnostic with every way back exact there is only a notice, and wi
 }) => {
   await openEmpty(e, SURE);
   await change(e, AGNOSTIC);
-  await expect(e.toast).toHaveText('2 boxes changed to Cloud-agnostic.');
+  await expect(e.toast).toHaveText('2 elements changed to Cloud-agnostic.');
   await expect(panel(e)).toBeHidden();
   const neutral = SURE.replace('cloudrun', 'service').replace('cloudsql', 'database');
   await expect(e.code).toHaveValue(neutral);
@@ -806,8 +806,8 @@ for (const cloud of ['AWS', 'Azure', 'GCP'])
   });
 
 for (const [language, title, name, text] of [
-  ['en', 'Change to Cloud-agnostic', AGNOSTIC, 'The way back is not exact: some boxes would return as another type.'],
-  ['pt', 'Troca para Agnóstico de nuvem', 'Agnóstico de nuvem', 'A volta não é exata: algumas caixas voltariam com outro tipo.'],
+  ['en', 'Change to Cloud-agnostic', AGNOSTIC, 'The way back is not exact: some elements would return as another type.'],
+  ['pt', 'Troca para Agnóstico de nuvem', 'Agnóstico de nuvem', 'A volta não é exata: alguns elementos voltariam com outro tipo.'],
 ])
   for (const [width, height] of [
     [390, 844],
@@ -843,13 +843,13 @@ for (const [language, title, name, text] of [
       await isWhole(page.locator('#types-list h3').first());
     });
 
-const BACK = ' The way back is not exact: some boxes would return as another type.';
+const BACK = ' The way back is not exact: some elements would return as another type.';
 const described = (e, text) => expect(panel(e)).toHaveAccessibleDescription(text);
 
 for (const [name, text, cloud, description] of [
-  ['to a cloud', 'a = bigtable "A"\nb = cloudrun "B"\n', 'AWS', '2 boxes changed · 1 approximate · 0 not changed'],
-  ['with nothing changed yet', 'a = s3 "A" "" "S3"\n', AGNOSTIC, '0 boxes changed · 0 approximate · 1 not changed'],
-  ['with a box that would not come back', 'a = eks "A"\n', AGNOSTIC, '1 box changed · 1 approximate · 0 not changed' + BACK],
+  ['to a cloud', 'a = bigtable "A"\nb = cloudrun "B"\n', 'AWS', '2 elements changed · 1 approximate · 0 not changed'],
+  ['with nothing changed yet', 'a = s3 "A" "" "S3"\n', AGNOSTIC, '0 elements changed · 0 approximate · 1 not changed'],
+  ['with a box that would not come back', 'a = eks "A"\n', AGNOSTIC, '1 element changed · 1 approximate · 0 not changed' + BACK],
 ])
   test(`the description of the panel says what is on the screen: ${name}`, { tag: '@browsers' }, async ({ editor: e }) => {
     await openEmpty(e, text);
@@ -860,26 +860,26 @@ for (const [name, text, cloud, description] of [
 test('the description of the panel follows the answers, the language and another change', { tag: '@browsers' }, async ({ editor: e }) => {
   await openEmpty(e, 'a = ec2 "A" "" "EC2"\nb = s3 "B" "" "S3"\n');
   await change(e, AGNOSTIC);
-  await described(e, '0 boxes changed · 0 approximate · 2 not changed');
+  await described(e, '0 elements changed · 0 approximate · 2 not changed');
   await keep(e, 'B').click();
-  await described(e, '0 boxes changed · 0 approximate · 2 not changed');
+  await described(e, '0 elements changed · 0 approximate · 2 not changed');
   await anyway(e, 'A').click();
-  await described(e, '1 box changed · 1 approximate · 1 not changed' + BACK);
+  await described(e, '1 element changed · 1 approximate · 1 not changed' + BACK);
   const language = l => e.page.evaluate(l => document.querySelector(`[data-language=${l}]`).click(), l);
   await language('pt');
-  await described(e, '1 caixa mudou · 1 aproximada · 1 não mudou A volta não é exata: algumas caixas voltariam com outro tipo.');
+  await described(e, '1 elemento mudou · 1 aproximado · 1 não mudou A volta não é exata: alguns elementos voltariam com outro tipo.');
   await language('en');
   await e.page.keyboard.press('Control+z');
-  await described(e, '0 boxes changed · 0 approximate · 2 not changed');
+  await described(e, '0 elements changed · 0 approximate · 2 not changed');
   await language('pt');
-  await described(e, '0 caixas mudaram · 0 aproximadas · 2 não mudaram');
+  await described(e, '0 elementos mudaram · 0 aproximados · 2 não mudaram');
   await language('en');
   // the panel again, for the same change, and Change all
   await change(e, AGNOSTIC);
   await all(e).click();
-  await described(e, '2 boxes changed · 1 approximate · 0 not changed' + BACK);
+  await described(e, '2 elements changed · 1 approximate · 0 not changed' + BACK);
   // and for a cloud, with the panel still open
   await e.write('a = bigtable "A"\n');
   await change(e, 'AWS');
-  await described(e, '1 box changed · 1 approximate · 0 not changed');
+  await described(e, '1 element changed · 1 approximate · 0 not changed');
 });

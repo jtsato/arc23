@@ -12,7 +12,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - No change goes in without the tests passing.
 - Every fixed defect gets a test that failed before.
 - Every shortcut is a line of the table of `editor/keyboard`, which the help shows. One that the help does not show says why there. A test uses every one of them, and another fails when a file listens to the keyboard without the table knowing it.
-- Every text of the screen is in the file of each language, in `src/locales/`, with the same key. The ones that name a style or an example are in the file of the style or of the examples, by language. A new error of the core has a key too, besides the message in English. A test checks both.
+- Every text of the screen is in the file of each language, in `src/locales/`, with the same key. It says "element", in Portuguese "elemento", and never "box" or "caixa": a test checks it. The ones that name a style or an example are in the file of the style or of the examples, by language. A new error of the core has a key too, besides the message in English. A test checks both.
 - Code, comments, tests and documentation are in English.
 - Each version adds a short entry at the top of the CHANGELOG and updates the ROADMAP, and the zip has the number in its name.
 

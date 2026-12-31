@@ -78,7 +78,7 @@ test('copy and paste: names, references and what is left out', () => {
   assert.equal(Arc23.pasteBoxes('', 'a = web "A"\n', '').src, 'a = web "A"\n');
   assert.throws(
     () => Arc23.pasteBoxes(s, '// nothing', 's'),
-    e => /no boxes/.test(e.m),
+    e => /no elements/.test(e.m),
   );
 });
 
@@ -156,7 +156,7 @@ test('moving reports the block of an undefined source or destination', () => {
     assert.throws(() => Arc23.moveBox(source, id, to), error => {
       assert.strictEqual(error.key, 'error.undefined');
       assert.deepStrictEqual(error.values, { name, block });
-      assert.strictEqual(error.m, `"${name}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`);
+      assert.strictEqual(error.m, `"${name}" is not defined. Declare the element as name = type "Title", or use the name of the element, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`);
       return true;
     });
   }
@@ -217,7 +217,7 @@ root = system "Root" {
   assert.ok(error);
   assert.strictEqual(error.key, 'error.moveNameConflict');
   assert.deepStrictEqual(error.values, { target: 'api', shadow: 'root.api' });
-  assert.strictEqual(error.m, 'could not move this box: "api" is hidden by "root.api". Rename one of these boxes and try again');
+  assert.strictEqual(error.m, 'could not move this element: "api" is hidden by "root.api". Rename one of these elements and try again');
   assert.strictEqual(Arc23.parse(source).rels[0].b, 'api');
   assert.match(source, /child -> api/);
 });
@@ -236,7 +236,7 @@ root = system "Destination" {
   assert.throws(() => Arc23.moveBox(source, 'worker', 'root'), error => {
     assert.strictEqual(error.key, 'error.moveNameConflict');
     assert.deepStrictEqual(error.values, { target: 's', shadow: 'root.s' });
-    assert.strictEqual(error.m, 'could not move this box: "s" is hidden by "root.s". Rename one of these boxes and try again');
+    assert.strictEqual(error.m, 'could not move this element: "s" is hidden by "root.s". Rename one of these elements and try again');
     return true;
   });
 });

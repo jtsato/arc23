@@ -357,7 +357,7 @@ test('the box of an empty level is not dragged, and a rectangle around its middl
   await expect(title(editor)).toHaveValue('Ledger');
   // with another box, as several boxes do
   await editor.box('Entries').click({ modifiers: ['Shift'] });
-  await expect(editor.panel).toContainText('2 boxes');
+  await expect(editor.panel).toContainText('2 elements');
   await expect(chosen(editor)).toHaveCount(2);
 });
 

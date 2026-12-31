@@ -828,7 +828,7 @@ const PROOFS = {
   'Shift+Click': async e => {
     await e.select('Shop');
     await e.box('Customer').click({ ...(await e.point('Customer')), modifiers: ['Shift'] });
-    await expect(e.panel.locator('.what')).toHaveText('2 boxes');
+    await expect(e.panel.locator('.what')).toHaveText('2 elements');
   },
   'Ctrl+C': async e => {
     await e.select('Customer');
@@ -842,7 +842,7 @@ const PROOFS = {
   },
   'Ctrl+K': async e => {
     await e.page.keyboard.press('Control+k');
-    await expect(e.page.getByRole('dialog', { name: 'Find a box' })).toBeVisible();
+    await expect(e.page.getByRole('dialog', { name: 'Find an element' })).toBeVisible();
   },
   Delete: async e => {
     await e.select('Customer');
@@ -900,7 +900,7 @@ const PROOFS = {
     await m.down();
     await m.move(Math.max(p.x + p.width, q.x + q.width) + 8, Math.max(p.y + p.height, q.y + q.height) + 8, { steps: 4 });
     await m.up();
-    await expect(e.panel.locator('.what')).toHaveText('2 boxes');
+    await expect(e.panel.locator('.what')).toHaveText('2 elements');
     await e.useHand();
     const v = await viewOf(e);
     await pull(e, e.drawing, 80, 40);
@@ -1031,7 +1031,7 @@ const UNSHOWN = {
   'Ctrl+K': async e => {
     await PROOFS['Ctrl+K'](e);
     await e.page.keyboard.press('Control+k');
-    await expect(e.page.getByRole('dialog', { name: 'Find a box' })).toBeHidden();
+    await expect(e.page.getByRole('dialog', { name: 'Find an element' })).toBeHidden();
   },
   Backspace: async e => {
     await e.select('Customer');

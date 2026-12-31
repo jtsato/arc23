@@ -1,6 +1,6 @@
 import { test, expect, model, STYLES, handFrames } from '../../helpers.js';
 
-const field = e => e.page.getByRole('combobox', { name: 'Find a box in any level' }),
+const field = e => e.page.getByRole('combobox', { name: 'Find an element in any level' }),
   found = e => e.page.getByRole('option');
 
 for (const style of STYLES)
@@ -63,7 +63,7 @@ test('cancel search from code only leaves a fitted drawing and preserves selecti
 
 test('arrow keys, same level, click and nothing found', async ({ editor }) => {
   await editor.open(model('store'));
-  await editor.button('Find a box').click();
+  await editor.button('Find an element').click();
   await field(editor).fill('order');
   expect(await found(editor).count()).toBeGreaterThan(2);
   const s = () => editor.page.getByRole('option', { selected: true }).innerText(),
@@ -73,7 +73,7 @@ test('arrow keys, same level, click and nothing found', async ({ editor }) => {
   await editor.page.keyboard.press('ArrowUp');
   expect(await s()).toBe(a);
   await field(editor).fill('xyz');
-  await expect(editor.page.getByRole('dialog')).toContainText('No box with that name.');
+  await expect(editor.page.getByRole('dialog')).toContainText('No element with that name.');
   await editor.page.keyboard.press('Enter');
   await expect(field(editor)).toBeVisible();
   await field(editor).fill('customer');

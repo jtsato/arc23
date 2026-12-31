@@ -223,7 +223,7 @@ test('with anything selected, nothing moves: not even under the mouse', async ({
   await editor.select('C');
   await nothingMoves();
   await editor.box('A').click({ ...(await editor.point('A')), modifiers: ['Shift'] });
-  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 elements');
   await nothingMoves();
   await editor.page.keyboard.press('Escape');
   await editor.selectArrow('a', 'b');

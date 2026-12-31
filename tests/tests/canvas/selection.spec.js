@@ -48,15 +48,15 @@ test('Shift and click adds and removes', async ({ editor }) => {
   await editor.useSelect();
   await click(editor, 'Shop');
   await click(editor, 'Customer', ['Shift']);
-  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 elements');
   await expect(outlined(editor)).toHaveCount(2);
   await click(editor, 'Other', ['Shift']);
-  await expect(editor.panel.locator('.what')).toHaveText('3 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('3 elements');
   expect((await editor.panel.locator('.what').boundingBox()).height).toBeGreaterThan(10);
   await click(editor, 'Shop', ['Shift']);
   await click(editor, 'Other', ['Shift']);
   // one box: the word is only for screen readers
-  await expect(editor.panel.locator('.what')).toHaveText('Box');
+  await expect(editor.panel.locator('.what')).toHaveText('Element');
   expect((await editor.panel.locator('.what').boundingBox()).height).toBeLessThanOrEqual(1);
   // the title is the same for a box, a connection and several boxes
   await expect(editor.panel.getByRole('heading')).toHaveText('Properties');
@@ -79,7 +79,7 @@ test('a rectangle on the background selects what is inside it; with the hand, it
   await lasso(editor, p, q, false);
   await expect(editor.drawing.locator('.lasso')).toHaveCount(1);
   await editor.page.mouse.up();
-  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 elements');
   await expect(editor.drawing.locator('.lasso')).toHaveCount(0);
   expect(await v()).toBe(v0);
   // Esc in the middle cancels; in a place without boxes, it clears the selection
@@ -87,7 +87,7 @@ test('a rectangle on the background selects what is inside it; with the hand, it
   await press(editor, 'Escape');
   await expect(editor.drawing.locator('.lasso')).toHaveCount(0);
   await editor.page.mouse.up();
-  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 elements');
   const m = await editor.drawing.boundingBox(),
     farAway = [m.x + m.width - 60, m.y + m.height - 160];
   await lasso(editor, farAway, [farAway[0] - 60, farAway[1] - 40]);
@@ -106,7 +106,7 @@ test('deleting several at once, and a single Undo brings everything back', async
   await click(editor, 'API');
   await click(editor, 'Database', ['Shift']);
   await press(editor, 'Delete');
-  await expect(editor.toast).toContainText('2 boxes deleted');
+  await expect(editor.toast).toContainText('2 elements deleted');
   expect(await editor.lines(/api|db|rules|repo/)).toEqual([]);
   expect(await editor.lines(/site/)).toEqual(['site = web "Site"', 'user -> shop.site "Uses the"']);
   await press(editor, 'Control+z');
@@ -122,7 +122,7 @@ test('copying takes the contents and only the connections between the selected b
   await click(editor, 'API');
   await click(editor, 'Database', ['Shift']);
   await press(editor, 'Control+c');
-  await expect(editor.toast).toContainText('2 boxes copied');
+  await expect(editor.toast).toContainText('2 elements copied');
   expect(await clipboard(editor)).toBe(
     'api = service "API" "Receives" "Java" {\n  rules = rules "Rules"\n  repo = repository "Data"\n\n  rules -> repo "Reads"\n  repo -> db "Writes to the"\n}\ndb = database "Database"\n\napi.repo -> db "Looks up in the"\n',
   );
@@ -142,8 +142,8 @@ test('pasting in the same level makes copies with another name and leaves them s
   await click(editor, 'Database', ['Shift']);
   await press(editor, 'Control+c');
   await press(editor, 'Control+v');
-  await expect(editor.toast).toContainText('2 boxes pasted');
-  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
+  await expect(editor.toast).toContainText('2 elements pasted');
+  await expect(editor.panel.locator('.what')).toHaveText('2 elements');
   await expect(editor.status).not.toHaveClass(/error/);
   const L = await editor.lines();
   for (const l of [
@@ -179,7 +179,7 @@ test('pasting in another diagram and inside an empty box', async ({ editor }) =>
     await editor.page.evaluate(() => document.activeElement.blur());
     await press(editor, 'Control+v');
     if (fits) break;
-    await expect(editor.toast).toContainText('A Component takes no boxes inside. Nothing was changed.');
+    await expect(editor.toast).toContainText('A Component takes no elements inside. Nothing was changed.');
     expect(await editor.text()).toBe(base);
   }
   await expect(editor.toast).toContainText('1 person or external system went to the Overview');
@@ -209,7 +209,7 @@ test('pasting something that is not a model only shows a message', async ({ edit
   for (const t of ['https://example.com', 'just some sentence', '// only a comment']) {
     await setClipboard(editor, t);
     await press(editor, 'Control+v');
-    await expect(editor.toast).toHaveText('The clipboard does not have boxes of a model.');
+    await expect(editor.toast).toHaveText('The clipboard does not have elements of a model.');
     expect(await editor.text()).toBe(S);
   }
 });
@@ -221,7 +221,7 @@ test('Copy and Delete buttons of the panel', async ({ editor }) => {
   await click(editor, 'Other');
   await click(editor, 'Customer', ['Shift']);
   await editor.panel.getByRole('button', { name: 'Copy' }).click();
-  await expect(editor.toast).toContainText('2 boxes copied');
+  await expect(editor.toast).toContainText('2 elements copied');
   expect(await clipboard(editor)).toBe('user = person "Customer"\nother = system "Other"\n');
   await editor.panel.getByRole('button', { name: 'Delete' }).click();
   expect(await editor.lines(/user|other/)).toEqual([]);

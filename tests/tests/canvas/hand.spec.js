@@ -279,8 +279,8 @@ const inUse = page =>
   page.locator('#toolbar [data-tool][aria-pressed=true]').evaluateAll(l => l.map(b => b.dataset.tool));
 
 for (const [locale, name, description] of [
-  ['en-US', 'Select', /^Select and move boxes/],
-  ['pt-BR', 'Selecionar', /^Seleciona e move caixas/],
+  ['en-US', 'Select', /^Select and move elements/],
+  ['pt-BR', 'Selecionar', /^Seleciona e move elementos/],
 ])
   for (const look of ['light', 'dark', 'forced colors'])
     test.describe(`${locale}, ${look}`, () => {

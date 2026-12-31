@@ -46,7 +46,7 @@ test.describe('with the finger', () => {
     await page.mouse.move(x + width - 4, y + height * 0.9, { steps: 5 });
     await page.mouse.up();
     await editor.panel.getByRole('button', { name: 'Copy' }).tap();
-    await said({ en: 'boxes copied. Paste them in the code of another diagram.', pt: 'caixas copiadas. Cole no código de outro diagrama.' });
+    await said({ en: 'elements copied. Paste them in the code of another diagram.', pt: 'elementos copiados. Cole no código de outro diagrama.' });
     await editor.panel.getByRole('button', { name: 'Delete' }).tap();
     await said(undo);
   });
@@ -59,11 +59,11 @@ test.describe('with the finger', () => {
     const gestures = page.locator('#shortcuts-list section').first();
     await expect(page.locator('#shortcuts-list h3')).toHaveText(['Gestures', 'Tools', 'Editing', 'Navigation', 'File']);
     await expect(gestures.locator('p')).toHaveText([
-      'Open a box with something inside, with the handTap',
-      'Open the properties of a box or an arrow, with SelectTap',
-      'Open a box, even emptyDouble tap',
+      'Open an element with something inside, with the handTap',
+      'Open the properties of an element or an arrow, with SelectTap',
+      'Open an element, even emptyDouble tap',
       'See the name of a button of the toolbarHold',
-      'Move the screen with the hand; with Select, move a box or select severalDrag',
+      'Move the screen with the hand; with Select, move an element or select severalDrag',
       'Zoom in or outPinch',
     ]);
     await setLanguage(page, 'pt');

@@ -11,7 +11,7 @@
     const bare = s.replace(/"[^"]*"/g, '""');
     if (/[“”]/.test(bare)) fail('error.curlyQuotes', 'write straight quotes, like "text", and not curly ones');
     if (bare === '{') fail('error.braceAlone', '{ goes at the end of the line that it opens, as in store = system "Store" { or metadata {, and not on a line of its own');
-    if (bare.includes('}')) fail('error.braceClose', 'write the } that closes a box alone on its line');
+    if (bare.includes('}')) fail('error.braceClose', 'write the } that closes an element alone on its line');
     if (/^metadata$/i.test(s))
       fail('error.metadataOpen', 'write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line');
     if (/->|<-|--|=>|[←→⇒]/.test(bare))
@@ -20,14 +20,14 @@
     if (name !== undefined && !/^[A-Za-z]\w*$/.test(name))
       fail('error.boxName', `"${name}" cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces`, { name });
     if (name !== undefined)
-      fail('error.boxLine', 'write a box as name = type "Title" "Description" "Technology", with { at the end if it has something inside');
+      fail('error.boxLine', 'write an element as name = type "Title" "Description" "Technology", with { at the end if it has something inside');
     if (/^title\b/i.test(s)) fail('error.titleLine', 'write the title as title "Name of the diagram"');
     if (/^direction(\s|$)/i.test(s)) fail('error.directionLine', 'write direction horizontal or direction vertical');
     if (/(^|\s)(above|below|right-of|left-of|own-column|own-row)(\s|$)/i.test(bare))
-      fail('error.hintLine', 'write a position as box below other, with above, below, right-of or left-of, then own-column or own-row if needed');
+      fail('error.hintLine', 'write a position as element below other, with above, below, right-of or left-of, then own-column or own-row if needed');
     fail(
       'error.unreadable',
-      'could not read this line. Write a box (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, metadata, } or a // comment',
+      'could not read this line. Write an element (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, metadata, } or a // comment',
     );
   }
 
@@ -112,18 +112,18 @@
       }
       const scope = stack.length ? stack[stack.length - 1] : '';
       if (s === '}') {
-        if (!stack.length) fail('error.extraBrace', 'this } closes nothing. Remove it, or write { at the end of the line of the box');
+        if (!stack.length) fail('error.extraBrace', 'this } closes nothing. Remove it, or write { at the end of the line of the element');
         nodes.get(stack.pop()).endIndex = i;
         return;
       }
       if (/^metadata\s*[=:]?\s*\{/i.test(s)) {
         if (!/^metadata\s*\{$/.test(s))
           fail('error.metadataOpen', 'write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line');
-        if (!scope) fail('error.metadataOutside', 'metadata goes inside a box: write it between the { } of a box');
+        if (!scope) fail('error.metadataOutside', 'metadata goes inside an element: write it between the { } of an element');
         metadataOf = nodes.get(scope);
         if (metadataOf.metadataBlock) {
           const line = metadataOf.metadataBlock.start + 1;
-          fail('error.metadataTwice', `this box already has a metadata block, on line ${line}. Keep all the keys in that one`, { line });
+          fail('error.metadataTwice', `this element already has a metadata block, on line ${line}. Keep all the keys in that one`, { line });
         }
         metadataOf.metadataBlock = { start: i, end: i, lines: new Map() };
         return;
@@ -146,7 +146,7 @@
           });
         if (nodes.has(id)) {
           const line = nodes.get(id).lineIndex + 1;
-          fail('error.duplicateName', `"${m[1]}" already names a box at this level, on line ${line}. Give this one another name`, { name: m[1], line });
+          fail('error.duplicateName', `"${m[1]}" already names an element at this level, on line ${line}. Give this one another name`, { name: m[1], line });
         }
         const { name: product, fullName: full } = PRODUCTS[kind] || {};
         nodes.set(id, {
@@ -226,7 +226,7 @@
         };
       throw {
         line,
-        m: `"${refTo}" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`,
+        m: `"${refTo}" is not defined. Declare the element as name = type "Title", or use the name of the element, not its title, with the same capitals and, if needed, its path, like store.api. Block: "${block}"`,
         key: 'error.undefined',
         values: { name: refTo, block },
       };
@@ -244,13 +244,13 @@
         },
         outer = i => parentId(i) !== d.scope;
       if (x === y || ys.includes(x))
-        fail('error.relativeSelf', `"${d.x}" cannot be placed relative to itself. Name another box after the side`, { name: d.x });
+        fail('error.relativeSelf', `"${d.x}" cannot be placed relative to itself. Name another element after the side`, { name: d.x });
       for (const i of [x, y, ...ys])
         if (!shownAt(i, d.scope))
           fail('error.hintLevel', `"${i}" is not shown at this level. Write the hint at its own level`, { name: i });
       const out = !outer(x) && [y, ...ys].find(outer);
       if (out)
-        fail('error.innerOuter', `"${d.x}" is inside the frame and cannot be placed by "${out}", outside it. Name a box inside, or move "${out}" instead`, {
+        fail('error.innerOuter', `"${d.x}" is inside the frame and cannot be placed by "${out}", outside it. Name an element inside, or move "${out}" instead`, {
           name: d.x,
           other: out,
         });
@@ -263,7 +263,7 @@
             name: d.x,
             line: first,
           });
-        fail('error.hintTwice', `"${d.x}" already has a hint on line ${first}. Keep one, with its boxes separated by commas`, {
+        fail('error.hintTwice', `"${d.x}" already has a hint on line ${first}. Keep one, with its elements separated by commas`, {
           name: d.x,
           line: first,
         });

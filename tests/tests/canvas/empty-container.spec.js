@@ -127,7 +127,7 @@ p -> s.api "Asks"
   await go(page, 's');
   // it would put a box in a component
   const refused = await onto(editor, 'Box', 'API');
-  expect(refused.message).toContain('A Component takes no boxes inside');
+  expect(refused.message).toContain('A Component takes no elements inside');
   expect(refused.marks).toBe(0);
   expect(await editor.text()).toBe(text);
   expect((await onto(editor, 'Buyer', 'API')).message).not.toContain('enters “API”');

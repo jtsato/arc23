@@ -87,7 +87,7 @@ test('ends that are not allowed: the same box and both outside', async ({ editor
     await editor.drag(editor.drawing.locator('.handle[data-end=b]'), b.x + b.width / 2, b.y + b.height / 2, () =>
       editor.toast.innerText(),
     ),
-  ).toBe('An arrow needs two different boxes.');
+  ).toBe('An arrow needs two different elements.');
   b = await editor.box('Payment').boundingBox();
   // the box may be behind the panel: uses the list, which does not offer it
   await expect(editor.panel.getByLabel('From').getByRole('option', { name: 'Payment' })).toHaveCount(0);

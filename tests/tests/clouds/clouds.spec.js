@@ -1465,8 +1465,8 @@ for (const [locale, web, mobile] of [
 
 // the two choices of a cloud say what each one changes: the types that the toolbar offers, or the drawing
 for (const [language, button, title, menu, generic] of [
-  ['en', 'Toolbar types: ', 'Types for new boxes', 'Change the cloud of the drawing', 'Cloud-agnostic'],
-  ['pt', 'Tipos da barra: ', 'Tipos para novas caixas', 'Trocar a nuvem do desenho', 'Agnóstico de nuvem'],
+  ['en', 'Toolbar types: ', 'Types for new elements', 'Change the cloud of the drawing', 'Cloud-agnostic'],
+  ['pt', 'Tipos da barra: ', 'Tipos para novos elementos', 'Trocar a nuvem do desenho', 'Agnóstico de nuvem'],
 ])
   test.describe(`the names of the two choices of a cloud, in ${language}`, () => {
     for (const [width, height] of [

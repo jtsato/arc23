@@ -104,7 +104,7 @@ test('the arrow keys and the search go through the frame, to where each box is d
   await editor.page.keyboard.press('ArrowDown');
   expect(await focused()).toBe('Online Store');
   await editor.page.keyboard.press('Control+k');
-  await editor.page.getByRole('combobox', { name: 'Find a box in any level' }).fill('card issuer');
+  await editor.page.getByRole('combobox', { name: 'Find an element in any level' }).fill('card issuer');
   await editor.page.keyboard.press('Enter');
   await expect(editor.drawing.locator('#overlay rect[stroke="#e8590c"]')).toHaveCount(2);
   const b = await editor.box('Card Issuer').boundingBox(),

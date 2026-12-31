@@ -8,7 +8,7 @@ Architecture diagrams in levels, from a text file. Draw in the browser, keep the
 
 ![Containers of an e-commerce platform in the C4 style](src/example/c4/ecommerce/ecommerce.svg)
 
-- **Text and diagram together.** Drag a box and the text changes. Change the text and the diagram follows.
+- **Text and diagram together.** Drag an element and the text changes. Change the text and the diagram follows.
 - **Levels, as in the [C4 model](https://c4model.com).** Context, containers and components come from the same model.
 - **Three styles, each one light or dark.** Sketch, C4 Model and C4 Model Classic, without changing the model.
 - **Made for Git.** The model is an `.arc` file, easy to review in a pull request.
@@ -31,7 +31,7 @@ There is no `npm install`, account or server. To update, replace the folder with
 
 1. Open `arc23/editor.html` in the browser. It starts with an example, and the menu has three others.
 2. In the menu, at the top left, choose **New**.
-3. Click a type in the toolbar to add a box, and write its name.
+3. Click a type in the toolbar to add an element, and write its name.
 4. Click **Connect**, then the source and the target, and complete the sentence.
 5. Press `Ctrl+S` to download the model as `architecture.arc`.
 6. Generate the images:
@@ -40,7 +40,7 @@ There is no `npm install`, account or server. To update, replace the folder with
 node arc23/cli.js architecture.arc diagrams --style c4
 ```
 
-The `diagrams` folder gets one SVG per level: `overview.svg` and one more for each box that has something inside.
+The `diagrams` folder gets one SVG per level: `overview.svg` and one more for each element that has something inside.
 
 ## The model
 
@@ -61,10 +61,10 @@ store = system "Store" "Sells online" {
 customer -> store.api "Places orders using the" "JSON/HTTPS"
 ```
 
-- **Box:** `name = kind "Title" "Description" "Technology"`. What goes between braces is inside it.
+- **Element:** `name = kind "Title" "Description" "Technology"`. What goes between braces is inside it.
 - **Arrow:** `source -> target "Sentence" "Protocol"`. Use `-->` for an asynchronous message.
 
-Write the sentence to be read with the two boxes: "API **reads and writes orders in the** Database".
+Write the sentence to be read with the two elements: "API **reads and writes orders in the** Database".
 
 The complete language and the list of kinds are in the [manual of the language](src/LANGUAGE.md). To turn a picture of an architecture into a model, paste the [version for an AI](src/LANGUAGE-AI.md) and the picture into an AI.
 
@@ -73,10 +73,10 @@ The complete language and the list of kinds are in the [manual of the language](
 | To | Do this |
 | --- | --- |
 | Move around | Drag the screen with the hand (`H`), with the space bar held or with the right button. On touch, the editor opens with the hand |
-| Open a level, and go back | Click the box. `Esc` goes back |
+| Open a level, and go back | Click the element. `Esc` goes back |
 | Edit or move | Turn **Select** on, then click or drag |
-| Move a box to another system | Right click, **Move to…** |
-| Find a box | `Ctrl+K` |
+| Move an element to another system | Right click, **Move to…** |
+| Find an element | `Ctrl+K` |
 | Write the model | Choose drawing, drawing and code, or code only in the top bar; `Ctrl+B` switches the code on or off, `Ctrl+Space` lists what fits at the cursor, `Tab` indents (`Esc`, then `Tab`, leaves the code) and `Shift+Alt+F` formats it |
 | Take the drawing elsewhere | **Menu > Export**: PNG image, Excalidraw or draw.io |
 

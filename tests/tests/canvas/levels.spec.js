@@ -47,7 +47,7 @@ test('every way of entering takes the same two stages', { tag: '@browsers' }, as
     },
     'the address': () => page.evaluate(() => (location.hash = '#n-store')),
     'the search': async () => {
-      await editor.button('Find a box').click();
+      await editor.button('Find an element').click();
       await page.keyboard.type('Cache');
       await page.keyboard.press('Enter');
     },
@@ -81,7 +81,7 @@ test('entering several levels at once goes into the box that holds the target', 
 });
 
 const find = async (editor, title) => {
-  await editor.button('Find a box').click();
+  await editor.button('Find an element').click();
   await editor.page.keyboard.type(title);
   await editor.page.keyboard.press('Enter');
 };
@@ -268,7 +268,7 @@ test('the change of stage does not look like a stop', async ({ editor }, info) =
     [
       'entering by the search',
       async () => {
-        await editor.button('Find a box').click();
+        await editor.button('Find an element').click();
         await editor.page.keyboard.type('Cache');
         await editor.page.keyboard.press('Enter');
       },

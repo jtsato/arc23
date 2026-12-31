@@ -25,7 +25,7 @@ test('Auto-arrange edits only this level immediately and a single undo restores 
   await editor.enter('Application');
   await editor.button('Auto-arrange').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(editor.toast).toContainText('Boxes arranged');
+  await expect(editor.toast).toContainText('Elements arranged');
   const after = await editor.text();
   expect(after).toContain('direction vertical // keep this note\n  jobs below api // manual');
   expect(after).toContain('direction : "north"');

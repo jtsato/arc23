@@ -152,7 +152,7 @@ const DEEP = `s = system "Shop" {
   }
 }
 `;
-const refusal = 'A Component takes no boxes inside';
+const refusal = 'A Component takes no elements inside';
 
 test('a component opens to be connected, and the toolbar and paste add nothing inside it', { tag: '@browsers' }, async ({ editor }) => {
   const { page } = editor;
@@ -165,7 +165,7 @@ test('a component opens to be connected, and the toolbar and paste add nothing i
   expect(await editor.text()).toBe(DEEP);
   await setLanguage(page, 'pt');
   await page.locator('#toolbar [data-kind=database]').click();
-  await expect(editor.toast).toContainText('Um Componente não recebe caixas dentro dele');
+  await expect(editor.toast).toContainText('Um Componente não recebe elementos dentro dele');
   await setLanguage(page, 'en');
   const paste = text =>
     page.evaluate(text => {

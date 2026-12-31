@@ -57,7 +57,7 @@ const add = async (editor, ...titles) => {
     await editor.enter('Shop');
     await editor.select(titles[0]);
     await add(editor, ...titles.slice(1));
-    await expect(editor.panel.locator('.what')).toHaveText(`${titles.length} boxes`);
+    await expect(editor.panel.locator('.what')).toHaveText(`${titles.length} elements`);
   },
   // by the code of the page, as after undo the panel is closed and a click soon after another is a double one
   choose = (page, ...titles) =>
@@ -84,8 +84,8 @@ test('the values of several boxes show together, and typing over "Several values
   await expect(named(editor, 'Delete')).toBeVisible();
 
   expect(await names(editor)).toEqual(['squad: Several values', 'tier: 1', 'tags: pci, critical']);
-  await expect(named(editor, 'tier: 1')).toHaveAccessibleDescription('in 2 of 3 boxes');
-  await expect(named(editor, 'tags: pci, critical')).toHaveAccessibleDescription('in 1 of 3 boxes');
+  await expect(named(editor, 'tier: 1')).toHaveAccessibleDescription('in 2 of 3 elements');
+  await expect(named(editor, 'tags: pci, critical')).toHaveAccessibleDescription('in 1 of 3 elements');
   await expect(named(editor, 'squad: Several values')).toHaveAccessibleDescription('');
 
   await named(editor, 'Edit squad').click();
@@ -169,7 +169,7 @@ test('"Several values" changes nothing when it is only opened, passed through, c
 test('a key missing in some boxes goes to all when its values change, and only then', async ({ editor }) => {
   await open(editor, TEXT, 'API', 'Database', 'Site');
   await named(editor, 'Edit tier').click();
-  await expect(note(editor)).toHaveText('in 2 of 3 boxes');
+  await expect(note(editor)).toHaveText('in 2 of 3 elements');
   await expect(value(editor)).toHaveValue('1');
   await key(editor, 'Tab');
   expect(await editor.text()).toBe(TEXT);
@@ -286,7 +286,7 @@ test('a key that is typed goes to the boxes it was typed for when the selection 
   await named(editor, 'Edit squad').click();
   await field(editor, 'Key').fill('team');
   await add(editor, 'Site');
-  await expect(editor.panel.locator('.what')).toHaveText('3 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('3 elements');
   expect(await editor.page.evaluate(() => Arc23.editor.source.value)).toBe(TEXT.replaceAll('squad:', 'team:'));
   await expect(editor.panel.locator('.metadata-edit')).toHaveCount(0);
 
@@ -303,7 +303,7 @@ test('a key that is typed goes to the boxes it was typed for when the selection 
 test('up and down move a key in all the boxes when they have the same keys in the same order, and are off with the reason when not', { tag: '@browsers' }, async ({ editor }) => {
   await open(editor, EQUAL, 'API', 'Database');
   const order = async () => (await data(editor, 'API', 'Database')).map(m => Object.keys(m).join(' ')),
-    why = 'The order changes only when all the boxes have the same keys in the same order',
+    why = 'The order changes only when all the elements have the same keys in the same order',
     down = named(editor, 'Move squad down');
   await expect(named(editor, 'Move squad up')).toHaveAttribute('aria-disabled', 'true');
   await expect(named(editor, 'Move squad up')).toHaveAttribute('title', 'Move squad up');
@@ -348,7 +348,7 @@ test('a box and the one around it, and people and external systems, are written 
     set = ['shop', 'shop.api', 'user', 'bank', 'shop.db'];
   await editor.open(text);
   await choose(editor.page, ...set);
-  await expect(editor.panel.locator('.what')).toHaveText('5 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('5 elements');
   expect(await names(editor)).toEqual(['tier: Several values', 'squad: Several values', 'tags: pci, critical']);
   await named(editor, 'Edit tier').click();
   await value(editor).fill('3');
@@ -381,8 +381,8 @@ test('with only the keyboard, from the drawing to the values of two boxes and ba
 });
 
 for (const [locale, words] of [
-  ['en-US', { several: 'Several values', some: 'in 1 of 2 boxes', edit: 'Edit squad', drop: 'Delete tags', twice: '"tier" is already on line', why: 'The order changes only' }],
-  ['pt-BR', { several: 'Vários valores', some: 'em 1 de 2 caixas', edit: 'Editar squad', drop: 'Excluir tags', twice: '"tier" já está na linha', why: 'A ordem só muda' }],
+  ['en-US', { several: 'Several values', some: 'in 1 of 2 elements', edit: 'Edit squad', drop: 'Delete tags', twice: '"tier" is already on line', why: 'The order changes only' }],
+  ['pt-BR', { several: 'Vários valores', some: 'em 1 de 2 elementos', edit: 'Editar squad', drop: 'Excluir tags', twice: '"tier" já está na linha', why: 'A ordem só muda' }],
 ])
   for (const theme of ['light', 'dark'])
     for (const width of [1440, 390])

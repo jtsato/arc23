@@ -29,11 +29,11 @@ th { background: var(--soft); }
 <body>
 <main>
 <h1 id="the-arc23-language">The Arc23 language</h1>
-<p>A model is a text file, <code>.arc</code>, with one element on each line. The editor draws it as you type, and <code>node cli.js</code> draws it from the command line. For an AI to write it, there is a <a href="LANGUAGE-AI.md">short version</a>.</p>
+<p>A model is a text file, <code>.arc</code>, with one statement on each line. The editor draws it as you type, and <code>node cli.js</code> draws it from the command line. For an AI to write it, there is a <a href="LANGUAGE-AI.md">short version</a>.</p>
 <nav aria-label="Contents">
 <ul>
 <li><a href="#a-first-model">A first model</a></li>
-<li><a href="#boxes">Boxes</a></li>
+<li><a href="#elements">Elements</a></li>
 <li><a href="#connections">Connections</a></li>
 <li><a href="#names-and-paths">Names and paths</a></li>
 <li><a href="#two-or-more-systems">Two or more systems</a></li>
@@ -68,15 +68,15 @@ store = system &quot;Store&quot; {
 }
 
 customer -&gt; store.site &quot;Buys in&quot;</code></pre>
-<h2 id="boxes">Boxes</h2>
-<p>A box is written as <code>name = type &quot;Title&quot; &quot;Description&quot; &quot;Technology&quot;</code>.</p>
+<h2 id="elements">Elements</h2>
+<p>An element is written as <code>name = type &quot;Title&quot; &quot;Description&quot; &quot;Technology&quot;</code>.</p>
 <ul>
-<li>The <strong>name</strong> is how the rest of the model reaches the box. It starts with a letter and takes letters, digits and <code>_</code>, without spaces or accents.</li>
-<li>The <strong>type</strong> is one of the <a href="#types">list below</a>. It gives the box its color, shape and icon.</li>
+<li>The <strong>name</strong> is how the rest of the model reaches the element. It starts with a letter and takes letters, digits and <code>_</code>, without spaces or accents.</li>
+<li>The <strong>type</strong> is one of the <a href="#types">list below</a>. It gives the element its color, shape and icon.</li>
 <li>The <strong>title</strong> is required. The description and the technology are optional. A text goes between straight quotes and cannot contain a quote.</li>
 <li>A type of a cloud already puts the name of the product in the technology. What you write is added to it.</li>
 </ul>
-<p>A box with something inside ends its line with <code>{</code>, and <code>}</code> alone on a line closes it. Each of these boxes is a level of its own in the drawing. Boxes can be inside boxes at any depth.</p>
+<p>An element with something inside ends its line with <code>{</code>, and <code>}</code> alone on a line closes it. Each of these elements is a level of its own in the drawing. Elements can be inside elements at any depth.</p>
 <pre><code>store = system &quot;Store&quot; {
   api = service &quot;Order API&quot; {
     orders = api &quot;Orders&quot;
@@ -85,7 +85,7 @@ customer -&gt; store.site &quot;Buys in&quot;</code></pre>
   }
 }</code></pre>
 <h2 id="connections">Connections</h2>
-<p><code>from -&gt; to &quot;Sentence&quot; &quot;Protocol&quot;</code> is a direct call, and <code>from --&gt; to</code> is an asynchronous message, drawn dashed. The sentence and the protocol are optional. Both ends are names of boxes.</p>
+<p><code>from -&gt; to &quot;Sentence&quot; &quot;Protocol&quot;</code> is a direct call, and <code>from --&gt; to</code> is an asynchronous message, drawn dashed. The sentence and the protocol are optional. Both ends are names of elements.</p>
 <pre><code>api = service &quot;Order API&quot;
 events = queue &quot;Order Events&quot;
 mail = worker &quot;Mailer&quot;
@@ -93,8 +93,8 @@ mail = worker &quot;Mailer&quot;
 api --&gt; events &quot;Publishes to&quot;
 mail -&gt; events &quot;Reads from&quot; &quot;AMQP&quot;</code></pre>
 <h2 id="names-and-paths">Names and paths</h2>
-<p>Two boxes of the same level cannot share a name, but boxes inside different boxes can. A name is looked up in the block where the line is written, then in each outer block up to the top. For a path, the first segment is looked up once in the nearest block; the rest must be inside that box. A name inside a block hides the same name outside it; to use the outer box, write the arrow at the top of the file or rename one of the boxes. Autocomplete shows boxes reachable from the line with their titles and a valid name or path; it omits boxes for which no path works from that block. For a position, it offers only the boxes that the position accepts.</p>
-<p>When drawing an arrow or changing its end, the editor uses a valid path from the line's block. If there is none, it writes the arrow at the top, with full paths, keeping its sentence, technology and arrow type. Moving a box preserves references with paths and can move a connection to the top level; it refuses the move if a reference inside the moved block cannot name its target. Renaming similarly refuses if a connection or position cannot name its target after the rename. A position is refused if one of its boxes has no path from that level. In these refusals the text stays unchanged and the message identifies the conflicting names and asks for one to be renamed. Pasting chooses free names for the pasted boxes when necessary to avoid hiding existing references. If a pasted box would hide a name needed by a reference, the editor can give that pasted box a free name as well.</p>
+<p>Two elements of the same level cannot share a name, but elements inside different elements can. A name is looked up in the block where the line is written, then in each outer block up to the top. For a path, the first segment is looked up once in the nearest block; the rest must be inside that element. A name inside a block hides the same name outside it; to use the outer element, write the arrow at the top of the file or rename one of the elements. Autocomplete shows elements reachable from the line with their titles and a valid name or path; it omits elements for which no path works from that block. For a position, it offers only the elements that the position accepts.</p>
+<p>When drawing an arrow or changing its end, the editor uses a valid path from the line's block. If there is none, it writes the arrow at the top, with full paths, keeping its sentence, technology and arrow type. Moving an element preserves references with paths and can move a connection to the top level; it refuses the move if a reference inside the moved block cannot name its target. Renaming similarly refuses if a connection or position cannot name its target after the rename. A position is refused if one of its elements has no path from that level. In these refusals the text stays unchanged and the message identifies the conflicting names and asks for one to be renamed. Pasting chooses free names for the pasted elements when necessary to avoid hiding existing references. If a pasted element would hide a name needed by a reference, the editor can give that pasted element a free name as well.</p>
 <pre><code>store = system &quot;Store&quot; {
   api = service &quot;Store API&quot;
 }
@@ -104,7 +104,7 @@ billing = system &quot;Billing&quot; {
 
 store.api -&gt; billing.api &quot;Charges through&quot; &quot;HTTPS&quot;</code></pre>
 <h2 id="two-or-more-systems">Two or more systems</h2>
-<p>With two or more <code>system</code> at the top, the first level is a system landscape: a frame shows by itself around what belongs to the company, with the title of the drawing. Nothing is written for it. Inside are the systems, who works in the company, <code>staff</code>, and any other box written at the top, such as a queue that the systems share. A <code>person</code> and an <code>external</code> stay outside. With one system there is no frame, and <code>staff</code> looks like a <code>person</code>.</p>
+<p>With two or more <code>system</code> at the top, the first level is a system landscape: a frame shows by itself around what belongs to the company, with the title of the drawing. Nothing is written for it. Inside are the systems, who works in the company, <code>staff</code>, and any other element written at the top, such as a queue that the systems share. A <code>person</code> and an <code>external</code> stay outside. With one system there is no frame, and <code>staff</code> looks like a <code>person</code>.</p>
 <pre><code>title &quot;Bookshop&quot;
 
 reader = person &quot;Reader&quot;
@@ -118,12 +118,12 @@ agent -&gt; store &quot;Looks up orders in the&quot;
 store -&gt; stock &quot;Reserves books in the&quot;
 store -&gt; bank &quot;Charges through the&quot;</code></pre>
 <h2 id="positions">Positions</h2>
-<p>Boxes arrange themselves. A position line changes where one box goes in relation to another: <code>box below other</code>, with <code>above</code>, <code>below</code>, <code>left-of</code> or <code>right-of</code>.</p>
+<p>Elements arrange themselves. A position line changes where one element goes in relation to another: <code>element below other</code>, with <code>above</code>, <code>below</code>, <code>left-of</code> or <code>right-of</code>.</p>
 <ul>
-<li>With more boxes after the side, separated by commas, the box lines up with the first and clears all of them.</li>
-<li>At the end of the line, <code>own-column</code> (with <code>above</code> and <code>below</code>) or <code>own-row</code> (with <code>left-of</code> and <code>right-of</code>) gives the box a column or a row of its own.</li>
-<li>A position belongs to the level where it is written. Each box takes one of them there, and they must not contradict each other.</li>
-<li>Inside a box, a position can also move a box shown outside the frame, one linked to something inside. An inner box cannot be placed by an outer one.</li>
+<li>With more elements after the side, separated by commas, the element lines up with the first and clears all of them.</li>
+<li>At the end of the line, <code>own-column</code> (with <code>above</code> and <code>below</code>) or <code>own-row</code> (with <code>left-of</code> and <code>right-of</code>) gives the element a column or a row of its own.</li>
+<li>A position belongs to the level where it is written. Each element takes one of them there, and they must not contradict each other.</li>
+<li>Inside an element, a position can also move an element shown outside the frame, one linked to something inside. An inner element cannot be placed by an outer one.</li>
 <li>In the frame of the company, which shows by itself, it can: <code>store below reader</code> puts the reader above the store, outside the frame.</li>
 </ul>
 <pre><code>store = system &quot;Store&quot; {
@@ -149,7 +149,7 @@ site = web &quot;Site&quot;
 api = service &quot;API&quot;
 site -&gt; api &quot;Calls&quot;</code></pre>
 <h2 id="metadata">Metadata</h2>
-<p>A box can keep information for other programs to read, such as a team, an owner or a cost, in a <code>metadata</code> block. Each line is <code>key: &quot;value&quot;</code>. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.</p>
+<p>An element can keep information for other programs to read, such as a team, an owner or a cost, in a <code>metadata</code> block. Each line is <code>key: &quot;value&quot;</code>. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each element. Properties do not change the drawing.</p>
 <pre><code>api = cloudrun &quot;Payments API&quot; {
   metadata {
     squad: &quot;Payments&quot;
@@ -166,21 +166,21 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <thead><tr><th>Word</th><th>Written as</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td><code>title</code></td><td><code>title &quot;Store&quot;</code></td><td>The name of the diagram</td></tr>
-<tr><td><code>=</code></td><td><code>api = cloudrun &quot;Orders&quot;</code></td><td>Declares a box: name = type &quot;Title&quot;</td></tr>
-<tr><td><code>{</code></td><td><code>store = system &quot;Store&quot; {</code></td><td>Opens a box that has something inside, at the end of its line</td></tr>
-<tr><td><code>}</code></td><td><code>}</code></td><td>Closes a box or a metadata block, alone on its line</td></tr>
+<tr><td><code>=</code></td><td><code>api = cloudrun &quot;Orders&quot;</code></td><td>Declares an element: name = type &quot;Title&quot;</td></tr>
+<tr><td><code>{</code></td><td><code>store = system &quot;Store&quot; {</code></td><td>Opens an element that has something inside, at the end of its line</td></tr>
+<tr><td><code>}</code></td><td><code>}</code></td><td>Closes an element or a metadata block, alone on its line</td></tr>
 <tr><td><code>-&gt;</code></td><td><code>api -&gt; db &quot;Reads from&quot;</code></td><td>A direct call</td></tr>
 <tr><td><code>--&gt;</code></td><td><code>api --&gt; events &quot;Publishes to&quot;</code></td><td>An asynchronous message, drawn dashed</td></tr>
-<tr><td><code>above</code></td><td><code>cache above db</code></td><td>Places a box above another</td></tr>
-<tr><td><code>below</code></td><td><code>db below api</code></td><td>Places a box below another</td></tr>
-<tr><td><code>left-of</code></td><td><code>api left-of db</code></td><td>Places a box to the left of another</td></tr>
-<tr><td><code>right-of</code></td><td><code>db right-of api</code></td><td>Places a box to the right of another</td></tr>
+<tr><td><code>above</code></td><td><code>cache above db</code></td><td>Places an element above another</td></tr>
+<tr><td><code>below</code></td><td><code>db below api</code></td><td>Places an element below another</td></tr>
+<tr><td><code>left-of</code></td><td><code>api left-of db</code></td><td>Places an element to the left of another</td></tr>
+<tr><td><code>right-of</code></td><td><code>db right-of api</code></td><td>Places an element to the right of another</td></tr>
 <tr><td><code>own-column</code></td><td><code>db below cache own-column</code></td><td>With above or below: in a column of its own</td></tr>
 <tr><td><code>own-row</code></td><td><code>db right-of cache own-row</code></td><td>With left-of or right-of: in a row of its own</td></tr>
 <tr><td><code>direction</code></td><td><code>direction horizontal</code></td><td>The direction of this level</td></tr>
-<tr><td><code>horizontal</code></td><td><code>direction horizontal</code></td><td>Boxes follow from left to right</td></tr>
-<tr><td><code>vertical</code></td><td><code>direction vertical</code></td><td>Boxes follow from top to bottom</td></tr>
-<tr><td><code>metadata</code></td><td><code>metadata {</code></td><td>Free information about a box; it does not change the drawing</td></tr>
+<tr><td><code>horizontal</code></td><td><code>direction horizontal</code></td><td>Elements follow from left to right</td></tr>
+<tr><td><code>vertical</code></td><td><code>direction vertical</code></td><td>Elements follow from top to bottom</td></tr>
+<tr><td><code>metadata</code></td><td><code>metadata {</code></td><td>Free information about an element; it does not change the drawing</td></tr>
 <tr><td><code>//</code></td><td><code>// a note</code></td><td>A comment, up to the end of the line</td></tr>
 </tbody>
 </table></div>
@@ -351,33 +351,33 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <div class="table"><table>
 <thead><tr><th>Message</th><th>Why, and what to do</th></tr></thead>
 <tbody>
-<tr><td><code>could not read this line. Write a box (name = type &quot;Title&quot;), a connection (a -&gt; b), a position (a below b), title, direction, metadata, } or a // comment</code></td><td>The line fits no form of the language. Compare it with the forms above.</td></tr>
+<tr><td><code>could not read this line. Write an element (name = type &quot;Title&quot;), a connection (a -&gt; b), a position (a below b), title, direction, metadata, } or a // comment</code></td><td>The line fits no form of the language. Compare it with the forms above.</td></tr>
 <tr><td><code>write straight quotes, like &quot;text&quot;, and not curly ones</code></td><td>Text copied from a document often has curly quotes. Replace them with straight ones.</td></tr>
-<tr><td><code>write a box as name = type &quot;Title&quot; &quot;Description&quot; &quot;Technology&quot;, with { at the end if it has something inside</code></td><td>A line with = declares a box, and something in it is missing or out of place: a quote, the title, or a fourth text.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces</code></td><td>A name is how links reach a box. Write it without spaces, hyphens or accents; the title can have them.</td></tr>
+<tr><td><code>write an element as name = type &quot;Title&quot; &quot;Description&quot; &quot;Technology&quot;, with { at the end if it has something inside</code></td><td>A line with = declares an element, and something in it is missing or out of place: a quote, the title, or a fourth text.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces</code></td><td>A name is how links reach an element. Write it without spaces, hyphens or accents; the title can have them.</td></tr>
 <tr><td><code>write a connection as from -&gt; to &quot;Sentence&quot; &quot;Protocol&quot;, or --&gt; for a message. One on each line, texts in quotes</code></td><td>A line with an arrow is a connection. Check the two names, the quotes and that there is only one arrow.</td></tr>
 <tr><td><code>write the title as title &quot;Name of the diagram&quot;</code></td><td>The title takes one text between quotes.</td></tr>
 <tr><td><code>write direction horizontal or direction vertical</code></td><td>A level is drawn either horizontally or vertically.</td></tr>
-<tr><td><code>write a position as box below other, with above, below, right-of or left-of, then own-column or own-row if needed</code></td><td>A position names the box to move, the side and the box it is placed by.</td></tr>
+<tr><td><code>write a position as element below other, with above, below, right-of or left-of, then own-column or own-row if needed</code></td><td>A position names the element to move, the side and the element it is placed by.</td></tr>
 <tr><td><code>{ goes at the end of the line that it opens, as in store = system &quot;Store&quot; { or metadata {, and not on a line of its own</code></td><td>Move the { to the end of the line above.</td></tr>
-<tr><td><code>write the } that closes a box alone on its line</code></td><td>Put the } on a line of its own.</td></tr>
-<tr><td><code>this } closes nothing. Remove it, or write { at the end of the line of the box</code></td><td>There is one } more than there are boxes opened with {.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot;, opened on line &lt;open&gt;, is missing its closing }. Write } alone on a line after what is inside</code></td><td>A box or a metadata block was opened and never closed.</td></tr>
+<tr><td><code>write the } that closes an element alone on its line</code></td><td>Put the } on a line of its own.</td></tr>
+<tr><td><code>this } closes nothing. Remove it, or write { at the end of the line of the element</code></td><td>There is one } more than there are elements opened with {.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot;, opened on line &lt;open&gt;, is missing its closing }. Write } alone on a line after what is inside</code></td><td>An element or a metadata block was opened and never closed.</td></tr>
 <tr><td><code>unknown type &quot;&lt;type&gt;&quot;. Write a type such as system, service or database: all are under More types, in the editor</code></td><td>The type is not in the list of types above. Use the closest one, or a generic one.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; already names a box at this level, on line &lt;line&gt;. Give this one another name</code></td><td>Two boxes side by side cannot share a name. Boxes inside different boxes can.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; is not defined. Declare the box as name = type &quot;Title&quot;, or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: &quot;&lt;block&gt;&quot;</code></td><td>A connection or a position uses a name that is not in its block or an outer block: the box was not declared, the title was written instead of the name, the capitals differ, or the path is wrong.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; is not in &quot;&lt;block&gt;&quot;. Did you mean &lt;paths&gt;?</code></td><td>The name is not in that block or an outer block. A box of another block is reached by the shortest path, such as transfers.api.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; already names an element at this level, on line &lt;line&gt;. Give this one another name</code></td><td>Two elements side by side cannot share a name. Elements inside different elements can.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is not defined. Declare the element as name = type &quot;Title&quot;, or use the name of the element, not its title, with the same capitals and, if needed, its path, like store.api. Block: &quot;&lt;block&gt;&quot;</code></td><td>A connection or a position uses a name that is not in its block or an outer block: the element was not declared, the title was written instead of the name, the capitals differ, or the path is wrong.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is not in &quot;&lt;block&gt;&quot;. Did you mean &lt;paths&gt;?</code></td><td>The name is not in that block or an outer block. An element of another block is reached by the shortest path, such as transfers.api.</td></tr>
 <tr><td><code>with above and below, write own-column, not own-row</code></td><td>own-row is for the sides left-of and right-of.</td></tr>
 <tr><td><code>with right-of and left-of, write own-row, not own-column</code></td><td>own-column is for the sides above and below.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; cannot be placed relative to itself. Name another box after the side</code></td><td>The same box is on both sides of the position.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; is not shown at this level. Write the hint at its own level</code></td><td>A position moves a box of its level, or one shown outside the frame: never the box of the frame, what contains it, or what is deeper inside.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; is inside the frame and cannot be placed by &quot;&lt;other&gt;&quot;, outside it. Name a box inside, or move &quot;&lt;other&gt;&quot; instead</code></td><td>An outer box can be placed by an inner one, but an inner box cannot be placed by an outer one.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;. Keep one, with its boxes separated by commas</code></td><td>Each box takes one position line at each level. With the same side, one line takes several boxes.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;, with another side. Keep only one of the two</code></td><td>Each box takes one position line at each level, with a single side.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; cannot be placed relative to itself. Name another element after the side</code></td><td>The same element is on both sides of the position.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is not shown at this level. Write the hint at its own level</code></td><td>A position moves an element of its level, or one shown outside the frame: never the element of the frame, what contains it, or what is deeper inside.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is inside the frame and cannot be placed by &quot;&lt;other&gt;&quot;, outside it. Name an element inside, or move &quot;&lt;other&gt;&quot; instead</code></td><td>An outer element can be placed by an inner one, but an inner element cannot be placed by an outer one.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;. Keep one, with its elements separated by commas</code></td><td>Each element takes one position line at each level. With the same side, one line takes several elements.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;, with another side. Keep only one of the two</code></td><td>Each element takes one position line at each level, with a single side.</td></tr>
 <tr><td><code>the hints on lines &lt;lines&gt; contradict each other. Change or remove one of them</code></td><td>The positions ask for places that cannot all be true.</td></tr>
-<tr><td><code>metadata goes inside a box: write it between the { } of a box</code></td><td>Metadata belongs to a box.</td></tr>
+<tr><td><code>metadata goes inside an element: write it between the { } of an element</code></td><td>Metadata belongs to an element.</td></tr>
 <tr><td><code>write metadata { in lower case and alone on its line, then one key: &quot;value&quot; per line, and } on its own line</code></td><td>The word metadata and its { stay alone on the line, in lower case.</td></tr>
-<tr><td><code>this box already has a metadata block, on line &lt;line&gt;. Keep all the keys in that one</code></td><td>A box has a single metadata block.</td></tr>
+<tr><td><code>this element already has a metadata block, on line &lt;line&gt;. Keep all the keys in that one</code></td><td>An element has a single metadata block.</td></tr>
 <tr><td><code>inside metadata, each line is key: &quot;value&quot;. Close the block with }</code></td><td>The line is not a key and a value. This is also what a missing } shows.</td></tr>
 <tr><td><code>write the key before &quot;:&quot;, like squad: &quot;Payments&quot;</code></td><td>Each value needs a key.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; cannot be a key. Start with a letter and use only letters, digits and _, without accents or spaces</code></td><td>Keys follow the rule of names. The value can have spaces and accents.</td></tr>
@@ -391,13 +391,13 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <div class="table"><table>
 <thead><tr><th>Message</th><th>Why, and what to do</th></tr></thead>
 <tbody>
-<tr><td><code>&quot;&lt;name&gt;&quot; is not defined. Declare the box as name = type &quot;Title&quot;, or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: &quot;&lt;block&gt;&quot;</code></td><td>The box was removed from the text in the meantime.</td></tr>
-<tr><td><code>a box cannot go inside itself</code></td><td>Drop the box outside what it contains.</td></tr>
-<tr><td><code>people always stay in the Overview</code></td><td>A person is not moved into another box.</td></tr>
-<tr><td><code>could not move this box without changing its connections. Move it in the code</code></td><td>The names in the connections would point elsewhere. Write the paths and move the lines by hand.</td></tr>
-<tr><td><code>could not move this box: &quot;&lt;target&gt;&quot; is hidden by &quot;&lt;shadow&gt;&quot;. Rename one of these boxes and try again</code></td><td>A box would hide another needed by a connection or position. Rename one of the named boxes and try again.</td></tr>
-<tr><td><code>there are no boxes to paste</code></td><td>Copy a box before pasting.</td></tr>
-<tr><td><code>could not paste these boxes here</code></td><td>The copy would not be a valid model at this level. Paste at another level.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is not defined. Declare the element as name = type &quot;Title&quot;, or use the name of the element, not its title, with the same capitals and, if needed, its path, like store.api. Block: &quot;&lt;block&gt;&quot;</code></td><td>The element was removed from the text in the meantime.</td></tr>
+<tr><td><code>an element cannot go inside itself</code></td><td>Drop the element outside what it contains.</td></tr>
+<tr><td><code>people always stay in the Overview</code></td><td>A person is not moved into another element.</td></tr>
+<tr><td><code>could not move this element without changing its connections. Move it in the code</code></td><td>The names in the connections would point elsewhere. Write the paths and move the lines by hand.</td></tr>
+<tr><td><code>could not move this element: &quot;&lt;target&gt;&quot; is hidden by &quot;&lt;shadow&gt;&quot;. Rename one of these elements and try again</code></td><td>An element would hide another needed by a connection or position. Rename one of the named elements and try again.</td></tr>
+<tr><td><code>there are no elements to paste</code></td><td>Copy an element before pasting.</td></tr>
+<tr><td><code>could not paste these elements here</code></td><td>The copy would not be a valid model at this level. Paste at another level.</td></tr>
 </tbody>
 </table></div>
 </main>

@@ -287,8 +287,8 @@ test('with no result, nothing is marked and Enter does nothing', async ({ editor
 test('the search of Ctrl+K tells the screen reader the marked box', async ({ editor }) => {
   await editor.open(model('store'));
   await editor.page.keyboard.press('Control+k');
-  const f = editor.page.getByRole('combobox', { name: 'Find a box in any level' }),
-    l = editor.page.getByRole('listbox', { name: 'Boxes found' });
+  const f = editor.page.getByRole('combobox', { name: 'Find an element in any level' }),
+    l = editor.page.getByRole('listbox', { name: 'Elements found' });
   await f.fill('order');
   await announced(editor, f, l);
   const first = await f.getAttribute('aria-activedescendant');

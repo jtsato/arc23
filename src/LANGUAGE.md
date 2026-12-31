@@ -1,6 +1,6 @@
 # The Arc23 language
 
-A model is a text file, `.arc`, with one element on each line. The editor draws it as you type, and `node cli.js` draws it from the command line. For an AI to write it, there is a [short version](LANGUAGE-AI.md).
+A model is a text file, `.arc`, with one statement on each line. The editor draws it as you type, and `node cli.js` draws it from the command line. For an AI to write it, there is a [short version](LANGUAGE-AI.md).
 
 ## A first model
 
@@ -21,16 +21,16 @@ store = system "Store" {
 customer -> store.site "Buys in"
 ```
 
-## Boxes
+## Elements
 
-A box is written as `name = type "Title" "Description" "Technology"`.
+An element is written as `name = type "Title" "Description" "Technology"`.
 
-- The **name** is how the rest of the model reaches the box. It starts with a letter and takes letters, digits and `_`, without spaces or accents.
-- The **type** is one of the [list below](#types). It gives the box its color, shape and icon.
+- The **name** is how the rest of the model reaches the element. It starts with a letter and takes letters, digits and `_`, without spaces or accents.
+- The **type** is one of the [list below](#types). It gives the element its color, shape and icon.
 - The **title** is required. The description and the technology are optional. A text goes between straight quotes and cannot contain a quote.
 - A type of a cloud already puts the name of the product in the technology. What you write is added to it.
 
-A box with something inside ends its line with `{`, and `}` alone on a line closes it. Each of these boxes is a level of its own in the drawing. Boxes can be inside boxes at any depth.
+An element with something inside ends its line with `{`, and `}` alone on a line closes it. Each of these elements is a level of its own in the drawing. Elements can be inside elements at any depth.
 
 ```arc
 store = system "Store" {
@@ -44,7 +44,7 @@ store = system "Store" {
 
 ## Connections
 
-`from -> to "Sentence" "Protocol"` is a direct call, and `from --> to` is an asynchronous message, drawn dashed. The sentence and the protocol are optional. Both ends are names of boxes.
+`from -> to "Sentence" "Protocol"` is a direct call, and `from --> to` is an asynchronous message, drawn dashed. The sentence and the protocol are optional. Both ends are names of elements.
 
 ```arc
 api = service "Order API"
@@ -57,9 +57,9 @@ mail -> events "Reads from" "AMQP"
 
 ## Names and paths
 
-Two boxes of the same level cannot share a name, but boxes inside different boxes can. A name is looked up in the block where the line is written, then in each outer block up to the top. For a path, the first segment is looked up once in the nearest block; the rest must be inside that box. A name inside a block hides the same name outside it; to use the outer box, write the arrow at the top of the file or rename one of the boxes. Autocomplete shows boxes reachable from the line with their titles and a valid name or path; it omits boxes for which no path works from that block. For a position, it offers only the boxes that the position accepts.
+Two elements of the same level cannot share a name, but elements inside different elements can. A name is looked up in the block where the line is written, then in each outer block up to the top. For a path, the first segment is looked up once in the nearest block; the rest must be inside that element. A name inside a block hides the same name outside it; to use the outer element, write the arrow at the top of the file or rename one of the elements. Autocomplete shows elements reachable from the line with their titles and a valid name or path; it omits elements for which no path works from that block. For a position, it offers only the elements that the position accepts.
 
-When drawing an arrow or changing its end, the editor uses a valid path from the line's block. If there is none, it writes the arrow at the top, with full paths, keeping its sentence, technology and arrow type. Moving a box preserves references with paths and can move a connection to the top level; it refuses the move if a reference inside the moved block cannot name its target. Renaming similarly refuses if a connection or position cannot name its target after the rename. A position is refused if one of its boxes has no path from that level. In these refusals the text stays unchanged and the message identifies the conflicting names and asks for one to be renamed. Pasting chooses free names for the pasted boxes when necessary to avoid hiding existing references. If a pasted box would hide a name needed by a reference, the editor can give that pasted box a free name as well.
+When drawing an arrow or changing its end, the editor uses a valid path from the line's block. If there is none, it writes the arrow at the top, with full paths, keeping its sentence, technology and arrow type. Moving an element preserves references with paths and can move a connection to the top level; it refuses the move if a reference inside the moved block cannot name its target. Renaming similarly refuses if a connection or position cannot name its target after the rename. A position is refused if one of its elements has no path from that level. In these refusals the text stays unchanged and the message identifies the conflicting names and asks for one to be renamed. Pasting chooses free names for the pasted elements when necessary to avoid hiding existing references. If a pasted element would hide a name needed by a reference, the editor can give that pasted element a free name as well.
 
 ```arc
 store = system "Store" {
@@ -74,7 +74,7 @@ store.api -> billing.api "Charges through" "HTTPS"
 
 ## Two or more systems
 
-With two or more `system` at the top, the first level is a system landscape: a frame shows by itself around what belongs to the company, with the title of the drawing. Nothing is written for it. Inside are the systems, who works in the company, `staff`, and any other box written at the top, such as a queue that the systems share. A `person` and an `external` stay outside. With one system there is no frame, and `staff` looks like a `person`.
+With two or more `system` at the top, the first level is a system landscape: a frame shows by itself around what belongs to the company, with the title of the drawing. Nothing is written for it. Inside are the systems, who works in the company, `staff`, and any other element written at the top, such as a queue that the systems share. A `person` and an `external` stay outside. With one system there is no frame, and `staff` looks like a `person`.
 
 ```arc
 title "Bookshop"
@@ -93,12 +93,12 @@ store -> bank "Charges through the"
 
 ## Positions
 
-Boxes arrange themselves. A position line changes where one box goes in relation to another: `box below other`, with `above`, `below`, `left-of` or `right-of`.
+Elements arrange themselves. A position line changes where one element goes in relation to another: `element below other`, with `above`, `below`, `left-of` or `right-of`.
 
-- With more boxes after the side, separated by commas, the box lines up with the first and clears all of them.
-- At the end of the line, `own-column` (with `above` and `below`) or `own-row` (with `left-of` and `right-of`) gives the box a column or a row of its own.
-- A position belongs to the level where it is written. Each box takes one of them there, and they must not contradict each other.
-- Inside a box, a position can also move a box shown outside the frame, one linked to something inside. An inner box cannot be placed by an outer one.
+- With more elements after the side, separated by commas, the element lines up with the first and clears all of them.
+- At the end of the line, `own-column` (with `above` and `below`) or `own-row` (with `left-of` and `right-of`) gives the element a column or a row of its own.
+- A position belongs to the level where it is written. Each element takes one of them there, and they must not contradict each other.
+- Inside an element, a position can also move an element shown outside the frame, one linked to something inside. An inner element cannot be placed by an outer one.
 - In the frame of the company, which shows by itself, it can: `store below reader` puts the reader above the store, outside the frame.
 
 ```arc
@@ -137,7 +137,7 @@ site -> api "Calls"
 
 ## Metadata
 
-A box can keep information for other programs to read, such as a team, an owner or a cost, in a `metadata` block. Each line is `key: "value"`. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each box. Properties do not change the drawing.
+An element can keep information for other programs to read, such as a team, an owner or a cost, in a `metadata` block. Each line is `key: "value"`. A key follows the rule of names. Every value is a text between quotes, and more than one, separated by commas, is a list. One block for each element. Properties do not change the drawing.
 
 ```arc
 api = cloudrun "Payments API" {
@@ -165,21 +165,21 @@ site = web "Store" "https://example.com"   // made-up address
 | Word | Written as | What it does |
 | --- | --- | --- |
 | `title` | `title "Store"` | The name of the diagram |
-| `=` | `api = cloudrun "Orders"` | Declares a box: name = type "Title" |
-| `{` | `store = system "Store" {` | Opens a box that has something inside, at the end of its line |
-| `}` | `}` | Closes a box or a metadata block, alone on its line |
+| `=` | `api = cloudrun "Orders"` | Declares an element: name = type "Title" |
+| `{` | `store = system "Store" {` | Opens an element that has something inside, at the end of its line |
+| `}` | `}` | Closes an element or a metadata block, alone on its line |
 | `->` | `api -> db "Reads from"` | A direct call |
 | `-->` | `api --> events "Publishes to"` | An asynchronous message, drawn dashed |
-| `above` | `cache above db` | Places a box above another |
-| `below` | `db below api` | Places a box below another |
-| `left-of` | `api left-of db` | Places a box to the left of another |
-| `right-of` | `db right-of api` | Places a box to the right of another |
+| `above` | `cache above db` | Places an element above another |
+| `below` | `db below api` | Places an element below another |
+| `left-of` | `api left-of db` | Places an element to the left of another |
+| `right-of` | `db right-of api` | Places an element to the right of another |
 | `own-column` | `db below cache own-column` | With above or below: in a column of its own |
 | `own-row` | `db right-of cache own-row` | With left-of or right-of: in a row of its own |
 | `direction` | `direction horizontal` | The direction of this level |
-| `horizontal` | `direction horizontal` | Boxes follow from left to right |
-| `vertical` | `direction vertical` | Boxes follow from top to bottom |
-| `metadata` | `metadata {` | Free information about a box; it does not change the drawing |
+| `horizontal` | `direction horizontal` | Elements follow from left to right |
+| `vertical` | `direction vertical` | Elements follow from top to bottom |
+| `metadata` | `metadata {` | Free information about an element; it does not change the drawing |
 | `//` | `// a note` | A comment, up to the end of the line |
 
 <!-- /list -->
@@ -358,33 +358,33 @@ An error shows its line number, and the editor keeps the last valid drawing. A w
 
 | Message | Why, and what to do |
 | --- | --- |
-| `could not read this line. Write a box (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, metadata, } or a // comment` | The line fits no form of the language. Compare it with the forms above. |
+| `could not read this line. Write an element (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, metadata, } or a // comment` | The line fits no form of the language. Compare it with the forms above. |
 | `write straight quotes, like "text", and not curly ones` | Text copied from a document often has curly quotes. Replace them with straight ones. |
-| `write a box as name = type "Title" "Description" "Technology", with { at the end if it has something inside` | A line with = declares a box, and something in it is missing or out of place: a quote, the title, or a fourth text. |
-| `"<name>" cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces` | A name is how links reach a box. Write it without spaces, hyphens or accents; the title can have them. |
+| `write an element as name = type "Title" "Description" "Technology", with { at the end if it has something inside` | A line with = declares an element, and something in it is missing or out of place: a quote, the title, or a fourth text. |
+| `"<name>" cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces` | A name is how links reach an element. Write it without spaces, hyphens or accents; the title can have them. |
 | `write a connection as from -> to "Sentence" "Protocol", or --> for a message. One on each line, texts in quotes` | A line with an arrow is a connection. Check the two names, the quotes and that there is only one arrow. |
 | `write the title as title "Name of the diagram"` | The title takes one text between quotes. |
 | `write direction horizontal or direction vertical` | A level is drawn either horizontally or vertically. |
-| `write a position as box below other, with above, below, right-of or left-of, then own-column or own-row if needed` | A position names the box to move, the side and the box it is placed by. |
+| `write a position as element below other, with above, below, right-of or left-of, then own-column or own-row if needed` | A position names the element to move, the side and the element it is placed by. |
 | `{ goes at the end of the line that it opens, as in store = system "Store" { or metadata {, and not on a line of its own` | Move the { to the end of the line above. |
-| `write the } that closes a box alone on its line` | Put the } on a line of its own. |
-| `this } closes nothing. Remove it, or write { at the end of the line of the box` | There is one } more than there are boxes opened with {. |
-| `"<name>", opened on line <open>, is missing its closing }. Write } alone on a line after what is inside` | A box or a metadata block was opened and never closed. |
+| `write the } that closes an element alone on its line` | Put the } on a line of its own. |
+| `this } closes nothing. Remove it, or write { at the end of the line of the element` | There is one } more than there are elements opened with {. |
+| `"<name>", opened on line <open>, is missing its closing }. Write } alone on a line after what is inside` | An element or a metadata block was opened and never closed. |
 | `unknown type "<type>". Write a type such as system, service or database: all are under More types, in the editor` | The type is not in the list of types above. Use the closest one, or a generic one. |
-| `"<name>" already names a box at this level, on line <line>. Give this one another name` | Two boxes side by side cannot share a name. Boxes inside different boxes can. |
-| `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "<block>"` | A connection or a position uses a name that is not in its block or an outer block: the box was not declared, the title was written instead of the name, the capitals differ, or the path is wrong. |
-| `"<name>" is not in "<block>". Did you mean <paths>?` | The name is not in that block or an outer block. A box of another block is reached by the shortest path, such as transfers.api. |
+| `"<name>" already names an element at this level, on line <line>. Give this one another name` | Two elements side by side cannot share a name. Elements inside different elements can. |
+| `"<name>" is not defined. Declare the element as name = type "Title", or use the name of the element, not its title, with the same capitals and, if needed, its path, like store.api. Block: "<block>"` | A connection or a position uses a name that is not in its block or an outer block: the element was not declared, the title was written instead of the name, the capitals differ, or the path is wrong. |
+| `"<name>" is not in "<block>". Did you mean <paths>?` | The name is not in that block or an outer block. An element of another block is reached by the shortest path, such as transfers.api. |
 | `with above and below, write own-column, not own-row` | own-row is for the sides left-of and right-of. |
 | `with right-of and left-of, write own-row, not own-column` | own-column is for the sides above and below. |
-| `"<name>" cannot be placed relative to itself. Name another box after the side` | The same box is on both sides of the position. |
-| `"<name>" is not shown at this level. Write the hint at its own level` | A position moves a box of its level, or one shown outside the frame: never the box of the frame, what contains it, or what is deeper inside. |
-| `"<name>" is inside the frame and cannot be placed by "<other>", outside it. Name a box inside, or move "<other>" instead` | An outer box can be placed by an inner one, but an inner box cannot be placed by an outer one. |
-| `"<name>" already has a hint on line <line>. Keep one, with its boxes separated by commas` | Each box takes one position line at each level. With the same side, one line takes several boxes. |
-| `"<name>" already has a hint on line <line>, with another side. Keep only one of the two` | Each box takes one position line at each level, with a single side. |
+| `"<name>" cannot be placed relative to itself. Name another element after the side` | The same element is on both sides of the position. |
+| `"<name>" is not shown at this level. Write the hint at its own level` | A position moves an element of its level, or one shown outside the frame: never the element of the frame, what contains it, or what is deeper inside. |
+| `"<name>" is inside the frame and cannot be placed by "<other>", outside it. Name an element inside, or move "<other>" instead` | An outer element can be placed by an inner one, but an inner element cannot be placed by an outer one. |
+| `"<name>" already has a hint on line <line>. Keep one, with its elements separated by commas` | Each element takes one position line at each level. With the same side, one line takes several elements. |
+| `"<name>" already has a hint on line <line>, with another side. Keep only one of the two` | Each element takes one position line at each level, with a single side. |
 | `the hints on lines <lines> contradict each other. Change or remove one of them` | The positions ask for places that cannot all be true. |
-| `metadata goes inside a box: write it between the { } of a box` | Metadata belongs to a box. |
+| `metadata goes inside an element: write it between the { } of an element` | Metadata belongs to an element. |
 | `write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line` | The word metadata and its { stay alone on the line, in lower case. |
-| `this box already has a metadata block, on line <line>. Keep all the keys in that one` | A box has a single metadata block. |
+| `this element already has a metadata block, on line <line>. Keep all the keys in that one` | An element has a single metadata block. |
 | `inside metadata, each line is key: "value". Close the block with }` | The line is not a key and a value. This is also what a missing } shows. |
 | `write the key before ":", like squad: "Payments"` | Each value needs a key. |
 | `"<name>" cannot be a key. Start with a letter and use only letters, digits and _, without accents or spaces` | Keys follow the rule of names. The value can have spaces and accents. |
@@ -402,12 +402,12 @@ The editor also writes in the text what you do in the drawing, and may refuse to
 
 | Message | Why, and what to do |
 | --- | --- |
-| `"<name>" is not defined. Declare the box as name = type "Title", or use the name of the box, not its title, with the same capitals and, if needed, its path, like store.api. Block: "<block>"` | The box was removed from the text in the meantime. |
-| `a box cannot go inside itself` | Drop the box outside what it contains. |
-| `people always stay in the Overview` | A person is not moved into another box. |
-| `could not move this box without changing its connections. Move it in the code` | The names in the connections would point elsewhere. Write the paths and move the lines by hand. |
-| `could not move this box: "<target>" is hidden by "<shadow>". Rename one of these boxes and try again` | A box would hide another needed by a connection or position. Rename one of the named boxes and try again. |
-| `there are no boxes to paste` | Copy a box before pasting. |
-| `could not paste these boxes here` | The copy would not be a valid model at this level. Paste at another level. |
+| `"<name>" is not defined. Declare the element as name = type "Title", or use the name of the element, not its title, with the same capitals and, if needed, its path, like store.api. Block: "<block>"` | The element was removed from the text in the meantime. |
+| `an element cannot go inside itself` | Drop the element outside what it contains. |
+| `people always stay in the Overview` | A person is not moved into another element. |
+| `could not move this element without changing its connections. Move it in the code` | The names in the connections would point elsewhere. Write the paths and move the lines by hand. |
+| `could not move this element: "<target>" is hidden by "<shadow>". Rename one of these elements and try again` | An element would hide another needed by a connection or position. Rename one of the named elements and try again. |
+| `there are no elements to paste` | Copy an element before pasting. |
+| `could not paste these elements here` | The copy would not be a valid model at this level. Paste at another level. |
 
 <!-- /list -->

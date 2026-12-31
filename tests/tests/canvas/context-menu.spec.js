@@ -177,7 +177,7 @@ test('a box goes into an empty container, and the search finds by title and says
   await openMenu(editor, 'Ledger');
   await item(editor, 'Move to…').click();
   await editor.page.keyboard.type('zzz');
-  await expect(windowOf(editor)).toContainText('No box with that name.');
+  await expect(windowOf(editor)).toContainText('No element with that name.');
   await windowOf(editor).getByRole('combobox').fill('site');
   await expect(rows(editor)).toHaveCount(1);
   await press(editor, 'Enter');
@@ -208,7 +208,7 @@ test('open, connect and properties do what they do elsewhere @browsers', async (
   await openMenu(editor, 'Mail');
   await item(editor, 'Connect').click();
   await expect(editor.drawing.locator('.mark-link')).toHaveCount(1);
-  await expect(editor.toast).toHaveText('Click the box that “Mail” uses.');
+  await expect(editor.toast).toHaveText('Click the element that “Mail” uses.');
   await editor.painted();
   await editor.box('Customer').click(await editor.point('Customer'));
   expect(await editor.lines(/^mail ->/)).toEqual(['mail -> u']);
@@ -222,7 +222,7 @@ test('duplicate is a copy and a paste in one step, and selects the copy @browser
   await start(editor, 'Bank');
   await openMenu(editor, 'Payments');
   await item(editor, 'Duplicate').click();
-  await expect(editor.toast).toHaveText('1 box duplicated. Ctrl+Z undoes it.');
+  await expect(editor.toast).toHaveText('1 element duplicated. Ctrl+Z undoes it.');
   const text = await editor.text(),
     added = boxesOf(text).filter(id => !boxesOf(TEXT).includes(id));
   expect(added).toEqual(['bank.api2', 'bank.api2.rules', 'bank.api2.repo']);
@@ -240,7 +240,7 @@ test('the copy of a box out of the frame has the owner of the original, and undo
   const added = async () => boxesOf(await editor.text()).filter(id => !boxesOf(text).includes(id));
   await openMenu(editor, 'Hub');
   await item(editor, 'Duplicate').click();
-  await expect(editor.toast).toHaveText('1 box duplicated. Ctrl+Z undoes it.');
+  await expect(editor.toast).toHaveText('1 element duplicated. Ctrl+Z undoes it.');
   expect(await added()).toEqual(['hub2', 'hub2.api', 'hub2.api.core']);
   // the copy has no connection to this level: it does not show, and the original has the focus
   await expect(editor.box('Hub')).toHaveCount(1);
@@ -250,7 +250,7 @@ test('the copy of a box out of the frame has the owner of the original, and undo
   expect(await editor.text()).toBe(text);
   await openMenu(editor, 'Customer');
   await item(editor, 'Duplicate').click();
-  await expect(editor.toast).toHaveText('1 box duplicated. 1 person or external system went to the Overview. Ctrl+Z undoes it.');
+  await expect(editor.toast).toHaveText('1 element duplicated. 1 person or external system went to the Overview. Ctrl+Z undoes it.');
   expect(await added()).toEqual(['u2']);
   await expect(editor.box('Customer')).toBeFocused();
   await editor.undo();
@@ -263,7 +263,7 @@ test('several boxes of different owners: each copy goes to its own, with the con
   // the one on the side of the panel first: the screen moves for it
   await editor.select('Shop');
   for (const title of ['Payments', 'Customer', 'Ledger']) await editor.box(title).click({ ...(await editor.point(title)), modifiers: ['Shift'] });
-  await expect(editor.panel.locator('.what')).toHaveText('4 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('4 elements');
   await openMenu(editor, 'Payments');
   await item(editor, 'Duplicate').click();
   const after = await editor.text();
@@ -327,16 +327,16 @@ test('with several boxes selected, the menu of one of them is for all, and of an
   await start(editor, 'Bank');
   await editor.select('Ledger');
   await editor.box('Jobs').click({ ...(await editor.point('Jobs')), modifiers: ['Shift'] });
-  await expect(editor.panel.locator('.what')).toHaveText('2 boxes');
+  await expect(editor.panel.locator('.what')).toHaveText('2 elements');
   await openMenu(editor, 'Payments');
   await expect(menuOf(editor)).toHaveAccessibleName('Payments');
   await press(editor, 'Escape');
   await expect(editor.drawing.locator('.mark-selected')).toHaveCount(2);
   await openMenu(editor, 'Jobs');
-  await expect(menuOf(editor)).toHaveAccessibleName('2 boxes');
+  await expect(menuOf(editor)).toHaveAccessibleName('2 elements');
   expect(await on(editor)).toEqual(['Duplicate', 'Delete']);
   await item(editor, 'Duplicate').click();
-  await expect(editor.toast).toContainText('2 boxes duplicated.');
+  await expect(editor.toast).toContainText('2 elements duplicated.');
   await editor.undo();
   expect(await editor.text()).toBe(TEXT);
 });
@@ -350,7 +350,7 @@ test('the options of the level: up, arrange, direction and fit @browsers', async
   await editor.undo();
   await openMenu(editor, await blank(editor));
   await item(editor, 'Auto-arrange').click();
-  await expect(editor.toast).toContainText('Boxes arranged.');
+  await expect(editor.toast).toContainText('Elements arranged.');
   await editor.undo();
   const view = await editor.drawing.getAttribute('viewBox');
   await press(editor, 'Control+=');

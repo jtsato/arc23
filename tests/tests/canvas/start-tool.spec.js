@@ -153,7 +153,7 @@ test.describe('with the mouse', () => {
     await editor.hideCode();
     const view = await editor.drawing.getAttribute('viewBox');
     await dragAround(editor);
-    await expect(editor.panel).toContainText('3 boxes');
+    await expect(editor.panel).toContainText('3 elements');
     expect(await editor.drawing.getAttribute('viewBox')).toBe(view);
     expect(await editor.text()).toBe(SHOP);
   });
@@ -292,7 +292,7 @@ test.describe('with the finger', () => {
   test('the texts say that it goes back to the hand', async ({ editor }) => {
     await editor.open(SHOP);
     await expect(editor.button('Select')).toHaveAccessibleDescription(/Tap again for the hand/);
-    await expect(editor.button('Hand')).toHaveAccessibleDescription('Move the screen, and open a box with one tap');
+    await expect(editor.button('Hand')).toHaveAccessibleDescription('Move the screen, and open an element with one tap');
     await editor.page.locator('#help').tap();
     await expect(editor.page.locator('#shortcuts-list')).toContainText('on the Overview, back to the hand');
   });
@@ -314,10 +314,10 @@ test('a pointer that changes with the page open leaves the tool in use, and chan
   await useIs(page, 'select');
   await finger(false);
   await page.mouse.up();
-  await expect(editor.panel).toContainText('3 boxes');
+  await expect(editor.panel).toContainText('3 elements');
   await finger(true);
   await useIs(page, 'select');
-  await expect(editor.panel).toContainText('3 boxes');
+  await expect(editor.panel).toContainText('3 elements');
   await page.keyboard.press('Escape');
   await expect(editor.panel).toBeHidden();
   await useIs(page, 'select');
