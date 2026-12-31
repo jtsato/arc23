@@ -10,8 +10,8 @@ test('in Sketch, people have a role of their own, and authentication is in Suppo
     items.map(i => [i.name, i.icons]),
     [
       ['People', ['person']],
-      ['Entry', ['web']],
-      ['Support', ['auth']],
+      ['Entry', ['gateway']],
+      ['Support', [null]],
     ],
   );
   assert.equal(items[0].color, Arc23.ROLE_COLORS.people[2]);
@@ -85,22 +85,36 @@ function sketchLegendOf(text) {
   return { items, svg: Arc23.renderSvg(M, '') };
 }
 
-test('the Sketch legend chooses one icon per role in catalog order', () => {
+test('the Sketch legend chooses one icon per role in either model order, even when that kind is absent', () => {
   const data = ['a = database "A"', 'b = cache "B"', 'c = files "C"', 'd = bigquery "D"'];
   const icons = lines => sketchLegendOf(lines.join('\n')).items.find(i => i.name === 'Data').icons;
   assert.deepEqual(icons(data.slice(0, 1)), ['database']);
   assert.deepEqual(icons(data), ['database']);
   assert.deepEqual(icons([...data].reverse()), ['database']);
+  assert.deepEqual(icons(data.slice(1)), ['database']);
   const entry = sketchLegendOf('a = gateway "A"\nb = apigee "B"').items.find(i => i.name === 'Entry');
   assert.deepEqual(entry.icons, ['gateway']);
   const { svg } = sketchLegendOf(data.join('\n'));
   assert.deepEqual([...svg.matchAll(/class="legend-icon" data-kind="([^"]+)"/g)].map(m => m[1]), ['database']);
 });
 
-test('each Sketch role has its first present icon; mixed Support has a legend-only lifebuoy', () => {
+test('every kind has the generic icon of its role in the Sketch legend, even alone', () => {
+  const byRole = {
+    people: 'person', system: 'system', entry: 'gateway', compute: 'service', data: 'database',
+    messaging: 'queue', component: 'component', external: 'external', support: null,
+  };
+  for (const [kind, role] of Object.entries(Arc23.KIND_ROLES)) {
+    const { items, svg } = sketchLegendOf(`a = ${kind} "A"`);
+    assert.equal(items.length, 1, kind);
+    assert.deepEqual(items[0].icons, [byRole[role]], kind);
+    assert.ok(svg.includes(`class="legend-icon" data-kind="${byRole[role] ?? 'lifebuoy'}"`), kind);
+  }
+});
+
+test('the Sketch roles keep their order and mixed Support has a legend-only lifebuoy', () => {
   const roles = ['person', 'system', 'gateway', 'service', 'database', 'queue', 'component', 'external', 'ai'];
   const { items, svg } = sketchLegendOf(roles.map((kind, i) => `n${i} = ${kind} "N${i}"`).join('\n'));
-  assert.deepEqual(items.map(i => i.icons[0]), roles);
+  assert.deepEqual(items.map(i => i.icons[0]), [...roles.slice(0, -1), null]);
   assert.equal((svg.match(/class="legend-icon"/g) || []).length, roles.length);
   const support = Object.keys(Arc23.KIND_ROLES).filter(k => Arc23.KIND_ROLES[k] === 'support');
   const pair = support.flatMap(a => support.map(b => [a, b])).find(([a, b]) => Arc23.ICONS[a] !== Arc23.ICONS[b]);
@@ -111,11 +125,11 @@ test('each Sketch role has its first present icon; mixed Support has a legend-on
   assert.equal(Arc23.ICONS.lifebuoy, undefined);
 });
 
-test('an integration is a Component in the Sketch legend, with the color of it and its own plug', () => {
+test('an integration uses the Component legend icon and keeps its own plug on the box', () => {
   const alone = sketchLegendOf('a = integration "Tools"');
   assert.deepEqual(
     alone.items.map(i => [i.name, i.icons]),
-    [['Component', ['integration']]],
+    [['Component', ['component']]],
   );
   const both = sketchLegendOf('a = integration "Tools"\nb = component "Parser"\nc = external "Bank"');
   assert.deepEqual(both.items.map(i => i.name).sort(), ['Component', 'External']);

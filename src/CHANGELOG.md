@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 90
+
+- The legend of **Sketch** always shows the same generic icon for each color, in every level and in any cloud. Look for the color and the name to find the boxes
+
 ## 89
 
 - Drop a box in the middle of an empty container to make it the first component there. Its connections and metadata go along, and one undo brings it back. A component still takes no boxes

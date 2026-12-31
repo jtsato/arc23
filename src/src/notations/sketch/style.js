@@ -18,7 +18,6 @@
     pathData,
     arrowHead,
     textGaps,
-    ICONS,
     iconSvg,
     boxesOf,
     titleSpans,
@@ -206,24 +205,18 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     return { fill: theme.box, stroke: color, text: theme.text, frame: theme.frame };
   };
 
-  // the order in which the types lend their icon to their role: these before the others, which follow the order of the lists
-  const FIRST = ['person', 'staff', 'web', 'mobile', 'gateway', 'system', 'service', 'function', 'worker'],
-    CATALOG = [...new Set([...FIRST, ...Object.keys(KIND_ROLES)])];
-
-  // Follow the catalog order rather than the model order. Support represents a mix with a lifebuoy.
-  function roleKinds(scene, role) {
-    const present = new Set(boxesOf(scene).map(n => n.kind)),
-      kinds = CATALOG.filter(k => KIND_ROLES[k] === role && present.has(k));
-    if (role === 'support' && new Set(kinds.map(k => ICONS[k])).size > 1) return [null];
-    return kinds.slice(0, 1);
-  }
+  // The same symbol for a role at every level. The lifebuoy (null) belongs only to the legend.
+  const ROLE_ICON = {
+    people: 'person', system: 'system', entry: 'gateway', compute: 'service', data: 'database',
+    messaging: 'queue', component: 'component', external: 'external', support: null,
+  };
 
   // the colors shown in the level, by role
   function sketchItems(scene, model, tone) {
     const present = new Set(boxesOf(scene).map(n => KIND_ROLES[n.kind])),
       items = Object.keys(ROLE_NAMES)
         .filter(p => present.has(p))
-        .map(p => ({ name: ROLE_NAMES[p], key: 'role.' + p, color: ROLE_COLORS[p][tone], icons: roleKinds(scene, p) }));
+        .map(p => ({ name: ROLE_NAMES[p], key: 'role.' + p, color: ROLE_COLORS[p][tone], icons: [ROLE_ICON[p]] }));
     // the sample of the dashed line, in the color it has in the drawing
     if (scene.edges.some(e => e.dash))
       items.push({ name: 'Asynchronous', key: 'legend.async', color: MESSAGE_COLORS[tone], dashed: true });

@@ -78,14 +78,50 @@ test('Sketch copies, including their legends, are identical in both themes', asy
   expect(second.drawio).toEqual(first.drawio);
 });
 
-test('the lifebuoy is used only for mixed Support, in the image and both copies', async ({ editor }) => {
+test('the Compute symbol is the same across levels, cloud types and themes', { tag: '@browsers' }, async ({ editor }) => {
+  const { page } = editor;
+  await editor.open(`s = system "Store" {
+  api = lambda "API" {
+    pay = azurefunctions "Payment" {
+      card = cloudrun "Card"
+    }
+  }
+}
+w = service "Worker"`);
+  const sample = page.locator('#legend-items > span').filter({ hasText: 'Compute' }).locator('svg'),
+    symbol = await sample.innerHTML();
+  expect(symbol).not.toBe('');
+  for (const box of ['Store', 'API', 'Payment']) {
+    await editor.enter(box);
+    for (let i = 0; i < 2; i++) {
+      expect(await sample.innerHTML()).toBe(symbol);
+      await page.locator('#theme').click();
+    }
+  }
+});
+
+test('the generic icon is named for a screen reader only when the level has a box of that type', async ({ editor }) => {
+  const samples = editor.page.locator('#legend-items > span');
+  for (const [kind, role] of [['web', 'Entry'], ['lambda', 'Compute'], ['files', 'Data']]) {
+    await editor.open(`a = ${kind} "A"`);
+    await expect(samples).toHaveText([role]);
+    await expect(samples.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await expect(samples.locator('[aria-label], [role]')).toHaveCount(0);
+  }
+  await editor.open('a = files "A"\nb = database "B"');
+  await expect(samples).toHaveText(['Data']);
+  await expect(samples.getByRole('img', { name: 'Database', exact: true })).toBeVisible();
+});
+
+test('the lifebuoy represents Support with one or several icons, in the image and both copies', async ({ editor }) => {
   await editor.open('a = auth "A"\nb = identity "B"');
   let result = await editor.page.evaluate(() => {
     const { scene, model } = Arc23.editor.state;
     return { icons: Arc23.legendItems(scene, model)[0].icons, svg: Arc23.renderSvg(model, '') };
   });
-  expect(result.icons).toEqual(['auth']);
-  expect(result.svg).not.toContain('data-kind="lifebuoy"');
+  expect(result.icons).toEqual([null]);
+  expect(result.svg).toContain('data-kind="lifebuoy"');
+  await expect(editor.page.locator('#legend-items svg ellipse')).toHaveCount(2);
   await editor.write('a = auth "A"\nb = ai "B"');
   result = await editor.page.evaluate(() => {
     const { scene, model } = Arc23.editor.state;
