@@ -1,0 +1,212 @@
+/* The tour: a card over the editor, and a dark cover with an opening for each thing that the card speaks of. The places of
+   the card and of the openings are in panels/tour.js */
+#tour[open] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+#tour::backdrop {
+  background: none;
+}
+#tour .shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 12 20 / 0.58);
+  transition: background 0.28s ease;
+}
+/* the transparent outlines are what shows in high contrast, where there is no shadow */
+#tour .hole {
+  position: absolute;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px var(--ac);
+  outline: 3px solid transparent;
+  transition: all 0.28s ease;
+}
+#tour .hole.mark {
+  box-shadow:
+    0 0 0 4px light-dark(#e8a800, #ffc93c),
+    0 0 22px 6px light-dark(#ffd55e, #b98a10);
+}
+#tour .card {
+  position: absolute;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 20px;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  transition:
+    left 0.28s ease,
+    top 0.28s ease;
+}
+#tour h2 {
+  margin: 0 32px 8px 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+#tour p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#tour .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#tour .row button {
+  padding: 0 14px;
+  border-radius: 10px;
+}
+#tour-back {
+  color: var(--dim);
+}
+#tour .dots {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
+#tour .dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rule);
+}
+#tour .dots .on {
+  width: 20px;
+  background: var(--ac);
+}
+#tour-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: var(--button);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+}
+#tour-close svg {
+  width: 16px;
+  height: 16px;
+}
+/* the welcome, in the middle */
+#tour .card > img {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 10px;
+}
+#tour.hello .card {
+  position: relative;
+  width: min(420px, calc(100% - 24px));
+  padding: 28px;
+  text-align: center;
+}
+#tour.hello h2 {
+  margin-right: 0;
+  font-size: 23px;
+}
+#tour.hello .row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#tour:not(.hello) .card > img,
+#tour.hello .dots,
+#tour.hello #tour-close {
+  display: none;
+}
+/* the styles: the drawing behind is what changes, so it shows more */
+#tour.soft .shade {
+  background: rgb(8 12 20 / 0.2);
+}
+#tour-styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 18px;
+}
+#tour-styles button {
+  flex: 1 0 auto;
+  padding: 0 8px;
+  border-color: var(--rule);
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+#tour-styles [aria-pressed="true"] {
+  border-color: var(--ac);
+  background: var(--sel);
+  color: var(--ac);
+}
+@media (min-width: 700px) {
+  #tour.soft .card {
+    width: 280px;
+  }
+}
+/* a word with a hyphen, as some of Portuguese, stays in one line */
+#tour-text span {
+  white-space: nowrap;
+}
+/* in a low window, as a phone lying down, there is only room beside what the step shows */
+@media (max-height: 500px) {
+  #tour:not(.hello, .soft) .card {
+    width: min(260px, calc(100% - 24px));
+    padding: 16px;
+  }
+  #tour:not(.hello, .soft) .row button {
+    padding: 0 10px;
+  }
+}
+/* where it would cover what the step shows: with the buttons beside the text, if they fit there, it is lower */
+#tour:not(.hello, .soft) .card.wide {
+  width: min(640px, calc(100% - 24px));
+  min-height: 110px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 18px;
+}
+#tour .wide > div:first-of-type {
+  flex: 1 1 260px;
+  align-self: start;
+}
+#tour .wide > .row {
+  flex: 0 1 auto;
+}
+#tour .wide p {
+  margin: 0;
+}
+#tour .wide .dots {
+  padding-right: 8px;
+}
+/* the lines of the code that the tour shows */
+.code pre .lit {
+  background: light-dark(#ffecb3, #54441a);
+  box-shadow: -10px 0 0 light-dark(#ffecb3, #54441a);
+  border-radius: 0 6px 6px 0;
+  outline: 1px solid transparent;
+}
+/* what may be open over the drawing comes back after the tour */
+body:has(#tour[open]) :is(#types, #change-cloud, #notice, #tip, #box-label, .popup) {
+  visibility: hidden;
+}
+@media (forced-colors: active) {
+  #tour .dots i {
+    border: 1px solid CanvasText;
+  }
+  #tour .dots .on {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

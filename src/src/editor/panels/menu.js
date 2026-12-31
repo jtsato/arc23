@@ -36,6 +36,7 @@
     copy: 'angle-brackets',
     cloud: 'cloud',
     manual: 'open-book',
+    tour: 'question',
   };
   for (const [id, icon] of Object.entries(MENU_ICONS)) $('menu-' + id).insertAdjacentHTML('afterbegin', interfaceIcon(icon));
 

@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="src/editor/panels/legend.css" />
     <link rel="stylesheet" href="src/editor/panels/panel.css" />
     <link rel="stylesheet" href="src/editor/panels/lists.css" />
+    <link rel="stylesheet" href="src/editor/panels/tour.css" />
     <!-- before the page, so that each ui-icon is drawn as soon as it is read, and never shows empty -->
     <script src="src/editor/icons.js"></script>
   </head>
@@ -73,6 +74,7 @@
             <button id="menu-preferences" type="button" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="preferences"><span data-i18n="menu.preferences">Preferences</span></button>
             <hr />
             <a id="menu-manual" role="menuitem" tabindex="-1" href="LANGUAGE.html" target="_blank" rel="noopener"><span data-i18n="menu.manual">Language manual</span></a>
+            <button id="menu-tour" type="button" role="menuitem" tabindex="-1"><span data-i18n="menu.tour">See how it works</span></button>
             <div id="version" role="menuitem" aria-disabled="true" tabindex="-1"></div>
           </div>
           <div id="recent-menu" class="float" role="menu" aria-labelledby="menu-recent" hidden>
@@ -279,6 +281,27 @@
       </div>
       <div id="shortcuts-list"></div>
     </dialog>
+    <!-- the tour, whose texts are written by panels/tour. A new step is read by the screen reader, whatever has the focus -->
+    <dialog id="tour" aria-labelledby="tour-title" aria-describedby="tour-text">
+      <div class="shade"></div>
+      <div class="hole"></div>
+      <div class="hole mark"></div>
+      <div class="hole mark"></div>
+      <div class="card">
+        <div aria-live="polite" aria-atomic="true">
+          <span id="tour-count" class="only-read"></span>
+          <h2 id="tour-title"></h2>
+          <p id="tour-text"></p>
+        </div>
+        <div id="tour-styles" role="group" aria-label="Drawing style" data-i18n-label="bar.styles" hidden></div>
+        <div class="row">
+          <span class="dots" aria-hidden="true"></span>
+          <button id="tour-back" type="button"></button>
+          <button id="tour-next" type="button" class="primary"></button>
+        </div>
+        <button id="tour-close" type="button" aria-label="Close the tour" data-i18n-label="tour.close"><ui-icon name="cross"></ui-icon></button>
+      </div>
+    </dialog>
     <script src="colors.js"></script>
     <script src="clouds.js"></script>
     <script src="src/text.js"></script>
@@ -367,6 +390,7 @@
     <script src="src/editor/panels/context.js"></script>
     <script src="src/editor/keyboard.js"></script>
     <script src="src/editor/panels/shortcuts.js"></script>
+    <script src="src/editor/panels/tour.js"></script>
     <script src="src/editor/start.js"></script>
   </body>
 </html>

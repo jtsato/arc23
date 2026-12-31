@@ -17,6 +17,7 @@
     animateTransitions: 'animate-transitions-v1',
     codeWidth: 'largura-v1',
     screenMode: 'screen-mode-v1',
+    tour: 'tour-v1',
   };
   // the drawing of this tab, and not of the others, so that two tabs do not overwrite each other
   const TAB_KEYS = { openDrawing: 'desenho-v1' };
@@ -59,5 +60,9 @@
     }
   };
 
-  Object.assign(editor, { readOrFail, readSaved, readSavedData, save });
+  // whether there is anything of the editor here, in the tab or under one of these other names. Where it cannot be read,
+  // there is nothing
+  const hasSaved = (others = []) => [...Object.keys(KEYS), ...Object.keys(TAB_KEYS), ...others].some(name => readSaved(name) !== null);
+
+  Object.assign(editor, { hasSaved, readOrFail, readSaved, readSavedData, save });
 })(globalThis.Arc23);

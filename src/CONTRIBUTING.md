@@ -116,7 +116,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/start` | Starts the editor. It is the last one to load |
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
 | `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `positions`, `connections`, `clipboard`, `pulse` (the light on the arrows) and `label` (the texts of a box in a small drawing, or with its title or technology cut) |
-| `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked`, `context` (the menu of the right button) and `shortcuts`. `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
+| `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked`, `context` (the menu of the right button), `shortcuts` and `tour` (the welcome and the steps of the first visit, which leave no trace). `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
 | `editor/base.css` and the other `.css` | The look of the screen. See [The look of the screen](#the-look-of-the-screen) |
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
 | `locales/i18n` | The choice of the language, and the text of a key in it |
@@ -138,6 +138,7 @@ Each part has its own file. `editor.html` links them in this order, and a test, 
 | 6 | `panels/legend.css` | The legend |
 | 7 | `panels/panel.css` | The properties |
 | 8 | `panels/lists.css` | Windows, search, shortcuts, connected boxes, More types, Change cloud and the messages over the drawing |
+| 9 | `panels/tour.css` | The tour: its card, the cover with its openings and the lines of the code that it lights |
 
 The order matters: between two rules of the same weight for the same element, the last one wins. `base.css` is the first, so that a part can change what is common to all. The parts follow the screen, and the legend comes after the toolbar because it moves undo and redo.
 

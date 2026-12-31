@@ -134,6 +134,7 @@ What is of the whole screen.
 | `sizes` | The sizes of the buttons, icons, lists and groups of the screen |
 | `storage` | The first visit starts with New unless a drawing is saved. What is saved in the browser: the same keys and values, with a full or blocked storage, a list that cannot be read, two tabs with one drawing, a text with an error, leaving right after an edit, and what version 50 saved |
 | `theme` | One theme for the whole tool in the three styles, with the system light or dark, the contrast of every text, and the command line |
+| `tour` | The tour of the first visit: when it opens by itself, its steps with the mouse, the keyboard and touch, the ones skipped, and that everything is as before when it ends |
 
 ### `clouds/`
 
@@ -236,7 +237,7 @@ The reference image test will fail. Run `npm run reference` and review the diffe
 ## A new test
 
 - A new model in `models/` is already part of every image test.
-- For a screen script, put it in the file of its subject, or in a new one in the folder of that part. The name says the subject. See the other tests and the ready-made actions in `helpers.js`.
+- For a screen script, put it in the file of its subject, or in a new one in the folder of that part. The name says the subject. See the other tests and the ready-made actions in `helpers.js`. The tour of the first visit counts as seen in every test. To open the page with it, use `test.use({ tourSeen: false })`; in a context made by the test itself, `skipTour` marks it as seen.
 
 ## Pipelines
 
@@ -256,7 +257,7 @@ npm run build     # builds and checks
 
 The result is in `site/dist/`, which Git ignores. To use the editor from the folder, none of this is needed.
 
-After each publication, the job **check the published site**, which is in `smoke-test.yml`, opens the public address, with `smoke.js`. It checks that the page loads with no error, that the Menu has the new version, and that every box of the first drawing is visible, with at least one title and one arrow, in both themes and with each cloud of the toolbar. GitHub Pages can go on serving the old version for some minutes, so it tries again for up to 5 minutes. If a newer version is already there, it says so and passes, because that publication has its own check. A publication with the same version number as the one before cannot be told from it, so the check may be looking at the old page. It does not take the site back: a failure is a warning for whoever published.
+After each publication, the job **check the published site**, which is in `smoke-test.yml`, opens the public address, with `smoke.js`. It marks the tour of the first visit as seen. It checks that the page loads with no error, that the Menu has the new version, and that every box of the first drawing is visible, with at least one title and one arrow, in both themes and with each cloud of the toolbar. GitHub Pages can go on serving the old version for some minutes, so it tries again for up to 5 minutes. If a newer version is already there, it says so and passes, because that publication has its own check. A publication with the same version number as the one before cannot be told from it, so the check may be looking at the old page. It does not take the site back: a failure is a warning for whoever published.
 
 The result is in GitHub, in Actions > Deploy Static Site, in the summary of the run. A failure also has the address, the expected version, the one found and the number of attempts, and the file `smoke-result`, with the screenshot, the page and the errors. A page that hangs leaves only the errors, `failures.txt`, and the page as it was served, `served.html`.
 

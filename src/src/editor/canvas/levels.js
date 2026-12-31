@@ -229,7 +229,11 @@
   const followAddress = () => {
     readVisit();
     const target = levelFromHash();
-    if (target !== (state.arrive ? state.goingTo : state.level)) editor.unhushFocus();
+    if (target !== (state.arrive ? state.goingTo : state.level)) {
+      // the tour is over a level: it closes first, so that the way starts from the screen of the person
+      editor.closeTour();
+      editor.unhushFocus();
+    }
     goTo(target, false);
   };
 

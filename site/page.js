@@ -13,7 +13,7 @@ export const Arc23 = createRequire(import.meta.url)('../src/src/index.js');
 
 export const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
-// a person who opens the site for the first time. Every error of the page goes to `failures`
+// a person who opens the site with nothing saved in it but that the tour was seen, or it would be over what is checked. Every error of the page goes to `failures`
 export const newVisitor = async (browser, failures) => {
   const context = await browser.newContext({
     locale: 'en-US',
@@ -21,6 +21,11 @@ export const newVisitor = async (browser, failures) => {
     reducedMotion: 'reduce',
   });
   context.setDefaultTimeout(15_000);
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem('tour-v1', 'seen');
+    } catch {}
+  });
   context.on('weberror', e => failures.push(`JavaScript error: ${e.error().message}`));
   context.on('console', m => m.type() === 'error' && failures.push(`error in the console: ${m.text()}`));
   return context;

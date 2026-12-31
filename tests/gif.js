@@ -8,7 +8,7 @@ import { PNG } from 'pngjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Editor, TOOL } from './helpers.js';
+import { Editor, TOOL, skipTour } from './helpers.js';
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -22,6 +22,7 @@ const editor = new Editor(page);
 // the tool draws 250 ms after the last change of the text. Only for the steps after the clock is stopped
 const drawn = () => page.clock.runFor(250);
 await page.clock.install();
+await skipTour(page);
 
 // an empty drawing, in the light theme, with the generic types. The reload leaves nothing to undo
 await page.goto(pathToFileURL(path.join(TOOL, 'editor.html')).href);

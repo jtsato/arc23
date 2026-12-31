@@ -33,6 +33,7 @@ test('the items, in order, and nothing else', async ({ editor }) => {
     'Preferences',
     '---',
     'Language manual',
+    'See how it works',
   ]);
   await editor.menuItem('Examples').click();
   expect(await shown(menu(editor, 'Examples'))).toEqual(['E-commerce', 'Digital bank', 'Always-on agent', 'Internet Banking']);
@@ -70,7 +71,7 @@ test('the manual of the language is a link by the version, to the file beside th
   // with the keyboard, Enter and the space bar follow it
   for (const key of ['Enter', 'Space']) {
     await editor.button('Menu').focus();
-    await press(editor, 'Enter', 'ArrowUp', 'ArrowUp');
+    await press(editor, 'Enter', 'ArrowUp', 'ArrowUp', 'ArrowUp');
     await expect(link).toBeFocused();
     await press(editor, key);
     await expect(menu(editor, 'Menu')).toBeHidden();
@@ -102,7 +103,7 @@ test('the option of the Preferences is a checkbox: it changes with the keyboard,
 }) => {
   await editor.open(S);
   await editor.button('Menu').focus();
-  await press(editor, 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight');
+  await press(editor, 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight');
   const option = menu(editor, 'Preferences').getByRole('menuitemcheckbox', { name: 'Animate arrows' });
   await expect(option).toBeFocused();
   await expect(option).toHaveAttribute('aria-checked', 'false');
@@ -284,7 +285,7 @@ for (const width of [1440, 390])
     }
     const withIcon = all.filter(o => o.icon);
     expect(withIcon.map(o => o.id.replace('menu-', ''))).toEqual(
-      ['new', 'open', 'recent', 'examples', 'download', 'export', 'cloud', 'preferences', 'manual', 'png', 'excalidraw', 'drawio', 'copy'].concat(
+      ['new', 'open', 'recent', 'examples', 'download', 'export', 'cloud', 'preferences', 'manual', 'tour', 'png', 'excalidraw', 'drawio', 'copy'].concat(
         'example-ecommerce',
         'example-digital-bank',
         'example-always-on-agent',

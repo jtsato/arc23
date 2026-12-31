@@ -1,6 +1,6 @@
 // Starts the editor: the drawing, the style and the theme of the last visit.
 (Arc23 => {
-  const { editor, parse, BLANK, STYLES, DEFAULT_STYLE } = Arc23;
+  const { editor, parse, BLANK, STYLES, STYLE_LIST, DEFAULT_STYLE } = Arc23;
 
   const {
     state,
@@ -18,6 +18,8 @@
     setMode,
     restingTool,
     readSaved,
+    save,
+    hasSaved,
   } = editor;
 
   // the drawing of the first visit, with none saved: the same as New
@@ -26,6 +28,19 @@
   // the size of the area of the drawing at the last time the drawing was made for it
   let lastWidth = 0,
     lastHeight = 0;
+
+  // Nothing of the editor in this browser. Known now, as opening the page already saves something. A page that loads again
+  // is not a first visit: Chromium on Linux may hand it an empty storage, when the editor is opened from the folder
+  const firstVisit =
+    performance.getEntriesByType('navigation')[0]?.type !== 'reload' &&
+    !hasSaved(STYLE_LIST.flatMap(({ arrows: { choice } }) => (choice ? [choice.saved] : [])));
+
+  // The tour opens by itself once, over the first drawing, and not over one that came with the page or in its address. It
+  // counts as seen as soon as it opens, also if the page closes in the middle. A browser that cannot keep that would show
+  // it at every visit, so there it is only in the Menu. After the rest of this file, which the tour uses
+  const openFirstTour = saved => {
+    if (firstVisit && saved?.t == null && !location.hash && save('tour', 'seen')) queueMicrotask(editor.openTour);
+  };
 
   const start = saved => {
     let text = saved?.t;
@@ -67,6 +82,7 @@
     update();
     // the observer below draws again only if the area has another size. A hidden one is measured when it shows
     if (area.clientWidth) [lastWidth, lastHeight] = state.scene.size;
+    openFirstTour(saved);
   };
 
   const hot = window.claude?.hot;
@@ -76,7 +92,7 @@
     s: editor.storedText(),
     v: state.validText,
     level: state.level,
-    style: state.style,
+    style: editor.ownStyle(),
     theme: state.theme,
     i: state.currentId,
     n: state.fileName,

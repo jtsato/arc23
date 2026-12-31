@@ -82,6 +82,18 @@ const noteCopies = page =>
       });
   });
 
+// The tour of the first visit counts as seen, or it would be over what each test uses. Only the answer to who reads its mark
+// changes, and nothing is written: a write in the storage at every opening makes Chromium on Linux hand an empty one more
+// often to a page of a file that loads again. test does it for its own context; whoever makes another one calls this, or
+// uses Editor.open
+export const skipTour = contextOrPage =>
+  contextOrPage.addInitScript(() => {
+    const { getItem } = Storage.prototype;
+    Storage.prototype.getItem = function (key) {
+      return getItem.call(this, key) ?? (key === 'tour-v1' ? 'seen' : null);
+    };
+  });
+
 // the title of a box, from its name: the title and, after a comma, the other texts seen in it
 export const titleOf = name => name?.split(', ')[0] ?? null;
 
@@ -95,6 +107,7 @@ export class Editor {
     this.status = page.locator('#status');
   }
   async open(text, { style = 'sketch', url } = {}) {
+    await skipTour(this.page);
     await this.page.goto(url || pathToFileURL(path.join(TOOL, 'editor.html')).href);
     await this.setStyle(style === 'c4' || style === 'c4-classic' ? style : 'sketch');
     await this.showCode();
@@ -340,6 +353,12 @@ export const test = base.extend({
     },
     { scope: 'worker', auto: true },
   ],
+  // false for a test that opens the page as the first visit of a person, with the tour
+  tourSeen: [true, { option: true }],
+  context: async ({ context, tourSeen }, use) => {
+    if (tourSeen) await skipTour(context);
+    await use(context);
+  },
   // every screen test fails if the page has an error
   editor: async ({ page, browserName }, use) => {
     if (browserName !== 'chromium') await noteCopies(page);

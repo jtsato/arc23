@@ -6,6 +6,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 
 - On the Overview, drag a system out of the frame of the company with `Ctrl` (`Command` on a Mac), and it becomes external, with its contents and connections. The screen says so before the drop, and one undo brings it back
 - New icons in the top bar for **Code only**, **Side by side** and **Diagram only**, and a house for the Overview
+- The first visit starts with a short tour, in a welcome card and four steps. It opens once, changes nothing in the drawing, and **Menu > See how it works** shows it again
 
 ## 98
 

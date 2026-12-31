@@ -410,7 +410,7 @@ test('with the keyboard: the option says on or off, and the Menu stays open', as
   await editor.open(TEXT);
   await handFrames(editor.page);
   await editor.button('Menu').focus();
-  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown']) await keyboard.press(key);
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown']) await keyboard.press(key);
   await expect(option(editor)).toBeFocused();
   await expect(option(editor)).toBeChecked();
   await keyboard.press('Enter');

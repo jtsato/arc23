@@ -134,6 +134,7 @@ const KEY_LISTENERS = {
   'panels/panel': [1],
   'panels/recent': [1, 'Delete on a recent drawing, as the table says beside its own Delete'],
   'panels/toolbar': [3, 'the arrows in a list and in the toolbar, as in panels/menu; and the tip hides with the keys of the tools'],
+  'panels/tour': [1, 'Tab and the arrows in the card of the tour, which is a window: the keys of the page do nothing with it open'],
 };
 
 test('no file listens to the keyboard without the table of shortcuts knowing it', () => {
@@ -200,6 +201,7 @@ test('what is kept in the browser keeps its keys, and a storage blocked, full or
     'animate-transitions-v1': 'animateTransitions',
     'largura-v1': 'codeWidth',
     'screen-mode-v1': 'screenMode',
+    'tour-v1': 'tour',
   });
   assert.deepEqual(session.values, { 'desenho-v1': 'openDrawing' });
   // the choice of a style has the key that the style gives
@@ -220,6 +222,19 @@ test('what is kept in the browser keeps its keys, and a storage blocked, full or
   // blocked: the browser fails as soon as the page names the storage, which here does not exist
   const blocked = storageOver({});
   for (const name of names) assert.deepEqual([blocked.readSaved(name), blocked.readSavedData(name), blocked.save(name, 'x')], [null, null, false], name);
+});
+
+test('a first visit is one with nothing of the editor in the storage, whatever else is there', () => {
+  const over = (local, session = {}) => storageOver({ localStorage: fakeStorage(local), sessionStorage: fakeStorage(session) }),
+    others = ['c4-arrows-v1'];
+  assert.equal(over({}).hasSaved(others), false);
+  // of another page of the same address
+  assert.equal(over({ theme: 'dark' }).hasSaved(others), false);
+  for (const key of ['desenhos-v1', 'clouds-v1', 'estilo-v1', 'tema-v1', 'language-v1', 'largura-v1', 'screen-mode-v1', 'tour-v1', 'c4-arrows-v1'])
+    assert.equal(over({ [key]: '' }).hasSaved(others), true, key);
+  assert.equal(over({}, { 'desenho-v1': 'start' }).hasSaved(others), true);
+  // blocked: nothing is known, and nothing fails
+  assert.equal(storageOver({}).hasSaved(others), false);
 });
 
 // a search shows it below the name of the page, and cuts it after about 160 characters

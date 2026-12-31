@@ -595,11 +595,11 @@
   };
   for (const [mode, button] of Object.entries(screenButtons)) button.onclick = () => setScreen(mode, true);
   const narrow = matchMedia('(max-width: 860px)');
-  const savedMode = readSaved('screenMode');
-  setScreen(['code', 'both', 'diagram'].includes(savedMode) ? savedMode : narrow.matches ? 'diagram' : 'both');
+  // the one that the person chose, or nothing. Read again each time: another tab may have changed it
+  const savedScreen = () => ['code', 'both', 'diagram'].find(mode => mode === readSaved('screenMode'));
+  setScreen(savedScreen() || (narrow.matches ? 'diagram' : 'both'));
   narrow.addEventListener('change', () => {
-    // read again: another tab may have changed it
-    if (!['code', 'both', 'diagram'].includes(readSaved('screenMode'))) setScreen(narrow.matches ? 'diagram' : 'both');
+    if (!savedScreen()) setScreen(narrow.matches ? 'diagram' : 'both');
     else syncDefaultCodeWidth();
   });
   addEventListener('resize', syncDefaultCodeWidth);
@@ -616,6 +616,7 @@
     settleDrawing,
     toggleCode,
     setScreen,
+    savedScreen,
     ensureDiagram,
     syncDefaultCodeWidth,
     indent,
