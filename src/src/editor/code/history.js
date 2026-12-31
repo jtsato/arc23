@@ -44,6 +44,18 @@
     updateUndoButtons();
   };
 
+  // the steps as they are now, and the way back to them, as if nothing had been written since
+  const keepSteps = () => ({ steps: undoStack.slice(), at: state.undoIndex });
+
+  const goBackTo = ({ steps, at }) => {
+    undoStack.splice(0, undoStack.length, ...steps);
+    state.undoIndex = at;
+    state.undoTime = -1e9;
+    editor.replaceSource(steps[at]);
+    editor.update(true);
+    updateUndoButtons();
+  };
+
   $('undo').onclick = () => undo(-1);
 
   $('redo').onclick = () => undo(1);
@@ -51,5 +63,5 @@
   // a click on the buttons keeps the focus where it was, in the code or in the drawing
   for (const id of ['undo', 'redo']) $(id).addEventListener('mousedown', e => e.preventDefault());
 
-  Object.assign(editor, { undoStack, record, updateUndoButtons, undo });
+  Object.assign(editor, { undoStack, record, updateUndoButtons, undo, keepSteps, goBackTo });
 })(globalThis.Arc23);

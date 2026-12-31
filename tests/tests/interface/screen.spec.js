@@ -1080,8 +1080,20 @@ const UNSHOWN = {
     await e.panel.locator('.metadata-add').click();
     await expect(e.panel.locator('.metadata-edit')).toBeVisible();
     await e.page.keyboard.press('Escape');
-    await expect(e.panel.locator('.metadata-edit')).toHaveCount(0);
-    await expect(e.panel).toBeVisible();
+    await expect(e.panel).toBeHidden();
+    await expect(e.box('Shop')).toBeFocused();
+  },
+  'panels/panel Enter': async e => {
+    await e.select('Shop');
+    await e.panel.getByLabel('Description').press('Enter');
+    await expect(e.panel).toBeHidden();
+    await expect(e.box('Shop')).toBeFocused();
+  },
+  'panels/panel Shift+Enter': async e => {
+    await e.select('Shop');
+    await e.panel.getByLabel('Description').fill('One');
+    await e.panel.getByLabel('Description').press('Shift+Enter');
+    await expect(e.panel.getByLabel('Description')).toHaveValue('One\n');
   },
   'panels/linked Ctrl+Enter': async e => {
     await e.box('Customer').focus();

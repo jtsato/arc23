@@ -10,7 +10,8 @@ test('a title whose name would hide a reference stays, and the box takes the nex
   await title.fill('Api');
   await title.press('Enter');
   await expect.poll(() => editor.text()).toBe(text.replace('"X"\n', '"X"\n  api2 = service "Api"\n'));
-  await expect(editor.panel.getByLabel('Title')).toHaveValue('Api');
+  await expect(editor.panel).toBeHidden();
+  await expect(editor.box('Api')).toBeFocused();
   await expect(editor.status).not.toHaveClass(/error/);
 });
 

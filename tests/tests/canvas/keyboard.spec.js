@@ -143,7 +143,7 @@ test('the arrow keys reach boxes that are not linked, in line before diagonal', 
   await showsRing(editor, 'A');
 });
 
-test('Ctrl+Enter opens the panel, and Esc goes back to the box', { tag: '@browsers' }, async ({ editor }) => {
+test('Ctrl+Enter opens the panel, and Enter goes back to the box', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(S);
   await enterDiagram(editor);
   await editor.box('Middle').focus();
@@ -153,7 +153,7 @@ test('Ctrl+Enter opens the panel, and Esc goes back to the box', { tag: '@browse
   // in a field, the arrow keys are those of the text
   await press(editor, 'End', 'ArrowLeft', 'x');
   expect(await editor.lines(/^r = /)).toEqual(['r = service "Righxt"']);
-  await press(editor, 'Escape');
+  await press(editor, 'Enter');
   await expect(editor.panel).toBeHidden();
   expect(await focused(editor)).toBe('Righxt');
   await showsRing(editor, 'Righxt');
@@ -575,7 +575,7 @@ for (const { language, close, remove, kind, connection } of LANGUAGES)
         ways = {
           Esc: () => press(editor, 'Escape'),
           'its button, by the keyboard': () => panelOf(editor).getByRole('button', { name: close }).press('Enter'),
-          'Enter in the field, and then Esc': () => press(editor, 'Enter', 'Escape'),
+          'Enter in the field': () => press(editor, 'Enter'),
         };
       await editor.open(PAIR);
       await editor.generic();
@@ -589,7 +589,8 @@ for (const { language, close, remove, kind, connection } of LANGUAGES)
           await expect(panelOf(editor).locator('#box-title')).toBeFocused();
           await page.keyboard.type('New ' + way.slice(0, 5));
           await closes();
-          await quietlyOn(editor, 'New ' + way.slice(0, 5));
+          // Esc cancels the title, and the new box keeps the name of its type, in English in the text
+          await quietlyOn(editor, way === 'Esc' ? 'Service' : 'New ' + way.slice(0, 5));
         });
       // More types goes back to it too, and from it the next box is a key away
       const last = await focused(editor);

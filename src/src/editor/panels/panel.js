@@ -141,8 +141,10 @@
     if (error && !group.querySelector('.metadata-delete')) group.insertAdjacentHTML('beforeend', deleteKeyButton());
     // what this key was called, or is called now, may be what another one waits for
     group.closest('.metadata').querySelectorAll('.metadata-row').forEach((row, i) => {
-      if (row.contains(group)) return;
-      const summary = row.querySelector('.metadata-summary'), old = row.querySelector('.metadata-note'),
+      const summary = row.querySelector('.metadata-summary');
+      // the row being made for a new key is still empty when its field, on the way into it, tells that it changed
+      if (!summary || row.contains(group)) return;
+      const old = row.querySelector('.metadata-note'),
         now = noteOf(boxOf(group), summary.dataset.key), id = 'metadata-note-' + i;
       if ((old?.textContent ?? '') === now.text) return;
       old?.remove();
@@ -373,6 +375,30 @@
     el.scrollTop = saved.scrollTop;
   }
 
+  // the description is as tall as its lines
+  function fitDescription() {
+    const area = $('panel').querySelector('textarea');
+    if (!area) return;
+    watchWidth();
+    area.style.height = '';
+    area.style.height = area.scrollHeight + area.offsetHeight - area.clientHeight + 'px';
+  }
+
+  // and with another width it has other lines. In the next frame, as the height of the panel changes with it
+  // Watched from the first description
+  let fittedWidth = 0,
+    widths = null;
+  function watchWidth() {
+    if (widths) return;
+    widths = new ResizeObserver(() => {
+      const width = $('panel').clientWidth;
+      if (!width || width === fittedWidth) return;
+      fittedWidth = width;
+      requestAnimationFrame(fitDescription);
+    });
+    widths.observe($('panel'));
+  }
+
   function renderPanel() {
     const panel = $('panel'),
       field = (i, l, v, ph = '') =>
@@ -418,7 +444,7 @@
     }
     if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
-      panel.innerHTML = `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}${field('box-description', t('panel.description'), n.description, t('panel.descriptionHint'))}${field('box-technology', t('panel.technology'), n.ownTech, PRODUCTS[n.kind] ? t('panel.included', { name: PRODUCTS[n.kind].name }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
+      panel.innerHTML = `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}<label>${t('panel.description')}<textarea id="box-description" rows="1" placeholder="${escapeXml(t('panel.descriptionHint'))}" maxlength="140" autocomplete="off" enterkeyhint="done">${escapeXml(n.description)}</textarea></label>${field('box-technology', t('panel.technology'), n.ownTech, PRODUCTS[n.kind] ? t('panel.included', { name: PRODUCTS[n.kind].name }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
           list = x ? referencesFor(x) : [],
           hint = hintOf(n.id);
@@ -480,6 +506,7 @@ ${(() => {
 ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r.label, t('panel.sentenceHint'))}${endField('b', t('panel.to'))}${field('link-protocol', t('panel.protocol'), r.tech, t('panel.protocolHint'))}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>${t('panel.async')}</label>
 <div class="buttons">${action('reverse', 'panel.reverse')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
     }
+    fitDescription();
     restorePanelFocus(panel, focused);
     if (sameSelection) panel.scrollTop = top;
     renderingPanel = false;
@@ -487,7 +514,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
 
   $('panel').addEventListener('submit', e => {
     e.preventDefault();
-    document.activeElement?.blur();
+    // from a keyboard on the screen that sends the form in the place of the key
+    confirmPanel();
   });
 
   // Safari takes the focus away from the panel when one of its buttons is pressed: during the click, what counts is where
@@ -507,27 +535,97 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     true,
   );
 
+  // The field with the focus: its value when the person got there, what already waited there if it is a key and, once
+  // something is typed, how the text was before
+  let entry = null,
+    // the field that lost the focus only because the window did
+    away = null,
+    tabbing = false;
+  const isTyped = field => field.matches('input:not([type="checkbox"]), textarea');
+
+  $('panel').addEventListener('focusin', e => {
+    if (renderingPanel || e.target === away) return;
+    const group = e.target.matches('.metadata-key') && e.target.closest('.metadata-edit');
+    entry = { value: e.target.value, waited: !!group && draftsOf(boxOf(group)).has(group.dataset.key), before: null };
+    // as the browser does with the other fields. Safari puts the cursor at the start a moment later
+    if (tabbing && e.target.matches('textarea')) {
+      const { target } = e, { value } = target;
+      target.select();
+      setTimeout(() => document.activeElement === target && target.value === value && target.select());
+    }
+  });
+  $('panel').addEventListener('focusout', e => (away = document.activeElement === e.target ? e.target : null));
+
+  // leaving the field first finishes it, as the name of a new box, which comes from its title
+  function leavePanel() {
+    clickedInside = true;
+    document.activeElement?.blur();
+    clearSelection();
+    clickedInside = false;
+  }
+
+  // Closes the row of metadata. False when something in it still needs the person
+  function confirmMetadata(group) {
+    const key = group.querySelector('.metadata-key'), fresh = group.hasAttribute('data-new'), fixedBefore = fixed;
+    // values with no key have nowhere to go
+    if (fresh && !key.value.trim() && valuesOf(group).some(v => v.trim())) { key.focus(); return false; }
+    if ((document.activeElement === key || fresh || draftsOf(boxOf(group)).has(group.dataset.key)) && !renamedKey(key)) return false;
+    const name = group.dataset.key;
+    openKey = null; newMetadata = false;
+    renderMetadata(name ? '.metadata-summary' : '.metadata-add', name);
+    // the key was written in another way just now: its note is still to be read
+    return !fixed || fixed === fixedBefore;
+  }
+
+  function confirmPanel() {
+    const group = document.activeElement?.closest('.metadata-edit');
+    if (!group || confirmMetadata(group)) leavePanel();
+  }
+
+  // the field goes back to what it had, in the text and in the drawing, with the undo steps as they were
+  function cancelPanel(field) {
+    const group = field.closest('.metadata-edit'), before = entry?.before;
+    if (before && isTyped(field)) {
+      state.selection = before.selection;
+      state.newBox = before.newBox;
+      editor.goBackTo(before.steps);
+    }
+    if (group) {
+      // a refused key that waited since before goes on waiting
+      if (field.matches('.metadata-key') && !entry?.waited) dropDraft(group);
+      else if (draftsOf(boxOf(group)).has(group.dataset.key)) {
+        field.value = entry.value;
+        keepDraft(group);
+      }
+      openKey = null; newMetadata = false;
+      renderMetadata('.metadata-add');
+    }
+    leavePanel();
+  }
+
+  // Enter confirms and closes, and Escape cancels what was being typed and closes. The buttons have their own Enter
   $('panel').addEventListener('keydown', e => {
-    const group = e.target.closest('.metadata-edit');
-    if (!group || e.isComposing) return;
-    const undoes = (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key);
-    if (undoes && e.target.matches('.metadata-key')) {
-      e.target.value = group.dataset.key;
+    tabbing = e.key === 'Tab';
+    if (tabbing) setTimeout(() => (tabbing = false));
+    const field = e.target;
+    if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key) && !e.isComposing && field.matches('.metadata-key')) {
+      const group = field.closest('.metadata-edit');
+      field.value = group.dataset.key;
       dropDraft(group);
       showNote(group);
     }
-    if (e.key !== 'Escape' && e.key !== 'Enter') return;
-    if (e.key === 'Enter' && e.target.closest('button')) return;
+    if ((e.key !== 'Escape' && e.key !== 'Enter') || !field.matches('input, textarea, select')) return;
+    // the key belongs to who is composing a letter (229 is how Safari says it), or to the open list
+    if (e.isComposing || e.keyCode === 229 || (CSS.supports('selector(:open)') && field.matches('select:open'))) return e.stopPropagation();
+    if (e.key === 'Enter' && e.shiftKey && field.matches('textarea')) return;
+    // with something in the air in the drawing, Escape is for it
+    if (e.key === 'Escape' && state.press) return;
     e.preventDefault();
     e.stopPropagation();
-    if (e.key === 'Enter' && (e.target.matches('.metadata-key') || group.hasAttribute('data-new') || draftsOf(boxOf(group)).has(group.dataset.key)) && !renamedKey(group.querySelector('.metadata-key'))) return;
-    else if (e.key === 'Escape') {
-      dropDraft(group);
-      group.querySelector('.metadata-key').value = group.dataset.key;
-    }
-    const key = group.dataset.key;
-    openKey = null; newMetadata = false;
-    renderMetadata(key ? '.metadata-summary' : '.metadata-add', key);
+    // held down since before the panel opened
+    if (e.repeat) return;
+    if (e.key === 'Enter') confirmPanel();
+    else cancelPanel(field);
   });
 
   $('panel').addEventListener('focusout', e => {
@@ -556,6 +654,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       !canEdit()
     )
       return;
+    if (entry && isTyped(e.target)) entry.before ??= { selection: state.selection, newBox: state.newBox, steps: editor.keepSteps() };
+    if (e.target.matches('textarea')) fitDescription();
     if (e.target.matches('.metadata-value')) return typedMetadata(e.target);
     const v = i => cleanText($(i).value);
     if (state.selection.type === 'box') {

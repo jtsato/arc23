@@ -222,7 +222,7 @@ test('in a level with 40 boxes, three services in a row with no Tab', { tag: '@b
     await keyboard.press('Enter');
     await expect(editor.panel.locator('input').first()).toBeFocused();
     await keyboard.type(name);
-    await keyboard.press('Escape');
+    await keyboard.press('Enter');
     await expect(editor.panel).toBeHidden();
   }
   expect(await editor.lines(/= service/)).toEqual([

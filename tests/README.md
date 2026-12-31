@@ -97,6 +97,7 @@ The other parts of the interface: Menu, panel, lists and toolbar.
 
 | File | What it checks |
 | --- | --- |
+| `enter-and-esc` | Enter, Esc and Shift+Enter in every field of the properties |
 | `linked` | The list of connected boxes, with `G`, and editing a connection from it |
 | `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen |
 | `metadata` | Metadata in the text and compact panel, and nothing in the drawing |

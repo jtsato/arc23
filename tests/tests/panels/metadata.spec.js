@@ -79,10 +79,10 @@ test('the compact panel edits metadata and restores focus with the keyboard', as
   await field(editor, 'Key').press('Tab');
   expect(await block(editor)).toEqual(['team: "Core"', 'tags: "pci", "critical"']);
   await field(editor, 'Value 1 of team').press('Escape');
-  await expect(row('team: Core')).toBeFocused();
-  await expect(row('team: Core')).toHaveAttribute('aria-expanded', 'false');
-  await editor.page.keyboard.press('Escape');
   await expect(editor.panel).toBeHidden();
+  await expect(editor.box('API')).toBeFocused();
+  await editor.page.keyboard.press('Control+Enter');
+  await expect(row('team: Core')).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('add and delete a key, rejecting invalid names without changing the text', async ({ editor }) => {
@@ -212,8 +212,10 @@ test('Escape and Ctrl+Z leave a partly typed key without errors', async ({ edito
   await field(editor, 'Key').fill('tea');
   await field(editor, 'Key').press('Escape');
   expect(await editor.text()).toBe(METADATA);
-  await expect(editor.panel.getByRole('button', { name: 'squad: Payments' })).toBeFocused();
+  await expect(editor.panel).toBeHidden();
+  await expect(editor.box('API')).toBeFocused();
   await editor.page.waitForTimeout(900);
+  await editor.select('API');
   await press(editor, 'squad: Payments');
   await field(editor, 'Value 1 of squad').fill('Core');
   await field(editor, 'Key').fill('tea');
@@ -262,6 +264,8 @@ test('an empty section starts with just its title and add, and an unnamed draft 
   await press(editor, 'Add');
   await expect(field(editor, 'Key')).toBeFocused();
   await field(editor, 'Key').press('Escape');
+  await expect(editor.panel).toBeHidden();
+  await editor.select('API');
   await expect(metadata.getByRole('button')).toHaveCount(1);
   expect(await block(editor)).toBeNull();
 });
@@ -359,7 +363,8 @@ test('Enter in a draft value rejects an invalid key without losing either field'
   await key.fill('owner');
   await value.press('Enter');
   expect(await block(editor)).toEqual(['owner: "important draft"']);
-  await expect(editor.panel.getByRole('button', { name: 'owner: important draft' })).toBeFocused();
+  await expect(editor.panel).toBeHidden();
+  await expect(editor.box('API')).toBeFocused();
 });
 
 test('Enter removes a draft value and reindexes the remaining fields', async ({ editor }) => {
@@ -410,7 +415,9 @@ test('an open row updates its visual and accessible summary while editing', asyn
   await expect(summary.locator('span').nth(0)).toHaveText('labels');
   expect(await editor.panel.evaluate(p => p.scrollTop)).toBe(scroll);
   await field(editor, 'Value 1 of labels').press('Escape');
-  await expect(editor.panel.getByRole('button', { name: 'labels: confidential, critical' })).toBeFocused();
+  await expect(editor.panel).toBeHidden();
+  await editor.select('API');
+  await expect(editor.panel.getByRole('button', { name: 'labels: confidential, critical' })).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('a newly named draft immediately has an expanded accessible summary', async ({ editor }) => {
@@ -638,6 +645,11 @@ test('a new key that waits is a closed row while another is open, and Add goes b
   await expect(field(editor, 'Key')).toHaveValue('123');
   await expect(editor.panel.locator('.metadata-value')).toHaveValue('kept');
   await field(editor, 'Key').press('Escape');
+  await expect(editor.panel).toBeHidden();
+  await editor.select('API');
+  // it waited before the field got the focus: Escape leaves it waiting, and its button deletes it
+  await press(editor, '123: kept');
+  await press(editor, 'Delete key');
   await expect(editor.panel.locator('.metadata-row')).toHaveCount(2);
   expect(await editor.text()).toBe(METADATA);
 });

@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 82
+
+- In **Properties**, `Enter` confirms and closes the panel from any field, and `Esc` cancels what was being typed in that field and closes
+- `Shift+Enter` breaks the line while writing the description. The model keeps a space there
+- An open list takes the key first, and an error in a metadata key keeps the panel open
+
 ## 81
 
 - **C4 Model Classic** draws a service, and the cloud products that run one, as a hexagon, with small round corners, as in draw.io, its text inside and the arrows on its outline. Boxes stay where they were
