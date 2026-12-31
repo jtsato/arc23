@@ -15,8 +15,10 @@
     return title.side === 'bottom' ? bottom - offset : top + offset;
   };
 
-  // The two outer labels can sit on either side. Each additional label needs a place along the lines.
-  const gapUnits = group => Math.max(1, group.filter(e => e.rels?.some(r => r.label || r.tech || r.dash)).length - 2);
+  // The two outer labels can sit on either side. Each additional label needs a place along the lines. The connections
+  // joined in one arrow still count as they would apart: joining them moves no box
+  const gapUnits = group =>
+    Math.max(1, group.flatMap(e => e.rels ?? []).filter(r => r.label || r.tech || r.dash).length - 2);
 
   // the spot of x beside y; an outer box always stays outside the frame
   function slotBeside(x, y, side, scene, others = [], own = false) {

@@ -2,13 +2,14 @@
 (Arc23 => {
   function graph(model, level) {
     const view = Arc23.buildView(model, level), nodes = view.nodes, ids = new Map(nodes.map((n, i) => [n.id, i])),
-      edges = view.edges.map(e => [ids.get(e.a), ids.get(e.b)]),
+      // each connection counts, as when the boxes of a level are placed. The drawings of the finalists have the arrows that show
+      links = view.apart.edges, edges = links.map(e => [ids.get(e.a), ids.get(e.b)]),
       incoming = nodes.map(() => []), outgoing = nodes.map(() => []),
       inside = [], outside = [], people = [], late = [], fan = [], manual = new Map();
     edges.forEach(([a, b], i) => {
       outgoing[a].push(b);
       incoming[b].push(a);
-      if (view.edges[i].dash) late[b] = (late[b] || 0) + 1;
+      if (links[i].dash) late[b] = (late[b] || 0) + 1;
     });
     const person = nodes.map(n => n.kind === 'person'),
       caller = nodes.map((n, i) => person[i] || outgoing[i].length > incoming[i].length),

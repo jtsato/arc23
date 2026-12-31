@@ -147,7 +147,7 @@
       });
       heads.forEach(({ strokes, box }, j) => {
         const near = j === index ? wider(r, gap || 0) : r;
-        // one line of text over a short arrow always covers some of its own head; the text of a gathered one is taller
+        // one line of text over a short arrow always covers some of its own head
         if (!meet(near, box) || (!isNew && !crossesRect(strokes, near))) return;
         if (j === index) c += e.shift[e.shift.length - 1] ? COVERS.head : COVERS.ownHead;
         else c += isNew && !meet(before, box) ? Infinity : COVERS.head;

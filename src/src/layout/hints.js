@@ -6,10 +6,11 @@
   // outer boxes that share a side, and ways says how to place each one: see sides.js
   function placeHints(view, horizontal, placedLayers, ways, { inner, hasFrame, frameAround, boxRect }) {
     const { verticalGap, wholeOnlyIds, depth, before, needed, lift, nodes, cellOf } = placedLayers,
-      wholeEdges = view.wholeEdges;
+      // as in placeLayers()
+      { edges, wholeEdges } = view.apart;
     let frame = null;
     if (horizontal) nodes.forEach(n => (n.y += lift(n)));
-    const base = { horizontal, verticalGap, edges: view.edges, frame: null },
+    const base = { horizontal, verticalGap, edges, frame: null },
       byId = new Map(nodes.map(n => [n.id, n])),
       hintOf = new Map(view.hints.map(d => [d.x, d])),
       shift = (nodeById, dx, dy, v = new Set()) => {
@@ -23,7 +24,7 @@
     const placed = new Set(),
       // outer boxes already in their final place, that no other one pushes
       still = new Set(),
-      linked = (a, b) => view.edges.some(e => (e.a === a.id && e.b === b.id) || (e.a === b.id && e.b === a.id));
+      linked = (a, b) => edges.some(e => (e.a === a.id && e.b === b.id) || (e.a === b.id && e.b === a.id));
     // gap between two boxes: larger when there is an arrow with text between them
     const gapTo = (a, b) => (linked(a, b) ? [196, verticalGap] : [84, 60]),
       touching = (a, b, k = 0.7) => {
@@ -124,7 +125,7 @@
         isFree = n => distance(n) >= 20 && !settled.some(q => collides(n, q));
       for (const n of outer.sort((a, b) => distance(a) - distance(b) || a.y - b.y || a.x - b.x)) {
         if (!isFree(n)) {
-          const reachesFrame = view.edges.some(e => e.a === n.id || e.b === n.id),
+          const reachesFrame = edges.some(e => e.a === n.id || e.b === n.id),
             [g, h] = reachesFrame ? [150, 96] : [84, 60],
             options = [
               { x: frame[0] - g - BOX_WIDTH, y: n.y },
@@ -208,7 +209,7 @@
       others.forEach(n => placed.has(n.id) && still.add(n.id));
       for (const g of groups.sort((a, b) => a.depth - b.depth)) {
         const at = i => byId.get(i)[c] + size / 2,
-          targetFor = n => targetOf(view, n.id, depth, at, middle),
+          targetFor = n => targetOf(edges, n.id, depth, at, middle),
           list = g.roots.map(n => ({ n, order: cellOf.get(n.id).i, target: targetFor(n) })).sort(byTarget),
           members = [...g.roots, ...g.followers],
           targets = members.map(targetFor),
@@ -254,7 +255,7 @@
           t = horizontal ? BOX_HEIGHT : BOX_WIDTH,
           g = horizontal ? 60 : 84;
         l.forEach(n => {
-          const v = view.edges
+          const v = edges
             .filter(e => e.a === n.id || e.b === n.id)
             .map(e => byId.get(e.a === n.id ? e.b : e.a)[c]);
           n.q = v.length

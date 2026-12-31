@@ -184,7 +184,7 @@
   // - frame(id, level, pen): draws the frame of a level and its title
   // - box(n, id, parent, level, pen): draws a box
   // - arrow(e, theme): the color, the width, the head and the size of the sentence of an arrow, and if it is dashed
-  // - relationship(description, tech): the label and the data of an arrow of one sentence. Optional
+  // - relationship(description, tech): the label and the data of an arrow. Optional
   // - onOutline(kind, point, w, h): where an arrow touches a box that is not a rectangle, if so. Optional
   // - turned(model, n, point): a point of a box that draw.io turns. Optional
   // - legendTheme(light), legendShape(shape): the legend, by default as in the image
@@ -194,8 +194,6 @@
   // - meets(model, n, point): where an arrow that ends at a side of the place of a box meets its shape, in its pixels. No
   //   arrow of a copy with it is left to a router
   // - arrowStyle(way): the whole style of an arrow, with the way it goes, except its ends
-  // - gathered(blocks): the label of an arrow with several sentences, from the lines of each one: the text and, last, if it
-  //   is of the technology
   // - below(level, [x, y, width], pen): draws the title and the legend under the drawing, in the place of the ones of the
   //   image. Its pen also has add, which takes a cell already written
   // level has the scene, the model, paintOf (the colors of a box), the light theme and, for the frame, lines (the way of
@@ -469,9 +467,9 @@
         if (j && e.shift[j] !== e.shift[j - 1]) blocks.push([]);
         blocks.at(-1).push([t, e.isTech[j] ? 12 : size, color, false, e.isTech[j]]);
       });
-      // An arrow of one sentence may be an object of a library, its sentence and protocol in fields, in the lines of the
-      // screen. The fields hold one of each: an arrow that gathers two sentences or more keeps its blocks
-      const fields = copy.relationship && new Set(e.rels.map(r => r.label).filter(Boolean)).size <= 1,
+      // An arrow may be an object of a library, its sentence and protocol in fields, in the lines of the screen. One that
+      // joins several connections has the text of the screen too, with how many more there are
+      const fields = copy.relationship,
         description = fields ? e.text.filter((_, j) => !e.isTech[j]).join('\n') : '',
         // without the brackets, which are of the label
         tech = fields
@@ -484,9 +482,7 @@
         // an empty line of the height of the space of the screen: a small font alone would leave the line as tall
         value = fields
           ? related.label
-          : copy.gathered
-            ? copy.gathered(blocks)
-            : blocks.map(html).join('<div style="font-size: 1px; line-height: 8px"><br></div>'),
+          : blocks.map(html).join('<div style="font-size: 1px; line-height: 8px"><br></div>'),
         id = `arrow-${i + 1}`,
         own = fields ? '' : ` id="${id}" value="${escapeXml(value)}"`,
         styled = copy.arrowStyle

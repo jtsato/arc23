@@ -505,12 +505,6 @@
           ...(description && { c4Description: description }),
         },
       }),
-      // Exception: the fields of the library hold one sentence. An arrow that gathers several has no fields, and its texts
-      // look like the ones of the library
-      gathered: blocks =>
-        blocks
-          .map(lines => lines.map(([t, , , , isTech]) => line(isTech ? escapeXml(t) : `<b>${escapeXml(t)}</b>`)).join(''))
-          .join('<div style="font-size: 1px; line-height: 8px"><br></div>'),
       meets: (model, n, point) => meets(templateOf(model, n), point),
       turned: (model, n, [x, y]) => (templateOf(model, n).turned ? [y, 1 - x] : null),
 

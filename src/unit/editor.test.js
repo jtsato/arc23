@@ -272,7 +272,7 @@ const MESSAGE_TYPES = {
     drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.enters drop.withLinks drop.place drop.stays`,
   info: 'msg.noArrangement msg.alreadyArranged msg.alreadyInside msg.nothingInside msg.nothingToSave change.nothing linked.none',
   done: `msg.organized msg.levelCopiedExcalidraw msg.levelCopiedDrawio msg.codeCopied msg.newModel msg.opened msg.previousKept
-    msg.downloadedTxt msg.downloaded msg.imageDownloaded msg.connectionDeleted msg.boxesDeleted msg.boxDeleted msg.nowConnected
+    msg.downloadedTxt msg.downloaded msg.imageDownloaded msg.connectionDeleted msg.connectionDeletedOthers msg.boxesDeleted msg.boxDeleted msg.nowConnected
     msg.nowConnectedIncomplete msg.nowStarts msg.nowPoints msg.nowDetailed msg.copied msg.undoIt msg.arranged
     msg.arrangedOverview msg.nowVertical msg.nowHorizontal msg.overviewVertical msg.overviewHorizontal msg.placed change.notice`,
   // a part of another message, or the name of something

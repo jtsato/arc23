@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 88
+
+- Connections that come from inside a box are now a single arrow in the levels above, with the first text and how many more there are, such as **+2**. If one is written between the two boxes, its text is used. Select the arrow to reach and edit each one. The boxes keep their places in most drawings. One may move a little to make room for the number, or, when placed automatically, take another place, along with the boxes positioned from it. Saved positions keep their side
+
 ## 87
 
 - The right button opens a menu. On a box: open, connect, duplicate, delete, properties and **Move to…**. On the background: back, forward, up a level, auto-arrange, direction and fit. The menu key and `Shift+F10` open the same menu

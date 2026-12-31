@@ -14,8 +14,8 @@
 
   // Where an outer box is drawn to: the mean place of the boxes it is linked to, on the way to the frame if there are any.
   // `at` gives the place of a box, and `middle` is the one of the side, for a box that is linked to none
-  function targetOf(view, id, depth, at, middle) {
-    const linked = view.edges.filter(e => e.a === id || e.b === id).map(e => (e.a === id ? e.b : e.a)),
+  function targetOf(edges, id, depth, at, middle) {
+    const linked = edges.filter(e => e.a === id || e.b === id).map(e => (e.a === id ? e.b : e.a)),
       depthOf = i => depth.get(i) ?? 0,
       closer = linked.filter(i => depthOf(i) < depthOf(id)),
       targets = closer.length ? closer : linked;

@@ -32,7 +32,7 @@ The test of a thing is in the file with the name of its folder in `src/`. When a
 | --- | --- |
 | `dsl` | Reading a model: its words, its errors, and the names of the boxes in their blocks |
 | `dsl-edit-model`, `dsl-metadata`, `dsl-format` | Moving, copying and pasting in the text; metadata; and tidying the text |
-| `layout`, `layout-arrows`, `layout-frame`, `layout-landscape`, `layout-sides` | The place of the boxes, the paths of the arrows, the frame with its title, the frame of the company, and the outer boxes of one side |
+| `layout`, `layout-arrows`, `layout-joined`, `layout-frame`, `layout-landscape`, `layout-sides` | The place of the boxes, the paths of the arrows, the connections joined in one arrow, the frame with its title, the frame of the company, and the outer boxes of one side |
 | `notations`, `notations-c4`, `notations-sketch` | What holds for every style, with `colors.js` and a new style; and each style, with its legend |
 | `clouds`, `clouds-equivalences` | The types of each cloud and a new cloud; and Change cloud, with `clouds.js` |
 | `icons`, `exports`, `locales`, `examples` | Each one, its folder |

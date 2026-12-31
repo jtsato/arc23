@@ -482,7 +482,7 @@ b3 = system "S3" {
   direction vertical
 }
 b3.x --> b0.z "text 0"
-b3.y -> b0.z "text 1"
+b3.y -> b0 "text 1"
 b3.y --> b0 "text 2"
 `);
   await editor.enter('S3');

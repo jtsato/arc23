@@ -201,11 +201,11 @@ test('connection to the whole system: moving the outer box writes the position, 
       expect(E.some(e => e.id === f[p].elementId && e.type === 'rectangle')).toBe(true);
 });
 
-test('parallel arrows to a collapsed box can each be edited directly', async ({ editor }) => {
-  await editor.open(model('three-levels'));
+test('parallel arrows written to a collapsed box can each be edited directly', async ({ editor }) => {
+  await editor.open(model('three-levels').replace('client -> bank.app', 'client -> bank'));
   await editor.selectArrow('client', 'bank');
   await editor.button('Close panel').click();
-  await editor.write((await editor.text()) + 'client -> bank.accounts "Checks the balance in"\n');
+  await editor.write((await editor.text()) + 'client -> bank "Checks the balance in"\n');
   await expect(editor.arrow('client', 'bank')).toHaveCount(2);
   const before = await editor.text();
   await editor.selectArrow('client', 'bank', 1);

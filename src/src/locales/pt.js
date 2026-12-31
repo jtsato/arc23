@@ -375,6 +375,7 @@
     'msg.inOverview': 'Pessoas e sistemas externos ficam na Visão geral.',
     'msg.nameBox': 'Dê um nome à caixa. Para ligá-la a outra, use Conectar.',
     'msg.connectionDeleted': 'Conexão excluída. {undo}',
+    'msg.connectionDeletedOthers': ['Conexão excluída. A seta continua, com mais {n} conexão. {undo}', 'Conexão excluída. A seta continua, com mais {n} conexões. {undo}'],
     'msg.boxesDeleted': [
       '{n} caixa excluída, com o conteúdo e as conexões. {undo}',
       '{n} caixas excluídas, com o conteúdo e as conexões. {undo}',

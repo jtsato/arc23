@@ -30,13 +30,10 @@ async function blocks(page, file, style, from, to) {
 }
 
 for (const style of ['sketch', 'c4', 'c4-classic']) {
-  test(`in ${style}, both arrows of the digital bank show their technology`, async ({
+  test(`in ${style}, the joined arrow of the digital bank shows its first text, the count and the technology`, async ({
     page,
   }) => {
-    expect(await blocks(page, BANK, style, 'bank.accounts', 'bank.accountsDb')).toEqual([
-      'Reads and writes entries in the [SQL, port 5432]',
-      'Reads pending messages from the [SQL, port 5432]',
-    ]);
+    expect(await blocks(page, BANK, style, 'bank.accounts', 'bank.accountsDb')).toEqual(['Reads and writes entries in the +1 [SQL, port 5432]']);
   });
 
   test(`in ${style}, with different technologies each text carries its own`, async ({ page }) => {
@@ -68,20 +65,27 @@ test('in c4, "async" goes with the technology, on each arrow', async ({ page }) 
 });
 
 for (const style of ['sketch', 'c4']) {
-  test(`in ${style}, the copy to Excalidraw keeps both sentences separate`, async ({ editor }) => {
+  test(`in ${style}, the copy to Excalidraw has the joined arrow, with its count`, async ({ editor }) => {
     await editor.open(fs.readFileSync(BANK, 'utf8'), { style });
     await editor.enter('Digital Bank');
     await editor.menu('Export', /Excalidraw/);
     await expect(editor.toast).toContainText('Excalidraw');
     const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
       texts = elements.filter(e => e.type === 'text' && /pending|writes/.test(e.text));
-    expect(texts.map(t => t.text.replaceAll('\n', ' '))).toEqual([
-      'Reads and writes entries in the [SQL, port 5432]',
-      'Reads pending messages from the [SQL, port 5432]',
-    ]);
+    expect(texts.map(t => t.text.replaceAll('\n', ' '))).toEqual(['Reads and writes entries in the +1 [SQL, port 5432]']);
   });
 
-  test(`in ${style}, the copy to draw.io keeps both sentences separate`, async ({ editor }) => {
+  test(`in ${style}, the copy to Excalidraw keeps the texts of two arrows written between the same boxes apart`, async ({ editor }) => {
+    await editor.open(pair('a -> b "Writes the orders in" "SQL"', 'a -> b "Reads the reports of" "JDBC"'), { style });
+    await editor.menu('Export', /Excalidraw/);
+    await expect(editor.toast).toContainText('Excalidraw');
+    const { elements } = JSON.parse(await editor.page.evaluate(() => navigator.clipboard.readText())),
+      texts = elements.filter(e => e.type === 'text' && /orders|reports/.test(e.text));
+    expect(texts.map(t => t.text.replaceAll('\n', ' '))).toEqual(['Writes the orders in [SQL]', 'Reads the reports of [JDBC]']);
+    expect(elements.filter(e => e.type === 'arrow')).toHaveLength(2);
+  });
+
+  test(`in ${style}, the copy to draw.io has the joined arrow, with its count`, async ({ editor }) => {
     await editor.open(fs.readFileSync(BANK, 'utf8'), { style });
     await editor.enter('Digital Bank');
     await editor.menu('Export', /draw\.io/);
@@ -95,7 +99,7 @@ for (const style of ['sketch', 'c4']) {
       return [...d.querySelectorAll('mxCell')].map(c => c.getAttribute('value')).filter(v => /pending|writes/.test(v))
         .map(v => new DOMParser().parseFromString(v.replaceAll('<br>', ' '), 'text/html').body.textContent);
     });
-    expect(values).toEqual(['Reads and writes entries in the [SQL, port 5432]', 'Reads pending messages from the [SQL, port 5432]']);
+    expect(values).toEqual(['Reads and writes entries in the +1 [SQL, port 5432]']);
   });
 }
 

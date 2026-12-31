@@ -378,6 +378,7 @@
     'msg.inOverview': 'People and external systems live in the Overview.',
     'msg.nameBox': 'Name the box. To link it to another, use Connect.',
     'msg.connectionDeleted': 'Connection deleted. {undo}',
+    'msg.connectionDeletedOthers': ['Connection deleted. The arrow stays, with {n} other connection. {undo}', 'Connection deleted. The arrow stays, with {n} other connections. {undo}'],
     'msg.boxesDeleted': [
       '{n} box deleted, with its contents and connections. {undo}',
       '{n} boxes deleted, with their contents and connections. {undo}',

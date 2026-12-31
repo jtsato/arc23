@@ -487,9 +487,10 @@ ${(() => {
       }
     } else {
       const e = selectedArrow(),
-        // a row of the list of connected boxes may be of more than one arrow, as a solid one and a dashed one
+        // a row of the list of connected boxes may be of more than one arrow, as two written between the same boxes
         arrows = e && state.panelFromKeyboard ? state.scene.edges.filter(x => x.a === e.a && x.b === e.b) : e ? [e] : [],
-        links = arrows.length > 1 ? arrows.flatMap(x => x.rels).sort((x, y) => x.line - y.line) : (e?.rels ?? []),
+        // in the order of the text, whichever of them the arrow shows
+        links = arrows.flatMap(x => x.rels).sort((x, y) => x.line - y.line),
         r = state.model.rels.find(r => r.line === state.selection.line),
         T = i => escapeXml(state.model.nodes.get(i).title),
         endField = (k, name) => {

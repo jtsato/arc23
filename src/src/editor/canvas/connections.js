@@ -123,7 +123,7 @@
   const nesting = (x, y) => (x === y || x.startsWith(y + '.') ? 1 : y.startsWith(x + '.') ? -1 : 0);
 
   // the connection from one box to the other that still waits for its sentence, or the one that their arrow on the screen
-  // gathers, from or to a part of them. An asynchronous one is another arrow
+  // joins, from or to a part of them. An asynchronous one is another connection
   const unfinishedLink = (from, to) => {
     const unfinished = r => !r.dash && !r.label;
     return (

@@ -8,10 +8,11 @@
       rankOf = new Map(),
       innerNodes = view.nodes.filter(n => !n.ext),
       out = new Map(innerNodes.map(n => [n.id, []])),
-      wholeEdges = view.wholeEdges,
-      allLinks = [...view.edges, ...wholeEdges],
+      // each connection apart: only what is given to the routes, at the end, has the arrows that show
+      { edges, wholeEdges } = view.apart,
+      allLinks = [...edges, ...wholeEdges],
       wholeOnlyIds = new Set(view.wholeOnly.map(p => p.id));
-    for (const e of view.edges) if (!nodeById.get(e.a).ext && !nodeById.get(e.b).ext) out.get(e.a).push(e.b);
+    for (const e of edges) if (!nodeById.get(e.a).ext && !nodeById.get(e.b).ext) out.get(e.a).push(e.b);
     const indegrees = new Map(innerNodes.map(n => [n.id, 0]));
     for (const targets of out.values()) for (const v of targets) indegrees.set(v, indegrees.get(v) + 1);
     const indegree = n => indegrees.get(n.id),
@@ -37,7 +38,7 @@
     );
     const depth = new Map(view.nodes.filter(n => n.ext).map(n => [n.id, 1])),
       before = new Map(view.nodes.filter(n => n.ext).map(n => [n.id, leading.includes(n)])),
-      between = view.edges.filter(e => depth.has(e.a) && depth.has(e.b)),
+      between = edges.filter(e => depth.has(e.a) && depth.has(e.b)),
       firstSide = new Map(
         view.nodes
           .filter(n => n.ext === 1)
@@ -80,9 +81,10 @@
       gap = horizontal ? 60 : 84,
       mainSize = horizontal ? BOX_WIDTH : BOX_HEIGHT,
       { arrows, box } = view.style,
+      // the texts that are drawn count too: the number of an arrow that joins others may take one more line
       verticalGap = Math.max(
         132,
-        ...view.edges.map(e => {
+        ...[...edges, ...view.edges].map(e => {
           const lines = textLines(textBlocks(e, arrows));
           return textHeight(lines) + headRoom(lines, horizontal) + 24;
         }),
@@ -92,7 +94,9 @@
       needed = Math.max(
         0,
         ...Arc23.parallelGroups(wholeEdges).map(group => {
-          const longest = Math.max(...group.map(e => {
+          const [{ a, b }] = group,
+            shown = view.wholeEdges.filter(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+          const longest = Math.max(...[...group, ...shown].map(e => {
             const lines = textLines(textBlocks(e, arrows));
             return horizontal
               ? Math.max(0, ...lines.map(([t, isTech]) => t.length * (isTech ? 7 : 8.4))) + 48
@@ -109,7 +113,7 @@
         return o;
       },
       cellOf = new Map(view.nodes.map(n => [n.id, newCell(rankOf.get(n.id), 0, n)]));
-    const es = view.edges.map(e => {
+    const es = edges.map(e => {
       let a = cellOf.get(e.a),
         b = cellOf.get(e.b),
         rev = a.r > b.r;
@@ -288,7 +292,7 @@
         sides.push(key);
         if (!way) continue;
         const group = cells
-            .map(o => ({ o, order: o.i, target: targetOf(view, o.n.id, depth, i => cellOf.get(i).p, middle) }))
+            .map(o => ({ o, order: o.i, target: targetOf(edges, o.n.id, depth, i => cellOf.get(i).p, middle) }))
             .sort(byTarget),
           center = way === 'side' ? middle : group.reduce((s, { target }) => s + target, 0) / group.length;
         group.forEach(({ o }, i) => {
@@ -306,7 +310,7 @@
       atTop = view.style.frame.title.side === 'top';
     // Each outside text can sit beside its line. Stagger the remaining texts along the gap between the boxes.
     const extra = layers.map(() => 0);
-    for (const group of Arc23.parallelGroups(view.edges)) {
+    for (const group of Arc23.parallelGroups(edges)) {
       const units = Arc23.gapUnits(group);
       if (units === 1) continue;
       const { a, b } = group[0],
@@ -324,9 +328,11 @@
           [x, y] = toPoint(rankStart(o.r), o.p - size / 2);
         return { ...n, x, y: y - (horizontal ? lift(n) : 0) };
       });
+    const routed = view.edges.map(e => Object.assign(es.find(x => x.rels[0] === e.rels[0]), e));
+    lanes.splice(0, lanes.length, ...lanes.filter(l => routed.includes(l.e)));
     return {
       layers,
-      es,
+      es: routed,
       size,
       mainSize,
       mainGap,

@@ -68,6 +68,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `automatic-place` | Dragging a neighbor of an empty box back to its automatic place, with the text and the drawing as before |
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system |
+| `joined-arrows` | One arrow for the connections from inside a box, and its panel |
 | `box-names` | A new box whose title would take the name of another |
 | `center` | The drawing in the middle after each change, Clear positions and what it says, and the zoom menu |
 | `organize` | Auto-arrange, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |
@@ -163,7 +164,7 @@ Where the texts of the arrows go.
 | --- | --- |
 | `arrow-text` | The space behind the text of an arrow, where its line never shows |
 | `frame-texts` | The text of an arrow that would fall on the border of the frame |
-| `gathered-texts` | Separate arrows and labels between the same boxes on screen and in copies |
+| `gathered-texts` | The texts of parallel and joined arrows, on screen and in copies |
 | `long-titles` | A long title of the drawing or name of the frame, in lines, on the screen, in the images and in the copies |
 
 ### `exports/`

@@ -59,6 +59,38 @@
     });
   }
 
+  // An arrow that shows a connection, alone or joined with others. rels has every connection of the arrow: first the one
+  // that it shows and then the others, in the order of the text
+  const arrow = (a, b, shown, others = [], count = '') => ({
+    a,
+    b,
+    dash: shown.dash,
+    labels: [(shown.label + count).trim()].filter(Boolean),
+    techs: shown.tech ? [shown.tech] : [],
+    rels: [shown, ...others],
+  });
+
+  // The arrows of each pair of boxes, in one direction. A connection written between those very two boxes has its own arrow.
+  // The ones that reach or leave something inside them are joined: to the first of those arrows, which keeps its text, or in
+  // an arrow of their own, which shows the first one with a sentence, or else with a protocol, and how many more there are
+  const arrowsOf = groups =>
+    [...groups].flatMap(([key, rels]) => {
+      const [a, b] = key.split('>'),
+        written = rels.filter(r => r.a === a && r.b === b),
+        inner = rels.filter(r => r.a !== a || r.b !== b);
+      if (written.length) return written.map((r, i) => arrow(a, b, r, i ? [] : inner));
+      const shown = inner.find(r => r.label) || inner.find(r => r.tech) || inner[0],
+        others = inner.filter(r => r !== shown);
+      return [arrow(a, b, shown, others, others.length ? ` +${others.length}` : '')];
+    });
+
+  // The same with none joined. The boxes are placed by these, so that joining arrows moves none of them
+  const apartOf = groups =>
+    [...groups].flatMap(([key, rels]) => {
+      const [a, b] = key.split('>');
+      return rels.map(r => arrow(a, b, r));
+    });
+
   function buildView(model, level) {
     const lift = id => {
       if (!level) return [id.split('.')[0], 0];
@@ -82,11 +114,11 @@
       const parent = n.id.includes('.') ? n.id.slice(0, n.id.lastIndexOf('.')) : '';
       if (parent === level) nodes.set(n.id, { ...n, ext: 0 });
     }
-    // The first connection in each direction sets the order of the groups. Each line keeps its own ports and text.
+    // The first connection in each direction sets the order of the groups
     const add = (r, [a], [b], groups) => {
       const key = a + '>' + b;
       if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push({ a, b, dash: r.dash, labels: r.label ? [r.label] : [], techs: r.tech ? [r.tech] : [], rels: [r] });
+      groups.get(key).push(r);
     };
     for (const r of model.rels) {
       const a = lift(r.a),
@@ -131,15 +163,24 @@
     for (const [r, a, b] of looseLinks) if (nodes.has(a[0]) && nodes.has(b[0])) add(r, a, b, edges);
     for (const [r, o] of whole) add(r, [r.a === level ? level : o], [r.b === level ? level : o], wholeEdges);
     const landscape = !level && isLandscape(model),
-      visible = [...edges.values()].flat();
+      visible = arrowsOf(edges);
     if (landscape) markOutside([...nodes.values()], visible);
     const found = [...nodes.values()],
-      toWhole = [...wholeEdges.values()].flat();
+      toWhole = arrowsOf(wholeEdges),
+      apart = { edges: apartOf(edges), wholeEdges: apartOf(wholeEdges) };
     // Nothing inside: the box itself is in the middle, as it is from outside, and what is linked to it is linked to a box
     // as any other. There is no frame before the first box inside
     if (level && found.every(n => n.ext))
-      return { alone: true, nodes: [{ ...model.nodes.get(level), ext: 0 }, ...found], edges: [...toWhole, ...visible], wholeEdges: [], lost, wholeOnly: [] };
-    return { landscape, nodes: found, edges: visible, wholeEdges: toWhole, lost, wholeOnly: [...wholeOnly.values()] };
+      return {
+        alone: true,
+        nodes: [{ ...model.nodes.get(level), ext: 0 }, ...found],
+        edges: [...toWhole, ...visible],
+        wholeEdges: [],
+        apart: { edges: [...apart.wholeEdges, ...apart.edges], wholeEdges: [] },
+        lost,
+        wholeOnly: [],
+      };
+    return { landscape, nodes: found, edges: visible, wholeEdges: toWhole, apart, lost, wholeOnly: [...wholeOnly.values()] };
   }
 
   // Opposite directions share the available space on the same two boxes.

@@ -538,7 +538,8 @@ test('the text of each parallel arrow leaves every head to be seen, and is over 
           }
         }
       }
-  assert.equal(parallel, 72);
+  // the two of the site are one arrow in the Overview
+  assert.equal(parallel, 60);
 });
 
 test('in C4 Classic, every arrow of a service touches its hexagon, from any side, straight or curved', () => {

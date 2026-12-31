@@ -61,7 +61,7 @@
         if (here !== id || !sceneBox(there)) continue;
         const key = way + ' ' + there,
           row = rows.get(key) || { way, id: there, rels: [] };
-        // several arrows between the two, as a solid one and a dashed one, are one row
+        // several arrows between the two, as two written between them, are one row
         row.rels.push(...e.rels);
         rows.set(key, row);
       }

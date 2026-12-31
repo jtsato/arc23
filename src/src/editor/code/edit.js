@@ -157,13 +157,17 @@
         for (const d of state.model.hints)
           if ([d.x, d.y, ...d.ys].some(v => v === n.id || v.startsWith(n.id + '.'))) removed.add(d.line - 1);
       }
-    const message =
+    // an arrow that joins connections loses only the one in the panel
+    const others = state.selection.type === 'arrow' ? (editor.selectedArrow()?.rels.length ?? 1) - 1 : 0,
+      message =
         state.selection.type === 'arrow'
-          ? 'msg.connectionDeleted'
+          ? others
+            ? 'msg.connectionDeletedOthers'
+            : 'msg.connectionDeleted'
           : state.selection.type === 'boxes'
             ? 'msg.boxesDeleted'
             : 'msg.boxDeleted',
-      n = selectedIds().length;
+      n = others || selectedIds().length;
     clearSelection();
     writeLines(lines.filter((_, i) => !removed.has(i)));
     toast('done', () => t(message, { n }));
