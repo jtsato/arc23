@@ -388,8 +388,11 @@
     const area = $('panel').querySelector('textarea');
     if (!area) return;
     watchWidth();
+    const fit = () => (area.style.height = area.scrollHeight + area.offsetHeight - area.clientHeight + 'px');
     area.style.height = '';
-    area.style.height = area.scrollHeight + area.offsetHeight - area.clientHeight + 'px';
+    fit();
+    // with this height the panel may get its scroll bar, which leaves less width and maybe one more line
+    if (area.scrollHeight > area.clientHeight) fit();
   }
 
   // and with another width it has other lines. In the next frame, as the height of the panel changes with it
@@ -655,7 +658,6 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if ((e.key !== 'Escape' && e.key !== 'Enter') || !field.matches('input, textarea, select')) return;
     // the key belongs to who is composing a letter (229 is how Safari says it), or to the open list
     if (e.isComposing || e.keyCode === 229 || (CSS.supports('selector(:open)') && field.matches('select:open'))) return e.stopPropagation();
-    if (e.key === 'Enter' && e.shiftKey && field.matches('textarea')) return;
     // with something in the air in the drawing, Escape is for it
     if (e.key === 'Escape' && state.press) return;
     e.preventDefault();

@@ -32,18 +32,19 @@ const closed = async (editor, box = 'API') => {
 const pause = editor => editor.page.waitForTimeout(950);
 
 for (const [name, was] of [['Title', 'API'], ['Description', 'Old text'], ['Technology', 'Node']]) {
-  test(`${name}: Enter confirms, closes and is undone at once`, { tag: '@browsers' }, async ({ editor }) => {
-    await open(editor);
-    await pause(editor);
-    await field(editor, name).fill('New one');
-    await field(editor, name).press('Enter');
-    await closed(editor, name === 'Title' ? 'New one' : 'API');
-    // the same Enter did not open the box
-    expect(await editor.level()).toBe('Overview > Shop');
-    expect(await editor.text()).toBe(TEXT.replace(`"${was}"`, '"New one"'));
-    await editor.page.keyboard.press('Control+z');
-    expect(await editor.text()).toBe(TEXT);
-  });
+  for (const key of ['Enter', 'Shift+Enter'])
+    test(`${name}: ${key} confirms, closes and is undone at once`, { tag: '@browsers' }, async ({ editor }) => {
+      await open(editor);
+      await pause(editor);
+      await field(editor, name).fill('New one');
+      await field(editor, name).press(key);
+      await closed(editor, name === 'Title' ? 'New one' : 'API');
+      // the same Enter did not open the box
+      expect(await editor.level()).toBe('Overview > Shop');
+      expect(await editor.text()).toBe(TEXT.replace(`"${was}"`, '"New one"'));
+      await editor.page.keyboard.press('Control+z');
+      expect(await editor.text()).toBe(TEXT);
+    });
 
   test(`${name}: Esc brings back what it had, in the code, in the drawing and in the steps`, { tag: '@browsers' }, async ({ editor }) => {
     await open(editor);
@@ -93,7 +94,7 @@ test('Esc keeps the fields already finished, also when all was typed at once, an
   expect(await editor.lines(/^db/)).toEqual(['db = database "Data"']);
 });
 
-test('Shift+Enter breaks the line of the description and does not close, and the text has a space there', { tag: '@browsers' }, async ({ editor }) => {
+test('the description looks as the other fields and grows with its lines, and a text pasted with several lines has spaces', { tag: '@browsers' }, async ({ editor }) => {
   await open(editor);
   const description = field(editor, 'Description'),
     title = field(editor, 'Title');
@@ -104,8 +105,7 @@ test('Shift+Enter breaks the line of the description and does not close, and the
   await title.press('Tab');
   await editor.page.keyboard.type('One');
   const { height } = await description.boundingBox();
-  await editor.page.keyboard.press('Shift+Enter');
-  await editor.page.keyboard.type('two');
+  await description.fill('One\ntwo');
   await expect(description).toBeFocused();
   await expect(description).toHaveValue('One\ntwo');
   expect((await description.boundingBox()).height).toBeGreaterThan(height + 10);
@@ -368,14 +368,17 @@ for (const [locale, title, description] of [['en-US', 'Title', 'Description'], [
           text = () => page.evaluate(() => Arc23.editor.source.value),
           box = page.locator('#drawing .n[data-id="shop.api"]');
         await f(description).fill('One');
-        await f(description).press('Shift+Enter');
-        await expect(panel).toBeVisible();
         expect(await panel.evaluate(p => p.scrollWidth - p.clientWidth)).toBe(0);
         await f(description).press('Enter');
         await expect(panel).toBeHidden();
         await expect(box).toBeFocused();
         const after = await text();
         expect(after).toBe(TEXT.replace('Old text', 'One'));
+        await page.keyboard.press('Control+Enter');
+        await f(description).press('Shift+Enter');
+        await expect(panel).toBeHidden();
+        await expect(box).toBeFocused();
+        expect(await text()).toBe(after);
         await page.keyboard.press('Control+Enter');
         await expect(f(title)).toBeFocused();
         await page.keyboard.type('Half');

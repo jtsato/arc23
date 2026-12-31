@@ -247,7 +247,6 @@
         { keys: 'Esc', does: 'code.leave', by: 'code/complete' },
         { keys: 'Enter', hidden: 'in the code, a new line with the same indentation, as in any editor', by: 'code/code' },
         { keys: 'Enter', hidden: 'in a field of the properties, confirms and closes them, as in any form', by: 'panels/panel' },
-        { keys: 'Shift+Enter', hidden: 'in the description, a new line, as in any field where Enter confirms', by: 'panels/panel' },
         { keys: 'Esc', hidden: 'in a field of the properties, cancels what was being typed and closes them, as the line of Esc says', by: 'panels/panel' },
       ],
     ],

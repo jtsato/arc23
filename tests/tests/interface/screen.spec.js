@@ -1102,12 +1102,6 @@ const UNSHOWN = {
     await expect(e.panel).toBeHidden();
     await expect(e.box('Shop')).toBeFocused();
   },
-  'panels/panel Shift+Enter': async e => {
-    await e.select('Shop');
-    await e.panel.getByLabel('Description').fill('One');
-    await e.panel.getByLabel('Description').press('Shift+Enter');
-    await expect(e.panel.getByLabel('Description')).toHaveValue('One\n');
-  },
   'panels/linked Ctrl+Enter': async e => {
     await e.box('Customer').focus();
     await e.page.keyboard.press('g');

@@ -33,7 +33,7 @@
 #panel label > select {
   margin-top: 3px;
 }
-/* looks as the other fields, and grows with its lines */
+/* looks as the other fields, and grows with its lines: its own scroll bar would take width while they are measured */
 #panel textarea {
   display: block;
   width: 100%;
@@ -48,6 +48,7 @@
   border: 1px solid light-dark(#9a9aa6, #62626d);
   border-radius: 8px;
   resize: none;
+  overflow: hidden;
 }
 #panel p {
   margin: 6px 0 0;
