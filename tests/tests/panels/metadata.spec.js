@@ -61,6 +61,34 @@ const field = (editor, name) => editor.panel.getByRole('textbox', { name, exact:
 const note = editor => editor.panel.locator('.metadata-edit .metadata-note');
 const press = (editor, name) => editor.panel.getByRole('button', { name, exact: true }).click();
 
+for (const theme of ['light', 'dark'])
+  test(`the metadata key uses the value font while editing and keeps its column in the ${theme} theme`, async ({ editor }) => {
+    const { page } = editor,
+      key = field(editor, 'Key'),
+      value = field(editor, 'Value 1 of squad'),
+      summary = editor.panel.locator('.metadata-summary[data-key="squad"] span').first(),
+      font = item => item.evaluate(e => getComputedStyle(e).font),
+      column = () => summary.evaluate(e => [getComputedStyle(e).font, e.offsetLeft, e.offsetWidth]);
+    await open(editor, METADATA);
+    if (theme === 'dark') await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    for (const cloud of await page.locator('[data-cloud]').evaluateAll(all => all.map(b => b.dataset.cloud))) {
+      await page.locator('#cloud').click();
+      await page.locator(`[data-cloud="${cloud}"]`).click();
+      const before = await column();
+      await press(editor, 'squad: Payments');
+      await key.focus();
+      expect(await font(key)).toBe(await font(value));
+      expect(await key.evaluate(e => +getComputedStyle(e).fontWeight)).toBeLessThan(600);
+      expect(await column()).toEqual(before);
+      // the pencil closes the row
+      await press(editor, 'Edit squad');
+      await expect(key).toBeHidden();
+      expect(await column()).toEqual(before);
+    }
+    expect(await editor.text()).toBe(METADATA);
+  });
+
 test('the compact panel edits metadata and restores focus with the keyboard', async ({ editor }) => {
   await open(editor, METADATA);
   const row = name => editor.panel.getByRole('button', { name, exact: true });

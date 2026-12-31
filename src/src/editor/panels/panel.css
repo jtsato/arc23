@@ -98,7 +98,6 @@
   border-radius: 8px;
   background: var(--field-bg, rgba(127,127,127,.1));
 }
-#panel .metadata-key { font-weight: 600; }
 #panel .metadata-key[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 #panel .metadata-note { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
 /* it stays there for the screen readers, and takes no room */

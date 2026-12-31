@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 93
+
+- While a key of the metadata is edited, it is no longer bold: it has the same letter as its values
+
 ## 92
 
 - In **Properties**, each key of the metadata has a pencil to edit it and a bin to delete it, and a single **Add** is below the list
