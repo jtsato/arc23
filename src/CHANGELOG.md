@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 89
+
+- Drop a box in the middle of an empty container to make it the first component there. Its connections and metadata go along, and one undo brings it back. A component still takes no boxes
+
 ## 88
 
 - Connections that come from inside a box are now a single arrow in the levels above, with the first text and how many more there are, such as **+2**. If one is written between the two boxes, its text is used. Select the arrow to reach and edit each one. The boxes keep their places in most drawings. One may move a little to make room for the number, or, when placed automatically, take another place, along with the boxes positioned from it. Saved positions keep their side

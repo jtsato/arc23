@@ -1,6 +1,6 @@
 // Dropping a box: the best slot, the new position and the change of owner.
 (Arc23 => {
-  const { editor, moveBox, movesTooDeep, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose, boxesMayBe, addBlock } = Arc23;
+  const { editor, moveBox, movesTooDeep, takesBoxes, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose, boxesMayBe, addBlock } = Arc23;
 
   const {
     state,
@@ -319,11 +319,16 @@
         ? 'drop.componentInside'
         : null;
 
+  // whether a box is a place to put this one in, as the menu and the drag see it. What it refuses is in refusedIn
+  const isOwnerFor = (id, n) => editor.canOpen(n) && !(n.id + '.').startsWith(id + '.') && n.id !== parentId(id);
+
   // every box that may take this one inside, in any level, also out of the screen and with nothing inside yet
-  const destinationsOf = id =>
-    [...state.model.nodes.values()].filter(
-      n => editor.canOpen(n) && !(n.id + '.').startsWith(id + '.') && n.id !== parentId(id) && !refusedIn(id, n.id),
-    );
+  const destinationsOf = id => [...state.model.nodes.values()].filter(n => isOwnerFor(id, n) && !refusedIn(id, n.id));
+
+  // whether dropping in the middle of a box with nothing inside is for entering it: a system, or a container, which is
+  // known by its place and not by its type (decision 5). In a component, and in a loose box of the Overview that is not
+  // of the type system, the middle is for the position too
+  const entersEmpty = n => n.kind === 'system' || (!!parentId(n.id) && takesBoxes(n.id));
 
   // gives the new path of the box, or nothing when it stays
   function changeOwner(id, to) {
@@ -609,8 +614,9 @@
   };
 
   // dropped well outside the frame: leaves its owner. An outer box with its center inside the frame: enters
-  // In the middle of a closed system, or of a box with something inside: enters it. In a System Landscape the type says
-  // who is outside the frame: an outer box dropped in it goes back, and an inner one stays inside, wherever it is dropped
+  // In the middle of a system or container, even with nothing inside, or of a box with something inside: enters it. In a
+  // System Landscape the type says who is outside the frame: an outer box dropped in it goes back, and an inner one stays
+  // inside, wherever it is dropped
   function findOwner(box, px, py, u, v) {
     const frame = levelArea(),
       nearMiddle = (n, a, b) =>
@@ -619,9 +625,9 @@
         !isPerson(box.kind) &&
         state.scene.nodes.find(
           n =>
-            n !== box &&
             n !== state.scene.self &&
-            (n.kids || n.kind === 'system') &&
+            isOwnerFor(box.id, n) &&
+            (n.kids || entersEmpty(n)) &&
             (nearMiddle(n, u, v) || nearMiddle(n, px + BOX_WIDTH / 2, py + BOX_HEIGHT / 2)),
         );
     if (z) return { to: z.id, target: z, refused: refusedIn(box.id, z.id) };

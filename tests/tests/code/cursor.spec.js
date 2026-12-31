@@ -320,7 +320,7 @@ test('position in the panel and dragging keep the cursor at the same point of th
   await editor.enter(SYSTEM);
   await setCaret(editor, at);
   const b = await editor.box('Timers').boundingBox();
-  await editor.drag(editor.box('Memory'), b.x + b.width / 2, b.y + b.height * 1.9);
+  await editor.drag(editor.box('Memory'), b.x + b.width / 2, b.y + b.height * 1.2);
   text = await editor.text();
   expect(text).not.toBe(AGENT);
   c = await caret(editor);

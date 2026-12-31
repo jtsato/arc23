@@ -80,6 +80,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `details` | Opening the inside of a box that has nothing yet |
 | `drag` | Moving boxes, the frame that grows, the empty corners, 96 random drags: the box stops where the outline showed, and boxes on a side that already has others |
 | `empty-box` | Positions and direction written inside a box with nothing in it |
+| `empty-container` | Dropping a box on a container with nothing inside, with the mouse and with the finger, and the same with **Move to…** |
 | `focus-wait` | The half second before a box gets the focus, and what cancels it, with the clock of the test |
 | `hand` | The button of the hand, opening a box with one click of the hand, without opening it when dragging, and the double click |
 | `keyboard` | Going through the boxes and the levels with the keyboard, the focus, which always shows, and its return from the panel |

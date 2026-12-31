@@ -8,11 +8,27 @@ test('dragging writes the position, and Automatic undoes it', { tag: '@browsers'
   await editor.hideCode();
   await editor.enter(SYSTEM);
   const b = await editor.box('Timers').boundingBox();
+  const toast = await editor.drag(editor.box('Memory'), b.x + b.width / 2, b.y + b.height * 1.2, () =>
+    editor.toast.innerText(),
+  );
+  expect(toast).toBe('Drop: below “Timers”');
+  expect((await editor.hints()).some(l => l.startsWith('memory '))).toBe(true);
+  await editor.undo();
+  expect(await editor.text()).toBe(AGENT);
+});
+
+test('dragging farther below Timers puts Memory inside Outbox, and one undo restores the model', { tag: '@browsers' }, async ({ editor }) => {
+  await editor.open(AGENT);
+  await editor.hideCode();
+  await editor.enter(SYSTEM);
+  const b = await editor.box('Timers').boundingBox();
   const toast = await editor.drag(editor.box('Memory'), b.x + b.width / 2, b.y + b.height * 1.9, () =>
     editor.toast.innerText(),
   );
-  expect(toast).toMatch(/^Drop: /);
-  expect((await editor.hints()).some(l => l.startsWith('memory '))).toBe(true);
+  expect(toast).toContain('“Memory” enters “Outbox”');
+  const moved = await editor.text();
+  expect(moved).toContain('"Table" {\n    memory = files "Memory"');
+  expect(moved).toContain('run.loop -> outbox.memory "Reads and updates the"');
   await editor.undo();
   expect(await editor.text()).toBe(AGENT);
 });

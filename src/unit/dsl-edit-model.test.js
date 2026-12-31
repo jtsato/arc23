@@ -443,3 +443,49 @@ test('duplicate: each copy goes to the owner of its original, people and externa
   const well = Arc23.parse('a = system "A" {\n  b = web "B" {\n    c = component "C"\n  }\n}\n');
   assert.deepEqual(['a', 'a.b', 'a.b.c'].map(id => Arc23.duplicatesTooDeep(well, [id])), [false, false, false]);
 });
+
+test('an empty container takes its first component with all that it has, and only what may be one', () => {
+  const { parse, moveBox, movesTooDeep } = Arc23,
+    source = `s = system "Store" {
+  api = lambda "API" "Takes orders" // the entry
+  pay = service "Pay" "Charges" "Go" { // the money
+    metadata {
+      squad: "Core"
+    }
+  }
+  full = service "Full" {
+    part = service "Part"
+  }
+  db = database "Orders"
+  api -> pay "Charges with" "HTTPS" // on time
+  pay --> full.part "Tells"
+
+  direction vertical
+  pay below api
+  db right-of pay
+  full below db
+}
+pay = service "Other"
+pay -> s.pay "Asks"
+pay below s
+`,
+    model = parse(source),
+    moved = moveBox(source, 's.pay', 's.api'),
+    after = parse(moved.src),
+    renamed = id => (id === 's.pay' ? moved.id : id),
+    links = (m, f) => m.rels.map(r => [f(r.a), f(r.b), r.dash, r.label, r.tech] + '').sort(),
+    hints = m => m.hints.map(d => [d.scope, d.x, d.side, d.y] + '');
+  assert.equal(moved.id, 's.api.pay');
+  assert.equal(moved.links, 3);
+  assert.deepEqual(after.nodes.get(moved.id).metadata, model.nodes.get('s.pay').metadata);
+  assert.equal(after.nodes.get(moved.id).kind, 'service');
+  assert.deepEqual(links(after, id => id), links(model, renamed));
+  // the two positions about it are of its old place; the others stay
+  assert.equal(moved.hints, 2);
+  assert.deepEqual(hints(after), hints(model).filter(h => !h.includes('s.pay')));
+  for (const comment of ['// the entry', '// the money', '// on time']) assert.equal(moved.src.split(comment).length, 2, comment);
+  assert.throws(() => moveBox(source, 's', 's.api'), error => error.key === 'error.insideItself');
+  assert.equal(movesTooDeep(model, 's.pay', 's.api'), false);
+  assert.equal(movesTooDeep(model, 's.full', 's.api'), true, 'it has a component inside');
+  assert.equal(movesTooDeep(model, 's.pay', 's.full.part'), true, 'a component takes nothing');
+});

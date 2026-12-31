@@ -120,7 +120,8 @@ test('the position of another box stays, and only the one of the dragged box goe
   const text = await editor.text(),
     before = (await look(editor)).places;
   expect((await editor.hints()).filter(l => l.startsWith('c '))).toHaveLength(1);
-  await dragTo(editor, A, [before['s.b'][0], before['s.b'][1] + 220]);
+  // Gamma may be there, by the browser: not in its middle, which is for going inside it
+  await dragTo(editor, A, [before['s.b'][0] - 80, before['s.b'][1] + 220]);
   expect((await editor.hints()).filter(l => l.startsWith('a '))).toHaveLength(1);
   expect(await dragTo(editor, A, before['s.a'])).toBe('Drop: in the automatic position');
   expect(await editor.text()).toBe(text);
