@@ -372,3 +372,112 @@ test('a long title of a drawing in C4 is broken into lines inside the image, and
       }
     }
 });
+
+const RUNS_A_SERVICE = ['service', 'cloudrun', 'gke', 'vm', 'fargate', 'eks', 'ec2', 'containerapps', 'aks', 'azurevm'];
+// the box of an image: what is before its texts, the points of its first path and its texts
+const drawnBox = (text, id, level, style, theme) => {
+  const svg = Arc23.renderSvg(Arc23.parse(text), level, 'horizontal', style, theme),
+    group = svg.match(new RegExp(`<g class="n[^>]*data-id="${id}"[\\s\\S]*?</g>`))[0],
+    shape = group.slice(group.indexOf('>') + 1).split('<text')[0],
+    points = [...(shape.match(/<path d="([^"]*)"/)?.[1] ?? '').matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(m => [+m[1], +m[2]]);
+  return { group, shape, points };
+};
+const inside = kind => `s = system "S" {\n  a = ${kind} "A"\n}`;
+
+test('in C4 Classic, a service and a product that runs one are a hexagon of 186 by 158, in both themes', () => {
+  for (const kind of RUNS_A_SERVICE)
+    for (const theme of ['light', 'dark']) {
+      const { shape, points } = drawnBox(inside(kind), 's.a', 's', 'c4-classic', theme),
+        node = Arc23.compose(Arc23.parse(inside(kind)), 's', 1200, 750, 'horizontal', 'c4-classic').nodes[0],
+        [x, y] = [0, 1].map(k => points.map(p => p[k])),
+        near = (a, b, tolerance, what) => assert.ok(Math.abs(a - b) <= tolerance, `${kind}, ${theme}, ${what}: ${a}, not ${b}`);
+      assert.equal(shape.match(/<(path|rect|ellipse)/g).length, 1, kind);
+      assert.match(shape, /fill="#438dd5" stroke="#ffffff"/);
+      near(Math.min(...y), node.y, 0.1, 'top');
+      near(Math.max(...y), node.y + 158, 0.1, 'bottom');
+      // the round corner of each side ends a little before the 9 px of the straight one
+      near(Math.min(...x), node.x + 9, 7, 'left');
+      near(Math.max(...x), node.x + 9 + 186, 7, 'right');
+      near(Math.min(...x) + Math.max(...x), 2 * node.x + 204, 0.1, 'in the middle');
+      // half way up, a slanted side is half way between the corner of the top and the one of the side
+      near(Math.min(...x.filter((_, i) => Math.abs(y[i] - node.y) < 0.1)), node.x + 9 + 46.5 + 20, 0.6, 'the top, after its round corner');
+    }
+});
+
+test('in C4 Classic, the other types and a service inside a service keep the shape of C4', () => {
+  const kept = Object.keys(Arc23.KINDS).filter(k => !RUNS_A_SERVICE.includes(k));
+  for (const k of ['worker', 'function', 'gateway', 'monitoring', 'cloudwatch', 'azuremonitor', 'lambda', 'dataflow']) assert.ok(kept.includes(k), k);
+  const shapeOnly = s => s.replace(/(fill|stroke)="[^"]*"/g, ''),
+    same = (text, id, level, what) =>
+      assert.equal(shapeOnly(drawnBox(text, id, level, 'c4-classic').shape), shapeOnly(drawnBox(text, id, level, 'c4').shape), what);
+  // the comparison does see another shape
+  assert.throws(() => same(inside('service'), 's.a', 's', 'service'));
+  for (const kind of kept) same(inside(kind), 's.a', 's', kind);
+  same('s = system "S" {\n  a = service "A" {\n    b = service "B"\n  }\n}', 's.a.b', 's.a', 'a component');
+  same('a = web "A" {\n  b = service "B"\n}', 'a.b', 'a', 'in a box that is no system');
+  same('s = system "S" {\n  t = system "T" {\n    a = service "A" {\n      b = service "B"\n    }\n  }\n}', 's.t.a.b', 's.t.a', 'a component, in a nested system');
+  // out of any system, it is no container
+  same('a = service "A"', 'a', '', 'on its own');
+});
+
+test('in C4 Classic, a service of a system inside another is a hexagon too', () => {
+  const text = 's = system "S" {\n  t = system "T" {\n    a = service "A"\n  }\n}';
+  assert.equal(drawnBox(text, 's.t.a', 's.t', 'c4-classic').points.length, drawnBox(inside('service'), 's.a', 's', 'c4-classic').points.length);
+  assert.notEqual(drawnBox(text, 's.t.a', 's.t', 'c4-classic').points.length, drawnBox(inside('web'), 's.a', 's', 'c4-classic').points.length);
+  assert.match(drawnBox(text, 's.t.a', 's.t', 'c4-classic').shape, /^\s*<path/);
+});
+
+test('in C4 Classic, no box has a dark outline, and the letters of a component stay dark', () => {
+  const text = 's = system "S" {\n  a = service "A" {\n    b = service "B"\n    c = cache "C"\n    d = component "D"\n    b -> c\n  }\n}';
+  for (const theme of ['light', 'dark']) {
+    const svg = Arc23.renderSvg(Arc23.parse(text), 's.a', 'auto', 'c4-classic', theme),
+      boxes = [...svg.matchAll(/<g class="n[\s\S]*?<\/g>/g)].map(m => m[0]);
+    assert.equal(boxes.length, 3);
+    for (const box of boxes) {
+      assert.deepEqual([...new Set([...box.matchAll(/stroke="([^"]*)"/g)].map(m => m[1]))], ['#ffffff'], theme);
+      assert.deepEqual([...new Set([...box.matchAll(/<text [^>]*fill="([^"]*)"/g)].map(m => m[1]))], ['#10263d'], theme);
+      assert.ok(box.includes('fill="#85bbf0"'));
+    }
+  }
+});
+
+test('in C4 Classic, the texts of a service stay inside its slanted sides, and a long technology takes two lines', () => {
+  const outline = Arc23.shapeParts('hexagon', 0, 0)[0][1],
+    halfAt = y =>
+      Math.min(...outline.slice(1).flatMap((q, i) => {
+        const p = outline[i];
+        return p[1] > y !== q[1] > y ? [Math.abs(p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) - 102)] : [];
+      })),
+    lines = (title, description, tech, open = '') => {
+      const M = Arc23.parse(`s = system "S" {\n  a = service "${title}" "${description}" "${tech}"\n}`);
+      return Arc23.c4TextLines(M, { ...M.nodes.get('s.a'), x: 0, y: 0 }, open, 'hexagon');
+    };
+  for (const title of ['API', 'Serviço de Pedidos', ...LONG_TITLES, 'CustomerAuthenticationControllerServiceForEveryRegion'])
+    for (const description of ['', 'What it does', 'Everything that the bank knows about each one of its customers, in one place'])
+      for (const tech of ['', 'Go', 'Java, Spring Boot', 'Kotlin, Micronaut, GraalVM native image and PostgreSQL drivers', 'x'.repeat(60)])
+        for (const open of ['', 'Open: 2 parts']) {
+          const rows = lines(title, description, tech, open),
+            where = `${title}, ${description}, ${tech}, ${open}`;
+          for (const [text, y, size] of rows)
+            for (const edge of [y - size * 0.72, y + size * 0.2])
+              assert.ok((Arc23.emWidth(text) * size) / 2 < halfAt(edge) - 2, `${where}: ${text}`);
+          for (let i = 1; i < rows.length; i++) assert.ok(rows[i][1] - rows[i - 1][1] >= rows[i][2] * 0.95, where);
+          const type = rows.slice(rows.findIndex(([t]) => t.startsWith('[')), rows.findIndex(([t]) => t.endsWith(']')) + 1);
+          assert.ok(type.length === 1 || type.length === 2, where);
+          assert.equal(type.map(r => r[0]).join(' '), `[Container${tech && ': ' + tech}]`, where);
+          assert.equal(rows.some(([t]) => t === open), !!open, where);
+        }
+  const type = lines('Serviço de Pedidos', 'Recebe e acompanha os pedidos dos clientes', 'Java, Spring Boot').filter(r => /Container|Boot/.test(r[0]));
+  assert.deepEqual(type.map(r => r[2]), [11.5, 11.5], 'two lines before smaller letters');
+});
+
+test('in C4 Classic, a service with nothing inside is the same hexagon when it is open', () => {
+  const text = 's = system "S" {\n  w = web "W"\n  a = service "A" "Does" "Java"\n  w -> a\n}',
+    relative = level => {
+      const { points } = drawnBox(text, 's.a', level, 'c4-classic', 'dark'),
+        [x, y] = [0, 1].map(k => Math.min(...points.map(p => p[k])));
+      return points.map(p => [Math.round(p[0] - x), Math.round(p[1] - y)]);
+    };
+  assert.ok(relative('s').length > 12);
+  assert.deepEqual(relative('s.a'), relative('s'));
+});

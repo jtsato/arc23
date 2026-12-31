@@ -120,3 +120,25 @@ test('Auto-arrange leaves one internal box and fully positioned levels alone', (
   assert.equal(organize('app = system "App" {\n  a = service "A"\n}'), null);
   assert.equal(organize('app = system "App" {\n  a = service "A"\n  b = service "B"\n  b below a\n}'), null);
 });
+
+test('in C4 Classic, the arrangement is the one of C4 Model: the slanted sides of a service do not count', t => {
+  const { arrowsToOutlines, compose } = Arc23,
+    result = style => {
+      const text = denseDrawing(6).replace('  s1 right-of s0 // manual\n', ''),
+        lines = text.split('\n'),
+        end = Arc23.parse(text).nodes.get('app').endIndex;
+      return Arc23.organizeLevel(Arc23.parse(text), 'app', style, additions => [...lines.slice(0, end), ...additions, ...lines.slice(end)].join('\n'));
+    };
+  assert.equal(typeof arrowsToOutlines, 'function');
+  let read = 0;
+  t.mock.method(Arc23, 'compose', (...a) => {
+    const scene = compose(...a);
+    if (!scene.plain) return scene;
+    // the arrows of the screen, which are made only when they are asked for
+    return Object.defineProperty({ ...scene, plain: scene.plain }, 'edges', { get: () => (read++, scene.edges) });
+  });
+  const classic = result('c4-classic');
+  assert.ok(classic);
+  assert.equal(classic, result('c4'));
+  assert.equal(read, 0, 'the arrows of the screen are not made to compare arrangements');
+});

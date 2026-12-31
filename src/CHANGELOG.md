@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 81
+
+- **C4 Model Classic** draws a service, and the cloud products that run one, as a hexagon, with its text inside and the arrows on its outline. Boxes stay where they were
+- In the same style, components no longer have a dark outline. It is white, as in the other boxes
+- The copy for draw.io does not change
+
 ## 80
 
 - **Auto-arrange** scores layouts and routes arrows faster while keeping manual positions and the same choice of arrangement

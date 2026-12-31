@@ -332,8 +332,10 @@
     drawn.forEach(([, add], i) => add('legend-' + (i + 1)));
   }
 
-  function drawioXml({ scene, model, level }) {
-    const copy = DRAWIO_STYLES[scene.style.id] ?? GENERIC,
+  function drawioXml({ scene: shown, model, level }) {
+    // the shapes here are the ones of draw.io, and not the slanted ones that a style may have on the screen
+    const scene = shown.plain ? { ...shown, edges: shown.plain.edges, labelBoxes: shown.plain.labelBoxes } : shown,
+      copy = DRAWIO_STYLES[scene.style.id] ?? GENERIC,
       light = { ...scene, theme: Object.keys(scene.style.themes)[0] },
       theme = themeColors(light),
       { straight } = scene.style.arrows,

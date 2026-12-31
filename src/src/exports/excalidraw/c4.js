@@ -1,6 +1,6 @@
 // The C4 Model style in Excalidraw: the shapes of the boxes, each with a body that the arrows are attached to.
 (Arc23 => {
-  const { BOX_WIDTH, shapeOf, shapeParts, shapeBody, c4TextLines, c4Type } = Arc23;
+  const { BOX_WIDTH, shapeParts, shapeBody, c4TextLines, c4Type } = Arc23;
 
   Object.assign((Arc23.EXCALIDRAW_STYLES ??= {}), {
     c4: {
@@ -27,14 +27,14 @@
           ],
         ];
       },
-      box(n, g, { model, paintOf }, { el, text, drawShape }) {
+      box(n, g, { scene, model, paintOf }, { el, text, drawShape }) {
         const c = paintOf(n.id),
-          k = shapeOf(n.kind),
+          k = scene.style.shapeOf(model, n),
           // the arrows are attached to the body of the shape, in an invisible rectangle
           [x, y, width, height] = shapeBody(k, n.x, n.y),
           body = el('rectangle', x, y, width, height, 'transparent', g, { roughness: 0 });
         drawShape(shapeParts(k, n.x, n.y), c, g);
-        c4TextLines(model, n, '').forEach(([t, y, z]) => text(t, n.x + BOX_WIDTH / 2, y - z * 0.98, Math.round(z), c.text, g));
+        c4TextLines(model, n, '', k).forEach(([t, y, z]) => text(t, n.x + BOX_WIDTH / 2, y - z * 0.98, Math.round(z), c.text, g));
         return body;
       },
       arrow: () => ({

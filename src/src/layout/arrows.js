@@ -4,11 +4,294 @@
     BOX_WIDTH,
     BOX_HEIGHT,
     countCrossings,
+    crossesRect,
+    belongsTo,
+    awayFrom,
     densify,
     roundCorners,
     routeAround,
     textBlocks,
   } = Arc23;
+
+  // the points of the straight stretches between some points
+  const straight = (...k) =>
+    k.slice(1).flatMap((b, i) => {
+      const a = k[i],
+        n = Math.max(8, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14));
+      return Array.from({ length: n + (i === k.length - 2 ? 1 : 0) }, (_, j) => [
+        a[0] + ((b[0] - a[0]) * j) / n,
+        a[1] + ((b[1] - a[1]) * j) / n,
+      ]);
+    });
+
+  // where an arrow ends beside a shape, from its middle: 7 px out of the outline, as from the side of any box
+  const TOUCH = 1 + 7 / (BOX_HEIGHT / 2),
+    // the least length of what comes before a bend beside a shape: the one of an arrowhead
+    HEAD = 16;
+
+  // For a style with shapes narrower than their place, as the ones with slanted sides. Everything is placed as for any
+  // box, and only then each arrow goes on to the outline. Gives the same drawing with those arrows, or the one it receives
+  // if no arrow has such a box. outlineOf(box) is outlineAt() of the style
+  const sideOf = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  function arrowsToOutlines(scene, outlineOf) {
+    const { nodes } = scene,
+      reachOf = new Map(nodes.map(n => [n.id, outlineOf(n)]).filter(([, reach]) => reach));
+    if (!scene.edges.some(e => reachOf.has(e.a) || reachOf.has(e.b))) return scene;
+    const byId = new Map(nodes.map(n => [n.id, n])),
+      edges = scene.edges.map(e => ({ ...e })),
+      paths = edges.map(e => e.pts),
+      // what is known of each path, which never changes once it is made
+      kept = f => {
+        const known = new WeakMap();
+        return p => {
+          if (!known.has(p)) known.set(p, f(p));
+          return known.get(p);
+        };
+      },
+      around = kept(p => {
+        const r = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const [x, y] of p) {
+          if (x < r[0]) r[0] = x;
+          if (y < r[1]) r[1] = y;
+          if (x > r[2]) r[2] = x;
+          if (y > r[3]) r[3] = y;
+        }
+        return r;
+      }),
+      // the indexes of the points where a path turns, and of its ends
+      cornersOf = kept(p => {
+        const found = [0];
+        for (let k = 1; k < p.length - 1; k++) if (Math.abs(sideOf(p[k - 1], p[k + 1], p[k])) > 1e-6) found.push(k);
+        return [...found, p.length - 1];
+      }),
+      // whether a path has a point there, on its straight stretch from one index to another
+      hasPoint = (p, from, to, x, y) => {
+        const axis = Math.abs(p[to][0] - p[from][0]) > Math.abs(p[to][1] - p[from][1]) ? 0 : 1,
+          at = axis ? y : x,
+          sign = p[to][axis] > p[from][axis] ? 1 : -1;
+        while (to - from > 1) {
+          const middle = (from + to) >> 1;
+          if ((p[middle][axis] - at) * sign > 0) to = middle;
+          else from = middle;
+        }
+        for (const q of [p[from], p[to]]) if (Math.abs(q[0] - x) < 0.001 && Math.abs(q[1] - y) < 0.001) return true;
+        return false;
+      },
+      // How many times two paths cross. Their corners alone almost always say it, and much faster than all their points:
+      // these only count when a point of one is about on the other
+      crossingsBetween = (p, q) => {
+        const c = cornersOf(p),
+          d = cornersOf(q);
+        let count = 0;
+        for (let k = 1; k < c.length; k++) {
+          const a = p[c[k - 1]],
+            b = p[c[k]];
+          for (let m = 1; m < d.length; m++) {
+            const u = q[d[m - 1]],
+              v = q[d[m]],
+              s = sideOf(a, b, u),
+              t = sideOf(a, b, v);
+            if ((s > 1 && t > 1) || (s < -1 && t < -1)) continue;
+            const y = sideOf(u, v, a),
+              z = sideOf(u, v, b);
+            if ((y > 1 && z > 1) || (y < -1 && z < -1)) continue;
+            if (Math.min(Math.abs(s), Math.abs(t), Math.abs(y), Math.abs(z)) <= 1) return countCrossings(p, q);
+            const part = y / (y - z),
+              left = a[0] + (b[0] - a[0]) * part,
+              top = a[1] + (b[1] - a[1]) * part;
+            if (hasPoint(p, c[k - 1], c[k], left, top) || hasPoint(q, d[m - 1], d[m], left, top)) return countCrossings(p, q);
+            count++;
+          }
+        }
+        return count;
+      },
+      countsWith = kept(() => new Map()),
+      crossingsOf = (p, q) => {
+        const counts = countsWith(p);
+        if (!counts.has(q)) counts.set(q, crossingsBetween(p, q));
+        return counts.get(q);
+      },
+      reaches = paths.map(around),
+      rect = ([x, y, w, h]) => [x - w, y - h, x + w, y + h],
+      meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
+      labelBoxes = scene.labelBoxes.map(l => [...l]),
+      written = edges.map((_, i) => i).filter(i => edges[i].text.length),
+      title = scene.titleBox ? [scene.titleBox] : [],
+      placeOf = (n, room) => [n.x - room, n.y - room, n.x + BOX_WIDTH + room, n.y + BOX_HEIGHT + room],
+      [left, top, right, bottom] = scene.frame ?? [0, 0, 0, 0],
+      sides = [[left, top, left, bottom], [right, top, right, bottom], [left, top, right, top], [left, bottom, right, bottom]],
+      // what no text goes over
+      covered = [...title, ...(scene.frame ? sides : []), ...nodes.map(n => placeOf(n, 0))];
+    // from the end of an arrow, straight in from the side of the place, which keeps the arrows of a side apart
+    const inwards = (n, a) => {
+      const middle = [n.x + BOX_WIDTH / 2, n.y + BOX_HEIGHT / 2],
+        reach = reachOf.get(n.id);
+      let outside = a,
+        inside = Math.abs(a[0] - middle[0]) >= BOX_WIDTH / 2 ? [middle[0], a[1]] : [a[0], middle[1]];
+      for (let i = 0; i < 16; i++) {
+        const q = [(outside[0] + inside[0]) / 2, (outside[1] + inside[1]) / 2];
+        if (reach(q[0] - middle[0], q[1] - middle[1]) < TOUCH) inside = q;
+        else outside = q;
+      }
+      return outside;
+    };
+    // the index of the point where the first straight stretch of a path ends
+    const stretchOf = p => {
+        const [a, b] = p,
+          d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1,
+          isAhead = q => Math.abs((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / d < 0.01;
+        let last = 1;
+        while (last < p.length - 1 && isAhead(p[last + 1])) last++;
+        return last;
+      },
+      // the path with that stretch from another point, and whether it has any fault that p does not have
+      turned = (p, start) => {
+        const last = stretchOf(p);
+        return [
+          ...Array.from({ length: last }, (_, i) => [0, 1].map(k => start[k] + ((p[last][k] - start[k]) * i) / last)),
+          ...p.slice(last),
+        ];
+      },
+      isWorse = (i, n, p, path) => {
+        const area = around(path),
+          crosses = r => meet(area, r) && crossesRect(path, r) && !crossesRect(p, r),
+          reach = reachOf.get(n.id),
+          isIn = ([x, y]) => {
+            const [u, v] = [x - n.x - BOX_WIDTH / 2, y - n.y - BOX_HEIGHT / 2];
+            // the shape is inside the place: a point out of it needs no calculation
+            return Math.abs(u) < (BOX_WIDTH / 2) * TOUCH && Math.abs(v) < (BOX_HEIGHT / 2) * TOUCH && reach(u, v) < TOUCH * 0.99;
+          },
+          hasMore = q => {
+            const count = crossingsOf(path, q);
+            return count > 0 && count > crossingsOf(p, q);
+          };
+        return (
+          path.some(isIn) ||
+          title.some(crosses) ||
+          nodes.some(q => q !== n && crosses(placeOf(q, 10))) ||
+          labelBoxes.some((l, k) => written[k] !== i && crosses(rect(l))) ||
+          paths.some((q, j) => j !== i && meet(area, reaches[j]) && hasMore(q))
+        );
+      };
+    // belongsTo() with only the lines that come near enough to the text to change its answer
+    const turnsOf = kept(p => cornersOf(p).map(k => p[k])),
+      isReadWith = (own, others, [x, y, w, h]) => {
+        const far = awayFrom(turnsOf(own), x, y) + Math.hypot(w, h) + 2.1,
+          near = others.filter(p => {
+            const a = around(p);
+            return a[0] < x + far && a[2] > x - far && a[1] < y + far && a[3] > y - far && awayFrom(turnsOf(p), x, y) < far;
+          });
+        return !near.length || belongsTo(0, [own, ...near], [own, ...near].map(around), rect([x, y, w, h]));
+      };
+    // whether the text of another arrow would be read as the one of this path, and was not
+    const takesText = (i, p, path) => {
+      const area = around(path);
+      return labelBoxes.some((l, j) => {
+        const own = written[j],
+          [x, y, w, h] = l;
+        // far from the path, by more than a text is from its arrow
+        if (own === i || !meet(area, [x - 3 * w - 10, y - 3 * h - 10, x + 3 * w + 10, y + 3 * h + 10])) return false;
+        // of the others, just the two lines count
+        return !isReadWith(paths[own], [path], l) && isReadWith(paths[own], [p], l);
+      });
+    };
+    // Where the text of the arrow goes with the path: as far as the point of the arrow where it is. null if it would be
+    // over something there, or if a text would be read as the one of another arrow
+    const textWith = (i, p, path) => {
+      const k = written.indexOf(i);
+      if (k < 0) return takesText(i, p, path) ? null : [0, 0];
+      const [x, y, w, h] = labelBoxes[k],
+        far = p.map(q => Math.hypot(q[0] - x, q[1] - y)),
+        near = far.indexOf(Math.min(...far)),
+        move = [0, 1].map(v => path[near][v] - p[near][v]),
+        moved = [x + move[0], y + move[1], w, h],
+        r = rect(moved),
+        isCovering =
+          covered.some(q => meet(r, q)) ||
+          labelBoxes.some((l, j) => j !== k && meet(r, rect(l))) ||
+          paths.some((q, j) => j !== i && meet(reaches[j], r) && crossesRect(q, r));
+      if (isCovering || takesText(i, p, path)) return null;
+      const others = paths.filter((_, j) => j !== i);
+      return isReadWith(path, others, moved) || !isReadWith(paths[i], others, labelBoxes[k]) ? move : null;
+    };
+    // Where an arrow that has to bend does it: on its own line, so that the rest of it stays where it was, and as far from
+    // the shape as nothing is in the way, for a wide angle
+    const bent = (i, n, p, start) => {
+      const last = stretchOf(p),
+        length = Math.hypot(p[last][0] - p[0][0], p[last][1] - p[0][1]),
+        way = [0, 1].map(v => (p[last][v] - p[0][v]) / (length || 1)),
+        label = labelBoxes[written.indexOf(i)],
+        cornerAt = far => [0, 1].map(v => p[0][v] + way[v] * far),
+        pathBy = far => {
+          const rest = p.findIndex((q, k) => k >= last || Math.hypot(q[0] - p[0][0], q[1] - p[0][1]) > far + 1);
+          return [...straight(start, cornerAt(far)), ...p.slice(rest)];
+        },
+        isClear = far => {
+          const path = pathBy(far),
+            first = straight(start, cornerAt(far));
+          return !(label && crossesRect(first, rect(label))) && !isWorse(i, n, p, path) && !takesText(i, p, path);
+        };
+      let least = 0;
+      while (least < length / 2 && Math.hypot(cornerAt(least)[0] - start[0], cornerAt(least)[1] - start[1]) < HEAD) least++;
+      const far = [160, 120, 90, 60, 40, 20].find(v => v > least && v <= length / 2 && isClear(v)) ?? (isWorse(i, n, p, pathBy(least)) ? 0 : least);
+      return [pathBy(far), cornerAt(far)];
+    };
+    const turn = (e, i, isEnd) => {
+      const n = byId.get(isEnd ? e.b : e.a);
+      if (!n || !reachOf.has(n.id)) return;
+      const from = p => (isEnd ? [...p].reverse() : p),
+        p = from(e.pts),
+        elbow = from(e.elbow),
+        [a, b] = p,
+        start = starts[i][+isEnd],
+        put = (pts, elbow) => {
+          e.pts = from(pts);
+          e.elbow = from(elbow);
+          paths[i] = isEnd ? e.pts : [...e.pts, ...stubs[i]];
+          reaches[i] = around(paths[i]);
+        };
+      // on the outline already, as in the middle of the top
+      if (Math.hypot(start[0] - a[0], start[1] - a[1]) < 0.5) return;
+      const isLevel = Math.abs((start[0] - a[0]) * (b[1] - a[1]) - (start[1] - a[1]) * (b[0] - a[0])) < 0.01,
+        longer = [...straight(start, a).slice(0, -1), ...p];
+      // a curve leaves by the side, and so it only gets longer
+      if (e.bent) return put(longer, [start, ...elbow.slice(1)]);
+      if (!isLevel) {
+        const path = turned(p, start),
+          move = isWorse(i, n, p, path) ? null : textWith(i, p, path);
+        // one that goes around boxes leaves straight from the side already
+        if (!move && elbow.length > 2) return put(longer, [start, ...elbow]);
+        if (!move) {
+          const [pts, corner] = bent(i, n, p, start);
+          return put(pts, [start, corner, ...elbow.slice(1)]);
+        }
+        if (e.text.length) {
+          const l = labelBoxes[written.indexOf(i)];
+          for (const v of [0, 1]) l[v] += move[v];
+          e.labelAt = [0, 1].map(v => e.labelAt[v] + move[v]);
+        }
+        return put(path, [start, ...elbow.slice(1)]);
+      }
+      put(longer, [start, ...elbow.slice(1)]);
+    };
+    // While each one is placed, the others go straight in from the side, which crosses none of the same side
+    const starts = [],
+      stubs = edges.map((e, i) => {
+      const [first, last] = [e.pts, [...e.pts].reverse()].map(([a], isEnd) => {
+        const n = byId.get(isEnd ? e.b : e.a);
+        return n && reachOf.has(n.id) ? straight(a, inwards(n, a)).slice(1) : [];
+      });
+      starts[i] = [first.at(-1), last.at(-1)];
+      paths[i] = [...first.reverse(), ...e.pts, ...last];
+      reaches[i] = around(paths[i]);
+      return last;
+    });
+    edges.forEach((e, i) => {
+      turn(e, i, false);
+      turn(e, i, true);
+    });
+    return { ...scene, edges, labelBoxes };
+  }
 
   // Spreads the arrows of each side of a box, given in order. The one that links two aligned boxes keeps the middle, so
   // that it is straight, and the others go around it. Between the same two boxes, the arrows are parallel: both ends get
@@ -105,15 +388,6 @@
         blocks: textBlocks(e, arrows),
       });
     const crossingsWith = (e, p) => routes.reduce((s, q) => (q === e || !q.pts ? s : s + countCrossings(p, q.pts)), 0);
-    const straight = (...k) =>
-      k.slice(1).flatMap((b, i) => {
-        const a = k[i],
-          n = Math.max(8, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14));
-        return Array.from({ length: n + (i === k.length - 2 ? 1 : 0) }, (_, j) => [
-          a[0] + ((b[0] - a[0]) * j) / n,
-          a[1] + ((b[1] - a[1]) * j) / n,
-        ]);
-      });
     // swaps neighboring ports of a side when that removes crossings
     const untangle = (groups, trace) => {
       routes.forEach(trace);
@@ -469,5 +743,5 @@
     return routes.map(e => makeEdge(e, { pts: e.pts, elbow: e.elbow, long: e.long, bent: e.bent }));
   }
 
-  Object.assign(Arc23, { arrowTools, spreadLayerPorts, routeLayers, routeSides });
+  Object.assign(Arc23, { arrowsToOutlines, arrowTools, spreadLayerPorts, routeLayers, routeSides });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

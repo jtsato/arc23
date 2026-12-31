@@ -8,6 +8,7 @@
     landscapeHints,
     frameOwner,
     layout,
+    arrowsToOutlines,
     possibleBoxes,
     drawnLegend,
   } = Arc23;
@@ -17,7 +18,7 @@
     scene.style.paint(scene, model, level, interactive);
 
   // the number, and when the version received it, in the time of Brasília
-  const VERSION = 'v80 · 2026-12-30 21:18 (GMT-3)';
+  const VERSION = 'v81 · 2026-12-31 00:24 (GMT-3)';
 
   // the styles, by name, in the order of the menu and of the command line, and the one that a new drawing has
   STYLE_LIST.sort((a, b) => a.place - b.place);
@@ -59,13 +60,32 @@
   function composer(model, level, direction = 'auto', style = DEFAULT_STYLE, theme, onlyBoxes = false, curved) {
     const view = viewOf(model, level, style),
       { choice } = view.style.arrows,
+      { outlineAt } = view.style.box,
+      finished = new Map(),
       finish = scene => {
         scene.lost = view.lost;
         scene.wholeOnly = view.wholeOnly;
         scene.style = view.style;
         scene.curved = curved;
         scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
-        return scene;
+        if (!outlineAt || onlyBoxes || !scene.edges) return scene;
+        // the editor asks for the same drawing again, for the size that the legend leaves
+        if (finished.has(scene)) return finished.get(scene);
+        // Only made when the arrows are asked for: who only measures takes the boxes, or the plain drawing. It is also for a
+        // copy with shapes of its own: there the arrows and their texts are as the plain boxes ask
+        let shown;
+        const onScreen = () => (shown ??= arrowsToOutlines(scene, n => outlineAt(model, n)));
+        finished.set(scene, {
+          ...scene,
+          plain: scene,
+          get edges() {
+            return onScreen().edges;
+          },
+          get labelBoxes() {
+            return onScreen().labelBoxes;
+          },
+        });
+        return finished.get(scene);
       };
     // the choice only counts in a style that gives it
     curved = !!choice && (curved ?? choice.curved);

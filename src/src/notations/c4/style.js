@@ -28,6 +28,7 @@
     boxesOf,
     c4Type,
     c4Title,
+    hexagonHalf,
   } = Arc23;
 
   const themes = {
@@ -125,8 +126,9 @@
   }
 
   // text lines of a box, already centered: [text, baseline y, size, bold]
-  function c4TextLines(model, n, openLabel) {
-    const [a, b, p] = TEXT_AREA[shapeOf(n.kind)],
+  function c4TextLines(model, n, openLabel, shape = shapeOf(n.kind)) {
+    if (shape === 'hexagon') return hexagonLines(model, n, openLabel);
+    const [a, b, p] = TEXT_AREA[shape],
       w = BOX_WIDTH - 2 * p,
       type = c4Type(model, n),
       o = [],
@@ -146,11 +148,76 @@
         o.push([i === fits - 1 && descriptionLines.length > fits ? t + '…' : t, fitFontSize(t, 13, w, 0.56), 16, 0]),
       );
     if (openLabel) o.push([openLabel, 12, 17, 1]);
-    let y = n.y + a + (BOX_HEIGHT - a - b - o.reduce((s, l) => s + l[2], 0)) / 2;
-    return o.map(([t, z, h, g]) => {
+    return placedLines(o, n.y + a, BOX_HEIGHT - a - b);
+  }
+
+  // rows of [text, size, height, bold] in the middle of a room that starts at top: [text, baseline y, size, bold]
+  function placedLines(rows, top, room) {
+    let y = top + (room - rows.reduce((s, l) => s + l[2], 0)) / 2;
+    return rows.map(([t, z, h, g]) => {
       y += h;
       return [t, y - h * 0.24, z, g];
     });
+  }
+
+  // the width of a text of 1 px that is not bold, for the fonts of any computer
+  const plainWidth = text => Math.max(text.length * 0.55, emWidth(text) * C4_STRETCH);
+
+  // A text in up to two lines before its letters get smaller: [text, size]
+  function twoLines(text, largest, w) {
+    for (let size = largest; size >= 5; size -= 0.5) {
+      const lines = wrap(text, w / size, plainWidth);
+      if (lines.length <= 2 && lines.every(t => plainWidth(t) * size <= w)) return lines.map(t => [t, size]);
+    }
+    // too long even so: the two most even lines
+    const words = text.split(/\s+/),
+      halves = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]),
+      widest = lines => Math.max(...lines.map(plainWidth)),
+      best = halves.reduce((a, b) => (widest(b) < widest(a) ? b : a), [text]);
+    return best.map(t => [t, Math.min(largest, w / plainWidth(t))]);
+  }
+
+  // The texts of a box in a hexagon, whose sides leave less room far from the middle. Of the columns whose lines are all
+  // inside, the one that keeps the letters largest and the description whole; between two as good, the widest
+  function hexagonLines(model, n, openLabel) {
+    const EDGE = 8,
+      GAP = 6,
+      room = BOX_HEIGHT - 2 * EDGE,
+      type = `[${c4Type(model, n)}${n.tech ? ': ' + n.tech : ''}]`,
+      description = n.description === n.tech ? '' : n.description,
+      height = rows => rows.reduce((s, r) => s + r[2], 0),
+      isInside = lines =>
+        lines.every(([t, y, size, bold]) => {
+          const half = ((bold ? boldWidth(t) : plainWidth(t)) * size) / 2 + GAP;
+          return [y - size * 0.75, y + size * 0.22].every(
+            v => half <= hexagonHalf(v - n.y - BOX_HEIGHT / 2),
+          );
+        });
+    // the narrowest one is inside at any height
+    const narrowest = 2 * Math.floor(hexagonHalf(room / 2) - GAP);
+    let best = null,
+      least = Infinity;
+    for (let w = 160; ; w = Math.max(narrowest, w - 4)) {
+      const types = twoLines(type, 11.5, w).map(([t, size]) => [t, size, 16, 0]),
+        texts = wrap(description, w / 13, plainWidth),
+        left = room - height(types) - (texts.length ? 16 : 0) - (openLabel ? 17 : 0),
+        rows = titleRows(n.title, w, Math.max(left, 2 * TITLE.line)).map(([t, size, h]) => [t, Math.min(size, w / boldWidth(t)), h, 1]);
+      const fits = Math.max(1, Math.floor((room - height(rows) - height(types) - (openLabel ? 17 : 0)) / 16)),
+        shown = texts
+          .slice(0, fits)
+          .map((t, i) => (i === fits - 1 && texts.length > fits ? t + '…' : t))
+          .map(t => [t, Math.min(13, w / plainWidth(t)), 16, 0]);
+      const lines = placedLines([...rows, ...types, ...shown, ...(openLabel ? [[openLabel, 12, 17, 1]] : [])], n.y + EDGE, room),
+        smallest = l => Math.min(...l.map(r => r[1])),
+        loss =
+          (TITLE.size - smallest(rows)) * 3 +
+          (rows.at(-1)[0].endsWith('…') ? 60 : 0) +
+          (11.5 - smallest(types)) * 2 +
+          (shown.length ? 13 - smallest(shown) : 0) +
+          Math.max(0, texts.length - fits) * 4;
+      if ((w === narrowest && !best) || (loss < least && isInside(lines))) [best, least] = [lines, loss];
+      if (w === narrowest) return best;
+    }
   }
 
   // the lines of c4TextLines in a color; after(line, baseline) may add something next to one
@@ -192,7 +259,7 @@
     for (const n of scene.nodes) {
       const c = colorOf(n.id),
         cx = n.x + BOX_WIDTH / 2,
-        k = shapeOf(n.kind),
+        k = scene.style.shapeOf(model, n),
         ab = n.kids && interactive ? interactive.open(n.kids) : '';
       o.push(
         `<g class="n${n.kids ? ' in' : ''}" data-id="${n.id}" ${interactive ? `tabindex="0" role="button" aria-label="${escapeXml(n.title)}"` : ''}>${shapeParts(
@@ -201,7 +268,7 @@
           n.y,
         )
           .map(p => partSvg(p, c))
-          .join('')}${textSvg(c4TextLines(model, n, ab), cx, c.text, (t, y) =>
+          .join('')}${textSvg(c4TextLines(model, n, ab, k), cx, c.text, (t, y) =>
           ab && t === ab
             ? `<rect class="opener" x="${cx - 62}" y="${y - 18}" width="124" height="27" fill="transparent"/>`
             : '',
@@ -275,6 +342,7 @@
       minWidth: 560,
       title: c4Title,
     },
+    shapeOf: (model, n) => shapeOf(n.kind),
     box: {
       inset: kind => SHAPE_INSET[shapeOf(kind)] || [0, 0],
       // the arrows enter a person below the head

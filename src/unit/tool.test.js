@@ -209,3 +209,17 @@ test('every decision that is cited exists in ADRs.md, and they are numbered in s
       }
   assert.ok(cited > 0, 'no decision is cited anywhere: the search is wrong');
 });
+
+test('the code that the tool runs in Node has no method that Node 18 does not have', () => {
+  // of arrays and of Set, from Node 20 on
+  const NEWER =
+      /\.(with|toSorted|toReversed|toSpliced|union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\(|\b(?:Object|Map)\.(groupBy)\(|\bArray\.(fromAsync)\(/g,
+    newerIn = code => [...code.replace(/(^|\s)\/\/.*$/gm, '').matchAll(NEWER)].map(m => m[1] ?? m[2] ?? m[3]);
+  // the editor only runs in the browser
+  const files = ['cli.js', ...filesIn().filter(f => !f.startsWith('editor/')).map(f => 'src/' + f)],
+    found = files.flatMap(f => newerIn(read(f)).map(name => `${f}: ${name}`));
+  assert.ok(files.length > 30);
+  assert.deepEqual(found, []);
+  // and a file with one is found
+  assert.deepEqual(newerIn('const a = list.with(1, 2);\n// b.toSorted()\nreturn a.toSorted();'), ['with', 'toSorted']);
+});

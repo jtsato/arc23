@@ -480,8 +480,10 @@
     return lines;
   }
 
-  function measure(scene) {
-    const { edges, bounds } = scene,
+  // The arrows count as they are placed, before they go on to the outline of a shape
+  function measure(composed) {
+    const scene = composed.plain ?? composed,
+      { edges, bounds } = scene,
       boxes = scene.labelBoxes.map(([x, y, w, h]) => [x - w + 6, y - h + 3, x + w - 6, y + h - 3]);
     let cross = 0, over = 0, bent = 0, length = 0;
     edges.forEach(({ pts }, i) => {

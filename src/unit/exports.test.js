@@ -1,6 +1,7 @@
 const test = require('node:test'),
   assert = require('node:assert'),
-  { Arc23, MODELS, filesIn, loadExports, read } = require('./helpers.js');
+  vm = require('node:vm'),
+  { Arc23, MODELS, PAGE_FILES, filesIn, loadExports, read } = require('./helpers.js');
 
 test('each export says its name, its icon and what it does, and loads with no editor', () => {
   const list = loadExports();
@@ -122,4 +123,76 @@ test('in the copy to Excalidraw, an arrow is attached to its two boxes, and only
   for (const style of ['sketch', 'c4', 'c4-classic'])
     for (const direction of DIRECTIONS)
       assert.equal(copiedArrows('../tests/models/shop-in-a-row.arc', style, direction).filter(c => c.arrow.fixedSegments).length, 2);
+});
+
+// the exports with what a page has to measure texts and to write an image
+const copiesOf = () => {
+  const core = { ...Arc23 },
+    document = { createElement: () => ({ getContext: () => ({ measureText: t => ({ width: t.length * 6 }) }) }) };
+  for (const f of PAGE_FILES.filter(f => f.startsWith('src/exports/'))) vm.runInNewContext(read(f), { Arc23: core, document, btoa });
+  return Object.fromEntries(core.EXPORT_LIST.map(x => [x.id, x.copy]));
+};
+const WITH_LOOSE = 's = system "S" {\n  a = service "A" "Does" "Java"\n  b = service "B"\n  c = service "C"\n  d = web "D"\n  a -> b "Calls"\n}\nu = person "U"\nu -> s.a "Uses"\nu -> s';
+
+test('C4 Classic has every box and frame where C4 Model has it, on the screen and in the copy to draw.io, which keeps its arrows', () => {
+  const { drawio } = copiesOf(),
+    SCALE = 240 / Arc23.BOX_WIDTH,
+    classic = Arc23.styleOf('c4-classic');
+  let compared = 0,
+    longer = 0;
+  for (const [name, text] of [['loose boxes', WITH_LOOSE], ...MODELS.map(f => [f, read(f)])]) {
+    const model = Arc23.parse(text);
+    // the levels with nothing inside too
+    for (const level of ['', ...model.nodes.keys()])
+      for (const direction of ['auto', ...DIRECTIONS])
+        for (const curved of [false, true]) {
+          const [scene, plain] = ['c4-classic', 'c4'].map(style => Arc23.compose(model, level, 1200, 750, direction, style, undefined, false, curved)),
+            where = `${name}, ${level || 'overview'}, ${direction}, ${curved ? 'curved' : 'straight'}`,
+            placesIn = s => [s.horizontal, s.frame, s.bounds, s.titleAt, s.nodes.map(n => [n.id, n.x, n.y])];
+          scene.content = scene.bounds;
+          plain.content = plain.bounds;
+          const xml = drawio({ scene, model, level }),
+            at = new Map([['1', [0, 0]]]);
+          for (const [, id, parent, x, y, w, h] of xml.matchAll(
+            /id="(box-[^"]*)"[^>]*><mxCell [^>]*parent="([^"]*)"><mxGeometry x="([^"]*)" y="([^"]*)" width="([^"]*)" height="([^"]*)"/g,
+          ))
+            at.set(id, [+x + at.get(parent)[0], +y + at.get(parent)[1], +w, +h]);
+          for (const n of scene.nodes) {
+            const [x, y, w, h] = at.get('box-' + n.id.replace(/\./g, '-'));
+            assert.ok(Math.abs(x + w / 2 - (n.x + Arc23.BOX_WIDTH / 2) * SCALE) < 0.3, `${where}: ${n.id}`);
+            assert.ok(Math.abs(y + h / 2 - (n.y + Arc23.BOX_HEIGHT / 2) * SCALE) < 0.3, `${where}: ${n.id}`);
+          }
+          // C4 Model has the outlines that C4 Classic had before the hexagon: the same drawing, and so the same copy
+          assert.deepEqual(placesIn(scene), placesIn(plain), `${where}: another place`);
+          assert.ok(xml === drawio({ scene: { ...plain, style: classic }, model, level }), `${where}: another copy`);
+          compared++;
+          if (JSON.stringify(scene.edges.map(e => e.pts)) !== JSON.stringify(plain.edges.map(e => e.pts))) longer++;
+        }
+  }
+  // on the screen, the arrows of a service do go on to its hexagon
+  assert.ok(longer > 100, `${longer} of ${compared} with longer arrows`);
+});
+
+test('in the copy to Excalidraw of C4 Classic, a service is a hexagon with its arrows on it, and no outline is dark', () => {
+  const { excalidraw } = copiesOf(),
+    copied = (style, level) => {
+      const model = Arc23.parse('s = system "S" {\n  a = service "A" {\n    x = service "X"\n    y = cache "Y"\n  }\n  w = web "W"\n  w -> a "Calls"\n}'),
+        scene = Arc23.compose(model, level, 1200, 750, 'horizontal', style, 'dark');
+      scene.content = scene.bounds;
+      return { scene, elements: JSON.parse(excalidraw({ scene, model, level })).elements };
+    },
+    { scene, elements } = copied('c4-classic', 's'),
+    n = scene.nodes.find(n => n.id === 's.a'),
+    group = elements.find(e => e.type === 'text' && e.text === 'A').groupIds[0],
+    parts = elements.filter(e => e.groupIds[0] === group && e.type !== 'text'),
+    [body, hexagon] = parts;
+  assert.equal(parts.length, 2);
+  assert.deepEqual([body.type, body.x, body.width, body.height], ['rectangle', n.x + 9, 186, 158]);
+  assert.deepEqual([hexagon.type, hexagon.height, hexagon.backgroundColor, hexagon.strokeColor], ['line', 158, '#438dd5', '#ffffff']);
+  assert.ok(Math.abs(hexagon.width - 186) < 14);
+  assert.equal(elements.find(e => e.type === 'arrow').endBinding.elementId, body.id);
+  assert.ok(copied('c4', 's').elements.every(e => e.type !== 'line' || e.backgroundColor === 'transparent' || Math.abs(e.height - 158) > 1));
+  const components = copied('c4-classic', 's.a').elements;
+  assert.ok(components.some(e => e.backgroundColor === '#85bbf0'));
+  assert.ok(components.every(e => e.type === 'text' || e.strokeColor !== '#10263d'));
 });

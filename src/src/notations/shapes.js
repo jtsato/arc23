@@ -54,6 +54,23 @@
 
   const STROKE = 2.6;
 
+  // The hexagon of a service, with the proportion of the C4 library of draw.io, 200 by 170, in the middle of the box.
+  // CORNER is how far the corners of the top and of the bottom are from its ends, and ROUND how far the curve of each one goes
+  const HEXAGON = { width: 186, corner: 46.5, round: 20 },
+    hexagon = (x, y, h) => {
+      const { width, corner, round } = HEXAGON,
+        left = x + (BOX_WIDTH - width) / 2,
+        right = left + width;
+      return roundedPolygon([
+        [left + corner, y, round],
+        [right - corner, y, round],
+        [right, y + h / 2, round],
+        [right - corner, y + h, round],
+        [left + corner, y + h, round],
+        [left, y + h / 2, round],
+      ]);
+    };
+
   function shapeParts(shape, x, y, w = BOX_WIDTH, h = BOX_HEIGHT) {
     const cx = x + w / 2,
       cy = y + h / 2,
@@ -152,6 +169,7 @@
       ],
       component: () => [r(x + 13, y, w - 13, h, 10), r(x, y + 26, 26, 15, 3), r(x, y + 53, 26, 15, 3)],
       box: () => [r(x, y, w, h, 12)],
+      hexagon: () => [l(hexagon(x, y, h), 'b', STROKE)],
     }[shape]();
   }
 
@@ -168,6 +186,27 @@
   // how far the outline is from the box, at the sides and at the top and bottom, so the arrow touches it
   const SHAPE_INSET = { person: [24, 0], bucket: [11, 0], queue: [0, 18] };
 
+  // the outline of the hexagon as it is drawn, with its round corners, around the middle of the box
+  const HEXAGON_OUTLINE = hexagon(-BOX_WIDTH / 2, -BOX_HEIGHT / 2, BOX_HEIGHT),
+    // for each stretch of it, what gives 1 on its line and less on the side of the middle
+    HEXAGON_SIDES = HEXAGON_OUTLINE.slice(1).map(([x1, y1], i) => {
+      const [x0, y0] = HEXAGON_OUTLINE[i],
+        d = (y1 - y0) * x0 - (x1 - x0) * y0;
+      return [(y1 - y0) / d, (x0 - x1) / d];
+    }),
+    // how many times as far from the middle as the outline a point is, in its direction: 1 on the outline, less inside
+    hexagonReach = (x, y) => {
+      let most = 0;
+      for (const side of HEXAGON_SIDES) most = Math.max(most, side[0] * x + side[1] * y);
+      return most;
+    },
+    // half the width of the hexagon at a distance above or below its middle
+    hexagonHalf = y => {
+      let least = Infinity;
+      for (const [a, b] of HEXAGON_SIDES) if (a > 1e-9) least = Math.min(least, (1 - b * y) / a);
+      return Math.max(0, least);
+    };
+
   // body of the shape, where arrows are attached in Excalidraw
   const shapeBody = (shape, x, y) =>
     shape === 'person'
@@ -176,7 +215,9 @@
         ? [x, y + 18, BOX_WIDTH, BOX_HEIGHT - 36]
         : shape === 'bucket'
           ? [x + 11, y, BOX_WIDTH - 22, BOX_HEIGHT]
-          : [x, y, BOX_WIDTH, BOX_HEIGHT];
+          : shape === 'hexagon'
+            ? [x + (BOX_WIDTH - HEXAGON.width) / 2, y, HEXAGON.width, BOX_HEIGHT]
+            : [x, y, BOX_WIDTH, BOX_HEIGHT];
 
   // free area for the text: [top, bottom, side inset]
   const TEXT_AREA = {
@@ -192,5 +233,5 @@
     box: [6, 6, 14],
   };
 
-  Object.assign(Arc23, { SHAPE_NAMES, shapeOf, shapeParts, partSvg, SHAPE_INSET, TEXT_AREA, roundedPolygon, shapeBody });
+  Object.assign(Arc23, { SHAPE_NAMES, shapeOf, shapeParts, partSvg, SHAPE_INSET, TEXT_AREA, roundedPolygon, shapeBody, hexagonReach, hexagonHalf });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

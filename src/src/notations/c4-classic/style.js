@@ -1,6 +1,6 @@
 // The C4 Model Classic style: C4 Model with the fixed colors of C4-PlantUML, by type, and a legend of bands.
 (Arc23 => {
-  const { C4_STYLE, c4Paints, c4Type, c4Title, imageTitle } = Arc23;
+  const { C4_STYLE, c4Paints, c4Type, c4Title, imageTitle, shapeOf, hexagonReach, convertCloud } = Arc23;
 
   // fill, text and, in the dark theme, the color of the open frame
   const CLASSIC_COLORS = {
@@ -10,6 +10,23 @@
     Component: ['#85bbf0', '#10263d', '#85bbf0'],
     'External System': ['#7d7d7d', '#ffffff', '#a9acb8'],
   };
+
+  // the outline of every box: it only shows in the dark theme
+  const OUTLINE = '#ffffff';
+
+  // the types that run a service: the generic one and the products that correspond to it in clouds/equivalences
+  const services = new Map(),
+    isService = kind => {
+      if (!services.has(kind))
+        services.set(
+          kind,
+          kind === 'service' || (shapeOf(kind) === 'service' && convertCloud(`a = ${kind} "A"`, '').changed[0]?.to === 'service'),
+        );
+      return services.get(kind);
+    },
+    // a service is a hexagon, as in the C4 library of draw.io; one inside another service is a component
+    isContainer = (model, n) => c4Type(model, n) === 'Container',
+    classicShape = (model, n) => (isService(n.kind) && isContainer(model, n) ? 'hexagon' : shapeOf(n.kind));
 
   // the names of the legend beside the drawing; the one in the images stays in English
   const CLASSIC_NAMES = {
@@ -24,7 +41,7 @@
     // the company, around a System Landscape, is of no type of the legend
     if (!id) return c4Paints(model, scene)(id);
     const [a, b, c] = CLASSIC_COLORS[c4Type(model, model.nodes.get(id))];
-    return { fill: a, stroke: b, text: b, frame: scene.theme === 'dark' ? c : a };
+    return { fill: a, stroke: OUTLINE, text: b, frame: scene.theme === 'dark' ? c : a };
   };
 
   // The legend of C4 Classic has all five types, always in this order, as in C4-PlantUML, with the colors of their boxes
@@ -73,6 +90,8 @@
     name: { en: 'C4 Model Classic', pt: 'Modelo C4 clássico' },
     icon: 'boxes-filled',
     paints: classicPaints,
+    shapeOf: classicShape,
+    box: { ...C4_STYLE.box, outlineAt: (model, n) => (classicShape(model, n) === 'hexagon' ? hexagonReach : null) },
     fillsEmpty: true,
     legend: {
       look: 'bands',

@@ -143,7 +143,7 @@ The styles, with their legends and options.
 | --- | --- |
 | `box-titles` | The long titles of the boxes of Sketch, in lines of the normal size, on the screen, in the images and in the copies |
 | `classic-legend` | The five bands of the legend of C4 Classic, at the right in the images, and the six rows in draw.io |
-| `classic` | The colors of C4 Classic |
+| `classic` | The colors of C4 Classic, and the hexagon of a service |
 | `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |
 | `level-legend` | The box of an empty level in the legend |
 | `new-style` | An invented style, added to a copy of the tool with its own file and its line, appears in every place it should |

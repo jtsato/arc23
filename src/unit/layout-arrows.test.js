@@ -540,3 +540,90 @@ test('the text of each parallel arrow leaves every head to be seen, and is over 
       }
   assert.equal(parallel, 72);
 });
+
+test('in C4 Classic, every arrow of a service touches its hexagon, from any side, straight or curved', () => {
+  const outline = Arc23.shapeParts('hexagon', 0, 0)[0][1],
+    toStretch = ([x, y], [a, b], [c, d]) => {
+      const u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1)));
+      return Math.hypot(a + u * (c - a) - x, b + u * (d - b) - y);
+    },
+    distance = p => Math.min(...outline.slice(1).map((q, i) => toStretch(p, outline[i], q))),
+    isIn = ([x, y]) =>
+      outline.slice(1).reduce((is, q, i) => {
+        const p = outline[i];
+        return p[1] > y !== q[1] > y && x < p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) ? !is : is;
+      }, false),
+    // boxes on every side, and several arrows on each one, which so are far from its middle
+    around =
+      's = system "S" {\n  m = service "M"\n' +
+      ['left-of m', 'right-of m', 'above m', 'below m'].map((at, i) => `  k${i} = web "K${i}"\n  k${i} ${at}\n`).join('') +
+      '  c0 = web "C0"\n  c0 above k0\n  c1 = web "C1"\n  c1 above k1\n  c2 = web "C2"\n  c2 below k0\n  c3 = web "C3"\n  c3 below k1\n' +
+      ['k0', 'k1', 'k2', 'k3', 'c0', 'c1', 'c2', 'c3'].map(k => `  ${k} -> m "Calls"\n  m --> ${k} "Tells"\n`).join('') +
+      '}\n',
+    // crossings, and arrows over a box that is not theirs
+    faults = ({ nodes, edges }) => [
+      edges.reduce((s, e, i) => s + edges.slice(0, i).reduce((t, q) => t + Arc23.countCrossings(e.pts, q.pts), 0), 0),
+      edges.reduce(
+        (s, e) =>
+          s +
+          nodes.filter(
+            n => n.id !== e.a && n.id !== e.b && e.pts.some(([x, y]) => x > n.x + 3 && x < n.x + 201 && y > n.y + 3 && y < n.y + 155),
+          ).length,
+        0,
+      ),
+    ],
+    texts = [['around', around], ...MODELS.map(f => [f, read(f)])];
+  let ends = 0;
+  const heights = new Set();
+  for (const [name, text] of texts) {
+    const model = Arc23.parse(text);
+    for (const level of ['', ...model.nodes.keys()])
+      for (const direction of ['horizontal', 'vertical'])
+        for (const curved of [false, true]) {
+          const [scene, plain] = ['c4-classic', 'c4'].map(style => Arc23.compose(model, level, 1200, 750, direction, style, undefined, false, curved)),
+            [now, before] = [scene, plain].map(faults);
+          // the longer ends cross nothing that the arrows of C4 Model do not
+          assert.ok(now.every((v, i) => v <= before[i]), `${name}, ${level}, ${direction}: ${now}, and not ${before}`);
+          for (const e of scene.edges)
+            for (const [id, path] of [[e.a, e.pts], [e.b, [...e.pts].reverse()], [e.a, e.elbow], [e.b, [...e.elbow].reverse()]]) {
+              const n = scene.nodes.find(n => n.id === id);
+              if (!n || scene.style.shapeOf(model, n) !== 'hexagon') continue;
+              const own = path.map(([x, y]) => [x - n.x, y - n.y]),
+                where = `${name}, ${level}, ${direction}, ${curved ? 'curved' : 'straight'}: ${e.a} > ${e.b}`,
+                d = distance(own[0]);
+              ends++;
+              if (name === 'around') heights.add(Math.round(own[0][1] / 10));
+              assert.ok(!isIn(own[0]) && d > 5 && d < 10, `${where} ends ${d} from ${id}`);
+              assert.ok(!own.some(isIn), `${where} passes over ${id}`);
+            }
+        }
+  }
+  assert.ok(ends > 500, `${ends} ends`);
+  assert.ok(heights.size > 8, `at ${heights.size} heights`);
+});
+
+test('in C4 Classic, an arrow that bends beside a hexagon does it little, and after more than the length of its head', () => {
+  let bends = 0;
+  for (const name of MODELS) {
+    const model = Arc23.parse(read(name));
+    for (const level of ['', ...model.nodes.keys()])
+      for (const direction of ['horizontal', 'vertical']) {
+        const scene = Arc23.compose(model, level, 1200, 750, direction, 'c4-classic', undefined, false, false);
+        scene.edges.forEach((e, i) => {
+          // one that goes around boxes has bends of its own
+          if (!scene.plain || scene.plain.edges[i].elbow.length > 2) return;
+          for (const id of [e.a, e.b]) {
+            const n = scene.nodes.find(n => n.id === id);
+            if (!n || scene.style.shapeOf(model, n) !== 'hexagon' || e.elbow.length < 3) continue;
+            const [a, b, c] = id === e.a ? e.elbow : [...e.elbow].reverse(),
+              angle = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(c[1] - b[1], c[0] - b[0])),
+              where = `${name}, ${level}, ${direction}: ${e.a} > ${e.b}`;
+            bends++;
+            assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) >= 16, `${where}: a short piece`);
+            assert.ok((Math.min(angle, 2 * Math.PI - angle) * 180) / Math.PI < 40, `${where}: ${angle}`);
+          }
+        });
+      }
+  }
+  assert.ok(bends > 10, `${bends} bends`);
+});

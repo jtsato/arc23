@@ -1,7 +1,7 @@
 // The level of a box with nothing inside: the box as it is from outside, with its arrows on its own border.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parse, compose, renderSvg, BOX_WIDTH, BOX_HEIGHT } = require('../src/index.js');
+const { parse, compose, renderSvg, styleOf, BOX_WIDTH, BOX_HEIGHT } = require('../src/index.js');
 
 const TEXT = `customer = person "Customer"
 shop = system "Shop" {
@@ -34,7 +34,11 @@ for (const style of STYLES)
       );
       for (const e of scene.edges) {
         const [x, y] = e.a === self.id ? e.pts[0] : e.pts.at(-1),
-          out = Math.max(self.x - x, x - self.x - BOX_WIDTH, self.y - y, y - self.y - BOX_HEIGHT);
+          // the border is the outline of the shape, which in a hexagon is inside the place of the box
+          reach = styleOf(style).box.outlineAt?.(parse(TEXT), self),
+          out = reach
+            ? (reach(x - self.x - BOX_WIDTH / 2, y - self.y - BOX_HEIGHT / 2) - 1) * (BOX_HEIGHT / 2)
+            : Math.max(self.x - x, x - self.x - BOX_WIDTH, self.y - y, y - self.y - BOX_HEIGHT);
         assert.ok(Math.abs(out) < 14, `${e.a} > ${e.b} ends ${out} from the border`);
       }
     });

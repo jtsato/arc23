@@ -205,7 +205,9 @@ for (const style of ['sketch', 'c4', 'c4-classic'])
     const [x0, y0, w0] = await middleOf('Out 0');
     await editor.drag(editor.box('Out 1'), x0 + w0 * 1.6, y0);
     await editor.waitDrawing();
-    const [x1, y1, w1] = await middleOf('Site');
+    // the width of the place of a box: the shape of a service may be narrower
+    const [x1, y1] = await middleOf('Site'),
+      [, , w1] = await middleOf('Out 0');
     await editor.drag(editor.box('Out 2'), x1 + w1 * 1.6, y1);
     await editor.waitDrawing();
     expect(await editor.lines(/^\w+ (below|above|right-of|left-of) /)).toEqual(['o1 right-of o0', 'o2 right-of k0']);

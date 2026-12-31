@@ -95,3 +95,44 @@ for (const theme of ['light', 'dark'])
     expect(from.box).toBeTruthy();
     expect(inside.box, 'the box of the level is the one from outside').toEqual(from.box);
   });
+
+const WIDE = 'MMMMMMM WWWWWWW',
+  SERVICES = `s = system "Shop" {
+  api = service "Order service" "Receives and follows the orders of the customers" "Java, Spring Boot" {
+    rest = component "REST API"
+  }
+  run = cloudrun "Personal Banking Customer Notifications" "Everything that the bank knows about each one of its customers" "Kotlin, Micronaut and GraalVM native image"
+  ec2 = ec2 "${WIDE}" "WWWWW MMMMM WWWWW" "WWWWWWW MMMMMMM"
+  job = worker "Jobs"
+  api -> run "Calls" "gRPC"
+  api -> ec2 "Calls"
+  run -> job "Asks"
+}`;
+
+for (const theme of ['light', 'dark'])
+  test(`in C4 Classic, a service is a hexagon with its texts inside, also when it is open and empty, ${theme}`, async ({ editor }) => {
+    await editor.open(SERVICES, { style: 'c4-classic' });
+    if (theme === 'dark') await editor.page.locator('#theme').click();
+    await editor.enter('Shop');
+    // how many pieces the shape has, and how many corners of the texts are out of it, as the browser draws the two
+    const roomOf = title =>
+      editor.box(title).evaluate(g => {
+        const shape = g.querySelector('path'),
+          point = (x, y) => new DOMPoint(x, y),
+          corners = [...g.querySelectorAll('text')].flatMap(t => {
+            const { x, y, width, height } = t.getBBox();
+            // the box of a text has room above and below its letters
+            return [x - 1, x + width + 1].flatMap(u => [y + height * 0.25, y + height * 0.78].map(v => point(u, v)));
+          });
+        return { pieces: g.querySelectorAll('path, rect:not(.opener), ellipse').length, out: corners.filter(p => !shape.isPointInFill(p)).length };
+      });
+    for (const title of ['Order service', 'Personal Banking Customer Notifications', WIDE]) expect(await roomOf(title), title).toEqual({ pieces: 1, out: 0 });
+    expect((await roomOf('Jobs')).pieces, 'a worker keeps its shape').toBe(3);
+    const outside = await editor.box(WIDE).locator('path').getAttribute('d');
+    await editor.box(WIDE).focus();
+    await editor.page.keyboard.press('Enter');
+    await expect(editor.drawing.locator('.level-box')).toHaveCount(1);
+    expect(await roomOf(WIDE)).toEqual({ pieces: 1, out: 0 });
+    const inside = await editor.drawing.locator('.level-box path').first().getAttribute('d');
+    expect(inside.match(/[ML]/g).length, 'the same outline').toBe(outside.match(/[ML]/g).length);
+  });
