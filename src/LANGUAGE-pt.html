@@ -1,0 +1,405 @@
+<!doctype html>
+<!-- Written from LANGUAGE-pt.md by node manual.js. Change that file, not this one -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A linguagem do Arc23</title>
+<style>
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1d2127; --dim: #5a626e; --rule: #d9dde3; --soft: #f3f4f6; --link: #0b57c2; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #15181d; --fg: #e4e7eb; --dim: #9aa3af; --rule: #343a43; --soft: #1f232a; --link: #8ab8ff; }
+}
+body { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, sans-serif; }
+h1, h2, h3 { line-height: 1.25; }
+h2 { margin-top: 2.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
+a { color: var(--link); }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: var(--soft); border-radius: 4px; padding: 0.1em 0.3em; }
+pre { overflow-x: auto; background: var(--soft); border-radius: 8px; padding: 0.8rem 1rem; }
+pre code { padding: 0; }
+nav { border: 1px solid var(--rule); border-radius: 8px; padding: 0.5rem 1rem; }
+nav ul { margin: 0.3rem 0; padding-left: 1.2rem; }
+nav .sub { list-style: circle; margin-left: 1.2rem; color: var(--dim); }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 0.3rem 0.6rem; text-align: left; vertical-align: top; }
+th { background: var(--soft); }
+</style>
+</head>
+<body>
+<main>
+<h1 id="a-linguagem-do-arc23">A linguagem do Arc23</h1>
+<p>Um modelo é um arquivo de texto, <code>.arc</code>, com uma instrução em cada linha. O editor o desenha enquanto você digita, e <code>node cli.js</code> o desenha pela linha de comando. Para uma IA escrever modelos, há uma <a href="LANGUAGE-AI.md">versão curta, em inglês</a>.</p>
+<nav aria-label="Conteúdo">
+<ul>
+<li><a href="#um-primeiro-modelo">Um primeiro modelo</a></li>
+<li><a href="#elementos">Elementos</a></li>
+<li><a href="#conexoes">Conexões</a></li>
+<li><a href="#nomes-e-caminhos">Nomes e caminhos</a></li>
+<li><a href="#dois-ou-mais-sistemas">Dois ou mais sistemas</a></li>
+<li><a href="#posicoes">Posições</a></li>
+<li><a href="#direcao">Direção</a></li>
+<li><a href="#metadados">Metadados</a></li>
+<li><a href="#comentarios">Comentários</a></li>
+<li><a href="#palavras">Palavras</a></li>
+<li><a href="#tipos">Tipos</a></li>
+<li class="sub"><a href="#agnostico-de-nuvem">Agnóstico de nuvem</a></li>
+<li class="sub"><a href="#dentro-de-um-servico">Dentro de um serviço</a></li>
+<li class="sub"><a href="#aws">AWS</a></li>
+<li class="sub"><a href="#azure">Azure</a></li>
+<li class="sub"><a href="#google-cloud">Google Cloud</a></li>
+<li class="sub"><a href="#outros-nomes-de-tipos">Outros nomes de tipos</a></li>
+<li><a href="#mensagens-de-erro">Mensagens de erro</a></li>
+<li class="sub"><a href="#mensagens-ao-mover-e-colar">Mensagens ao mover e colar</a></li>
+</ul>
+</nav>
+<h2 id="um-primeiro-modelo">Um primeiro modelo</h2>
+<pre><code>title &quot;Store&quot;
+
+customer = person &quot;Customer&quot;
+
+store = system &quot;Store&quot; {
+  site = web &quot;Web Shop&quot; &quot;Where people buy&quot; &quot;React&quot;
+  api = cloudrun &quot;Order API&quot; &quot;Receives the orders&quot; &quot;Java&quot;
+  db = cloudsql &quot;Orders&quot; &quot;Orders and payments&quot; &quot;PostgreSQL&quot;
+
+  site -&gt; api &quot;Sends orders to&quot; &quot;JSON/HTTPS&quot;
+  api -&gt; db &quot;Reads and writes in&quot; &quot;JDBC&quot;
+}
+
+customer -&gt; store.site &quot;Buys in&quot;</code></pre>
+<h2 id="elementos">Elementos</h2>
+<p>Um elemento se escreve assim: <code>name = type &quot;Title&quot; &quot;Description&quot; &quot;Technology&quot;</code>, ou seja, nome, tipo, título, descrição e tecnologia.</p>
+<ul>
+<li>O <strong>nome</strong> é como o resto do modelo chega ao elemento. Começa com uma letra e aceita letras, números e <code>_</code>, sem espaços nem acentos.</li>
+<li>O <strong>tipo</strong> é um dos que estão na <a href="#tipos">lista abaixo</a>. Ele dá ao elemento a cor, a forma e o ícone.</li>
+<li>O <strong>título</strong> é obrigatório. A descrição e a tecnologia são opcionais. Um texto fica entre aspas retas e não pode conter aspas.</li>
+<li>Um tipo de uma nuvem já põe o nome do produto na tecnologia. O que você escrever é acrescentado a ele.</li>
+</ul>
+<p>Um elemento com algo dentro termina a linha com <code>{</code>, e um <code>}</code> sozinho em uma linha o fecha. Cada um desses elementos é um nível próprio do desenho. Pode haver elementos dentro de elementos em qualquer profundidade.</p>
+<pre><code>store = system &quot;Store&quot; {
+  api = service &quot;Order API&quot; {
+    orders = api &quot;Orders&quot;
+    checkout = rules &quot;Checkout&quot;
+    orders -&gt; checkout &quot;Calls&quot;
+  }
+}</code></pre>
+<h2 id="conexoes">Conexões</h2>
+<p><code>from -&gt; to &quot;Sentence&quot; &quot;Protocol&quot;</code>, com a origem, o destino, a frase e o protocolo, é uma chamada direta, e <code>from --&gt; to</code> é uma mensagem assíncrona, desenhada com uma linha tracejada. A frase e o protocolo são opcionais. As duas pontas são nomes de elementos.</p>
+<pre><code>api = service &quot;Order API&quot;
+events = queue &quot;Order Events&quot;
+mail = worker &quot;Mailer&quot;
+
+api --&gt; events &quot;Publishes to&quot;
+mail -&gt; events &quot;Reads from&quot; &quot;AMQP&quot;</code></pre>
+<h2 id="nomes-e-caminhos">Nomes e caminhos</h2>
+<p>Dois elementos do mesmo nível não podem ter o mesmo nome, mas elementos dentro de elementos diferentes podem. Um nome é procurado no bloco em que a linha está escrita e depois em cada bloco externo, até o topo. Em um caminho, a primeira parte é procurada uma única vez, no bloco mais próximo; o resto precisa estar dentro desse elemento. Um nome dentro de um bloco esconde o mesmo nome fora dele; para usar o elemento de fora, escreva a seta no topo do arquivo ou renomeie um dos elementos. O autocompletar mostra os elementos que a linha alcança, com o título e um nome ou caminho válido; ele omite os elementos para os quais nenhum caminho funciona a partir daquele bloco. Em uma dica de posição, ele oferece só os elementos que ela aceita.</p>
+<p>Ao desenhar uma seta ou mudar a ponta dela, o editor usa um caminho válido a partir do bloco da linha. Se não houver nenhum, ele escreve a seta no topo, com caminhos completos, e mantém a frase, a tecnologia e o tipo da seta. Mover um elemento preserva as referências com caminhos e pode levar uma conexão para o nível do topo; o editor recusa o movimento se uma referência dentro do bloco movido não conseguir nomear o seu destino. Da mesma forma, ele recusa a troca de um nome se, depois dela, uma conexão ou dica de posição não conseguir nomear o seu destino. Uma dica de posição é recusada se um dos elementos dela não tiver um caminho a partir daquele nível. Nessas recusas, o texto fica como estava, e a mensagem diz quais nomes estão em conflito e pede que um deles seja trocado. Ao colar, o editor escolhe nomes livres para os elementos colados quando isso é necessário para não esconder referências existentes. Se um elemento colado fosse esconder um nome de que uma referência precisa, o editor também pode dar a esse elemento um nome livre.</p>
+<pre><code>store = system &quot;Store&quot; {
+  api = service &quot;Store API&quot;
+}
+billing = system &quot;Billing&quot; {
+  api = service &quot;Billing API&quot;
+}
+
+store.api -&gt; billing.api &quot;Charges through&quot; &quot;HTTPS&quot;</code></pre>
+<h2 id="dois-ou-mais-sistemas">Dois ou mais sistemas</h2>
+<p>Com dois ou mais <code>system</code> no topo, o primeiro nível é um panorama de sistemas: uma moldura aparece sozinha em volta do que pertence à empresa, com o título do desenho. Não é preciso escrever nada para isso. Dentro dela ficam os sistemas, quem trabalha na empresa, <code>staff</code>, e qualquer outro elemento escrito no topo, como uma fila que os sistemas compartilham. Um <code>person</code> e um <code>external</code> ficam fora. Com um só sistema não há moldura, e <code>staff</code> tem a aparência de um <code>person</code>.</p>
+<pre><code>title &quot;Bookshop&quot;
+
+reader = person &quot;Reader&quot;
+agent = staff &quot;Support agent&quot;
+store = system &quot;Online Store&quot;
+stock = system &quot;Stock&quot;
+bank = external &quot;Bank&quot;
+
+reader -&gt; store &quot;Buys books in the&quot;
+agent -&gt; store &quot;Looks up orders in the&quot;
+store -&gt; stock &quot;Reserves books in the&quot;
+store -&gt; bank &quot;Charges through the&quot;</code></pre>
+<h2 id="posicoes">Posições</h2>
+<p>Os elementos se organizam sozinhos. Uma linha de posição, ou dica de posição, muda o lugar de um elemento em relação a outro: <code>element below other</code>, com <code>above</code>, <code>below</code>, <code>left-of</code> ou <code>right-of</code>.</p>
+<ul>
+<li>Com mais elementos depois do lado, separados por vírgulas, o elemento se alinha com o primeiro e fica além de todos eles.</li>
+<li>No fim da linha, <code>own-column</code> (com <code>above</code> e <code>below</code>) ou <code>own-row</code> (com <code>left-of</code> e <code>right-of</code>) dá ao elemento uma coluna ou uma linha só dele.</li>
+<li>Uma dica de posição pertence ao nível em que está escrita. Cada elemento recebe uma única dica ali, e as dicas não podem se contradizer.</li>
+<li>Dentro de um elemento, uma dica de posição também pode mover um elemento que aparece fora da moldura, ligado a algo de dentro. Um elemento de dentro não pode ser posicionado por um de fora.</li>
+<li>Na moldura da empresa, que aparece sozinha, isso é possível: <code>store below reader</code> põe o leitor acima da loja, fora da moldura.</li>
+</ul>
+<pre><code>store = system &quot;Store&quot; {
+  api = service &quot;API&quot;
+  cache = cache &quot;Cache&quot;
+  db = database &quot;Database&quot;
+
+  db below api
+  cache right-of api
+}</code></pre>
+<p>Aqui, a dica de posição, escrita dentro da loja, move o banco, que aparece fora da moldura dela:</p>
+<pre><code>store = system &quot;Store&quot; {
+  api = service &quot;API&quot;
+  bank right-of api
+  api -&gt; bank &quot;Charges through&quot;
+}
+bank = external &quot;Bank&quot;</code></pre>
+<h2 id="direcao">Direção</h2>
+<p><code>direction horizontal</code> ou <code>direction vertical</code> define a direção do nível em que está escrita. Sem ela, o desenho usa a que couber melhor.</p>
+<pre><code>direction horizontal
+
+site = web &quot;Site&quot;
+api = service &quot;API&quot;
+site -&gt; api &quot;Calls&quot;</code></pre>
+<h2 id="metadados">Metadados</h2>
+<p>Um elemento pode guardar informações para outros programas lerem, como um time, um responsável ou um custo, em um bloco <code>metadata</code>. Cada linha é <code>key: &quot;value&quot;</code>, uma chave e um valor. A chave segue a regra dos nomes. Todo valor é um texto entre aspas, e mais de um, separados por vírgulas, formam uma lista. Cada elemento tem um só bloco. As propriedades não mudam o desenho.</p>
+<pre><code>api = cloudrun &quot;Payments API&quot; {
+  metadata {
+    squad: &quot;Payments&quot;
+    cost: &quot;US$ 1,000&quot;
+    tags: &quot;pci&quot;, &quot;critical&quot;
+  }
+}</code></pre>
+<h2 id="comentarios">Comentários</h2>
+<p><code>//</code> começa um comentário, que vai até o fim da linha. Entre aspas, <code>//</code> é texto.</p>
+<pre><code>// the public entry of the store
+site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up address</code></pre>
+<h2 id="palavras">Palavras</h2>
+<div class="table"><table>
+<thead><tr><th>Palavra</th><th>Como se escreve</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>title</code></td><td><code>title &quot;Store&quot;</code></td><td>O nome do diagrama</td></tr>
+<tr><td><code>=</code></td><td><code>api = cloudrun &quot;Orders&quot;</code></td><td>Declara um elemento: nome = tipo &quot;Título&quot;</td></tr>
+<tr><td><code>{</code></td><td><code>store = system &quot;Store&quot; {</code></td><td>Abre um elemento com algo dentro, no fim da linha dele</td></tr>
+<tr><td><code>}</code></td><td><code>}</code></td><td>Fecha um elemento ou um bloco metadata, sozinho na linha</td></tr>
+<tr><td><code>-&gt;</code></td><td><code>api -&gt; db &quot;Reads from&quot;</code></td><td>Uma chamada direta</td></tr>
+<tr><td><code>--&gt;</code></td><td><code>api --&gt; events &quot;Publishes to&quot;</code></td><td>Uma mensagem assíncrona, tracejada</td></tr>
+<tr><td><code>above</code></td><td><code>cache above db</code></td><td>Põe um elemento acima de outro</td></tr>
+<tr><td><code>below</code></td><td><code>db below api</code></td><td>Põe um elemento abaixo de outro</td></tr>
+<tr><td><code>left-of</code></td><td><code>api left-of db</code></td><td>Põe um elemento à esquerda de outro</td></tr>
+<tr><td><code>right-of</code></td><td><code>db right-of api</code></td><td>Põe um elemento à direita de outro</td></tr>
+<tr><td><code>own-column</code></td><td><code>db below cache own-column</code></td><td>Com above ou below: em uma coluna só dele</td></tr>
+<tr><td><code>own-row</code></td><td><code>db right-of cache own-row</code></td><td>Com left-of ou right-of: em uma linha só dele</td></tr>
+<tr><td><code>direction</code></td><td><code>direction horizontal</code></td><td>A direção deste nível</td></tr>
+<tr><td><code>horizontal</code></td><td><code>direction horizontal</code></td><td>Os elementos seguem da esquerda para a direita</td></tr>
+<tr><td><code>vertical</code></td><td><code>direction vertical</code></td><td>Os elementos seguem de cima para baixo</td></tr>
+<tr><td><code>metadata</code></td><td><code>metadata {</code></td><td>Informações livres de um elemento; não mudam o desenho</td></tr>
+<tr><td><code>//</code></td><td><code>// a note</code></td><td>Um comentário, até o fim da linha</td></tr>
+</tbody>
+</table></div>
+<h2 id="tipos">Tipos</h2>
+<p>O nome na tela é o que aparece nos menus do editor. O papel dá a cor no estilo Esboço. Maiúsculas, acentos, <code>-</code>, <code>_</code> e <code>/</code> não fazem diferença em um tipo.</p>
+<h3 id="agnostico-de-nuvem">Agnóstico de nuvem</h3>
+<div class="table"><table>
+<thead><tr><th>Tipo</th><th>Nome na tela</th><th>Papel no Esboço</th><th>Exemplo</th></tr></thead>
+<tbody>
+<tr><td><code>person</code></td><td>Pessoa</td><td>Pessoas</td><td><code>customer = person &quot;Customer&quot;</code></td></tr>
+<tr><td><code>staff</code></td><td>Equipe</td><td>Pessoas</td><td><code>agent = staff &quot;Support Agent&quot;</code></td></tr>
+<tr><td><code>system</code></td><td>Sistema</td><td>Sistema</td><td><code>store = system &quot;Online Store&quot;</code></td></tr>
+<tr><td><code>web</code></td><td>Aplicativo web</td><td>Entrada</td><td><code>site = web &quot;Web App&quot;</code></td></tr>
+<tr><td><code>mobile</code></td><td>Aplicativo de celular</td><td>Entrada</td><td><code>app = mobile &quot;Mobile App&quot;</code></td></tr>
+<tr><td><code>gateway</code></td><td>API Gateway</td><td>Entrada</td><td><code>gateway = gateway &quot;API Gateway&quot;</code></td></tr>
+<tr><td><code>service</code></td><td>Serviço</td><td>Computação</td><td><code>orders = service &quot;Order Service&quot;</code></td></tr>
+<tr><td><code>function</code></td><td>Função</td><td>Computação</td><td><code>resize = function &quot;Resize Image&quot;</code></td></tr>
+<tr><td><code>worker</code></td><td>Worker</td><td>Computação</td><td><code>sender = worker &quot;Email Sender&quot;</code></td></tr>
+<tr><td><code>auth</code></td><td>Autenticação</td><td>Apoio</td><td><code>iam = auth &quot;Sign-in&quot;</code></td></tr>
+<tr><td><code>database</code></td><td>Banco de dados</td><td>Dados</td><td><code>db = database &quot;Order Database&quot;</code></td></tr>
+<tr><td><code>nosql</code></td><td>Banco NoSQL</td><td>Dados</td><td><code>catalog = nosql &quot;Catalog&quot;</code></td></tr>
+<tr><td><code>warehouse</code></td><td>Data Warehouse</td><td>Dados</td><td><code>sales = warehouse &quot;Sales Analytics&quot;</code></td></tr>
+<tr><td><code>cache</code></td><td>Cache</td><td>Dados</td><td><code>cache = cache &quot;Session Cache&quot;</code></td></tr>
+<tr><td><code>files</code></td><td>Arquivos</td><td>Dados</td><td><code>docs = files &quot;Documents&quot;</code></td></tr>
+<tr><td><code>queue</code></td><td>Fila</td><td>Mensageria</td><td><code>jobs = queue &quot;Job Queue&quot;</code></td></tr>
+<tr><td><code>streaming</code></td><td>Streaming</td><td>Mensageria</td><td><code>clicks = streaming &quot;Click Stream&quot;</code></td></tr>
+<tr><td><code>external</code></td><td>Sistema externo</td><td>Externo</td><td><code>bank = external &quot;Bank&quot;</code></td></tr>
+<tr><td><code>ai</code></td><td>Modelo de IA</td><td>Apoio</td><td><code>model = ai &quot;Language Model&quot;</code></td></tr>
+</tbody>
+</table></div>
+<h3 id="dentro-de-um-servico">Dentro de um serviço</h3>
+<div class="table"><table>
+<thead><tr><th>Tipo</th><th>Nome na tela</th><th>Papel no Esboço</th><th>Exemplo</th></tr></thead>
+<tbody>
+<tr><td><code>component</code></td><td>Componente</td><td>Componente</td><td><code>mailer = component &quot;Mailer&quot;</code></td></tr>
+<tr><td><code>api</code></td><td>API</td><td>Entrada</td><td><code>api = api &quot;Order API&quot;</code></td></tr>
+<tr><td><code>rules</code></td><td>Regras de negócio</td><td>Computação</td><td><code>checkout = rules &quot;Checkout&quot;</code></td></tr>
+<tr><td><code>repository</code></td><td>Repositório</td><td>Dados</td><td><code>repo = repository &quot;Order Repository&quot;</code></td></tr>
+<tr><td><code>publisher</code></td><td>Publicador</td><td>Mensageria</td><td><code>events = publisher &quot;Event Publisher&quot;</code></td></tr>
+<tr><td><code>integration</code></td><td>Integração</td><td>Componente</td><td><code>client = integration &quot;Payment Client&quot;</code></td></tr>
+</tbody>
+</table></div>
+<h3 id="aws">AWS</h3>
+<div class="table"><table>
+<thead><tr><th>Tipo</th><th>Nome na tela</th><th>Papel no Esboço</th><th>Exemplo</th></tr></thead>
+<tbody>
+<tr><td><code>elb</code></td><td>Elastic Load Balancing</td><td>Entrada</td><td><code>lb = elb &quot;Load Balancer&quot;</code></td></tr>
+<tr><td><code>cloudfront</code></td><td>CloudFront</td><td>Entrada</td><td><code>cdn = cloudfront &quot;Content Delivery&quot;</code></td></tr>
+<tr><td><code>awswaf</code></td><td>AWS WAF</td><td>Entrada</td><td><code>waf = awswaf &quot;Firewall&quot;</code></td></tr>
+<tr><td><code>apigateway</code></td><td>Amazon API Gateway</td><td>Entrada</td><td><code>apis = apigateway &quot;API Management&quot;</code></td></tr>
+<tr><td><code>cognito</code></td><td>Cognito</td><td>Apoio</td><td><code>login = cognito &quot;Customer Sign-in&quot;</code></td></tr>
+<tr><td><code>fargate</code></td><td>Fargate</td><td>Computação</td><td><code>orders = fargate &quot;Order Service&quot;</code></td></tr>
+<tr><td><code>lambda</code></td><td>Lambda</td><td>Computação</td><td><code>resize = lambda &quot;Resize Image&quot;</code></td></tr>
+<tr><td><code>eks</code></td><td>EKS</td><td>Computação</td><td><code>cluster = eks &quot;Cluster&quot;</code></td></tr>
+<tr><td><code>ec2</code></td><td>EC2</td><td>Computação</td><td><code>server = ec2 &quot;Server&quot;</code></td></tr>
+<tr><td><code>flink</code></td><td>Managed Flink</td><td>Computação</td><td><code>pipeline = flink &quot;Data Pipeline&quot;</code></td></tr>
+<tr><td><code>rds</code></td><td>RDS</td><td>Dados</td><td><code>db = rds &quot;Order Database&quot;</code></td></tr>
+<tr><td><code>aurora</code></td><td>Aurora</td><td>Dados</td><td><code>db = aurora &quot;Order Database&quot;</code></td></tr>
+<tr><td><code>auroradsql</code></td><td>Aurora DSQL</td><td>Dados</td><td><code>ledger = auroradsql &quot;Ledger&quot;</code></td></tr>
+<tr><td><code>dynamodb</code></td><td>DynamoDB</td><td>Dados</td><td><code>catalog = dynamodb &quot;Catalog&quot;</code></td></tr>
+<tr><td><code>elasticache</code></td><td>ElastiCache</td><td>Dados</td><td><code>cache = elasticache &quot;Session Cache&quot;</code></td></tr>
+<tr><td><code>s3</code></td><td>S3</td><td>Dados</td><td><code>docs = s3 &quot;Documents&quot;</code></td></tr>
+<tr><td><code>redshift</code></td><td>Redshift</td><td>Dados</td><td><code>sales = redshift &quot;Sales Analytics&quot;</code></td></tr>
+<tr><td><code>sns</code></td><td>SNS</td><td>Mensageria</td><td><code>events = sns &quot;Order Events&quot;</code></td></tr>
+<tr><td><code>msk</code></td><td>MSK</td><td>Mensageria</td><td><code>kafka = msk &quot;Event Stream&quot;</code></td></tr>
+<tr><td><code>eventbridge</code></td><td>EventBridge</td><td>Mensageria</td><td><code>router = eventbridge &quot;Event Router&quot;</code></td></tr>
+<tr><td><code>sqs</code></td><td>SQS</td><td>Mensageria</td><td><code>events = sqs &quot;Order Events&quot;</code></td></tr>
+<tr><td><code>eventscheduler</code></td><td>EventBridge Scheduler</td><td>Mensageria</td><td><code>nightly = eventscheduler &quot;Nightly Job&quot;</code></td></tr>
+<tr><td><code>stepfunctions</code></td><td>Step Functions</td><td>Mensageria</td><td><code>flow = stepfunctions &quot;Order Flow&quot;</code></td></tr>
+<tr><td><code>secretsmanager</code></td><td>Secrets Manager</td><td>Apoio</td><td><code>vault = secretsmanager &quot;Secrets&quot;</code></td></tr>
+<tr><td><code>cloudwatch</code></td><td>CloudWatch</td><td>Apoio</td><td><code>logs = cloudwatch &quot;Monitoring&quot;</code></td></tr>
+<tr><td><code>codebuild</code></td><td>CodeBuild</td><td>Apoio</td><td><code>pipeline = codebuild &quot;Build Pipeline&quot;</code></td></tr>
+<tr><td><code>ecr</code></td><td>ECR</td><td>Apoio</td><td><code>images = ecr &quot;Image Registry&quot;</code></td></tr>
+<tr><td><code>sagemaker</code></td><td>SageMaker AI</td><td>Apoio</td><td><code>agents = sagemaker &quot;AI Agents&quot;</code></td></tr>
+</tbody>
+</table></div>
+<h3 id="azure">Azure</h3>
+<div class="table"><table>
+<thead><tr><th>Tipo</th><th>Nome na tela</th><th>Papel no Esboço</th><th>Exemplo</th></tr></thead>
+<tbody>
+<tr><td><code>azurelb</code></td><td>Azure Load Balancer</td><td>Entrada</td><td><code>lb = azurelb &quot;Load Balancer&quot;</code></td></tr>
+<tr><td><code>frontdoor</code></td><td>Azure Front Door</td><td>Entrada</td><td><code>cdn = frontdoor &quot;Content Delivery&quot;</code></td></tr>
+<tr><td><code>azurewaf</code></td><td>Azure WAF</td><td>Entrada</td><td><code>waf = azurewaf &quot;Firewall&quot;</code></td></tr>
+<tr><td><code>apim</code></td><td>Azure API Management</td><td>Entrada</td><td><code>apis = apim &quot;API Management&quot;</code></td></tr>
+<tr><td><code>entra</code></td><td>Entra External ID</td><td>Apoio</td><td><code>login = entra &quot;Customer Sign-in&quot;</code></td></tr>
+<tr><td><code>containerapps</code></td><td>Container Apps</td><td>Computação</td><td><code>orders = containerapps &quot;Order Service&quot;</code></td></tr>
+<tr><td><code>azurefunctions</code></td><td>Azure Functions</td><td>Computação</td><td><code>resize = azurefunctions &quot;Resize Image&quot;</code></td></tr>
+<tr><td><code>aks</code></td><td>AKS</td><td>Computação</td><td><code>cluster = aks &quot;Cluster&quot;</code></td></tr>
+<tr><td><code>azurevm</code></td><td>Azure Virtual Machines</td><td>Computação</td><td><code>server = azurevm &quot;Server&quot;</code></td></tr>
+<tr><td><code>streamanalytics</code></td><td>Azure Stream Analytics</td><td>Computação</td><td><code>pipeline = streamanalytics &quot;Data Pipeline&quot;</code></td></tr>
+<tr><td><code>azuresql</code></td><td>Azure SQL</td><td>Dados</td><td><code>db = azuresql &quot;Order Database&quot;</code></td></tr>
+<tr><td><code>cosmosdb</code></td><td>Cosmos DB</td><td>Dados</td><td><code>catalog = cosmosdb &quot;Catalog&quot;</code></td></tr>
+<tr><td><code>azureredis</code></td><td>Azure Managed Redis</td><td>Dados</td><td><code>cache = azureredis &quot;Session Cache&quot;</code></td></tr>
+<tr><td><code>blobstorage</code></td><td>Blob Storage</td><td>Dados</td><td><code>docs = blobstorage &quot;Documents&quot;</code></td></tr>
+<tr><td><code>synapse</code></td><td>Synapse</td><td>Dados</td><td><code>sales = synapse &quot;Sales Analytics&quot;</code></td></tr>
+<tr><td><code>servicebus</code></td><td>Service Bus</td><td>Mensageria</td><td><code>events = servicebus &quot;Order Events&quot;</code></td></tr>
+<tr><td><code>eventhubs</code></td><td>Event Hubs</td><td>Mensageria</td><td><code>kafka = eventhubs &quot;Event Stream&quot;</code></td></tr>
+<tr><td><code>eventgrid</code></td><td>Event Grid</td><td>Mensageria</td><td><code>router = eventgrid &quot;Event Router&quot;</code></td></tr>
+<tr><td><code>queuestorage</code></td><td>Azure Queue Storage</td><td>Mensageria</td><td><code>jobs = queuestorage &quot;Job Queue&quot;</code></td></tr>
+<tr><td><code>logicapps</code></td><td>Logic Apps</td><td>Mensageria</td><td><code>flow = logicapps &quot;Order Flow&quot;</code></td></tr>
+<tr><td><code>keyvault</code></td><td>Key Vault</td><td>Apoio</td><td><code>vault = keyvault &quot;Secrets&quot;</code></td></tr>
+<tr><td><code>azuremonitor</code></td><td>Azure Monitor</td><td>Apoio</td><td><code>logs = azuremonitor &quot;Monitoring&quot;</code></td></tr>
+<tr><td><code>azuredevops</code></td><td>Azure DevOps</td><td>Apoio</td><td><code>pipeline = azuredevops &quot;Build Pipeline&quot;</code></td></tr>
+<tr><td><code>acr</code></td><td>Azure Container Registry</td><td>Apoio</td><td><code>images = acr &quot;Image Registry&quot;</code></td></tr>
+<tr><td><code>foundry</code></td><td>Microsoft Foundry</td><td>Apoio</td><td><code>agents = foundry &quot;AI Agents&quot;</code></td></tr>
+</tbody>
+</table></div>
+<h3 id="google-cloud">Google Cloud</h3>
+<div class="table"><table>
+<thead><tr><th>Tipo</th><th>Nome na tela</th><th>Papel no Esboço</th><th>Exemplo</th></tr></thead>
+<tbody>
+<tr><td><code>loadbalancer</code></td><td>Cloud Load Balancing</td><td>Entrada</td><td><code>lb = loadbalancer &quot;Load Balancer&quot;</code></td></tr>
+<tr><td><code>cdn</code></td><td>Cloud CDN</td><td>Entrada</td><td><code>cdn = cdn &quot;Content Delivery&quot;</code></td></tr>
+<tr><td><code>armor</code></td><td>Cloud Armor</td><td>Entrada</td><td><code>waf = armor &quot;Firewall&quot;</code></td></tr>
+<tr><td><code>apigee</code></td><td>Apigee</td><td>Entrada</td><td><code>apis = apigee &quot;API Management&quot;</code></td></tr>
+<tr><td><code>identity</code></td><td>Identity Platform</td><td>Apoio</td><td><code>login = identity &quot;Customer Sign-in&quot;</code></td></tr>
+<tr><td><code>cloudrun</code></td><td>Cloud Run</td><td>Computação</td><td><code>orders = cloudrun &quot;Order Service&quot;</code></td></tr>
+<tr><td><code>functions</code></td><td>Cloud Run functions</td><td>Computação</td><td><code>resize = functions &quot;Resize Image&quot;</code></td></tr>
+<tr><td><code>gke</code></td><td>GKE</td><td>Computação</td><td><code>cluster = gke &quot;Cluster&quot;</code></td></tr>
+<tr><td><code>vm</code></td><td>Compute Engine</td><td>Computação</td><td><code>server = vm &quot;Server&quot;</code></td></tr>
+<tr><td><code>dataflow</code></td><td>Dataflow</td><td>Computação</td><td><code>pipeline = dataflow &quot;Data Pipeline&quot;</code></td></tr>
+<tr><td><code>cloudsql</code></td><td>Cloud SQL</td><td>Dados</td><td><code>db = cloudsql &quot;Order Database&quot;</code></td></tr>
+<tr><td><code>alloydb</code></td><td>AlloyDB</td><td>Dados</td><td><code>db = alloydb &quot;Order Database&quot;</code></td></tr>
+<tr><td><code>spanner</code></td><td>Spanner</td><td>Dados</td><td><code>ledger = spanner &quot;Ledger&quot;</code></td></tr>
+<tr><td><code>firestore</code></td><td>Firestore</td><td>Dados</td><td><code>catalog = firestore &quot;Catalog&quot;</code></td></tr>
+<tr><td><code>bigtable</code></td><td>Bigtable</td><td>Dados</td><td><code>metrics = bigtable &quot;Metrics&quot;</code></td></tr>
+<tr><td><code>memorystore</code></td><td>Memorystore</td><td>Dados</td><td><code>cache = memorystore &quot;Session Cache&quot;</code></td></tr>
+<tr><td><code>storage</code></td><td>Cloud Storage</td><td>Dados</td><td><code>docs = storage &quot;Documents&quot;</code></td></tr>
+<tr><td><code>bigquery</code></td><td>BigQuery</td><td>Dados</td><td><code>sales = bigquery &quot;Sales Analytics&quot;</code></td></tr>
+<tr><td><code>pubsub</code></td><td>Pub/Sub</td><td>Mensageria</td><td><code>events = pubsub &quot;Order Events&quot;</code></td></tr>
+<tr><td><code>eventarc</code></td><td>Eventarc</td><td>Mensageria</td><td><code>router = eventarc &quot;Event Router&quot;</code></td></tr>
+<tr><td><code>tasks</code></td><td>Cloud Tasks</td><td>Mensageria</td><td><code>jobs = tasks &quot;Job Queue&quot;</code></td></tr>
+<tr><td><code>scheduler</code></td><td>Cloud Scheduler</td><td>Mensageria</td><td><code>nightly = scheduler &quot;Nightly Job&quot;</code></td></tr>
+<tr><td><code>workflows</code></td><td>Workflows</td><td>Mensageria</td><td><code>flow = workflows &quot;Order Flow&quot;</code></td></tr>
+<tr><td><code>secrets</code></td><td>Secret Manager</td><td>Apoio</td><td><code>vault = secrets &quot;Secrets&quot;</code></td></tr>
+<tr><td><code>monitoring</code></td><td>Cloud Monitoring</td><td>Apoio</td><td><code>logs = monitoring &quot;Monitoring&quot;</code></td></tr>
+<tr><td><code>build</code></td><td>Cloud Build</td><td>Apoio</td><td><code>pipeline = build &quot;Build Pipeline&quot;</code></td></tr>
+<tr><td><code>registry</code></td><td>Artifact Registry</td><td>Apoio</td><td><code>images = registry &quot;Image Registry&quot;</code></td></tr>
+<tr><td><code>agentplatform</code></td><td>Agent Platform</td><td>Apoio</td><td><code>agents = agentplatform &quot;AI Agents&quot;</code></td></tr>
+<tr><td><code>managedkafka</code></td><td>Managed Kafka</td><td>Mensageria</td><td><code>kafka = managedkafka &quot;Event Stream&quot;</code></td></tr>
+</tbody>
+</table></div>
+<h3 id="outros-nomes-de-tipos">Outros nomes de tipos</h3>
+<div class="table"><table>
+<thead><tr><th>Também aceito</th><th>O mesmo que</th></tr></thead>
+<tbody>
+<tr><td><code>db</code></td><td><code>database</code></td></tr>
+<tr><td><code>cloudfunctions</code></td><td><code>functions</code></td></tr>
+<tr><td><code>cloudrunfunctions</code></td><td><code>functions</code></td></tr>
+<tr><td><code>computeengine</code></td><td><code>vm</code></td></tr>
+<tr><td><code>cloudstorage</code></td><td><code>storage</code></td></tr>
+<tr><td><code>gcs</code></td><td><code>storage</code></td></tr>
+<tr><td><code>cloudtasks</code></td><td><code>tasks</code></td></tr>
+<tr><td><code>cloudscheduler</code></td><td><code>scheduler</code></td></tr>
+<tr><td><code>secretmanager</code></td><td><code>secrets</code></td></tr>
+<tr><td><code>cloudmonitoring</code></td><td><code>monitoring</code></td></tr>
+<tr><td><code>cloudbuild</code></td><td><code>build</code></td></tr>
+<tr><td><code>artifactregistry</code></td><td><code>registry</code></td></tr>
+<tr><td><code>vertexai</code></td><td><code>agentplatform</code></td></tr>
+<tr><td><code>cloudarmor</code></td><td><code>armor</code></td></tr>
+<tr><td><code>cloudcdn</code></td><td><code>cdn</code></td></tr>
+<tr><td><code>identityplatform</code></td><td><code>identity</code></td></tr>
+<tr><td><code>cloudloadbalancing</code></td><td><code>loadbalancer</code></td></tr>
+</tbody>
+</table></div>
+<h2 id="mensagens-de-erro">Mensagens de erro</h2>
+<p>Um erro mostra o número da linha, e o editor mantém o último desenho válido. O editor mostra as mensagens no idioma escolhido, como nas tabelas abaixo; a linha de comando as escreve em inglês. Nelas, uma palavra entre <code>&lt;</code> e <code>&gt;</code> está no lugar de algo do seu modelo.</p>
+<div class="table"><table>
+<thead><tr><th>Mensagem</th><th>Por que acontece e o que fazer</th></tr></thead>
+<tbody>
+<tr><td><code>não foi possível ler esta linha. Escreva um elemento (nome = tipo &quot;Título&quot;), uma conexão (a -&gt; b), uma dica de posição (a below b), title, direction, metadata, } ou um comentário //</code></td><td>A linha não segue nenhuma forma da linguagem. Compare-a com as formas acima.</td></tr>
+<tr><td><code>escreva aspas retas, como &quot;texto&quot;, e não aspas curvas</code></td><td>Um texto copiado de um documento muitas vezes vem com aspas curvas. Troque-as por aspas retas.</td></tr>
+<tr><td><code>escreva um elemento como nome = tipo &quot;Título&quot; &quot;Descrição&quot; &quot;Tecnologia&quot;, com { no fim se houver algo dentro</code></td><td>Uma linha com = declara um elemento, e algo nela falta ou está fora do lugar: uma aspa, o título ou um quarto texto.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; não pode ser um nome. Comece com uma letra e use só letras, números e _, sem acento nem espaço</code></td><td>É pelo nome que as conexões chegam a um elemento. Escreva-o sem espaços, hifens ou acentos; o título pode ter tudo isso.</td></tr>
+<tr><td><code>escreva uma conexão como origem -&gt; destino &quot;Frase&quot; &quot;Protocolo&quot;, ou --&gt; para uma mensagem. Uma por linha, textos entre aspas</code></td><td>Uma linha com uma seta é uma conexão. Confira os dois nomes, as aspas e se há uma seta só.</td></tr>
+<tr><td><code>escreva o título como title &quot;Nome do diagrama&quot;</code></td><td>O título recebe um único texto, entre aspas.</td></tr>
+<tr><td><code>escreva direction horizontal ou direction vertical</code></td><td>Um nível é desenhado na horizontal ou na vertical.</td></tr>
+<tr><td><code>escreva uma dica de posição como elemento below outro, com above, below, right-of ou left-of, e depois own-column ou own-row se precisar</code></td><td>Uma dica de posição diz qual elemento mover, o lado e o elemento que serve de referência.</td></tr>
+<tr><td><code>o { vai no fim da linha que ele abre, como em store = system &quot;Store&quot; { ou metadata {, e não sozinho em uma linha</code></td><td>Passe o { para o fim da linha de cima.</td></tr>
+<tr><td><code>escreva o } que fecha um elemento sozinho na linha</code></td><td>Ponha o } em uma linha só dele.</td></tr>
+<tr><td><code>este } não fecha nada. Remova-o, ou escreva { no fim da linha do elemento</code></td><td>Há um } a mais do que os elementos abertos com {.</td></tr>
+<tr><td><code>falta o } que fecha &quot;&lt;nome&gt;&quot;, aberto na linha &lt;linha&gt;. Escreva } sozinho em uma linha depois do que está dentro</code></td><td>Um elemento ou um bloco metadata foi aberto e não foi fechado.</td></tr>
+<tr><td><code>tipo &quot;&lt;tipo&gt;&quot; desconhecido. Escreva um tipo como system, service ou database: todos estão em Mais tipos, no editor</code></td><td>O tipo não está na lista de tipos acima. Use o mais próximo, ou um genérico.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; já é o nome de um elemento deste nível, na linha &lt;linha&gt;. Dê outro nome a este</code></td><td>Dois elementos lado a lado não podem ter o mesmo nome. Elementos dentro de elementos diferentes podem.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; não foi definido. Declare o elemento como nome = tipo &quot;Título&quot;, ou use o nome dele, e não o título, com as mesmas maiúsculas e, se preciso, o caminho, como store.api. Bloco: &quot;&lt;bloco&gt;&quot;</code></td><td>Uma conexão ou uma dica de posição usa um nome que não está no bloco dela nem em um bloco externo: o elemento não foi declarado, o título foi escrito no lugar do nome, as maiúsculas são outras ou o caminho está errado.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; não está em &quot;&lt;bloco&gt;&quot;. Você quis dizer &lt;caminhos&gt;?</code></td><td>O nome não está naquele bloco nem em um bloco externo. Chega-se a um elemento de outro bloco pelo caminho mais curto, como transfers.api.</td></tr>
+<tr><td><code>com above e below, escreva own-column, e não own-row</code></td><td>own-row é para os lados left-of e right-of.</td></tr>
+<tr><td><code>com right-of e left-of, escreva own-row, e não own-column</code></td><td>own-column é para os lados above e below.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; não pode ser posicionado em relação a si mesmo. Escreva outro elemento depois do lado</code></td><td>O mesmo elemento está dos dois lados da dica de posição.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; não aparece neste nível. Escreva a dica de posição no nível dele</code></td><td>Uma dica de posição move um elemento do seu nível, ou um que aparece fora da moldura: nunca o elemento da moldura, o que o contém ou o que está mais fundo dentro dele.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; está dentro da moldura e não pode ser posicionado por &quot;&lt;outro&gt;&quot;, que está fora. Escreva um elemento de dentro, ou mova &quot;&lt;outro&gt;&quot;</code></td><td>Um elemento de fora pode ser posicionado por um de dentro, mas um elemento de dentro não pode ser posicionado por um de fora.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; já tem uma dica de posição na linha &lt;linha&gt;. Fique com uma só, com os elementos separados por vírgula</code></td><td>Cada elemento recebe uma linha de posição em cada nível. Para o mesmo lado, uma só linha aceita vários elementos.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; já tem uma dica de posição na linha &lt;linha&gt;, com outro lado. Fique com apenas uma das duas</code></td><td>Cada elemento recebe uma linha de posição em cada nível, com um único lado.</td></tr>
+<tr><td><code>as dicas de posição das linhas &lt;linhas&gt; se contradizem. Mude ou remova uma delas</code></td><td>As dicas de posição pedem lugares que não podem valer todos ao mesmo tempo.</td></tr>
+<tr><td><code>metadata fica dentro de um elemento: escreva entre o { } de um elemento</code></td><td>Os metadados pertencem a um elemento.</td></tr>
+<tr><td><code>escreva metadata { em minúsculas e sozinho na linha, depois uma chave: &quot;valor&quot; por linha, e o } em uma linha própria</code></td><td>A palavra metadata e o { dela ficam sozinhos na linha, em minúsculas.</td></tr>
+<tr><td><code>este elemento já tem um bloco metadata, na linha &lt;linha&gt;. Deixe todas as chaves nele</code></td><td>Um elemento tem um único bloco metadata.</td></tr>
+<tr><td><code>dentro de metadata, cada linha é chave: &quot;valor&quot;. Feche o bloco com }</code></td><td>A linha não é uma chave e um valor. Este erro também aparece quando falta um }.</td></tr>
+<tr><td><code>escreva a chave antes do &quot;:&quot;, como squad: &quot;Pagamentos&quot;</code></td><td>Cada valor precisa de uma chave.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; não pode ser uma chave. Comece com uma letra e use só letras, números e _, sem acentos nem espaços</code></td><td>As chaves seguem a regra dos nomes. O valor pode ter espaços e acentos.</td></tr>
+<tr><td><code>escreva o valor de &quot;&lt;nome&gt;&quot; entre aspas: &quot;um valor&quot;, ou &quot;um&quot;, &quot;dois&quot; para uma lista</code></td><td>Todo valor é um texto entre aspas, mesmo um número ou uma data.</td></tr>
+<tr><td><code>ponha o } que fecha o metadata sozinho na linha depois de &quot;&lt;nome&gt;&quot;</code></td><td>O } não pode dividir a linha com uma chave.</td></tr>
+<tr><td><code>a chave &quot;&lt;nome&gt;&quot; já está na linha &lt;linha&gt;. Escreva uma vez, com os valores separados por vírgula</code></td><td>Para mais de um valor, escreva todos em uma linha, separados por vírgulas.</td></tr>
+</tbody>
+</table></div>
+<h3 id="mensagens-ao-mover-e-colar">Mensagens ao mover e colar</h3>
+<p>O editor também escreve no texto o que você faz no desenho, e pode se recusar a fazê-lo.</p>
+<div class="table"><table>
+<thead><tr><th>Mensagem</th><th>Por que acontece e o que fazer</th></tr></thead>
+<tbody>
+<tr><td><code>&quot;&lt;nome&gt;&quot; não foi definido. Declare o elemento como nome = tipo &quot;Título&quot;, ou use o nome dele, e não o título, com as mesmas maiúsculas e, se preciso, o caminho, como store.api. Bloco: &quot;&lt;bloco&gt;&quot;</code></td><td>O elemento foi removido do texto nesse meio-tempo.</td></tr>
+<tr><td><code>um elemento não pode entrar em si mesmo</code></td><td>Solte o elemento fora do que ele contém.</td></tr>
+<tr><td><code>pessoas sempre ficam na Visão geral</code></td><td>Uma pessoa não é movida para dentro de outro elemento.</td></tr>
+<tr><td><code>não foi possível mover este elemento sem mudar as conexões dele. Mova-o no código</code></td><td>Os nomes nas conexões passariam a apontar para outro lugar. Escreva os caminhos e mova as linhas à mão.</td></tr>
+<tr><td><code>não foi possível mover este elemento: &quot;&lt;elemento&gt;&quot; está escondido por &quot;&lt;outro&gt;&quot;. Renomeie um desses elementos e tente novamente</code></td><td>Um elemento esconderia outro de que uma conexão ou dica de posição precisa. Renomeie um dos elementos citados e tente de novo.</td></tr>
+<tr><td><code>não há elementos para colar</code></td><td>Copie um elemento antes de colar.</td></tr>
+<tr><td><code>não foi possível colar estes elementos aqui</code></td><td>A cópia não seria um modelo válido neste nível. Cole em outro nível.</td></tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

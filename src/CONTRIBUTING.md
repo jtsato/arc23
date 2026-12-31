@@ -13,7 +13,7 @@ Read the [SPEC](SPEC.md), which says what the product does, and the [ADRs](ADRs.
 - Every fixed defect gets a test that failed before.
 - Every shortcut is a line of the table of `editor/keyboard`, which the help shows. One that the help does not show says why there. A test uses every one of them, and another fails when a file listens to the keyboard without the table knowing it.
 - Every text of the screen is in the file of each language, in `src/locales/`, with the same key. It says "element", in Portuguese "elemento", and never "box" or "caixa": a test checks it. The ones that name a style or an example are in the file of the style or of the examples, by language. A new error of the core has a key too, besides the message in English. A test checks both.
-- Code, comments, tests and documentation are in English.
+- Code, comments, tests and documentation are in English, except for the Portuguese translation of the language manual.
 - Each version adds a short entry at the top of the CHANGELOG and updates the ROADMAP, and the zip has the number in its name.
 
 ## Tests
@@ -39,6 +39,7 @@ The test of a thing is in the file with the name of its folder in `src/`. When a
 | `editor`, `editor-code`, `editor-canvas` | The shortcuts, the storage and the icons of the screen; what the editor writes in the text; and what is done in the drawing |
 | `command-line` | `cli.js` |
 | `manuals` | `manual.js` and the manuals it writes |
+| `manuals-pt` | Checks the translation against the English sections, generated tables and syntax, and parses the examples in both languages |
 | `tool` | What is of the whole tool: the order of the files, what each folder may use, and the decisions cited |
 
 Each file runs in a process of its own, at the same time as the others. What more than one uses is in `unit/helpers.js`: a test writes only in a folder of `newFolder`, which is deleted after it. The folder is not called `test`, because Node would run the helpers as a test.
@@ -51,8 +52,9 @@ Each file runs in a process of its own, at the same time as the others. What mor
 | `cli.js` | The command line |
 | `colors.js` | The team colors |
 | `clouds.js` | The team lines of the table of Change cloud. Optional |
-| `manual.js` | Writes the lists of `LANGUAGE.md` and `LANGUAGE-AI.md`, `LANGUAGE.html` from the first, and the texts of the examples in the editor. After changing kinds, words, errors or an example of the Menu, run `node manual.js`. A new error also needs its reason there. Never edit the `.html` |
-| `LANGUAGE.md`, `LANGUAGE.html`, `LANGUAGE-AI.md` | The manual of the language, its page and the short version for an AI |
+| `manual.js` | Writes the lists in all three manuals, the two HTML pages and the examples in the editor. After changing kinds, words, errors or a Menu example, run `node manual.js`. Give each new error a reason in both languages. Never edit the HTML by hand |
+| `LANGUAGE.md`, `LANGUAGE.html`, `LANGUAGE-AI.md` | The English reference, its page and the short version for an AI |
+| `LANGUAGE-pt.md`, `LANGUAGE-pt.html` | Translate the changed English sections in order, keeping examples, keywords and identifiers. Run `node manual.js` to find stale sections. After checking each translation, run `node manual.js --translated <section-id>` with its English identifier from the comment. If an English heading changed, change that identifier first. Run `node --test unit/manuals*.test.js` to check the result. The tests detect changes in the English text, also in the words of the lists that come from the code, and compare structure and code. A person still has to check the meaning |
 | `src/` | The code, one folder for each subject. See below |
 | `unit/` | The tests of `node --test`. See [Tests](#tests) |
 | `style.fixture.js` | A style that does not exist, which the tests of `unit/` and of the browser add to a copy of the tool |

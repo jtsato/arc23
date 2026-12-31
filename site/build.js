@@ -11,7 +11,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)),
   OPTIONAL = ['clouds.js'];
 
 // What is published besides the page. The license of the font of Sketch goes along, because the font is inside the page
-export const COPIES = ['LANGUAGE.html', 'LANGUAGE.md', 'LANGUAGE-AI.md', 'src/assets/font-OFL.txt'];
+export const COPIES = ['LANGUAGE.html', 'LANGUAGE.md', 'LANGUAGE-pt.html', 'LANGUAGE-pt.md', 'LANGUAGE-AI.md', 'src/assets/font-OFL.txt'];
 
 const LINK = /<link rel="stylesheet" href="([^"]+)" \/>/g,
   SCRIPT = /<script src="([^"]+)"><\/script>/g;

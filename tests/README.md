@@ -106,7 +106,7 @@ The other parts of the interface: Menu, panel, lists and toolbar.
 | `description` | The description in the properties is as tall as its text, when typing and when opening, also with the scroll bars showing |
 | `enter-and-esc` | Enter, Esc and Shift+Enter in every field of the properties |
 | `linked` | The list of connected boxes, with `G`, and editing a connection from it |
-| `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen |
+| `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen, and the manual in the language of the editor |
 | `metadata` | Metadata in the text and compact panel, and nothing in the drawing |
 | `metadata-several` | The metadata of several boxes at once: equal, different and missing values, conflicts, order and undo |
 | `narrow-panel` | The panel on a phone: the drawing goes up with it, and comes back when it closes |

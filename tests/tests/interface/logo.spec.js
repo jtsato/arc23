@@ -218,7 +218,8 @@ for (const locale of ['en-US', 'pt-BR']) {
         })).toEqual(Array(6).fill(true));
         expect(await editor.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         if (width === 390)
-          expect((await editor.page.locator('#levels .level-step').first().locator('span').boundingBox()).height).toBeGreaterThan(30);
+          // in one step: the bar is made again when the screen changes size, and a name found before that has no height
+          expect(await editor.page.evaluate(() => document.querySelector('#levels .level-step span').getBoundingClientRect().height)).toBeGreaterThan(30);
       }
     });
   });

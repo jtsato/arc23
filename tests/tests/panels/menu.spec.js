@@ -98,6 +98,48 @@ test('the manual opens from the folder, with its contents, and follows the theme
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test('the manual follows the language of the screen, in both themes, and comes back with it', { tag: '@browsers' }, async ({ editor }) => {
+  const { page } = editor;
+  await editor.open(S);
+  const link = page.locator('#menu-manual'),
+    choose = async name => {
+      await page.locator('#menu-button').click();
+      await page.locator('#menu-preferences').click();
+      await page.getByRole('menuitemradio', { name, exact: true }).click();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+    };
+  await expect(link).toHaveAttribute('href', 'LANGUAGE.html');
+  await choose('Português');
+  await expect(link).toHaveAttribute('href', 'LANGUAGE-pt.html');
+  await expect(link).toHaveText('Manual da linguagem');
+  // on the next visit too, without choosing again
+  await page.reload();
+  await expect(link).toHaveAttribute('href', 'LANGUAGE-pt.html');
+  // what it opens, from the folder
+  await page.locator('#menu-button').click();
+  const opened = page.waitForEvent('popup');
+  await link.click();
+  const manual = await opened;
+  await expect(manual.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  await expect(manual.getByRole('heading', { level: 1 })).toHaveText('A linguagem do Arc23');
+  for (const [colorScheme, color] of [
+    ['light', 'rgb(255, 255, 255)'],
+    ['dark', 'rgb(21, 24, 29)'],
+  ]) {
+    await manual.emulateMedia({ colorScheme });
+    expect(await manual.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(color);
+  }
+  await manual.getByRole('navigation', { name: 'Conteúdo' }).getByRole('link', { name: 'Mensagens de erro' }).click();
+  await expect(manual.getByRole('heading', { name: 'Mensagens de erro' })).toBeInViewport();
+  for (const cloud of ['AWS', 'Azure', 'Google Cloud']) await expect(manual.getByRole('heading', { name: cloud, exact: true })).toHaveCount(1);
+  await manual.setViewportSize({ width: 390, height: 780 });
+  expect(await manual.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await manual.close();
+  await choose('English');
+  await expect(link).toHaveAttribute('href', 'LANGUAGE.html');
+});
+
 test('the option of the Preferences is a checkbox: it changes with the keyboard, and the Menu stays open', async ({
   editor,
 }) => {

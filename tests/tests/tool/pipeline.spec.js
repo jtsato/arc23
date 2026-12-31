@@ -110,8 +110,15 @@ test.describe('the page of the site', () => {
     return onePage(folder, same);
   };
 
-  test('is published with the three manuals and the license of the font, and nothing else', () => {
-    expect([...COPIES].sort()).toEqual(['LANGUAGE-AI.md', 'LANGUAGE.html', 'LANGUAGE.md', 'src/assets/font-OFL.txt']);
+  test('is published with the manuals, in both languages, and the license of the font, and nothing else', () => {
+    expect([...COPIES].sort()).toEqual([
+      'LANGUAGE-AI.md',
+      'LANGUAGE-pt.html',
+      'LANGUAGE-pt.md',
+      'LANGUAGE.html',
+      'LANGUAGE.md',
+      'src/assets/font-OFL.txt',
+    ]);
     for (const f of COPIES) expect(fs.existsSync(path.join(ROOT, 'src', f)), f).toBe(true);
   });
 

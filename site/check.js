@@ -10,7 +10,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)),
   BASE = '/arc23/'; // the site is in a folder of the address, and not at its root
 
 // besides the page. Written again here, and not taken from build.js, so that a file that leaves that list is noticed
-const PUBLISHED = ['LANGUAGE.html', 'LANGUAGE.md', 'LANGUAGE-AI.md', 'src/assets/font-OFL.txt'];
+const PUBLISHED = ['LANGUAGE.html', 'LANGUAGE.md', 'LANGUAGE-pt.html', 'LANGUAGE-pt.md', 'LANGUAGE-AI.md', 'src/assets/font-OFL.txt'];
 
 const failures = [],
   check = (ok, message) => ok || failures.push(message);
@@ -49,13 +49,24 @@ try {
   const version = await menuVersion(page);
   check(version.includes(Arc23.VERSION), `the Menu shows "${version}", and compose.js has "${Arc23.VERSION}"`);
 
-  const opened = page.waitForEvent('popup');
-  await page.locator('#menu-manual').click();
-  const manual = await opened;
-  await manual.waitForLoadState();
-  check(manual.url() === `${url}LANGUAGE.html`, `the manual opened ${manual.url()}`);
-  const title = fs.readFileSync(path.join(HERE, '../src/LANGUAGE.html'), 'utf8').match(/<title>(.+?)<\/title>/)[1];
-  check((await manual.title()) === title, `the page of the manual is "${await manual.title()}", and not "${title}"`);
+  // the Menu is open. The manual follows the language of the screen, and comes back with it
+  for (const [language, file] of [
+    ['en', 'LANGUAGE.html'],
+    ['pt', 'LANGUAGE-pt.html'],
+    ['en', 'LANGUAGE.html'],
+  ]) {
+    await page.locator('#menu-preferences').click();
+    await page.locator(`#preferences [data-language="${language}"]`).click();
+    const opened = page.waitForEvent('popup');
+    await page.locator('#menu-manual').click();
+    const manual = await opened;
+    await manual.waitForLoadState();
+    check(manual.url() === url + file, `the manual in "${language}" opened ${manual.url()}`);
+    const title = fs.readFileSync(path.join(HERE, '../src', file), 'utf8').match(/<title>(.+?)<\/title>/)[1];
+    check((await manual.title()) === title, `the page of the manual is "${await manual.title()}", and not "${title}"`);
+    await manual.close();
+    await page.locator('#menu-button').click();
+  }
 
   for (const f of PUBLISHED) {
     const answer = await fetch(url + path.basename(f)),

@@ -341,6 +341,11 @@
 
   $('menu-manual').addEventListener('click', () => toggleMenu(false));
 
+  // the languages that have a manual of their own. The others open the one in English
+  const MANUALS = { pt: 'LANGUAGE-pt.html' },
+    syncManual = () => $('menu-manual').setAttribute('href', MANUALS[currentLanguage()] || 'LANGUAGE.html');
+  syncManual();
+
   $('change-cloud-menu').addEventListener('click', e => {
     const cloud = e.target.closest('[data-change-cloud]')?.dataset.changeCloud;
     // '' is Cloud-agnostic
@@ -386,6 +391,7 @@
   // the list of recent drawings is written when the Menu opens
   onLanguage(() => {
     syncStyle();
+    syncManual();
     if (!$('menu').hidden) listRecent();
   });
 

@@ -66,7 +66,7 @@ customer -> store.api "Places orders using the" "JSON/HTTPS"
 
 Write the sentence to be read with the two elements: "API **reads and writes orders in the** Database".
 
-The complete language and the list of kinds are in the [manual of the language](src/LANGUAGE.md). To turn a picture of an architecture into a model, paste the [version for an AI](src/LANGUAGE-AI.md) and the picture into an AI.
+The complete language and the list of kinds are in the manual of the language, in [English](src/LANGUAGE.md) and in [Brazilian Portuguese](src/LANGUAGE-pt.md). To turn a picture of an architecture into a model, paste the [version for an AI](src/LANGUAGE-AI.md) and the picture into an AI.
 
 ## The editor
 
