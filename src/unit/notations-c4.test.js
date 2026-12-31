@@ -51,7 +51,7 @@ test('an external system is called so in C4, and the boxes stay where they were'
   assert.ok(context.includes('>Software system</text>'), 'the name of the shape in the legend does not change');
 });
 
-test('the C4 Classic legend always has the five bands, in order, with the colors of their boxes and the drawing title', () => {
+test('the C4 Classic legend always has the five squares of C4 Model, in order, with the colors of their boxes, a light outline and the drawing title', () => {
   const expected = [
       ['Person', '#08427b', '#ffffff'],
       ['Software System', '#1168bd', '#ffffff'],
@@ -71,38 +71,43 @@ test('the C4 Classic legend always has the five bands, in order, with the colors
       const scene = Arc23.compose(model, level, 1200, 750, 'auto', 'c4-classic'),
         items = Arc23.legendItems(scene, model);
       assert.deepEqual(
-        items.map(i => [i.name, i.color, i.text]),
-        expected,
-        `${level}: five bands with the colors of the boxes`,
+        items.map(i => [i.name, i.color, i.outline]),
+        expected.map(([name, color]) => [name, color, '#ffffff']),
+        `${level}: five squares with the colors of the boxes`,
       );
       const { parts } = Arc23.legendParts(scene, model, level, -20, 0, 560, (t, size) => t.length * size * 0.66);
-      assert.deepEqual(parts.map(p => p.type), ['text', 'text', 'band', 'band', 'band', 'band', 'band']);
+      assert.deepEqual(parts.map(p => p.type), ['text', 'text', ...expected.flatMap(() => ['swatch', 'text'])]);
       assert.equal(parts[0].text, Arc23.c4Title(model, level));
       assert.equal(parts[1].text, 'Legend');
       for (const title of parts.slice(0, 2)) assert.deepEqual([title.size, title.bold], [19, true]);
       assert.deepEqual(
-        parts.slice(2).map(p => [p.text, p.color, p.textColor, p.size]),
-        expected.map(([name, color, text]) => [name, color, text, 19]),
+        parts.slice(2).filter(p => p.type === 'swatch').map(p => [p.name, p.color, p.outline]),
+        expected.map(([name, color]) => [name, color, '#ffffff']),
+      );
+      // the names are as the ones of C4 Model: the same size, not bold and in the color of the texts of the theme
+      assert.deepEqual(
+        parts.slice(2).filter(p => p.type === 'text').map(p => [p.text, p.size, !!p.bold, p.color]),
+        expected.map(([name]) => [name, 13, false, '#333333']),
       );
       const svg = Arc23.renderSvg(model, level, 'auto', 'c4-classic');
       assert.deepEqual(
-        [...svg.matchAll(/<rect x="[^"]+" y="[^"]+" width="[^"]+" height="28" rx="2" fill="(#[0-9a-f]{6})"\/>/g)].map(
+        [...svg.matchAll(/<rect x="[^"]+" y="[^"]+" width="16" height="16" rx="4" fill="(#[0-9a-f]{6})" stroke="#ffffff" stroke-width="2" paint-order="stroke"\/>/g)].map(
           m => m[1],
         ),
         expected.map(([, color]) => color),
-        `${level}: five band rectangles`,
+        `${level}: five squares with their outline`,
       );
-      for (const [name, color, text] of expected) {
+      for (const [name] of expected) {
         const label = name.replace(/&/g, '&amp;').replace(/</g, '&lt;');
         assert.ok(
-          svg.includes(`font-size="19" font-weight="700" fill="${text}">${label}</text>`),
-          `${level}: ${name} inside its band, in its text color`,
+          svg.includes(`font-size="13" fill="#333333">${label}</text>`),
+          `${level}: ${name} beside its square, in the color of the texts`,
         );
       }
       assert.ok(svg.includes(`>${Arc23.c4Title(model, level).replace(/&/g, '&amp;')}<`), `${level}: drawing title`);
       assert.ok(svg.includes('>Legend</text>'), `${level}: legend title`);
     }
-  // every box takes the fill and the text color of its band
+  // every box takes the fill of its square
   const painted = Arc23.parse('p = person "P"\ns = system "S" {\n c = service "C" {\n  k = component "K"\n }\n}\ne = external "E"'),
     paints = Arc23.classicPaints(painted, { theme: 'light' }),
     byType = new Map([...painted.nodes.values()].map(n => [Arc23.c4Type(painted, n), paints(n.id)]));
@@ -111,11 +116,13 @@ test('the C4 Classic legend always has the five bands, in order, with the colors
     assert.ok(p, `${name}: a box of this type`);
     assert.deepEqual([p.fill, p.text], [color, text], `${name}: box fill and text color`);
   }
-  // The old shape line, relationship arrow and color swatches are only gone in C4 Classic.
+  // the shapes and the relationship arrow are only in C4 Model, whose squares have no outline
   const model = Arc23.parse('p = person "P"\ns = system "S" {\n c = service "C"\n}'),
     c4 = Arc23.compose(model, '', 1200, 750, 'auto', 'c4'),
-    types = Arc23.legendParts(c4, model, '', 0, 0, 560, t => t.length * 7.4).parts.map(p => p.type);
+    c4Parts = Arc23.legendParts(c4, model, '', 0, 0, 560, t => t.length * 7.4).parts,
+    types = c4Parts.map(p => p.type);
   assert.ok(types.includes('shape') && types.includes('relationship') && types.includes('swatch'));
+  assert.ok(c4Parts.every(p => !p.outline));
 });
 
 // the lines of a title, each with its place: the ones of a long title are in it
@@ -143,27 +150,32 @@ test('in the image, the C4 Classic legend is at the right of the drawing, stacke
             [x0, y0, w0, h0] = Arc23.compose(model, level, 1200, 750, direction, 'c4-classic', theme).bounds,
             svg = Arc23.renderSvg(model, level, direction, 'c4-classic', theme),
             [x, y, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number),
-            texts = [...svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-size="19" font-weight="700" fill="[^"]+">(.*?)<\/text>/g)].slice(-7),
+            texts = [...svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-size="19" font-weight="700" fill="[^"]+">(.*?)<\/text>/g)].slice(-2),
             [title, legend] = texts.map(([, a, b, t]) => ({ x: +a, y: +b, text: t })),
             lines = linesOf(title),
-            bands = [...svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="28" rx="2"/g)].map(m => m.slice(1).map(Number)),
+            // each square with its name
+            rows = [...svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="16" height="16" rx="4"[^>]*\/><text x="([^"]+)" y="([^"]+)" font-size="13" fill="[^"]+">([^<]+)</g)].map(
+              ([, sx, sy, nx, ny, name]) => ({ x: +sx, y: +sy, nx: +nx, ny: +ny, name }),
+            ),
             near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.11, `${where}: ${what}, ${a} and ${b}`);
           assert.equal(lines.map(l => l.text).join(' '), Arc23.c4Title(model, level).replace(/&/g, '&amp;'), where);
           near(title.x, x0 + 20, 'the title starts with the drawing');
           near(title.y, y0 + h0 + 24, 'the title is below the drawing');
           assert.equal(legend.text, 'Legend', where);
-          assert.equal(bands.length, 5, where);
+          assert.equal(rows.length, 5, where);
           assert.ok(legend.x >= x0 + w0 + 19.9, `${where}: at the right of the drawing`);
           near(legend.y, y0 + 34, 'from the top of the drawing');
-          for (const [i, [bx, by, bw]] of bands.entries()) {
-            assert.equal(bx, legend.x, where);
-            near(by, legend.y + 18 + 30 * i, 'the bands are stacked');
-            assert.ok(bx + bw <= x + w - 19 && by + 28 <= y + h - 19, `${where}: the band is inside the image`);
+          for (const [i, r] of rows.entries()) {
+            near(r.x, legend.x + 1, 'the square starts with the title of the legend');
+            near(r.y, legend.y + 12 + 26 * i, 'the squares are stacked');
+            near(r.nx, r.x + 24, 'the name is beside its square');
+            near(r.ny, r.y + 13, 'the name is in the middle of its square');
+            assert.ok(r.nx + r.name.length * 7.4 <= x + w - 19 && r.y + 16 <= y + h - 19, `${where}: ${r.name} is inside the image`);
           }
           // the title of the level goes under the legend or ends before it
           for (const line of lines) {
             const end = line.x + line.text.length * 19 * 0.6;
-            assert.ok(end <= legend.x || line.y - 19 >= bands[4][1] + 28, `${where}: the legend covers the title`);
+            assert.ok(end <= legend.x || line.y - 19 >= rows[4].y + 16, `${where}: the legend covers the title`);
             assert.ok(end <= x + w && line.y + 5 <= y + h, `${where}: the title is inside the image`);
           }
         }
@@ -176,7 +188,7 @@ test('in the image, the C4 Classic legend is at the right of the drawing, stacke
   assert.ok([...svg.matchAll(/<rect x="[^"]+" y="([^"]+)" width="16"/g)].every(m => +m[1] > y0 + h0));
 });
 
-test('the C4 Classic bands have bold large letters for a contrast of at least 3', () => {
+test('the names of the C4 Classic legend have a contrast of at least 4.5, and the outline of its squares shows in the dark theme', () => {
   const luminance = h =>
       [1, 3, 5]
         .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
@@ -184,7 +196,6 @@ test('the C4 Classic bands have bold large letters for a contrast of at least 3'
         .reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0),
     contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05),
     items = Arc23.classicLegend();
-  for (const { name, color, text } of items) assert.ok(contrast(color, text) >= 3, `${name}: ${contrast(color, text)}`);
   // white on the Container blue and on the gray is below 4.5, as in C4-PlantUML, and the C4 blues stay as they are
   assert.ok(contrast('#438dd5', '#ffffff') < 4.5 && contrast('#438dd5', '#ffffff') >= 3);
   assert.ok(contrast('#7d7d7d', '#ffffff') < 4.5 && contrast('#7d7d7d', '#ffffff') >= 3);
@@ -193,9 +204,11 @@ test('the C4 Classic bands have bold large letters for a contrast of at least 3'
     ['#08427b', '#1168bd', '#438dd5', '#85bbf0', '#7d7d7d'],
   );
   const model = Arc23.parse('p = person "P"\ns = system "S" {\n c = service "C" {\n  k = component "K"\n }\n}\ne = external "E"');
-  // The title of the drawing, the title of the legend and the five names are 19px bold in both themes, and the bands keep
-  // the colors of the boxes.
-  const expectedTexts = [Arc23.c4Title(model, ''), 'Legend', ...items.map(i => i.name)];
+  // the letters in the boxes, whose colors stay as they are
+  const paint = Arc23.classicPaints(model, { theme: 'light' });
+  for (const n of model.nodes.values()) assert.ok(contrast(paint(n.id).fill, paint(n.id).text) >= 3, n.id);
+  // the title of the drawing and the one of the legend are 19px bold in both themes, and the names are common text
+  const expectedTexts = [Arc23.c4Title(model, ''), 'Legend'];
   for (const theme of ['light', 'dark']) {
     const svg = Arc23.renderSvg(model, '', 'auto', 'c4-classic', theme),
       seen = [];
@@ -206,7 +219,15 @@ test('the C4 Classic bands have bold large letters for a contrast of at least 3'
       assert.ok(+size >= 18.66, `${theme}: ${name} ${size}`);
       assert.equal(weight, '700', `${theme}: ${name} bold`);
     }
-    assert.deepEqual(seen, expectedTexts, `${theme}: every bold title and band was checked`);
+    assert.deepEqual(seen, expectedTexts, `${theme}: every bold title was checked`);
+    const background = svg.match(/<rect [^>]*fill="(#[0-9a-f]{6})"/)[1],
+      names = [...svg.matchAll(/<text [^>]*font-size="13" fill="(#[0-9a-f]{6})">([^<]+)</g)].filter(m => items.some(i => i.name === m[2]));
+    assert.deepEqual(names.map(m => m[2]), items.map(i => i.name), theme);
+    for (const [, color, name] of names) assert.ok(contrast(color, background) >= 4.5, `${theme}: ${name}`);
+    const outlines = [...svg.matchAll(/width="16" height="16" rx="4" fill="[^"]+" stroke="([^"]+)"/g)].map(m => contrast(m[1], background));
+    assert.equal(outlines.length, 5);
+    // on white it does not show, as the one of the boxes
+    for (const c of outlines) assert.ok(theme === 'dark' ? c >= 3 : c === 1, `${theme}: ${c}`);
   }
 });
 

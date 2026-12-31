@@ -291,6 +291,12 @@
     return [...m].map(([name, color]) => ({ name, color, ...(name === 'People' && people && { key: 'legend.people' }) }));
   }
 
+  // a color of the legend: its square and, beside it, its name
+  const swatchParts = ({ name, color, outline }, x, y, theme) => [
+    { type: 'swatch', x: x + 1, y: y + 7, color, name, ...(outline && { outline }) },
+    { type: 'text', x: x + 25, y: y + 20, size: 13, color: theme.label, text: name },
+  ];
+
   // the title, the shapes in use and the sample of an arrow, and below them the colors
   function c4Parts(scene, model, level, x, y, w, textWidth, theme) {
     const { title, extra } = imageTitle(c4Title(model, level), x, y, w, theme),
@@ -322,10 +328,7 @@
     a = x + 20;
     b += 38;
     for (const item of c4Items(scene, model, theme.tone))
-      add(44 + textWidth(item.name, 13), (a, b) => [
-        { type: 'swatch', x: a + 1, y: b + 7, color: item.color, name: item.name },
-        name(a + 25, b, item.name),
-      ]);
+      add(44 + textWidth(item.name, 13), (a, b) => swatchParts(item, a, b, theme));
     return { parts, height: b + 44 - y };
   }
 
@@ -395,5 +398,5 @@
   };
   (Arc23.STYLE_LIST ??= []).push(C4_STYLE);
 
-  Object.assign(Arc23, { C4_STYLE, ownerColors, c4Paints, c4TextLines });
+  Object.assign(Arc23, { C4_STYLE, ownerColors, c4Paints, c4TextLines, swatchParts });
 })(typeof module === 'object' ? require('../../namespace.js') : (globalThis.Arc23 ??= {}));

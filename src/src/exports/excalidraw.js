@@ -23,7 +23,7 @@
   // - frame(level, pen): draws the frame of a level and gives [the frame, the texts of its title]
   // - box(n, group, level, pen): draws a box and gives the element that the arrows are attached to
   // - arrow(e, theme): the color of an arrow, how long its head is and the other fields of its line
-  // - legendTheme(light) and legendScale: the colors and the size of the legend, by default the ones of the image
+  // - legendTheme(light): the colors of the legend, by default the ones of the image
   // level has the scene, the model, paintOf (the colors of a box, from the style) and the light theme; pen draws.
   // This one is for a style with no translation: rounded boxes in the colors of the style, with the texts of each box
   const GENERIC = {
@@ -381,7 +381,7 @@
       // wide enough for the fonts of Excalidraw
       textWidth = (s, size) => s.length * size * 0.6,
       // content: what is drawn. The bounds of the scene on the screen are the view
-      { parts } = legendAround(scene, model, levelId, scene.content, textWidth, legendTheme, copy.legendScale),
+      { parts } = legendAround(scene, model, levelId, scene.content, textWidth, legendTheme),
       flat = { roughness: 0 },
       LEGEND = 'legend';
     const draw = {
@@ -399,12 +399,6 @@
         ),
       swatch: ({ x, y, color }) =>
         el('rectangle', x, y, 16, 16, color, LEGEND, { ...flat, ...radius(4), backgroundColor: color }),
-      band: ({ x, y, w, h, pad, size, color, textColor, text: s }) => {
-        el('rectangle', x, y, w, h, 'transparent', LEGEND, { ...flat, ...radius(2), backgroundColor: color });
-        Object.assign(styled(s, x + pad, y + (h - size * 1.25) / 2, size, textColor, LEGEND, 'left'), {
-          width: textWidth(s, size),
-        });
-      },
       text: ({ x, y, size, color, text: s, lines = [s] }) =>
         Object.assign(styled(lines.join('\n'), x, y - size * 0.98, size, color, LEGEND, 'left'), {
           width: Math.max(...lines.map(l => textWidth(l, size))),

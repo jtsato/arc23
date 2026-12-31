@@ -223,7 +223,7 @@ const legend = page =>
   });
 const sides = (before, after) => ({ fades: [before, after], masked: before || after, more: [before, after] });
 
-for (const style of ['sketch', 'c4'])
+for (const style of ['sketch', 'c4', 'c4-classic'])
   test.describe(`the legend in ${style}`, () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
     test('fades only at the side where there is more of it', { tag: '@browsers' }, async ({ editor }) => {
@@ -238,9 +238,10 @@ for (const style of ['sketch', 'c4'])
       await expect.poll(() => legend(page)).toEqual(sides(true, true));
       await to('end');
       await expect.poll(() => legend(page)).toEqual(sides(true, false));
-      // with a drawing that needs less of it
+      // with a drawing that needs less of it, except in C4 Classic, whose legend is always the same
       await editor.load('a = system "A"');
-      await expect.poll(() => legend(page)).toEqual(sides(false, false));
+      if (style === 'c4-classic') await to(0);
+      await expect.poll(() => legend(page)).toEqual(sides(false, style === 'c4-classic'));
       // and where it takes more rows, as in a wide window
       await editor.load(model('store'));
       await page.setViewportSize({ width: 1280, height: 800 });

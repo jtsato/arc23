@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 96
+
+- The legend of C4 Classic shows small color squares with the name beside, like the one of C4 Model, on screen, in the images and in the copy to Excalidraw. The copy to draw.io stays the same
+
 ## 95
 
 - With several boxes selected, **Properties** edits the metadata of all of them. Different values show as **Several values**, and only change when you type

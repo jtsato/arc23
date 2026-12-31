@@ -173,6 +173,46 @@ test('C4 Classic has every box and frame where C4 Model has it, on the screen an
   assert.ok(longer > 100, `${longer} of ${compared} with longer arrows`);
 });
 
+test('the legend of C4 Classic changes nothing in the copy to draw.io, which keeps the table of its library', () => {
+  const { drawio } = copiesOf(),
+    hash = s => require('node:crypto').createHash('sha256').update(s).digest('hex'),
+    copy = (text, level, theme, direction = 'auto') => {
+      const model = Arc23.parse(text),
+        scene = Arc23.compose(model, level, 1200, 750, direction, 'c4-classic', theme);
+      scene.content = scene.bounds;
+      return drawio({ scene, model, level });
+    },
+    // the table, whatever its place on the page
+    table = xml => [...xml.matchAll(/<mxCell id="legend[\s\S]*?<\/mxCell>/g)].map(m => m[0].replace(/(id="legend" [^>]*><mxGeometry) x="[^"]*" y="[^"]*"/, '$1')).join('\n');
+  for (const file of MODELS) {
+    const text = read(file);
+    for (const level of ['', ...Arc23.parse(text).nodes.keys()])
+      for (const theme of ['light', 'dark']) assert.equal(hash(table(copy(text, level, theme))), '0c8315a25aadeea900dbcad50bbe7a937d3b28e4e66cdeb9a84faa8a00a55c48', `${file}, ${level}, ${theme}`);
+  }
+  // whole copies: what was there before the legend had squares. A change on purpose in the layout or in this copy also
+  // changes them
+  const drawings = {
+    empty: '',
+    loose: WITH_LOOSE,
+    levels: 'title "Shop"\np = person "P" "Buys"\ns = system "S" {\n  c = service "C" "Sells" "Go" {\n    k = component "K"\n    d = database "D"\n    k -> d "Reads"\n  }\n  q = queue "Q"\n  c --> q "Sends"\n}\ne = external "E"\np -> s.c "Uses"\ns.q -> e',
+  };
+  for (const theme of ['light', 'dark'])
+    assert.deepEqual(
+      Object.fromEntries(
+        Object.entries(drawings).map(([name, text]) => [
+          name,
+          hash(['', ...Arc23.parse(text).nodes.keys()].flatMap(level => DIRECTIONS.map(d => copy(text, level, theme, d))).join('\n')),
+        ]),
+      ),
+      {
+        empty: '5533e9bb8ee05c393c03c7f12622296e02d04e387b3ca0352e1ccf0cd06e56f8',
+        loose: '058346d0841eb16a51d9f9ff83e8af90d646028527c05bf86cbf2c87639e9cfa',
+        levels: '565309c17cda2fc49a7566478778d67b450846ed692618460205a574584cf10f',
+      },
+      theme,
+    );
+});
+
 test('in the copy to Excalidraw of C4 Classic, a service is a hexagon with its arrows on it, and no outline is dark', () => {
   const { excalidraw } = copiesOf(),
     copied = (style, level) => {

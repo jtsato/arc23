@@ -110,9 +110,9 @@ const expectAtTheRight = (elements, grouped, [x, y, , h], where) => {
   expect(covered.map(o => o.text ?? o.type), `${where}: under the legend`).toEqual([]);
   expect(legend.y - y, where).toBeGreaterThanOrEqual(0);
   expect(legend.y - y, where).toBeLessThan(30);
-  const bands = column.filter(e => e.type === 'rectangle');
-  expect(new Set(bands.map(e => e.x)).size, where).toBe(1);
-  for (let i = 1; i < bands.length; i++) expect(bands[i].y, where).toBeGreaterThan(rectOf(bands[i - 1])[3]);
+  const squares = column.filter(e => e.type === 'rectangle');
+  expect(new Set(squares.map(e => e.x)).size, where).toBe(1);
+  for (let i = 1; i < squares.length; i++) expect(squares[i].y, where).toBeGreaterThan(rectOf(squares[i - 1])[3]);
 };
 
 // draw.io in C4 Classic: the title of the diagram and, at its right, the table of the library, below all that is drawn.
@@ -165,21 +165,11 @@ for (const style of [...STYLES, 'c4-classic'])
             style === 'sketch' ? 22 : 20,
             0,
           );
-        // its texts do not go over one another, nor over the samples; in C4 Classic each name is inside its band
+        // its texts do not go over one another, nor over the samples
         const meet = (a, b) => a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5;
         for (const t of texts)
-          for (const e of grouped) {
-            const band =
-              style === 'c4-classic' &&
-              e.type === 'rectangle' &&
-              e.backgroundColor !== 'transparent' &&
-              rectOf(t)[0] >= rectOf(e)[0] - 0.5 &&
-              rectOf(t)[2] <= rectOf(e)[2] + 0.5 &&
-              rectOf(t)[1] >= rectOf(e)[1] - 0.5 &&
-              rectOf(t)[3] <= rectOf(e)[3] + 0.5;
-            if (e !== t && !band)
-              expect(meet(rectOf(t), rectOf(e)), `${where}: ${t.text} and ${e.type} ${e.text}`).toBe(false);
-          }
+          for (const e of grouped)
+            if (e !== t) expect(meet(rectOf(t), rectOf(e)), `${where}: ${t.text} and ${e.type} ${e.text}`).toBe(false);
 
         const cells = await cellsOf(editor, drawio);
         if (beside) {
@@ -239,9 +229,9 @@ for (const [name, text] of MODEL_TEXTS)
       expect(grouped.filter(e => e.type === 'rectangle'), where).toHaveLength(5);
       for (const label of names) {
         expect(texts, where).toContain(label);
-        const bandText = textElements.find(e => e.text === label);
-        expect(bandText.fontSize, `${where}: ${label}`).toBeGreaterThanOrEqual(24);
-        expect(bandText.fontFamily, `${where}: ${label}`).toBe(2);
+        const name = textElements.find(e => e.text === label);
+        expect(name.fontSize, `${where}: ${label}`).toBe(13);
+        expect(name.fontFamily, `${where}: ${label}`).toBe(2);
       }
       expect(texts, where).toContain('Legend');
       const cells = await cellsOf(editor, drawio);

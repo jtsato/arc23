@@ -1,4 +1,5 @@
-// The C4 Classic legend: five bands of their types, as in C4-PlantUML, on the screen, in images and in both copies.
+// The C4 Classic legend: five squares of color with the names of their types, as in C4 Model, on the screen, in images and in
+// the copy to Excalidraw. The one of draw.io is the table of its library.
 import { test, expect, model, TOOL, waitDrawing } from '../../helpers.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,14 +48,22 @@ const rgb = hex => {
       .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0),
   contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
 
-const bandsOnScreen = page =>
-  page.locator('#legend-items > span.band').evaluateAll(list =>
+const squaresOnScreen = page =>
+  page.locator('#legend-items > span').evaluateAll(list =>
     list.map(e => {
       const c = getComputedStyle(e),
+        square = e.querySelector('i'),
+        q = getComputedStyle(square),
+        s = square.getBoundingClientRect(),
         r = e.getBoundingClientRect();
       return {
         text: e.textContent,
-        background: c.backgroundColor,
+        square: q.backgroundColor,
+        outline: [q.outlineStyle, q.outlineWidth, q.outlineColor],
+        sides: [s.width, s.height, q.borderRadius],
+        // how far its outline is from the start of the legend, which would cut it when it scrolls
+        before: s.x - e.parentElement.getBoundingClientRect().x + e.parentElement.scrollLeft,
+        background: getComputedStyle(document.querySelector('#legend')).backgroundColor,
         color: c.color,
         size: c.fontSize,
         weight: c.fontWeight,
@@ -62,7 +71,7 @@ const bandsOnScreen = page =>
         y: r.y,
         width: r.width,
         height: r.height,
-        spill: e.scrollWidth - e.clientWidth, // of the name, out of its band
+        spill: e.scrollWidth - e.clientWidth, // of the name, out of its item
       };
     }),
   );
@@ -80,22 +89,22 @@ const legendLayout = page =>
         b.top < a.bottom - 1,
       boxes = [...document.querySelectorAll('#drawing .n')].filter(e => overlap(e.getBoundingClientRect(), legend)),
       controls = ['#toolbar', '#history', '#controls'].filter(s => overlap(rect(s), legend)),
-      bands = [...document.querySelectorAll('#legend-items > span.band')].map(e => e.getBoundingClientRect()),
+      squares = [...document.querySelectorAll('#legend-items > span')].map(e => e.getBoundingClientRect()),
       rows = new Map();
-    for (const b of bands) rows.set(Math.round(b.y), (rows.get(Math.round(b.y)) || 0) + 1);
+    for (const b of squares) rows.set(Math.round(b.y), (rows.get(Math.round(b.y)) || 0) + 1);
     const box = document.querySelector('#legend'),
       items = document.querySelector('#legend-items'),
-      gap = 4, // between two bands
-      padding = legend.right - items.getBoundingClientRect().right;
-    // where a row may end: with the legend as wide as its maximum lets it be, and not as the bands left it
+      gap = parseFloat(getComputedStyle(items).columnGap), // between two items
+      padding = legend.right - items.getBoundingClientRect().right + parseFloat(getComputedStyle(items).paddingRight);
+    // where a row may end: with the legend as wide as its maximum lets it be, and not as the items left it
     box.style.width = '9999px';
     const end = box.getBoundingClientRect().right - padding;
     box.style.width = '';
     return {
       rows: [...rows.values()],
-      // the bands that began a row with room for them in the one before. In a wide font, a band alone may fill a row
-      early: bands.flatMap((b, i) =>
-        i && b.top >= bands[i - 1].bottom && bands[i - 1].right + gap + b.width <= end - 0.1 ? [items.children[i].textContent] : [],
+      // the items that began a row with room for them in the one before
+      early: squares.flatMap((b, i) =>
+        i && b.top >= squares[i - 1].bottom && squares[i - 1].right + gap + b.width <= end - 0.1 ? [items.children[i].textContent] : [],
       ),
       boxes: boxes.map(e => e.getAttribute('aria-label')),
       controls,
@@ -104,36 +113,38 @@ const legendLayout = page =>
     };
   });
 
-test('C4 Classic on the screen has the five bands in order, with the colors of the boxes, at any level', async ({
+test('C4 Classic on the screen has the five squares in order, with the colors of the boxes, at any level, equal to the ones of C4 Model', async ({
   editor,
 }) => {
   await editor.open(model('store'), { style: 'c4-classic' });
   await expect(editor.page.locator('#legend b')).toHaveText('Legend');
-  let bands = await bandsOnScreen(editor.page);
-  expect(bands.map(b => b.text)).toEqual(NAMES);
-  expect(bands.map(b => [b.background, b.color])).toEqual(CLASSIC.map(([, fill, text]) => [rgb(fill), rgb(text)]));
-  for (const b of bands) {
-    expect(b.size).toBe('19px');
-    expect(Number(b.weight)).toBeGreaterThanOrEqual(700);
-    expect(contrast(b.background, b.color), b.text).toBeGreaterThanOrEqual(3);
-  }
-  // side by side, with the name inside each band: each one at the right of the one before, or in the next row
+  let squares = await squaresOnScreen(editor.page);
+  expect(squares.map(b => b.text)).toEqual(NAMES);
+  expect(squares.map(b => b.square)).toEqual(CLASSIC.map(([, fill]) => rgb(fill)));
+  for (const b of squares) expect(contrast(b.background, b.color), b.text).toBeGreaterThanOrEqual(4.5);
+  // side by side: each one at the right of the one before, or in the next row
   expect((await legendLayout(editor.page)).early).toEqual([]);
-  for (let i = 1; i < bands.length; i++)
-    if (bands[i].y === bands[i - 1].y) expect(bands[i].x).toBeGreaterThan(bands[i - 1].x);
-    else expect(bands[i].y).toBeGreaterThan(bands[i - 1].y);
-  // the old line of the shape, the arrow and the color swatches are gone
-  await expect(editor.page.locator('#legend-items svg, #legend-items i')).toHaveCount(0);
+  for (let i = 1; i < squares.length; i++)
+    if (squares[i].y === squares[i - 1].y) expect(squares[i].x).toBeGreaterThan(squares[i - 1].x);
+    else expect(squares[i].y).toBeGreaterThan(squares[i - 1].y);
+  await expect(editor.page.locator('#legend-items svg')).toHaveCount(0);
+  await expect(editor.page.locator('#legend-items i')).toHaveCount(5);
   await expect(editor.page.locator('#legend')).not.toContainText('Relationship');
 
   await editor.enter('Store on GCP');
-  expect((await bandsOnScreen(editor.page)).map(b => b.text)).toEqual(NAMES);
+  expect((await squaresOnScreen(editor.page)).map(b => b.text)).toEqual(NAMES);
   await editor.open(MODEL, { style: 'c4-classic' });
-  expect((await bandsOnScreen(editor.page)).map(b => b.text)).toEqual(NAMES);
+  expect((await squaresOnScreen(editor.page)).map(b => b.text)).toEqual(NAMES);
 
-  // outside C4 Classic the legends keep what they had
+  // the squares and the names have the look of the ones of C4 Model, where they have no outline
+  const lookOf = list => [...new Set(list.map(b => [b.sides, b.color, b.size, b.weight, b.height].join()))],
+    classic = lookOf(await squaresOnScreen(editor.page));
   await editor.setStyle('c4');
-  await expect(editor.page.locator('#legend .band')).toHaveCount(0);
+  await expect(editor.page.locator('#legend .outlined')).toHaveCount(0);
+  const plain = await squaresOnScreen(editor.page);
+  expect(classic).toEqual(lookOf(plain));
+  expect(classic).toHaveLength(1);
+  expect(plain.map(b => b.outline[0])).toEqual(plain.map(() => 'none'));
   await expect(editor.page.locator('#legend')).toContainText('Shop');
   const c4 = await editor.page.evaluate(() =>
     Arc23.renderSvg(Arc23.editor.state.model, '', 'auto', 'c4'),
@@ -143,17 +154,44 @@ test('C4 Classic on the screen has the five bands in order, with the colors of t
   await expect(editor.page.locator('#legend-items svg').first()).toBeVisible();
 });
 
-for (const [width, height, wraps] of [
+for (const forcedColors of ['none', 'active'])
+  test(`the squares have a light outline in the dark theme, with forced colors ${forcedColors}`, { tag: '@browsers' }, async ({ editor }) => {
+    const { page } = editor;
+    await page.emulateMedia({ forcedColors });
+    await editor.open(MODEL, { style: 'c4-classic' });
+    for (const theme of ['light', 'dark']) {
+      if (theme === 'dark') await page.locator('#theme').click();
+      for (const width of [1280, 390, 320]) {
+        await page.setViewportSize({ width, height: 700 });
+        await editor.painted();
+        const squares = await squaresOnScreen(page);
+        // the colors are the ones of the boxes, also where the system chooses the others
+        expect(squares.map(b => b.square), `${theme}, ${width}`).toEqual(CLASSIC.map(([, fill]) => rgb(fill)));
+        for (const b of squares) {
+          expect(b.outline, `${theme}, ${width}: ${b.text}`).toEqual(['solid', '1px', 'rgb(255, 255, 255)']);
+          expect(b.before, `${theme}, ${width}: ${b.text}`).toBeGreaterThanOrEqual(1);
+          // on white it does not show, as the one of the boxes
+          if (forcedColors === 'none') {
+            if (theme === 'light') expect(b.background).toBe('rgb(255, 255, 255)');
+            else expect(contrast(b.background, b.outline[2])).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    }
+  });
+
+for (const [width, height, inOneRow] of [
   [1440, 900],
   [1280, 600],
-  [1000, 500, true],
-  [1440, 360, true],
-  [900, 360, true],
+  [1000, 500],
+  [1440, 360],
+  [900, 360],
   [390, 420, true],
   [390, 500, true],
-  [390, 780],
+  [390, 780, true],
+  [320, 600, true],
 ])
-  test(`C4 Classic on the screen does not cover boxes or buttons and lays out its bands at ${width} x ${height}`, async ({
+  test(`C4 Classic on the screen does not cover boxes or buttons and lays out its squares at ${width} x ${height}`, async ({
     editor,
   }) => {
     await editor.page.setViewportSize({ width, height });
@@ -169,24 +207,28 @@ for (const [width, height, wraps] of [
     expect(layout.legend.top).toBeGreaterThanOrEqual(layout.canvas.top - 1);
     expect(layout.legend.bottom).toBeLessThanOrEqual(height + 1);
     // side by side at any height, wrapping into rows only for the width
-    expect(layout.early, 'bands that fit in the row before').toEqual([]);
-    if (wraps) expect.soft(layout.rows.length, 'rows').toBeGreaterThan(1);
-    const bands = await bandsOnScreen(editor.page);
-    expect(bands).toHaveLength(5);
-    for (const b of bands) {
-      expect.soft(b.x + b.width, b.text + ' ends inside the legend').toBeLessThanOrEqual(layout.legend.right);
-      expect.soft(b.spill, b.text + ' fits in its band').toBeLessThanOrEqual(0);
+    expect(layout.early, 'items that fit in the row before').toEqual([]);
+    if (inOneRow) expect.soft(layout.rows.length, 'rows').toBe(1);
+    const squares = await squaresOnScreen(editor.page);
+    expect(squares).toHaveLength(5);
+    // on a narrow screen it is one row that scrolls, as in C4 Model: the end of the last name is inside it at the end
+    await editor.page.locator('#legend-items').evaluate(l => (l.scrollLeft = l.scrollWidth));
+    const last = (await squaresOnScreen(editor.page)).at(-1);
+    expect.soft(last.x + last.width, 'the last name ends inside the legend').toBeLessThanOrEqual(layout.legend.right);
+    for (const b of squares) {
+      if (width > 860) expect.soft(b.x + b.width, b.text + ' ends inside the legend').toBeLessThanOrEqual(layout.legend.right);
+      expect.soft(b.spill, b.text + ' is whole').toBeLessThanOrEqual(0);
+      expect(contrast(b.background, b.color), b.text).toBeGreaterThanOrEqual(4.5);
     }
-    for (const b of bands) expect(contrast(b.background, b.color), b.text).toBeGreaterThanOrEqual(3);
   });
 
 // at each size, with the code open and closed, in the three styles
-// the wider letters are as in the fonts of other systems, where fewer bands fit in a row
+// the wider letters are as in the fonts of other systems, where fewer names fit in a row
 for (const locale of ['en-US', 'pt-BR'])
   for (const [theme, letters] of [['light', 0], ['dark', 0], ['light', 1.5]])
     test.describe(`${locale}, ${theme}${letters ? ', wider letters' : ''}`, () => {
       test.use({ locale });
-      test('the bands are side by side, cover no button and take no type off the toolbar', async ({ editor }) => {
+      test('the squares are side by side, cover no button and take no type off the toolbar', async ({ editor }) => {
         const { page } = editor;
         // by their ids: the names of the buttons change with the language
         await page.goto(URL);
@@ -222,8 +264,8 @@ for (const locale of ['en-US', 'pt-BR'])
       });
     });
 
-// the fonts of other systems are wider, and the bands may take three rows. After each font comes the one as wide as it on
-// Linux. The spacing is over a font of known width: over one already as wide as Verdana, the bands would take four rows
+// the fonts of other systems are wider, and the legend may take more rows. After each font comes the one as wide as it on
+// Linux. The spacing is over a font of known width
 for (const locale of ['en-US', 'pt-BR'])
   for (const [name, css] of [
     ['the normal font', ''],
@@ -256,14 +298,14 @@ for (const locale of ['en-US', 'pt-BR'])
             await expect(page.locator('#toolbar :is([data-kind], #client)').filter({ visible: true }), where).toHaveCount(11);
             expect(await page.locator('#toolbar').evaluate(e => e.scrollHeight - e.clientHeight), where).toBe(0);
             const [bar, history, legend] = await Promise.all(['#toolbar', '#history', '#legend'].map(box));
-            // 8 between the groups; with three rows of bands, 4
+            // 8 between the groups; with more rows in the legend, 4
             expect(history.y - bar.y - bar.height, where).toBe(legend.height > 48 ? 4 : 8);
             expect(legend.y - history.y - history.height, where).toBeGreaterThanOrEqual(4);
           }
       });
     });
 
-for (const [width, height] of [[390, 500], [844, 390], [667, 375], [568, 320]]) {
+for (const [width, height] of [[390, 500], [320, 600], [390, 700], [844, 390], [667, 375], [568, 320]]) {
   for (const diagramOnly of [false, true]) {
     test(`digital-bank legend clears boxes and controls at ${width} x ${height}, diagram only: ${diagramOnly}`, async ({ editor }) => {
       await editor.page.setViewportSize({ width, height });
@@ -279,7 +321,35 @@ for (const [width, height] of [[390, 500], [844, 390], [667, 375], [568, 320]]) 
   }
 }
 
-test('C4 Classic images, PNG and copies have the five bands in English and the drawing title, with no old legend items', async ({
+// the legend needs room above the code, which keeps its own: the least height of its panel, a little under the real one
+for (const [width, height, least] of [[844, 390, 115], [667, 375, 100], [390, 844, 365], [390, 700, 295], [360, 640, 265], [320, 600, 245]])
+  test(`beside the legend of C4 Classic, the code keeps its height and its first line at ${width} x ${height}`, async ({ editor }) => {
+    const { page } = editor;
+    await page.setViewportSize({ width, height });
+    await editor.open(model('digital-bank'), { style: 'c4-classic' });
+    // out of the code, the message under it is the usual one
+    await page.locator('#source').evaluate(e => {
+      e.scrollTop = 0;
+      e.blur();
+    });
+    await editor.painted();
+    const { code, over } = await page.evaluate(() => {
+      const rect = s => document.querySelector(s).getBoundingClientRect(),
+        style = getComputedStyle(document.querySelector('#source')),
+        text = document.createRange();
+      text.selectNodeContents(document.querySelector('#status'));
+      return {
+        code: rect('#code-panel').height,
+        // how much the first line goes into the one of the message
+        over: rect('#source').top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) - text.getBoundingClientRect().top,
+      };
+    });
+    expect(code).toBeGreaterThanOrEqual(least);
+    // in a low window the two may touch, but only in the space around the letters
+    expect(over, 'the first line under the message').toBeLessThan(10);
+  });
+
+test('C4 Classic images, PNG and copies have the five squares in English and the drawing title, with no old legend items', async ({
   editor,
 }) => {
   await editor.open(MODEL, { style: 'c4-classic' });
@@ -312,14 +382,15 @@ test('C4 Classic images, PNG and copies have the five bands in English and the d
         }));
       return {
         texts: texts.map(t => t.text),
-        bands: texts
-          .filter(t => t.size === '19' && t.weight === '700' && t.color && names.includes(t.text))
+        names: texts
+          .filter(t => t.size === '13' && !t.weight && names.includes(t.text))
           .map(t => [t.text, t.color]),
         rects: [...doc.querySelectorAll('rect')].map(r => [
           r.getAttribute('width'),
           r.getAttribute('height'),
           r.getAttribute('rx'),
           r.getAttribute('fill'),
+          r.getAttribute('stroke'),
         ]),
       };
     },
@@ -329,17 +400,14 @@ test('C4 Classic images, PNG and copies have the five bands in English and the d
   expect(svgInfo.texts).not.toContain('Relationship');
   expect(svgInfo.texts).not.toContain('System or service');
   expect(svgInfo.texts).toContain('Containers: Shop');
-  expect(svgInfo.bands.map(b => b[0])).toEqual(NAMES);
-  expect(svgInfo.bands.map(b => b[1])).toEqual(CLASSIC.map(c => c[2]));
-  expect(svgInfo.rects.filter(r => r[0] === '16' && r[1] === '16' && r[2] === '4')).toEqual([]);
-  expect(
-    svgInfo.rects
-      .filter(r => r[1] === '28' && r[2] === '2')
-      .map(r => r[3]),
-  ).toEqual(CLASSIC.map(c => c[1]));
+  expect(svgInfo.names).toEqual(NAMES.map(n => [n, '#333333']));
+  expect(svgInfo.rects.filter(r => r[1] === '28' && r[2] === '2')).toEqual([]);
+  expect(svgInfo.rects.filter(r => r[0] === '16' && r[1] === '16' && r[2] === '4').map(r => r.slice(3))).toEqual(
+    CLASSIC.map(c => [c[1], '#ffffff']),
+  );
   expect(svg).not.toContain('legend-icon');
 
-  // Excalidraw, with editable bands and the colors of the tool
+  // Excalidraw, with editable squares, as the ones of C4 Model, and the colors of the tool
   const excal = await editor.page.evaluate(() => JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state)).elements),
     grouped = excal.filter(e => e.groupIds.some(g => g.endsWith('legend'))),
     texts = grouped.filter(e => e.type === 'text');
@@ -354,21 +422,20 @@ test('C4 Classic images, PNG and copies have the five bands in English and the d
       return [t.text, context.measureText(t.text).width];
     }));
   }, texts);
-  for (const [name, fill, ink] of CLASSIC) {
+  for (const [name, fill] of CLASSIC) {
     const t = texts.find(e => e.text === name),
       r = grouped.find(e => e.type === 'rectangle' && e.backgroundColor === fill);
     expect(t, name).toBeDefined();
     expect(r, name).toBeDefined();
-    // Excalidraw's text schema supports fontSize and fontFamily, not fontWeight; 24px regular is large text.
-    expect(t.fontSize, name).toBeGreaterThanOrEqual(24);
+    expect([r.width, r.height, r.strokeColor], name).toEqual([16, 16, fill]);
+    expect(t.fontSize, name).toBe(13);
     expect(t.fontFamily, name).toBe(2); // Helvetica
     expect(t).not.toHaveProperty('fontWeight');
-    expect(t.strokeColor, name).toBe(ink);
-    expect(contrast(rgb(fill), rgb(ink)), name).toBeGreaterThanOrEqual(3);
-    expect(t.x, name).toBeGreaterThanOrEqual(r.x);
-    expect(t.x + measured[name], name).toBeLessThanOrEqual(r.x + r.width);
-    expect(t.y, name).toBeGreaterThanOrEqual(r.y);
-    expect(t.y + t.height, name).toBeLessThanOrEqual(r.y + r.height + 0.01);
+    expect(contrast('rgb(255, 255, 255)', rgb(t.strokeColor)), name).toBeGreaterThanOrEqual(4.5);
+    // beside its square, in the middle of its height, in a place as wide as the text
+    expect(t.x - r.x - r.width, name).toBe(8);
+    expect(measured[name], name).toBeLessThanOrEqual(t.width);
+    expect(Math.abs(t.y + t.height / 2 - r.y - r.height / 2), name).toBeLessThan(1.5);
   }
 
   // draw.io, with the colors of its C4 library
@@ -461,7 +528,7 @@ for (const locale of ['en-US', 'pt-BR'])
     });
   });
 
-test('both editable copies contain all five bands and titles at every level', async ({ editor }) => {
+test('both editable copies contain all five names and titles at every level', async ({ editor }) => {
   await editor.open(MODEL, { style: 'c4-classic' });
   for (const [level, title] of [['', 'System Context'], ['s', 'Containers: Shop'], ['s.c', 'Components: Orders']]) {
     if (level) {
@@ -506,7 +573,7 @@ test.describe('C4 Classic in Portuguese', () => {
     await waitDrawing(page);
     await expect(page.locator('#legend b')).toHaveText('Legenda');
     const pt = ['Pessoa', 'Sistema de software', 'Contêiner', 'Componente', 'Sistema externo'];
-    expect(await page.locator('#legend-items > span.band').allTextContents()).toEqual(pt);
+    expect(await page.locator('#legend-items > span').allTextContents()).toEqual(pt);
     const copies = await page.evaluate(() => {
       const excal = JSON.parse(Arc23.EXPORT_LIST.find(x => x.id === 'excalidraw').copy(Arc23.editor.state))
           .elements.filter(e => e.groupIds.some(g => g.endsWith('legend')) && e.type === 'text')

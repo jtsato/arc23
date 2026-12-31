@@ -161,13 +161,12 @@
       .forEach(g => g.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 480 }));
   };
 
-  // on a narrow screen the bands may take more rows than the other legends
-  const hasBands = () => state.scene?.style.legend.look === 'bands';
+  // the least height that a drawing is fitted to. In a style whose legend never covers it, it shrinks to what there is
+  const leastHeight = () => (state.scene.style.legend.keepsClear ? 0.05 : 80);
 
   // how much room the legend takes at the bottom; the toolbar and the drawing stop before it
   const legendSpace = () => {
-    const gap = hasBands() && isNarrow() ? 1 : 8;
-    const h = $('legend').hidden ? 12 : $('canvas').clientHeight - $('legend').offsetTop + gap;
+    const h = $('legend').hidden ? 12 : $('canvas').clientHeight - $('legend').offsetTop + 8;
     $('canvas').style.setProperty('--legend-space', h + 'px');
     return Math.max(62, h);
   };
@@ -200,8 +199,7 @@
       height = drawing.clientHeight || 400,
       [left, top, bottom] = state.scene.margins,
       freeWidth = Math.max(80, width - left - rightRoom(withPanel)),
-      // the bands may leave less room; the drawing shrinks to stay clear of them
-      freeHeight = Math.max(hasBands() ? 0.05 : 80, height - top - bottom),
+      freeHeight = Math.max(leastHeight(), height - top - bottom),
       // no floor above the size that fits: a tall drawing must still stay clear of the legend in a low window
       k = Math.max(1e-6, Math.min(freeWidth / bounds[2], freeHeight / bounds[3], max));
     return [
@@ -471,11 +469,10 @@
     const bar = $('toolbar').getBoundingClientRect(),
       canvas = $('canvas').getBoundingClientRect(),
       [left, top] = isNarrow()
-        ? [8, bar.bottom - canvas.top + (hasBands() ? 1 : 6)]
+        ? [8, bar.bottom - canvas.top + 6]
         : [bar.right - canvas.left + 4, 10],
       freeWidth = Math.max(80, width - left - 10),
-      // the bands may leave less room; the drawing shrinks to stay clear of them
-      freeHeight = Math.max(hasBands() ? 0.05 : 80, height - top - bottom);
+      freeHeight = Math.max(leastHeight(), height - top - bottom);
     state.scene = sceneFor(freeWidth, freeHeight);
     state.scene.level = state.level;
     state.scene.margin = fitMargin(state.scene.bounds, [freeWidth, freeHeight]);
@@ -526,26 +523,24 @@
 
   const updateLegend = () => {
     const l = legendItems(state.scene, state.model),
-      { look } = state.scene.style.legend,
+      { look, keepsClear } = state.scene.style.legend,
       present = new Set(boxesOf(state.scene).map(n => n.kind)),
       nameOf = x => (x.key ? t(x.key) : x.name),
       sample = x => {
         if (x.dashed) return `<i class="dashed" style="border-color:${x.color}" aria-hidden="true"></i>`;
-        if (look !== 'icons') return `<i style="background:${x.color}"></i>`;
+        if (look !== 'icons')
+          return x.outline
+            ? `<i class="outlined" style="background:${x.color};outline-color:${x.outline}"></i>`
+            : `<i style="background:${x.color}"></i>`;
         const kind = x.icons[0],
           // the generic icon is named only when the level has a box of that type
           label = present.has(kind) ? kindLabel(kind) : '', name = nameOf(x),
           redundant = !label || label.toLocaleLowerCase() === name.toLocaleLowerCase() || (x.key === 'role.people' && isPerson(kind));
         return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:${x.color}" ${redundant ? 'aria-hidden="true"' : `role="img" aria-label="${escapeXml(label)}"`}>${legendIconSvg(kind, 0, 0, 1)}</svg>`;
       },
-      h = l
-        .map(x =>
-          look === 'bands'
-            ? `<span class="band" style="background:${x.color};color:${x.text}">${escapeXml(nameOf(x))}</span>`
-            : `<span>${sample(x)}${escapeXml(nameOf(x))}</span>`,
-        )
-        .join('');
+      h = l.map(x => `<span>${sample(x)}${escapeXml(nameOf(x))}</span>`).join('');
     $('legend').dataset.look = look;
+    $('legend').toggleAttribute('data-keeps-clear', !!keepsClear);
     $('legend').hidden = !l.length;
     if ($('legend-items').innerHTML !== h) $('legend-items').innerHTML = h;
   };

@@ -192,8 +192,8 @@ kbd {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(min(128px, 100%), 1fr) minmax(0, 1fr);
   }
-  /* the bands are taller: in the split, keep enough room for the legend and the buttons above the code */
-  main:has(#legend[data-look="bands"]):not(.screen-code-only):not(.screen-diagram-only) {
+  /* in the split, room for a drawing between the toolbar and a legend that never covers it */
+  main:has(#legend[data-keeps-clear]):not(.screen-code-only):not(.screen-diagram-only) {
     grid-template-rows: minmax(min(245px, calc(100% - 48px)), 1fr) minmax(0, 1fr);
   }
   main.screen-code-only,
@@ -202,8 +202,8 @@ kbd {
   }
 }
 @media (min-width: 450px) and (max-width: 860px) {
-  /* from here the five bands fit in two rows: the split needs less height for the legend, and the code keeps its room */
-  main:has(#legend[data-look="bands"]):not(.screen-code-only):not(.screen-diagram-only) {
+  /* a wider window is often a low one: less height for the drawing, so that the code keeps its first lines */
+  main:has(#legend[data-keeps-clear]):not(.screen-code-only):not(.screen-diagram-only) {
     grid-template-rows: minmax(min(173px, calc(100% - 48px)), 1fr) minmax(0, 1fr);
   }
 }

@@ -151,7 +151,7 @@ The styles, with their legends and options.
 | File | What it checks |
 | --- | --- |
 | `box-titles` | The long titles of the boxes of Sketch, in lines of the normal size, and the technology under them, on the screen, in the images and in the copies |
-| `classic-legend` | The five bands of the legend of C4 Classic, at the right in the images, and the six rows in draw.io |
+| `classic-legend` | The five squares of the legend of C4 Classic, at the right in the images, and the six rows in draw.io, and the height of the code beside it |
 | `classic` | The colors of C4 Classic, and the hexagon of a service |
 | `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |
 | `level-legend` | The box of an empty level in the legend |

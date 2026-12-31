@@ -272,14 +272,6 @@
           ),
         swatch: p =>
           shape([p.x, p.y, 16, 16], `rounded=1;absoluteArcSize=1;arcSize=8;fillColor=${p.color};strokeColor=none`),
-        band: p => {
-          const ink = p.textColor ?? p.color;
-          return shape(
-            [p.x, p.y, p.w, p.h],
-            `rounded=0;whiteSpace=wrap;fillColor=${p.color};strokeColor=none;align=left;verticalAlign=middle;spacing=0;spacingLeft=${p.pad};fontStyle=1;fontColor=${ink}`,
-            html([[p.text, p.size, ink, true]]),
-          );
-        },
         text: ({ x, y, size, color, text, bold, lines = [text], line = 0 }) =>
           shape(
             [x, y - size * 0.98, Math.max(...lines.map(t => textWidth(t, size))), size * 1.25 + (lines.length - 1) * line],

@@ -16,7 +16,7 @@
 
   // The colors shown in the level, as its style tells them. Each item has a name, in English, as the images show it, and
   // its color. key is the text of the name on the screen, when it is not a name of the model. icons are the types that
-  // lend their icon, dashed is for the sample of a line, and text is the color of the name inside a band
+  // lend their icon, dashed is for the sample of a line, and outline is the color around a square, if it has one
   const legendItems = (scene, model, tone = themeColors(scene).tone) => scene.style.legend.items(scene, model, tone);
 
   // The legend as parts at their places, from which the images and both copies draw it. It starts at (x, y), below the
@@ -49,35 +49,24 @@
     };
   }
 
-  // parts drawn from one corner, k times larger and from another
-  const placedAt = (parts, k, [x0, y0], [x, y]) =>
-    parts.map(p => ({
-      ...p,
-      x: x + (p.x - x0) * k,
-      y: y + (p.y - y0) * k,
-      size: p.size * k,
-      ...(p.lines && { line: p.line * k }),
-      ...(p.type === 'band' ? { w: p.w * k, h: p.h * k, pad: p.pad * k } : {}),
-    }));
-
-  // The legend around a drawing that takes [x, y, w, h], k times its size, for an image or a copy: below the drawing or,
-  // in a style with legend.beside, at its right, with only the title of the level below. Gives { parts, width, height },
-  // the size of the whole
-  function legendAround(scene, model, level, [x, y, w, h], textWidth, theme = themeColors(scene), k = 1) {
+  // The legend around a drawing that takes [x, y, w, h], for an image or a copy: below the drawing or, in a style with
+  // legend.beside, at its right, with only the title of the level below. Gives { parts, width, height }, the size of the
+  // whole
+  function legendAround(scene, model, level, [x, y, w, h], textWidth, theme = themeColors(scene)) {
     const { legend, image } = scene.style,
       room = Math.max(w, image.minWidth),
-      { parts, height } = legendParts(scene, model, level, x, y + h, room, textWidth, theme),
-      corner = [x + 20, y + h],
-      below = k === 1 ? parts : placedAt(parts, k, corner, corner);
-    if (!legend.beside) return { parts: below, width: room, height: h + height * k };
-    const [title] = below,
+      { parts, height } = legendParts(scene, model, level, x, y + h, room, textWidth, theme);
+    if (!legend.beside) return { parts, width: room, height: h + height };
+    const [title] = parts,
       { lines = [title.text], line = 0 } = title,
       column = legend.beside(textWidth, theme),
-      columnWidth = Math.ceil(column.width * k),
-      columnHeight = Math.ceil(column.height * k),
+      columnWidth = Math.ceil(column.width),
+      columnHeight = Math.ceil(column.height),
+      // letters wider than textWidth counts, as many capitals, are not cut either
+      titleWidth = t => Math.max(textWidth(t, title.size), titleEm(t, BOLD_STRETCH) * title.size),
       // the end and the top of the two texts that may be wider than the drawing: the title of the level, line by line,
       // and the one of its frame
-      texts = lines.map((t, i) => [title.x - x + Math.ceil(textWidth(t, title.size)) + 20, title.y + i * line - y - title.size]);
+      texts = lines.map((t, i) => [title.x - x + Math.ceil(titleWidth(t)) + 20, title.y + i * line - y - title.size]);
     // in lines, the title of the frame is inside it
     if (scene.frame && scene.titleAt !== null && !scene.titleLines) {
       const { width, middle, halfHeight } = scene.style.frame.title;
@@ -87,7 +76,7 @@
     // the legend goes after the drawing, and also after a text that it would cover
     const left = Math.max(w, ...texts.filter(([, top]) => top < columnHeight).map(([end]) => end));
     return {
-      parts: [title, ...placedAt(column.parts, k, [0, 0], [x + left, y])],
+      parts: [title, ...column.parts.map(p => ({ ...p, x: p.x + x + left, y: p.y + y }))],
       width: tidy(Math.max(left + columnWidth, ...texts.map(([end]) => end))),
       height: tidy(Math.max(title.y + (lines.length - 1) * line - y + 20, columnHeight)),
     };
@@ -108,9 +97,9 @@
         .join('')}</g>`,
     relationship: ({ x, y, color }) =>
       `<path d="M${x} ${y + 15}H${x + 30}" stroke="${color}" stroke-width="1.7" stroke-dasharray="7 6"/><path d="M${x + 42} ${y + 15}l-13 -5v10Z" fill="${color}"/>`,
-    swatch: ({ x, y, color }) => `<rect x="${x}" y="${y}" width="16" height="16" rx="4" fill="${color}"/>`,
-    band: ({ x, y, w, h, pad, size, color, textColor, text }) =>
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${color}"/><text x="${x + pad}" y="${(y + h / 2 + size * 0.35).toFixed(1)}" font-size="${size}" font-weight="700" fill="${textColor}">${escapeXml(text)}</text>`,
+    // the outline is outside the square, which keeps its size
+    swatch: ({ x, y, color, outline }) =>
+      `<rect x="${x}" y="${y}" width="16" height="16" rx="4" fill="${color}"${outline ? ` stroke="${outline}" stroke-width="2" paint-order="stroke"` : ''}/>`,
   };
 
   // the legend of the images, and the size of an image with the drawing and it. The widths of the texts are the ones of
