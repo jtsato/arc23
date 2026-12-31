@@ -68,12 +68,14 @@
   padding: 0 6px 0 0;
 }
 #panel .metadata-row { border-bottom: 1px solid var(--rule); }
+/* the texts of the key give the room that its buttons need */
+#panel .metadata-line { display: flex; align-items: center; }
 #panel .metadata-summary {
+  flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  width: 100%;
   min-height: 40px;
   padding: 4px 0;
   border: 0;
@@ -84,6 +86,10 @@
 }
 #panel .metadata-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #panel .metadata-summary span:first-child { color: var(--dim); }
+#panel .metadata-tool { display: grid; flex: none; place-items: center; width: 32px; padding: 0; }
+@media (max-width: 860px), (pointer: coarse) {
+  #panel .metadata-tool { width: var(--button); }
+}
 #panel .metadata-edit {
   display: grid;
   gap: 6px;

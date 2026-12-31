@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 92
+
+- In **Properties**, each key of the metadata has a pencil to edit it and a bin to delete it, and a single **Add** is below the list
+
 ## 91
 
 - A box taken to a level that is not open no longer disappears: the screen goes with it and highlights it. When only its new system or container shows, that one is highlighted. `Ctrl+Z` brings back the box, the level, the zoom and the place of the screen

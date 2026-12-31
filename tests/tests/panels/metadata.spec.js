@@ -97,22 +97,23 @@ test('add and delete a key, rejecting invalid names without changing the text', 
   await field(editor, 'Key').press('Tab');
   await field(editor, 'Value 1 of owner').fill('Ana');
   expect(await block(editor)).toContain('owner: "Ana"');
-  await press(editor, 'Delete key');
+  await press(editor, 'Delete owner');
   expect(await block(editor)).not.toContain('owner: "Ana"');
 });
 
-test('Delete key has the bin of the recent drawings, in an open key and in one just named', async ({ editor }) => {
+test('deleting a key has the bin of the recent drawings, in an open key, in one just named and in one with no name', async ({ editor }) => {
   const shapes = place => place.locator('svg[aria-hidden="true"] > *').evaluateAll(l => l.map(e => e.getAttribute('d')));
   await editor.open('title "Other"\n');
   await editor.menu('New');
   await open(editor, METADATA);
   await editor.menu('Open recent');
   const bin = await shapes(editor.page.getByRole('menuitem', { name: 'Delete Other' })),
-    button = editor.panel.getByRole('button', { name: 'Delete key', exact: true });
+    named = name => editor.panel.getByRole('button', { name, exact: true }),
+    button = named('Delete squad');
   for (let i = 0; i < 2; i++) await editor.page.keyboard.press('Escape');
   expect(bin).toHaveLength(1);
   await press(editor, 'squad: Payments');
-  await expect(button).toHaveText('Delete key');
+  await expect(button).toHaveAttribute('title', 'Delete squad');
   expect(await shapes(button)).toEqual(bin);
   // the color of the text, as every icon
   const [stroke, color] = await button.evaluate(b => [getComputedStyle(b.querySelector('svg')).stroke, getComputedStyle(b).color]);
@@ -120,8 +121,15 @@ test('Delete key has the bin of the recent drawings, in an open key and in one j
   await press(editor, 'Add');
   await field(editor, 'Key').fill('owner');
   await field(editor, 'Key').press('Tab');
-  await expect(button).toHaveText('Delete key');
-  expect(await shapes(button)).toEqual(bin);
+  await expect(named('Delete owner')).toHaveAttribute('title', 'Delete owner');
+  expect(await shapes(named('Delete owner'))).toEqual(bin);
+  await expect(named('Delete key')).toHaveCount(0);
+  // a new key that waits has no row, and its button says it all
+  await press(editor, 'Add');
+  await field(editor, 'Key').fill('123');
+  await field(editor, 'Key').press('Tab');
+  await expect(named('Delete key')).toHaveText('Delete key');
+  expect(await shapes(named('Delete key'))).toEqual(bin);
 });
 
 test('six rows open one at a time and expose full values', async ({ editor }) => {
@@ -276,7 +284,7 @@ test('adding and deleting a key are separate undo steps', async ({ editor }) => 
   await field(editor, 'Key').fill('owner');
   await field(editor, 'Key').press('Tab');
   await field(editor, 'Value 1 of owner').fill('Ana');
-  await press(editor, 'Delete key');
+  await press(editor, 'Delete owner');
   expect(await block(editor)).toBeNull();
   await editor.page.keyboard.press('Control+z');
   expect(await block(editor)).toEqual(['owner: "Ana"']);
@@ -309,7 +317,7 @@ test('Enter activates add value, remove value and delete key buttons', async ({ 
   await field(editor, 'Value 2 of squad').fill('Core');
   await editor.panel.getByRole('button', { name: 'Remove value Core from squad', exact: true }).press('Enter');
   expect(await block(editor)).toEqual(['squad: "Payments"', 'tags: "pci", "critical"']);
-  await editor.panel.getByRole('button', { name: 'Delete key', exact: true }).press('Enter');
+  await editor.panel.getByRole('button', { name: 'Delete squad', exact: true }).press('Enter');
   expect(await block(editor)).toEqual(['tags: "pci", "critical"']);
 });
 
@@ -624,7 +632,7 @@ test('a refused key waits while other keys are edited, and is accepted when the 
   await press(editor, 'squad: Payments');
   const closed = editor.panel.getByRole('button', { name: 'tags: pci, critical' });
   await expect(closed).toHaveAccessibleDescription(/already on line 6/);
-  await press(editor, 'Delete key');
+  await press(editor, 'Delete squad');
   await closed.click();
   await expect(field(editor, 'Key')).toHaveValue('squad');
   await expect(field(editor, 'Key')).toBeFocused();
@@ -763,4 +771,240 @@ test('the error of a closed row goes and comes with the key it repeats', async (
   await field(editor, 'Key').fill('squad');
   await field(editor, 'Key').press('Tab');
   await expect(closed).toHaveAccessibleDescription(/already on line 6/);
+});
+
+const LONG = METADATA.replace('"critical"\n', `"critical"\n      ${'long_key_'.repeat(8)}: "${'a value with no end '.repeat(6).trim()}"\n`);
+
+for (const [locale, words] of [
+  ['en-US', { edit: 'Edit', drop: 'Delete', add: 'Add' }],
+  ['pt-BR', { edit: 'Editar', drop: 'Excluir', add: 'Adicionar' }],
+])
+  for (const theme of ['light', 'dark'])
+    for (const width of [1440, 390, 320])
+      test.describe(`the buttons of a key, ${locale}, ${theme}, ${width} px`, () => {
+        test.use({ locale, viewport: { width, height: 844 }, hasTouch: width < 1000 });
+
+        test('a pencil and a bin in each row, with its name, and a single Add below them', locale === 'en-US' ? { tag: '@browsers' } : {}, async ({ editor }) => {
+          const { page } = editor,
+            panel = page.locator('#panel'),
+            named = name => panel.getByRole('button', { name, exact: true }),
+            load = text => page.evaluate(text => {
+              const ed = Arc23.editor;
+              ed.writeLines(text.split('\n'), true);
+              ed.goTo('shop');
+              ed.select({ type: 'box', id: 'shop.api' });
+            }, text),
+            text = () => page.evaluate(() => Arc23.editor.source.value);
+          await page.goto(url);
+          if (theme === 'dark') await page.locator('#theme').click();
+          await load(LONG);
+          const keys = ['squad', 'tags', 'long_key_'.repeat(8)],
+            lines = panel.locator('.metadata-line');
+          await expect(lines).toHaveCount(3);
+          const inside = await panel.evaluate(p => p.getBoundingClientRect().left + p.clientLeft + p.clientWidth - parseFloat(getComputedStyle(p).paddingRight));
+          for (const [i, key] of keys.entries()) {
+            const tools = lines.nth(i).locator('.metadata-tool');
+            await expect(tools).toHaveCount(2);
+            for (const [k, word] of [words.edit, words.drop].entries()) {
+              await expect(tools.nth(k)).toHaveAccessibleName(`${word} ${key}`);
+              await expect(tools.nth(k)).toHaveAttribute('title', `${word} ${key}`);
+              expect(await tools.nth(k).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
+              const b = await tools.nth(k).boundingBox();
+              expect(Math.round(b.height)).toBeGreaterThanOrEqual(40);
+              expect(Math.round(b.width)).toBeGreaterThanOrEqual(width < 1000 ? 40 : 32);
+              expect(b.x + b.width).toBeLessThanOrEqual(inside + 0.5);
+            }
+          }
+          expect(await panel.evaluate(e => e.scrollWidth - e.clientWidth)).toBe(0);
+          // two more buttons still leave room for the texts
+          expect(await lines.nth(2).evaluate(line => {
+            const more = [...line.querySelectorAll('.metadata-tool')].map(b => line.appendChild(b.cloneNode(true))),
+              room = line.querySelector('.metadata-summary').offsetWidth,
+              over = line.scrollWidth - line.clientWidth;
+            more.forEach(b => b.remove());
+            return room >= 100 && over <= 0;
+          })).toBe(true);
+
+          const add = named(words.add), last = await lines.nth(2).boundingBox();
+          await expect(add).toHaveCount(1);
+          expect((await add.boundingBox()).y).toBeGreaterThanOrEqual(last.y + last.height);
+
+          await named(`${words.edit} tags`)[width < 1000 ? 'tap' : 'click']();
+          await expect(panel.locator('.metadata-edit .metadata-key')).toHaveValue('tags');
+          await expect(panel.locator('.metadata-value').first()).toBeFocused();
+          await expect(add).toHaveCount(1);
+          await named(`${words.drop} squad`)[width < 1000 ? 'tap' : 'click']();
+          expect(await text()).toBe(LONG.replace('      squad: "Payments"\n', ''));
+          await expect(panel.locator('.metadata-summary[data-key="tags"]')).toBeFocused();
+          // the other key goes on open
+          await expect(panel.locator('.metadata-edit .metadata-key')).toHaveValue('tags');
+
+          await load(BASE);
+          await expect(panel.locator('fieldset.metadata').getByRole('button')).toHaveCount(1);
+          await expect(add).toBeVisible();
+        });
+      });
+
+// with the keyboard, as a second click on the box soon after the first is a double click
+const openAgain = async editor => {
+  await editor.box('API').focus();
+  await editor.page.keyboard.press('Control+Enter');
+  await expect(editor.panel).toBeVisible();
+};
+
+test('with only the keyboard: the pencil opens and closes, the bin deletes in one step, and the focus is never lost', { tag: '@browsers' }, async ({ editor }) => {
+  await open(editor, METADATA);
+  const { keyboard } = editor.page,
+    named = name => editor.panel.getByRole('button', { name, exact: true }),
+    pencil = named('Edit squad');
+  await named('squad: Payments').focus();
+  await named('squad: Payments').press('Shift+Tab');
+  await keyboard.press('Tab');
+  await keyboard.press('Tab');
+  await expect(pencil).toBeFocused();
+  expect(await pencil.evaluate(e => getComputedStyle(e).outlineStyle)).toBe('solid');
+  await keyboard.press('Enter');
+  await expect(pencil).toHaveAttribute('aria-expanded', 'true');
+  await expect(field(editor, 'Value 1 of squad')).toBeFocused();
+  await pencil.press(' ');
+  await expect(pencil).toHaveAttribute('aria-expanded', 'false');
+  await expect(pencil).toBeFocused();
+  // drawn again, the focus is in the button of the same key
+  await named('Edit tags').focus();
+  await editor.page.evaluate(() => Arc23.editor.renderPanel());
+  await expect(named('Edit tags')).toBeFocused();
+
+  // the last one gives it to the one before, the first to the next, and the only one to Add
+  await named('Delete tags').press('Enter');
+  expect(await block(editor)).toEqual(['squad: "Payments"']);
+  await expect(named('squad: Payments')).toBeFocused();
+  await keyboard.press('Control+z');
+  expect(await editor.text()).toBe(METADATA);
+  // undoing closes the panel
+  await openAgain(editor);
+  await named('Delete squad').press('Enter');
+  expect(await block(editor)).toEqual(['tags: "pci", "critical"']);
+  await expect(named('tags: pci, critical')).toBeFocused();
+  await keyboard.press('Tab');
+  await keyboard.press('Tab');
+  await expect(named('Delete tags')).toBeFocused();
+  await keyboard.press('Enter');
+  expect(await block(editor)).toBeNull();
+  await expect(named('Add')).toBeFocused();
+  await keyboard.press('Control+z');
+  expect(await block(editor)).toEqual(['tags: "pci", "critical"']);
+  await keyboard.press('Control+z');
+  expect(await editor.text()).toBe(METADATA);
+});
+
+test('the buttons of a row follow its key when it is renamed, and leave what waits in another row', async ({ editor }) => {
+  await open(editor, METADATA);
+  await press(editor, 'Edit squad');
+  await field(editor, 'Key').fill('team');
+  // the click on the button is what confirms the key
+  await press(editor, 'Delete squad');
+  expect(await block(editor)).toEqual(['tags: "pci", "critical"']);
+  await editor.page.keyboard.press('Control+z');
+  expect(await block(editor)).toEqual(['team: "Payments"', 'tags: "pci", "critical"']);
+
+  await openAgain(editor);
+  await press(editor, 'Edit tags');
+  await field(editor, 'Key').fill('123');
+  await press(editor, 'Delete team');
+  expect(await block(editor)).toEqual(['tags: "pci", "critical"']);
+  await expect(field(editor, 'Key')).toHaveValue('123');
+  await expect(note(editor)).toContainText('cannot be a key');
+  // the bin takes the key and what waits in it
+  await press(editor, 'Delete tags');
+  await expect(editor.panel.locator('.metadata-edit, .metadata-row')).toHaveCount(0);
+  expect(await block(editor)).toBeNull();
+});
+
+test('a new key that waits in a closed row has the two buttons, and its bin writes nothing', async ({ editor }) => {
+  await open(editor, METADATA);
+  await press(editor, 'Add');
+  await editor.panel.locator('.metadata-value').fill('kept');
+  await field(editor, 'Key').fill('123');
+  await field(editor, 'Key').press('Tab');
+  await press(editor, 'Edit squad');
+  await press(editor, 'Edit 123');
+  await expect(field(editor, 'Key')).toHaveValue('123');
+  await expect(field(editor, 'Key')).toBeFocused();
+  await press(editor, 'Edit squad');
+  await press(editor, 'Delete 123');
+  await expect(editor.panel.locator('.metadata-row')).toHaveCount(2);
+  await expect(editor.panel.getByRole('button', { name: 'tags: pci, critical' })).toBeFocused();
+  expect(await editor.text()).toBe(METADATA);
+});
+
+const THREE = METADATA.replace('"critical"\n', '"critical"\n      zone: "a"\n');
+
+test('the open key that waited for the one just deleted is written, in an undo step of its own', { tag: '@browsers' }, async ({ editor }) => {
+  await open(editor, THREE);
+  await press(editor, 'Edit tags');
+  await field(editor, 'Key').fill('squad');
+  // the click on the bin is what leaves the field, and the key is still refused then
+  await press(editor, 'Delete squad');
+  expect(await block(editor)).toEqual(['squad: "pci", "critical"', 'zone: "a"']);
+  await expect(editor.panel.locator('.metadata-row')).toHaveCount(2);
+  await expect(field(editor, 'Key')).toHaveValue('squad');
+  await expect(field(editor, 'Key')).toHaveAttribute('aria-invalid', 'false');
+  await expect(note(editor)).toHaveText('');
+  // the next row, by the name it has now
+  await expect(editor.panel.getByRole('button', { name: 'squad: pci, critical', exact: true })).toBeFocused();
+  await editor.panel.getByRole('button', { name: 'Close panel' }).click();
+  await expect(editor.panel).toBeHidden();
+  expect(await block(editor)).toEqual(['squad: "pci", "critical"', 'zone: "a"']);
+  await editor.page.keyboard.press('Control+z');
+  expect(await block(editor)).toEqual(['tags: "pci", "critical"', 'zone: "a"']);
+  await editor.page.keyboard.press('Control+z');
+  expect(await editor.text()).toBe(THREE);
+});
+
+test('a new key that waited for the one just deleted is written too, and gets the focus as the next row', async ({ editor }) => {
+  const one = METADATA.replace('      tags: "pci", "critical"\n', '');
+  await open(editor, one);
+  await press(editor, 'Add');
+  await editor.panel.locator('.metadata-value').fill('Core');
+  await field(editor, 'Key').fill('squad');
+  await press(editor, 'Delete squad');
+  expect(await block(editor)).toEqual(['squad: "Core"']);
+  await expect(editor.panel.locator('.metadata-row')).toHaveCount(1);
+  await expect(editor.panel.getByRole('button', { name: 'Delete key', exact: true })).toHaveCount(0);
+  await expect(editor.panel.getByRole('button', { name: 'squad: Core', exact: true })).toBeFocused();
+  await editor.panel.getByRole('button', { name: 'Close panel' }).click();
+  expect(await block(editor)).toEqual(['squad: "Core"']);
+  await editor.page.keyboard.press('Control+z');
+  expect(await block(editor)).toBeNull();
+  await editor.page.keyboard.press('Control+z');
+  expect(await editor.text()).toBe(one);
+});
+
+test('an open key with another problem goes on waiting when a key is deleted', async ({ editor }) => {
+  await open(editor, THREE);
+  await press(editor, 'Edit tags');
+  await field(editor, 'Key').fill('squad');
+  await press(editor, 'Delete zone');
+  expect(await block(editor)).toEqual(['squad: "Payments"', 'tags: "pci", "critical"']);
+  await expect(field(editor, 'Key')).toHaveValue('squad');
+  await expect(note(editor)).toContainText('already on line 6');
+});
+
+test('a double click on a bin deletes one key, and opens no new one in the place of the last', { tag: '@browsers' }, async ({ editor }) => {
+  const bin = name => editor.panel.getByRole('button', { name, exact: true });
+  await open(editor, THREE);
+  await bin('Delete squad').dblclick();
+  expect(await block(editor)).toEqual(['tags: "pci", "critical"', 'zone: "a"']);
+  // Enter and Space are no double click
+  await bin('Delete tags').press('Enter');
+  await editor.page.keyboard.press('Tab');
+  await editor.page.keyboard.press('Tab');
+  await expect(bin('Delete zone')).toBeFocused();
+  await editor.page.keyboard.press(' ');
+  expect(await block(editor)).toBeNull();
+  await editor.page.keyboard.press('Control+z');
+  await openAgain(editor);
+  await bin('Delete zone').dblclick();
+  expect(await block(editor)).toBeNull();
+  await expect(editor.panel.locator('.metadata-edit')).toHaveCount(0);
 });

@@ -146,7 +146,8 @@
     note.classList.toggle('error', error);
     if (note.textContent !== text) note.textContent = text;
     group.querySelector('.metadata-key').setAttribute('aria-invalid', error);
-    if (error && !group.querySelector('.metadata-delete')) group.insertAdjacentHTML('beforeend', deleteKeyButton());
+    // the row of a key has its own bin, and a new key has no row yet
+    if (error && group.hasAttribute('data-new') && !group.querySelector('.metadata-delete')) group.insertAdjacentHTML('beforeend', deleteKeyButton());
     // what this key was called, or is called now, may be what another one waits for
     group.closest('.metadata').querySelectorAll('.metadata-row').forEach((row, i) => {
       const summary = row.querySelector('.metadata-summary');
@@ -185,6 +186,24 @@
   const deleteKeyLabel = () => interfaceIcon('bin') + t('panel.metadataDelete'),
     deleteKeyButton = () => `<button type="button" data-action="metadata-delete" class="outline danger metadata-delete">${deleteKeyLabel()}</button>`;
 
+  // the buttons at the end of the line of a key: class, action, icon and name
+  const ROW_TOOLS = [
+      ['metadata-pencil', 'metadata-open', 'pencil', 'panel.metadataEditKey'],
+      ['metadata-bin', 'metadata-delete', 'bin', 'panel.metadataDeleteKey'],
+    ],
+    // a new key that waits may have only its value
+    toolName = (text, name, value) => t(text, { name: name.trim() || value });
+
+  // it opens with a click on its text or on the pencil
+  function rowLine(key, name, value, expanded, noteId) {
+    const does = action => ` data-action="${action}" data-key="${escapeXml(key)}"${action === 'metadata-open' ? ` aria-expanded="${expanded}"` : ''}`,
+      tools = ROW_TOOLS.map(([className, action, icon, text]) => {
+        const label = escapeXml(toolName(text, name, value));
+        return `<button type="button" class="metadata-tool ${className}"${does(action)} aria-label="${label}" title="${label}">${interfaceIcon(icon)}</button>`;
+      });
+    return `<div class="metadata-line"><button type="button" class="metadata-summary"${does('metadata-open')} aria-label="${escapeXml(name + ': ' + value)}"${noteId ? ` aria-describedby="${noteId}"` : ''}><span>${escapeXml(name)}</span><span>${escapeXml(value)}</span></button>${tools.join('')}</div>`;
+  }
+
   function metadataSection(n, draftValues) {
     const waiting = draftsOf(n.id), fresh = waiting.get('');
     const button = (action, text, more = '') => `<button type="button" data-action="${action}"${more}>${text}</button>`,
@@ -194,12 +213,12 @@
         return `<div class="metadata-edit" data-key="${escapeXml(key)}"${isNew ? ' data-new="true"' : ''}>
         <label>${t('panel.metadataKeyLabel')}${input('metadata-key', waiting.get(key)?.typed ?? key, ` aria-label="${escapeXml(t('panel.metadataKeyLabel'))}" aria-describedby="metadata-note" aria-invalid="${note.error}"`)}</label>${noteHtml(note, 'metadata-note')}
         <span class="metadata-label">${t('panel.metadataValuesLabel')}</span>${metadataValues(key, values)}
-        ${button('metadata-value-add', t('panel.valueAdd'), ' class="metadata-more"')}${isNew && !note.error ? '' : deleteKeyButton()}</div>`;
+        ${button('metadata-value-add', t('panel.valueAdd'), ' class="metadata-more"')}${isNew && note.error ? deleteKeyButton() : ''}</div>`;
       },
       // a closed row keeps its note, below it
       row = (key, name, values, i) => {
         const expanded = !newMetadata && openKey === key, note = !expanded && noteOf(n.id, key), noteId = 'metadata-note-' + i;
-        return `<div class="metadata-row"><button type="button" class="metadata-summary" data-action="metadata-open" data-key="${escapeXml(key)}" aria-expanded="${expanded}" aria-label="${escapeXml(name + ': ' + values.join(', '))}"${note.text ? ` aria-describedby="${noteId}"` : ''}><span>${escapeXml(name)}</span><span>${escapeXml(values.join(', '))}</span></button>${expanded ? edit(key, values) : note.text ? noteHtml(note, noteId) : ''}</div>`;
+        return `<div class="metadata-row">${rowLine(key, name, values.join(', '), expanded, note.text && noteId)}${expanded ? edit(key, values) : note.text ? noteHtml(note, noteId) : ''}</div>`;
       },
       rows = Object.entries(n.metadata || {}).map(([key, value], i) => row(key, key, listOf(value), i)).join('')
         + (fresh && !newMetadata ? row('', fresh.typed, fresh.values, 'new') : '');
@@ -222,7 +241,7 @@
     const panel = $('panel'), top = panel.scrollTop;
     renderPanel();
     panel.scrollTop = top;
-    const target = selector === '.metadata-summary' ? [...panel.querySelectorAll(selector)].find(x => x.dataset.key === focusKey) : panel.querySelector(selector);
+    const target = /^\.metadata-(summary|pencil)$/.test(selector) ? [...panel.querySelectorAll(selector)].find(x => x.dataset.key === focusKey) : panel.querySelector(selector);
     target?.focus();
   }
 
@@ -232,6 +251,12 @@
     const key = group.dataset.key, value = [...group.querySelectorAll('.metadata-value')].map(input => input.value).join(', '),
       spans = summary.querySelectorAll('span');
     summary.dataset.key = key;
+    for (const [className, , , text] of ROW_TOOLS) {
+      const tool = summary.parentElement.querySelector('.' + className);
+      tool.dataset.key = key;
+      tool.title = toolName(text, key, value);
+      tool.setAttribute('aria-label', tool.title);
+    }
     spans[0].textContent = key;
     spans[1].textContent = value;
     summary.setAttribute('aria-label', key + ': ' + value);
@@ -264,19 +289,16 @@
         input.parentElement.querySelector('[data-action="metadata-value-delete"]')?.setAttribute('aria-label', t('panel.metadataValueDelete', { name, value: input.value }));
       });
       if (fresh) {
-        if (!group.querySelector('.metadata-delete')) group.insertAdjacentHTML('beforeend', deleteKeyButton());
+        // its row has the bin
+        group.querySelector('.metadata-delete')?.remove();
         const active = group.contains(document.activeElement) ? document.activeElement : null,
           start = active?.selectionStart, end = active?.selectionEnd, direction = active?.selectionDirection,
           top = $('panel').scrollTop,
-          row = document.createElement('div'), summary = document.createElement('button');
+          row = document.createElement('div'), line = document.createElement('template');
         row.className = 'metadata-row';
-        summary.type = 'button';
-        summary.className = 'metadata-summary';
-        summary.dataset.action = 'metadata-open';
-        summary.setAttribute('aria-expanded', 'true');
-        summary.innerHTML = '<span></span><span></span>';
+        line.innerHTML = rowLine(name, name, values.join(', '), true);
         group.before(row);
-        row.append(summary, group);
+        row.append(line.content, group);
         if (active && document.activeElement !== active) {
           active.focus({ preventScroll: true });
           if (typeof start === 'number') active.setSelectionRange(start, end, direction);
@@ -311,7 +333,7 @@
     if ((action === 'metadata-open' || action === 'metadata-add') && fixed?.seen) fixed = null;
     if (action === 'metadata-open') {
       const key = button.dataset.key;
-      if (!newMetadata && openKey === key) { openKey = null; return renderMetadata('.metadata-summary', key); }
+      if (!newMetadata && openKey === key) { openKey = null; return renderMetadata(button.matches('.metadata-pencil') ? '.metadata-pencil' : '.metadata-summary', key); }
       newMetadata = !key; openKey = key || null;
       return renderMetadata(draftsOf(id).has(key) ? '.metadata-key' : '.metadata-value');
     }
@@ -319,15 +341,25 @@
       openKey = null; newMetadata = true;
       return renderMetadata('.metadata-key');
     }
-    if (!group) return;
-    const key = group.dataset.key;
     if (action === 'metadata-delete') {
-      dropDraft(group);
-      if (group.hasAttribute('data-new')) { newMetadata = false; return renderMetadata('.metadata-add'); }
-      const keys = Object.keys(state.model.nodes.get(id).metadata), next = keys[keys.indexOf(key) + 1] || keys[keys.indexOf(key) - 1];
-      if (writeMetadata(setMetadata(source.value, id, key, []), true)) { openKey = null; renderMetadata(next ? '.metadata-summary' : '.metadata-add', next); }
+      // from the bin of a row, or from inside a new key, which has no row
+      const key = (group || button).dataset.key, row = button.closest('.metadata-row');
+      draftsOf(id).delete(key);
+      if (key) {
+        if (!writeMetadata(setMetadata(source.value, id, key, []), true)) return;
+        if (openKey === key) openKey = null;
+        // the open key may have waited only for this one to go: it is written now, in a step of its own
+        const waits = $('panel').querySelector('.metadata-edit'), old = waits?.dataset.key, draft = draftsOf(id).get(old);
+        if (draft && !keyProblem(id, old, draft.typed)) renamedKey(waits.querySelector('.metadata-key'));
+      } else if (group) newMetadata = false;
+      // the row that goes is still on the screen, and the others have the names of now
+      const rows = [...$('panel').querySelectorAll('.metadata-row')], at = rows.indexOf(row),
+        next = row && (rows[at + 1] ?? rows[at - 1]);
+      renderMetadata(next ? '.metadata-summary' : '.metadata-add', next?.querySelector('.metadata-summary').dataset.key);
       return;
     }
+    if (!group) return;
+    const key = group.dataset.key;
     if (group.hasAttribute('data-new')) {
       const values = valuesOf(group);
       if (action === 'metadata-value-add') values.push('');
@@ -352,10 +384,10 @@
   function rememberPanelFocus(panel) {
     const el = document.activeElement;
     if (!panel.contains(el)) return null;
-    const group = el.closest('.metadata-edit'), summary = el.closest('.metadata-summary');
+    const group = el.closest('.metadata-edit'), line = el.closest('.metadata-line');
     return {
       id: el.id, key: group?.dataset.key, fresh: group?.hasAttribute('data-new'),
-      summary: summary?.dataset.key, action: el.dataset.action, index: el.dataset.i,
+      line: line ? el.className : null, lineKey: el.dataset.key, action: el.dataset.action, index: el.dataset.i,
       metadataKey: el.matches('.metadata-key'), metadataValue: el.matches('.metadata-value'),
       start: typeof el.selectionStart === 'number' ? el.selectionStart : null,
       end: typeof el.selectionEnd === 'number' ? el.selectionEnd : null,
@@ -366,7 +398,7 @@
   function restorePanelFocus(panel, saved) {
     if (!saved) return;
     let el;
-    if (saved.summary !== undefined) el = [...panel.querySelectorAll('.metadata-summary')].find(x => x.dataset.key === saved.summary);
+    if (saved.line) el = [...panel.querySelectorAll('.metadata-line button')].find(x => x.className === saved.line && x.dataset.key === saved.lineKey);
     else if (saved.metadataKey || saved.metadataValue || (saved.action && saved.key !== undefined)) {
       const group = [...panel.querySelectorAll('.metadata-edit')].find(x => x.dataset.key === saved.key && x.hasAttribute('data-new') === saved.fresh);
       if (group) {
@@ -781,8 +813,12 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     toast('tip', () => t('msg.clickUsed', { title }), 'stays');
   };
 
+  let binClicked = false;
   $('panel').addEventListener('click', e => {
     const a = e.target.closest('[data-action]')?.dataset.action;
+    // the second click of a double click on a bin finds under the pointer whatever came to its place
+    if (e.detail > 1 && binClicked) return;
+    binClicked = a === 'metadata-delete';
     if (!a) return;
     if (/^metadata-/.test(a)) return metadataAction(a, e.target.closest('[data-action]'));
     if (a === 'close') clearSelection();
