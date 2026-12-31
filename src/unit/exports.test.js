@@ -197,6 +197,22 @@ test('in the copy to Excalidraw of C4 Classic, a service is a hexagon with its a
   assert.ok(components.every(e => e.type === 'text' || e.strokeColor !== '#10263d'));
 });
 
+test('in the copy of Sketch to draw.io, the technology has the color of the border, and the description stays gray', () => {
+  const { drawio } = copiesOf(),
+    colors = rest => {
+      const model = Arc23.parse(`a = service "Bank" ${rest}`),
+        scene = Arc23.compose(model, '', 1200, 750, 'auto', 'sketch');
+      scene.content = scene.bounds;
+      const box = drawio({ scene, model, level: '' }).match(/<mxCell id="box-[^>]*>/)[0],
+        [html, style] = ['value', 'style'].map(name => box.match(new RegExp(` ${name}="([^"]*)"`))[1]),
+        border = style.match(/strokeColor=(#\w+)/)[1];
+      return [...html.matchAll(/14px.*?color=&#34;(#\w+)/g)].map(([, color]) => (color === border ? 'border' : color));
+    };
+  assert.deepEqual(colors('"Keeps it" "Java"'), ['border', '#5d5d68']);
+  assert.deepEqual(colors('"" "Java"'), ['border']);
+  assert.deepEqual(colors('"Keeps it"'), ['#5d5d68']);
+});
+
 test('in the copy of Sketch to Excalidraw, the technology is right under the title, and the description after it', () => {
   const long = 'International Payment Processing Platform for the Stores of South America',
     about = 'Takes the orders of every store of the country',

@@ -5,7 +5,7 @@
 <rect class="hit" x="800" y="427.26824456555914" width="204" height="158" rx="26" fill="#fafafa" stroke="#890078" stroke-width="2.2"/>
 <g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M902.0 449.5L916.3 457.5L916.3 473.1L902.0 481.0L887.8 473.1L887.8 457.5L902.0 449.5"/><path d="M887.8 457.5L902.0 465.6L916.3 457.5"/><path d="M902.0 465.6L902.0 481.0"/></g>
 <text x="902" y="511.26824456555914" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">API</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="534.2682445655591">Java</tspan><tspan x="902" y="551.2682445655591">Receives</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#890078"><tspan x="902" y="534.2682445655591">Java</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="551.2682445655591">Receives</tspan></text>
 </g><g class="n" data-id="shop.jobs" >
 <rect class="hit" x="400" y="191.3195266375966" width="204" height="158" rx="26" fill="#fafafa" stroke="#890078" stroke-width="2.2"/>
 <g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="502" cy="229.3195266375966" rx="4.800000000000001" ry="4.800000000000001"/><ellipse cx="502" cy="229.3195266375966" rx="10.5" ry="10.5"/><path d="M512.5 229.3L517.8 229.3"/><path d="M509.4 236.7L513.1 240.5"/><path d="M502.0 239.8L502.0 245.1"/><path d="M494.6 236.7L490.9 240.5"/><path d="M491.5 229.3L486.3 229.3"/><path d="M494.6 221.9L490.9 218.2"/><path d="M502.0 218.8L502.0 213.6"/><path d="M509.4 221.9L513.1 218.2"/></g>

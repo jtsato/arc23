@@ -6,6 +6,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 
 - The right button opens a menu. On a box: open, connect, duplicate, delete, properties and **Move to…**. On the background: back, forward, up a level, auto-arrange, direction and fit. The menu key and `Shift+F10` open the same menu
 - **Move to…** lists, with a search, the systems and containers that can take the box, also out of the screen. Its contents and connections go along
+- In **Sketch**, the technology of a box has the color of its border, on screen, in images and in the copy to draw.io. The description stays gray
 
 ## 86
 

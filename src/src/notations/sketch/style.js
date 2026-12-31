@@ -135,7 +135,7 @@
   }
 
   // the texts of a box: the lines of its title and the ones under it, with the baseline of the first of each, and the
-  // top and the scale of its icon. place is a key of LAST_BASE
+  // top and the scale of its icon. hasTech says that the first line is the technology. place is a key of LAST_BASE
   function sketchTexts(n, place = 'box') {
     const { title } = titleRows(n.title),
       { rows: tech, cut: cutsTech } = techRow(n.tech),
@@ -144,17 +144,19 @@
     if (place === 'open' && title.length === TITLE.most && tech.length) Object.assign(spots, TIGHT);
     const base = spots.titleBase + extra * TITLE.line + UNDER[extra],
       fit = Math.max(tech.length, Math.floor((LAST_BASE[place] - base) / TEXT_LINE) + 1);
-    return { ...spots, title, base, lines: textLines(n.description, tech, fit, extra > 0), cutsTech };
+    return { ...spots, title, base, lines: textLines(n.description, tech, fit, extra > 0), hasTech: tech.length > 0, cutsTech };
   }
 
-  // what is inside a box: icon, title and lines
-  const sketchContent = (n, color, theme, { iconTop, iconScale, title, titleBase, base, lines, cutsTech }, interactive) => {
-    const whole = interactive && cutsTech ? ` data-whole="${escapeXml(n.tech)}"` : '';
-    const cx = n.x + BOX_WIDTH / 2,
-      titleLines = title.length > 1 && title;
+  // what is inside a box: icon, title and lines, with the technology in the color of the border
+  const sketchContent = (n, color, theme, { iconTop, iconScale, title, titleBase, base, lines, hasTech, cutsTech }, interactive) => {
+    const whole = interactive && cutsTech ? ` data-whole="${escapeXml(n.tech)}"` : '',
+      cx = n.x + BOX_WIDTH / 2,
+      titleLines = title.length > 1 && title,
+      spans = lines.map((t, j) => `<tspan x="${cx}" y="${n.y + base + j * TEXT_LINE}"${j === 0 ? whole : ''}>${escapeXml(t)}</tspan>`),
+      under = (fill, some) => `<text text-anchor="middle" font-size="${TEXT_SIZE}" fill="${fill}">${some.join('')}</text>`;
     return `<g fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSvg(n.kind, cx - 12 * iconScale, n.y + iconTop, iconScale)}</g>
 <text x="${cx}" y="${n.y + titleBase}" text-anchor="middle" font-size="${TITLE.size}" font-weight="500" fill="${theme.text}">${titleSpans({ titleLines, titleAt: cx }, n.title, TITLE.line)}</text>
-<text text-anchor="middle" font-size="${TEXT_SIZE}" fill="${theme.muted}">${lines.map((t, j) => `<tspan x="${cx}" y="${n.y + base + j * TEXT_LINE}"${j === 0 ? whole : ''}>${escapeXml(t)}</tspan>`).join('')}</text>`;
+${hasTech ? under(color, spans.splice(0, 1)) : ''}${hasTech && !spans.length ? '' : under(theme.muted, spans)}`;
   };
 
   // returns the inside of the SVG; interactive is for the page only: the boxes are clickable, and its open(n) gives

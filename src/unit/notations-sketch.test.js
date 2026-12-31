@@ -386,6 +386,32 @@ test('in Sketch, the technology shows with every cloud, in both themes and in an
       }
 });
 
+test('in Sketch, the technology has the color of the border, and the description stays gray', () => {
+  const GRAY = { light: '#5d5d68', dark: '#a3a3a8' },
+    // the first kind of each role is generic: the product of a cloud would be a technology
+    kindOf = new Map(Object.entries(Arc23.KIND_ROLES).reverse().map(([kind, role]) => [role, kind]));
+  assert.equal(kindOf.size, Object.keys(Arc23.ROLE_COLORS).length);
+  for (const theme of ['light', 'dark'])
+    for (const kind of kindOf.values())
+      for (const level of kind === 'component' ? [''] : ['', 'a']) {
+        const drawn = (about, tech) => {
+            const svg = Arc23.renderSvg(Arc23.parse(`a = ${kind} "Bank" "${about}" "${tech}"`), level, 'auto', 'sketch', theme);
+            return {
+              border: svg.match(/class="hit"[^>]* stroke="(#\w+)"/)[1],
+              texts: [...svg.matchAll(/font-size="14" fill="([^"]*)">(.*?)<\/text>/g)]
+                .map(([, fill, inside]) => [fill, [...inside.matchAll(/>([^<]+)</g)].map(m => m[1])]),
+            };
+          },
+          both = drawn('Takes the orders of every store', 'Go'),
+          where = `${kind} ${theme} ${level}`;
+        assert.deepEqual(both.texts, [[both.border, ['Go']], [GRAY[theme], ['Takes the orders of every', 'store']]], where);
+        // with no description, no empty text is left under it
+        assert.deepEqual(drawn('', 'Go').texts, [[both.border, ['Go']]], where);
+        // with no technology, the first line is the description
+        assert.deepEqual(drawn('Keeps it', '').texts, [[GRAY[theme], ['Keeps it']]], where);
+      }
+});
+
 test('in Sketch, an empty level shows its long title in the same lines, inside its box', () => {
   for (const [title, count] of [['Core Banking System', 2], [LONG, 3]]) {
     const svg = Arc23.renderSvg(Arc23.parse(`x = system "${title}" "${LONG}" "Java, Spring Boot and many other things of the platform"`), 'x'),

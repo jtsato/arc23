@@ -5,47 +5,47 @@
 <rect class="hit" x="400" y="1073.4571500246918" width="204" height="158" rx="26" fill="#fafafa" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="487" y="1099.4571500246918" width="30" height="24" rx="3"/><path d="M487.0 1107.0L517.0 1107.0"/><ellipse cx="491.5" cy="1103.2071500246918" rx="0.75" ry="0.75"/><ellipse cx="496" cy="1103.2071500246918" rx="0.75" ry="0.75"/></g>
 <text x="502" y="1157.4571500246918" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Storefront</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="1180.4571500246918">React, Next.js</tspan><tspan x="502" y="1197.4571500246918">Online store</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#0e67f6"><tspan x="502" y="1180.4571500246918">React, Next.js</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="1197.4571500246918">Online store</tspan></text>
 </g><g class="n" data-id="ecommerce.gateway" >
 <rect class="hit" x="800" y="990.8008719343727" width="204" height="158" rx="26" fill="#fafafa" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="899" cy="1028.8008719343727" rx="4.5" ry="4.5"/><path d="M885.5 1028.8L894.5 1028.8"/><path d="M903.5 1028.8L917.0 1028.8"/><path d="M902.0 1025.8L912.5 1015.3"/><path d="M902.0 1031.8L912.5 1042.3"/><path d="M906.5 1015.3L912.5 1015.3L912.5 1021.3"/><path d="M906.5 1042.3L912.5 1042.3L912.5 1036.3"/><path d="M913.3 1025.1L917.0 1028.8L913.3 1032.6"/></g>
 <text x="902" y="1074.8008719343727" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">API Gateway</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="1097.8008719343727">Apigee</tspan><tspan x="902" y="1114.8008719343727">Routing and rate limits</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#0e67f6"><tspan x="902" y="1097.8008719343727">Apigee</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="1114.8008719343727">Routing and rate limits</tspan></text>
 </g><g class="n" data-id="ecommerce.iam" >
 <rect class="hit" x="1200" y="1173.634598507008" width="204" height="158" rx="26" fill="#fafafa" stroke="#363e4b" stroke-width="2.2"/>
 <g fill="none" stroke="#363e4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1290" y="1210.134598507008" width="24" height="16.5" rx="3"/><path d="M1294.5 1205.6L1294.7 1203.6L1295.2 1201.7L1296.1 1200.0L1297.3 1198.6L1298.7 1197.5L1300.3 1196.9L1302.0 1196.6L1303.7 1196.9L1305.3 1197.5L1306.7 1198.6L1307.9 1200.0L1308.8 1201.7L1309.3 1203.6L1309.5 1205.6"/><path d="M1294.5 1205.6L1294.5 1210.1"/><path d="M1309.5 1205.6L1309.5 1210.1"/><path d="M1302.0 1216.1L1302.0 1220.6"/></g>
 <text x="1302" y="1257.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">IAM</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1280.634598507008">Keycloak</tspan><tspan x="1302" y="1297.634598507008">Identity and access</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#363e4b"><tspan x="1302" y="1280.634598507008">Keycloak</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1297.634598507008">Identity and access</tspan></text>
 </g><g class="n in" data-id="ecommerce.orders" ><rect x="1207" y="962.6345985070079" width="204" height="158" rx="26" fill="#ffffff" stroke="#890078" stroke-opacity=".55" stroke-width="1.6"/>
 <rect class="hit" x="1200" y="955.6345985070079" width="204" height="158" rx="26" fill="#fafafa" stroke="#890078" stroke-width="2.2"/>
 <g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1302.0 977.9L1316.3 985.8L1316.3 1001.4L1302.0 1009.4L1287.8 1001.4L1287.8 985.8L1302.0 977.9"/><path d="M1287.8 985.8L1302.0 993.9L1316.3 985.8"/><path d="M1302.0 993.9L1302.0 1009.4"/></g>
 <text x="1302" y="1039.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order Service</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1062.634598507008">Cloud Run, Java, Spring Boot</tspan><tspan x="1302" y="1079.634598507008">Manages the order…</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#890078"><tspan x="1302" y="1062.634598507008">Cloud Run, Java, Spring Boot</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1079.634598507008">Manages the order…</tspan></text>
 <text x="1302" y="1098.634598507008" text-anchor="middle" font-size="13" fill="#890078">4 parts inside</text></g><g class="n" data-id="ecommerce.cache" >
 <rect class="hit" x="1600" y="730.4942960128474" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1702.0 753.5L1717.0 761.0L1702.0 768.5L1687.0 761.0L1702.0 753.5"/><path d="M1687.0 768.5L1702.0 776.0L1717.0 768.5"/><path d="M1687.0 776.0L1702.0 783.5L1717.0 776.0"/></g>
 <text x="1702" y="814.4942960128474" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order Cache</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="837.4942960128474">Memorystore, Redis</tspan><tspan x="1702" y="854.4942960128474">Recently viewed orders</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#005b3b"><tspan x="1702" y="837.4942960128474">Memorystore, Redis</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="854.4942960128474">Recently viewed orders</tspan></text>
 </g><g class="n" data-id="ecommerce.db" >
 <rect class="hit" x="1600" y="948.4942960128474" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1702" cy="975.9942960128474" rx="12" ry="4.5"/><path d="M1690.0 976.0L1690.0 997.0"/><path d="M1714.0 976.0L1714.0 997.0"/><path d="M1714.0 997.0L1713.7 998.0L1712.8 998.9L1711.4 999.8L1709.5 1000.5L1707.2 1001.0L1704.7 1001.4L1702.0 1001.5L1699.3 1001.4L1696.8 1001.0L1694.5 1000.5L1692.6 999.8L1691.2 998.9L1690.3 998.0L1690.0 997.0"/><path d="M1714.0 986.5L1713.7 987.5L1712.8 988.4L1711.4 989.3L1709.5 990.0L1707.2 990.5L1704.7 990.9L1702.0 991.0L1699.3 990.9L1696.8 990.5L1694.5 990.0L1692.6 989.3L1691.2 988.4L1690.3 987.5L1690.0 986.5"/></g>
 <text x="1702" y="1032.4942960128474" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order Database</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="1055.4942960128474">Cloud SQL, PostgreSQL</tspan><tspan x="1702" y="1072.4942960128474">Orders and payments</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#005b3b"><tspan x="1702" y="1055.4942960128474">Cloud SQL, PostgreSQL</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="1072.4942960128474">Orders and payments</tspan></text>
 </g><g class="n" data-id="ecommerce.topic" >
 <rect class="hit" x="1600" y="1166.4942960128474" width="204" height="158" rx="26" fill="#fafafa" stroke="#ac5c10" stroke-width="2.2"/>
 <g fill="none" stroke="#ac5c10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1702" cy="1204.4942960128474" rx="5.25" ry="5.25"/><ellipse cx="1690" cy="1192.4942960128474" rx="3" ry="3"/><ellipse cx="1714" cy="1192.4942960128474" rx="3" ry="3"/><ellipse cx="1702" cy="1219.4942960128474" rx="3" ry="3"/><path d="M1698.4 1200.7L1692.3 1194.7"/><path d="M1705.6 1200.7L1711.8 1194.7"/><path d="M1702.0 1209.7L1702.0 1216.5"/></g>
 <text x="1702" y="1250.4942960128474" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order Events</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="1273.4942960128474">Pub/Sub</tspan><tspan x="1702" y="1290.4942960128474">Created, paid and shipped</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#ac5c10"><tspan x="1702" y="1273.4942960128474">Pub/Sub</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="1290.4942960128474">Created, paid and shipped</tspan></text>
 </g><g class="n" data-id="ecommerce.warehouse" >
 <rect class="hit" x="2000" y="1009.0078682038004" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="2099" cy="1044.0078682038004" rx="12" ry="12"/><path d="M2107.7 1052.7L2117.0 1062.0"/><path d="M2093.8 1044.0L2093.8 1048.5"/><path d="M2099.0 1038.0L2099.0 1050.0"/><path d="M2104.3 1041.8L2104.3 1048.5"/></g>
 <text x="2102" y="1093.0078682038004" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Data Warehouse</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="2102" y="1116.0078682038004">BigQuery</tspan><tspan x="2102" y="1133.0078682038004">Sales analytics</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#005b3b"><tspan x="2102" y="1116.0078682038004">BigQuery</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="2102" y="1133.0078682038004">Sales analytics</tspan></text>
 </g><g class="n" data-id="ecommerce.notifications" >
 <rect class="hit" x="2000" y="1227.0078682038004" width="204" height="158" rx="26" fill="#fafafa" stroke="#890078" stroke-width="2.2"/>
 <g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2102.0 1245.3L2116.3 1253.2L2116.3 1268.8L2102.0 1276.8L2087.8 1268.8L2087.8 1253.2L2102.0 1245.3"/><path d="M2087.8 1253.2L2102.0 1261.3L2116.3 1253.2"/><path d="M2102.0 1261.3L2102.0 1276.8"/></g>
 <text x="2102" y="1306.0078682038004" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="2102">Notification</tspan><tspan x="2102" dy="24">Service</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="2102" y="1351.0078682038004">Cloud Run, Java, Spring Boot</tspan><tspan x="2102" y="1368.0078682038004">Keeps customers informed</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#890078"><tspan x="2102" y="1351.0078682038004">Cloud Run, Java, Spring Boot</tspan></text><text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="2102" y="1368.0078682038004">Keeps customers informed</tspan></text>
 </g><g class="n" data-id="customer" >
 <rect class="hit" x="0" y="1073.4571500246918" width="204" height="158" rx="26" fill="#ffffff" stroke="#29777d" stroke-width="2.2"/>
 <g fill="none" stroke="#29777d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="102" cy="1103.9571500246918" rx="6.75" ry="6.75"/><path d="M89.3 1125.0L89.6 1122.6L90.5 1120.4L92.0 1118.4L94.1 1116.7L96.5 1115.5L99.2 1114.7L102.0 1114.5L104.8 1114.7L107.5 1115.5L109.9 1116.7L112.0 1118.4L113.5 1120.4L114.4 1122.6L114.8 1125.0"/></g>
