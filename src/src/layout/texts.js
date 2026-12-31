@@ -46,6 +46,22 @@
     // in a vertical drawing, a text of blocks is tall enough to reach the head of its arrow: room for the head
     headRoom = (lines, horizontal) => (!horizontal && lines.length && lines[lines.length - 1][2] ? 24 : 0);
 
+  // what an arrow keeps of those lines: for each one, whether it is of the protocol, and how far the space between blocks
+  // moves it
+  const writtenLines = blocks => {
+      const lines = textLines(blocks);
+      return {
+        text: lines.map(l => l[0]),
+        isTech: lines.map(l => l[1]),
+        shift: lines.map(l => (l[2] - lines[lines.length - 1][2] / 2) * BLOCK_GAP),
+      };
+    },
+    // half the size of the room for them
+    textRoom = e => [
+      Math.max(0, ...e.text.map((t, i) => t.length * (e.isTech[i] ? 3.5 : 4.2))) + 6,
+      e.text.length * 9 + 3 + (e.shift[e.shift.length - 1] || 0),
+    ];
+
   // half the width of the letters of a text of an arrow, in the sizes of the style
   const inkOf = (e, { size, techSize }) =>
     Math.max(
@@ -449,17 +465,12 @@
     const labelsOverlap = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 3 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 3;
     const linesUnder = linesNear(edges.map(e => e.pts));
     edges.forEach(e => {
-      // for each line of the text: whether it is of the protocol, and how far the space between blocks moves it
-      const lines = textLines(e.blocks);
-      e.text = lines.map(l => l[0]);
-      e.isTech = lines.map(l => l[1]);
-      e.shift = lines.map(l => (l[2] - lines[lines.length - 1][2] / 2) * BLOCK_GAP);
+      Object.assign(e, writtenLines(e.blocks));
     });
     const pairs = new Map();
     for (const group of Arc23.parallelGroups(edges)) for (const e of group) pairs.set(e, group);
     const placeLabel = (e, i) => {
-      const w = Math.max(0, ...e.text.map((t, i) => t.length * (e.isTech[i] ? 3.5 : 4.2))) + 6,
-        h = e.text.length * 9 + 3 + (e.shift[e.shift.length - 1] || 0),
+      const [w, h] = textRoom(e),
         // in the second try, two texts that only touch are fine, as in labelsOverlap
         slack = i !== undefined ? view.style.arrows.text.slack : 0,
         al = [0];
@@ -585,5 +596,5 @@
     return { labels, firstLabel, titleAt: titleAt === null ? null : titleAt + (labels[0][0] - before) };
   }
 
-  Object.assign(Arc23, { textBlocks, textLines, textHeight, headRoom, textSpot, copySpots, titleSpot, offFrame, inkOf, placeLabels });
+  Object.assign(Arc23, { along, textBlocks, textLines, writtenLines, textRoom, textHeight, headRoom, textSpot, copySpots, titleSpot, offFrame, inkOf, placeLabels });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

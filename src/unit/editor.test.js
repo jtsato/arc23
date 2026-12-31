@@ -265,7 +265,7 @@ test('the tab icon and the logo of the bar are src/assets/logo.svg, inside the p
 const MESSAGE_TYPES = {
   error: `msg.notSaved msg.blocked msg.noDownloads msg.downloadFailed msg.unreadableFile msg.imageFailed msg.cannotPaste
     msg.cannotPlace msg.cannotMove`,
-  warning: `msg.errorNote msg.fixLine msg.otherTab msg.twoBoxes msg.stayInside msg.componentInside msg.noBoxesInClipboard
+  warning: `msg.errorNote msg.fixLine msg.otherTab msg.twoBoxes msg.stayInside msg.notShown msg.componentInside msg.noBoxesInClipboard
     msg.positionNameConflict msg.declined msg.notFormatted drop.peopleOutside drop.outsideFrame drop.componentInside
     msg.keyMissing msg.keyWaits`,
   tip: `msg.selectFirst msg.clickUsed msg.nowClickUsed msg.clickSource msg.nameBox msg.completeSentence msg.inOverview

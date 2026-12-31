@@ -26,6 +26,7 @@
     routeLayers,
     routeSides,
     routeFrameArrows,
+    routeOuterArrows,
     placeLabels,
     chooseSides,
   } = Arc23;
@@ -103,6 +104,7 @@
       // for the copies, which keep their texts off the title
       scene.titleBox = [x - w, y - h, x + w, y + h];
     }
+    if (scene.edges && view.outerEdges?.length) routeOuterArrows(scene, view);
     return scene;
   }
 

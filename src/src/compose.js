@@ -18,7 +18,7 @@
     scene.style.paint(scene, model, level, interactive);
 
   // the number, and when the version received it, in the time of Brasília
-  const VERSION = 'v96 · 2026-12-31 15:47 (GMT-3)';
+  const VERSION = 'v97 · 2026-12-31 16:28 (GMT-3)';
 
   // the styles, by name, in the order of the menu and of the command line, and the one that a new drawing has
   STYLE_LIST.sort((a, b) => a.place - b.place);
@@ -102,7 +102,10 @@
           if (!sized.usedSize) made.set(horizontal, scene);
           return scene;
         },
-        k = s => Math.min(w / s.bounds[2], h / s.bounds[3]);
+        k = ({ boxBounds, bounds }) => {
+          const [, , width, height] = boxBounds ?? bounds;
+          return Math.min(w / width, h / height);
+        };
       if (direction !== 'auto') return finish(make(direction === 'horizontal'));
       const a = make(true),
         b = make(false);

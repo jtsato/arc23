@@ -393,6 +393,7 @@
     'msg.alreadyInside': '“{box}” já está dentro de “{level}”.',
     'msg.twoBoxes': 'Uma conexão precisa de dois elementos diferentes.',
     'msg.stayInside': 'Uma das pontas precisa ficar dentro de “{level}”.',
+    'msg.notShown': 'Uma conexão entre estes dois elementos não aparece em “{level}”.',
     'msg.nowStarts': 'A conexão agora começa em “{title}”. {undo}',
     'msg.nowPoints': 'A conexão agora aponta para “{title}”. {undo}',
     'msg.nowDetailed': 'A conexão “{a}” → “{b}” agora é “{c}” → “{d}”. {undo}',

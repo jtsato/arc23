@@ -33,6 +33,7 @@ const files = [
   'layout/hints',
   'layout/arrows',
   'layout/frame-arrows',
+  'layout/outer-arrows',
   'layout/layout',
   'layout/organize',
   'notations/legend',

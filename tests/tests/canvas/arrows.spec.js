@@ -103,6 +103,131 @@ test('moving the ends from the panel, with one end in an inner part', async ({ e
   expect(await editor.lines(/main/)).toEqual(['cache -> db.t "Reads the" "SQL"  // main']);
 });
 
+// between two outer elements that the shop is linked to, with one more system that it is not
+const OUTSIDE = BASE + 'mail -> bank "Sends the receipts of the" "HTTPS"\nother = external "Other"\nmail -> other "Asks"\n';
+
+for (const style of STYLES)
+  test(`an arrow between two elements outside the frame is as any other, in ${style}`, { tag: '@browsers' }, async ({ editor }) => {
+    await editor.open(OUTSIDE, { style });
+    await editor.hideCode();
+    await editor.enter('Shop');
+    await expect(editor.arrow('mail', 'bank')).toContainText('receipts');
+    await expect(editor.box('Other')).toHaveCount(0);
+    await expect(editor.status).toHaveText('Code and diagram change together.');
+    await editor.selectArrow('mail', 'bank');
+    const sentence = editor.panel.getByLabel('Sentence');
+    await expect(sentence).toHaveValue('Sends the receipts of the');
+    await editor.panel.getByRole('button', { name: 'Reverse' }).click();
+    await expect(editor.arrow('bank', 'mail')).toHaveCount(1);
+    expect(await editor.lines(/HTTPS/)).toEqual(['bank -> mail "Sends the receipts of the" "HTTPS"']);
+    await sentence.fill('Writes to the');
+    await sentence.press('Tab');
+    await expect(editor.arrow('bank', 'mail')).toContainText('Writes to the');
+    expect(await editor.lines(/HTTPS/)).toEqual(['bank -> mail "Writes to the" "HTTPS"']);
+    await editor.panel.getByRole('button', { name: 'Delete' }).click();
+    await expect(editor.arrow('bank', 'mail')).toHaveCount(0);
+    expect(await editor.lines(/HTTPS/)).toEqual([]);
+    // the two stay, linked to the shop
+    await expect(editor.box('Email')).toHaveCount(1);
+    await expect(editor.box('Payment')).toHaveCount(1);
+    // what is typed right after another change is in the step of that one
+    for (let i = 0; i < 3 && (await editor.text()) !== OUTSIDE; i++) await editor.undo();
+    expect(await editor.text()).toBe(OUTSIDE);
+    await expect(editor.arrow('mail', 'bank')).toContainText('receipts');
+  });
+
+test('an end of an arrow outside the frame goes to another element outside, or to one inside', async ({ editor }) => {
+  const text = OUTSIDE.replace('mail -> other "Asks"', 'shop.api -> other "Asks"');
+  await editor.open(text);
+  await editor.enter('Shop');
+  await editor.selectArrow('mail', 'bank');
+  await editor.panel.getByLabel(/^To/).selectOption({ label: 'Other' });
+  expect(await editor.lines(/HTTPS/)).toEqual(['mail -> other "Sends the receipts of the" "HTTPS"']);
+  await expect(editor.arrow('mail', 'other')).toHaveCount(1);
+  await editor.panel.getByLabel('From').selectOption({ label: 'Cache' });
+  expect(await editor.lines(/HTTPS/)).toEqual(['shop.cache -> other "Sends the receipts of the" "HTTPS"']);
+  for (let i = 0; i < 2 && (await editor.text()) !== text; i++) await editor.undo();
+  expect(await editor.text()).toBe(text);
+});
+
+// inside a container, what is outside may also be a part beside it or a queue, and no arrow between them shows there
+const BESIDE = `s = system "Shop" {
+  a = service "Api" {
+    k = component "Core"
+    m = component "Mail part"
+    k -> m "Calls"
+  }
+  b = service "Worker"
+  a.k -> b "Queues"
+}
+q = queue "Events"
+p = person "Client"
+e = external "Bank"
+f = external "Post"
+p -> s.a.k "Uses"
+s.a.k -> e "Asks"
+s.a.m -> f "Sends"
+s.a.m -> q "Publishes"
+e -> p "Writes to" "SMTP"
+`;
+
+test('an end outside only goes where the arrow still shows, by the lists and by dragging', { tag: '@browsers' }, async ({ editor }) => {
+  await editor.open(BESIDE);
+  await editor.hideCode();
+  await editor.enter('Shop');
+  await editor.enter('Api');
+  await editor.selectArrow('e', 'p');
+  for (const end of ['From', /^To/]) {
+    const list = editor.panel.getByLabel(end);
+    await expect(list.getByRole('option', { name: 'Post' })).toHaveCount(1);
+    await expect(list.getByRole('option', { name: 'Core' })).toHaveCount(1);
+    for (const name of ['Worker', 'Events']) await expect(list.getByRole('option', { name })).toHaveCount(0);
+  }
+  for (const name of ['Worker', 'Events']) {
+    const b = await editor.box(name).boundingBox();
+    expect(
+      await editor.drag(editor.drawing.locator('.handle[data-end=a]'), b.x + b.width / 2, b.y + b.height / 2, () =>
+        editor.toast.innerText(),
+      ),
+    ).toBe('A connection between these two elements does not show in “Api”.');
+    expect(await editor.text()).toBe(BESIDE);
+    await expect(editor.arrow('e', 'p')).toHaveCount(1);
+  }
+  await editor.panel.getByLabel('From').selectOption({ label: 'Post' });
+  await expect(editor.arrow('f', 'p')).toHaveCount(1);
+  // and from outside to inside
+  await editor.panel.getByLabel('From').selectOption({ label: 'Mail part' });
+  await expect(editor.arrow('s.a.m', 'p')).toHaveCount(1);
+  expect(await editor.lines(/SMTP/)).toEqual(['s.a.m -> p "Writes to" "SMTP"']);
+});
+
+test('at the level of a system, an end outside goes to a queue, and one of several joined goes alone', async ({ editor }) => {
+  const text = BESIDE.replace('e = external "Bank"', 'e = system "Bank" {\n  x = service "Desk"\n  y = service "Phone"\n}').replace(
+    'e -> p "Writes to" "SMTP"',
+    'e.x -> p "Writes to" "SMTP"\ne.y -> p "Calls"',
+  );
+  await editor.open(text);
+  await editor.enter('Shop');
+  await expect(editor.arrow('e', 'p')).toContainText('+1');
+  await editor.selectArrow('e', 'p');
+  await editor.panel.getByLabel(/^To/).selectOption({ label: 'Events' });
+  await expect(editor.arrow('e', 'q')).toHaveCount(1);
+  await expect(editor.arrow('e', 'p')).not.toContainText('+1');
+  expect(await editor.lines(/SMTP|Calls"$/)).toEqual(['k -> m "Calls"', 'e.x -> q "Writes to" "SMTP"', 'e.y -> p "Calls"']);
+});
+
+test('connecting two elements outside the frame shows the arrow and asks for its sentence', async ({ editor }) => {
+  await editor.open(BASE);
+  await editor.enter('Shop');
+  await editor.button('Connect').click();
+  await editor.box('Email').click({ position: { x: 10, y: 10 } });
+  await editor.box('Payment').click({ position: { x: 10, y: 10 } });
+  await editor.page.keyboard.type('Sends the receipts of the');
+  await editor.page.keyboard.press('Tab');
+  await expect(editor.arrow('mail', 'bank')).toContainText('receipts');
+  expect(await editor.lines(/^mail ->/)).toEqual(['mail -> bank "Sends the receipts of the"']);
+});
+
 const WHOLE = BASE + 'ai = ai "Model"\nshop -> ai "Asks for suggestions from the" "HTTPS"\n';
 
 for (const style of STYLES)

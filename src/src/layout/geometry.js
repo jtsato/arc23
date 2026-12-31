@@ -30,7 +30,8 @@
     // aligned with y and after all the others mentioned
     if (others.length)
       return [y, ...others].map(q => slotBeside(x, q, side, scene)).reduce((a, b) => alignedSpot(side, a, b));
-    const group = scene.edges.filter(e => (e.a === x.id && e.b === y.id) || (e.a === y.id && e.b === x.id)),
+    // the arrow between two outer boxes takes no room: it goes where there is some
+    const group = scene.edges.filter(e => !e.outer && ((e.a === x.id && e.b === y.id) || (e.a === y.id && e.b === x.id))),
       units = gapUnits(group),
       gv = group.length || !scene.horizontal ? (scene.verticalGap || 132) * units : 60,
       gh = group.length || scene.horizontal ? 196 * units : 84,
@@ -135,6 +136,8 @@
     items[i] = item;
     return first;
   }
+
+  const pathQueue = { empty: emptyQueue, push, pop };
 
   // how many times two lines cross
   function countCrossings(p, q) {
@@ -462,6 +465,7 @@
     BOX_WIDTH,
     BOX_HEIGHT,
     BORDER_ROOM,
+    pathQueue,
     frameMargins,
     titleBaseOf,
     slotBeside,

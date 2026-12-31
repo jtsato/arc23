@@ -91,6 +91,16 @@
       return rels.map(r => arrow(a, b, r));
     });
 
+  // Which connections between two boxes outside the frame a level can show, by the boxes that stand for their ends there.
+  // Both have to be on the level: that is for who asks
+  function outsideOf(model, level) {
+    const isTop = !!level && !level.includes('.'),
+      isPersonOrSystem = i => isPerson(model.nodes.get(i).kind) || ['system', 'external'].includes(model.nodes.get(i).kind),
+      // loose box: outside any system, but not a person, a system or external. What connects to it also shows
+      isLoose = i => isTop && !i.includes('.') && i !== level && !isPersonOrSystem(i);
+    return { isLoose, shows: (a, b) => isLoose(a) || isLoose(b) || (isPersonOrSystem(a) && isPersonOrSystem(b)) };
+  }
+
   function buildView(model, level) {
     const lift = id => {
       if (!level) return [id.split('.')[0], 0];
@@ -105,11 +115,9 @@
       edges = new Map(),
       whole = [];
     let lost = 0;
-    // loose box: outside any system, but not a person, a system or external. What connects to it also shows
-    const isTop = level && !level.includes('.'),
-      isLoose = i =>
-        isTop && !i.includes('.') && i !== level && !isPerson(model.nodes.get(i).kind) && !['system', 'external'].includes(model.nodes.get(i).kind),
-      looseLinks = [];
+    const { isLoose, shows } = outsideOf(model, level),
+      looseLinks = [],
+      outerLinks = [];
     for (const n of model.nodes.values()) {
       const parent = n.id.includes('.') ? n.id.slice(0, n.id.lastIndexOf('.')) : '';
       if (parent === level) nodes.set(n.id, { ...n, ext: 0 });
@@ -132,7 +140,7 @@
       }
       if (a[0] === b[0]) continue;
       if (a[1] && b[1]) {
-        if (isLoose(a[0]) || isLoose(b[0])) looseLinks.push([r, a, b]);
+        if (shows(a[0], b[0])) (isLoose(a[0]) || isLoose(b[0]) ? looseLinks : outerLinks).push([r, a, b]);
         continue;
       }
       for (const x of [a, b]) if (!nodes.has(x[0])) nodes.set(x[0], { ...model.nodes.get(x[0]), ext: 1 });
@@ -161,12 +169,17 @@
           }
     }
     for (const [r, a, b] of looseLinks) if (nodes.has(a[0]) && nodes.has(b[0])) add(r, a, b, edges);
+    // Between two people or systems outside the frame that are here for another reason: it brings none, and moves none.
+    // These arrows are apart from the others, since the boxes are placed without them
+    const outerEdges = new Map();
+    for (const [r, a, b] of outerLinks) if (nodes.has(a[0]) && nodes.has(b[0])) add(r, a, b, outerEdges);
     for (const [r, o] of whole) add(r, [r.a === level ? level : o], [r.b === level ? level : o], wholeEdges);
     const landscape = !level && isLandscape(model),
       visible = arrowsOf(edges);
     if (landscape) markOutside([...nodes.values()], visible);
     const found = [...nodes.values()],
       toWhole = arrowsOf(wholeEdges),
+      outer = arrowsOf(outerEdges),
       apart = { edges: apartOf(edges), wholeEdges: apartOf(wholeEdges) };
     // Nothing inside: the box itself is in the middle, as it is from outside, and what is linked to it is linked to a box
     // as any other. There is no frame before the first box inside
@@ -176,11 +189,12 @@
         nodes: [{ ...model.nodes.get(level), ext: 0 }, ...found],
         edges: [...toWhole, ...visible],
         wholeEdges: [],
+        outerEdges: outer,
         apart: { edges: [...apart.wholeEdges, ...apart.edges], wholeEdges: [] },
         lost,
         wholeOnly: [],
       };
-    return { landscape, nodes: found, edges: visible, wholeEdges: toWhole, apart, lost, wholeOnly: [...wholeOnly.values()] };
+    return { landscape, nodes: found, edges: visible, wholeEdges: toWhole, outerEdges: outer, apart, lost, wholeOnly: [...wholeOnly.values()] };
   }
 
   // Opposite directions share the available space on the same two boxes.
@@ -194,5 +208,5 @@
     return [...groups.values()];
   }
 
-  Object.assign(Arc23, { parallelGroups, buildView, isLandscape, landscapeHints, frameOwner });
+  Object.assign(Arc23, { parallelGroups, outsideOf, buildView, isLandscape, landscapeHints, frameOwner });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

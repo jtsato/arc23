@@ -67,7 +67,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `any-box` | Opening any box with a double click or `Enter`, even with nothing inside |
 | `automatic-place` | Dragging a neighbor of an empty box back to its automatic place, with the text and the drawing as before |
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
-| `arrows` | Connecting, reversing, moving an end, connection to the whole system |
+| `arrows` | Connecting, reversing, moving an end, connection to the whole system, and arrows between two elements outside the frame |
 | `joined-arrows` | One arrow for the connections from inside a box, and its panel |
 | `box-names` | A new box whose title would take the name of another |
 | `center` | The drawing in the middle after each change, Clear positions and what it says, and the zoom menu |

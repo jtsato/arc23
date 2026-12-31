@@ -1,6 +1,6 @@
 // Connections: creating, changing an end and detailing.
 (Arc23 => {
-  const { editor } = Arc23;
+  const { editor, outsideOf } = Arc23;
 
   const {
     state,
@@ -90,8 +90,9 @@
     if (!other) return box.ext ? null : { type: 'info', text: () => t('msg.alreadyInside', { box: box.title, level }) };
     return other.id === id
       ? { type: 'warning', text: () => t('msg.twoBoxes') }
-      : state.level && box.ext && other.ext
-        ? { type: 'warning', text: () => t('msg.stayInside', { level }) }
+      : // an arrow that is already between two outer boxes may go to another one, if the level still shows it there
+        state.level && box.ext && other.ext && !(arrow.outer && outsideOf(state.model, state.level).shows(box.id, other.id))
+        ? { type: 'warning', text: () => t(arrow.outer ? 'msg.notShown' : 'msg.stayInside', { level }) }
         : null;
   };
 

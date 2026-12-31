@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 97
+
+- Inside a system, a connection between two people or systems outside its frame shows when both are already there. Its arrow goes around the elements and, when possible, around the frame
+- An arrow between two elements outside the frame can be selected, edited, reversed, deleted and moved to another outside element
+
 ## 96
 
 - The legend of C4 Classic shows small color squares with the name beside, like the one of C4 Model, on screen, in the images and in the copy to Excalidraw. The copy to draw.io stays the same

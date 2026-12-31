@@ -32,7 +32,7 @@ The test of a thing is in the file with the name of its folder in `src/`. When a
 | --- | --- |
 | `dsl` | Reading a model: its words, its errors, and the names of the boxes in their blocks |
 | `dsl-edit-model`, `dsl-metadata`, `dsl-format` | Moving, copying and pasting in the text; metadata; and tidying the text |
-| `layout`, `layout-arrows`, `layout-joined`, `layout-frame`, `layout-landscape`, `layout-sides` | The place of the boxes, the paths of the arrows, the connections joined in one arrow, the frame with its title, the frame of the company, and the outer boxes of one side |
+| `layout`, `layout-arrows`, `layout-joined`, `layout-frame`, `layout-landscape`, `layout-sides`, `layout-outer-arrows` | The place of the boxes, the paths of the arrows, the connections joined in one arrow, the frame with its title, the frame of the company, the outer boxes of one side, and the arrows between outer boxes |
 | `notations`, `notations-c4`, `notations-sketch` | What holds for every style, with `colors.js` and a new style; and each style, with its legend |
 | `clouds`, `clouds-equivalences` | The types of each cloud and a new cloud; and Change cloud, with `clouds.js` |
 | `icons`, `exports`, `locales`, `examples` | Each one, its folder |
@@ -95,6 +95,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `layout/order`, `layout/hints`, `layout/loose` | Layers and order of the boxes, position hints and the boxes with no connection |
 | `layout/sides` | The outer boxes that share a side of the frame: together in its middle, unless the drawing gets worse |
 | `layout/arrows`, `layout/frame-arrows`, `layout/texts`, `layout/frame` | Paths of the arrows between boxes and to the frame, texts of the arrows, and lines and place of the title of the frame |
+| `layout/outer-arrows` | The arrows between two people or systems outside the frame: over the finished drawing, around the boxes, the texts and the frame |
 | `notations/sketch/style`, `notations/c4/style`, `notations/c4-classic/style` | Each style: all that is its own, and its drawing. C4 Classic starts from C4 and changes its name, its colors and what is in its legend. The fields are in [A style](#a-style) |
 | `notations/shapes`, `notations/c4-names`, `notations/palette`, `notations/legend` | What the styles share: shapes, names of the boxes in C4, the colors of `colors.js` and how a legend is drawn |
 | `clouds/aws`, `clouds/azure`, `clouds/gcp` | Each cloud: its names, its place in the lists, its toolbar and its types. The fields are in [A cloud](#a-cloud) |

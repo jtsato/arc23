@@ -396,6 +396,7 @@
     'msg.alreadyInside': '“{box}” is already inside “{level}”.',
     'msg.twoBoxes': 'An arrow needs two different elements.',
     'msg.stayInside': 'One end must stay inside “{level}”.',
+    'msg.notShown': 'A connection between these two elements does not show in “{level}”.',
     'msg.nowStarts': 'The arrow now starts at “{title}”. {undo}',
     'msg.nowPoints': 'The arrow now points to “{title}”. {undo}',
     'msg.nowDetailed': 'The connection “{a}” → “{b}” is now “{c}” → “{d}”. {undo}',

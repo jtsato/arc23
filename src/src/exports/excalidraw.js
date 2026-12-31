@@ -231,9 +231,10 @@
     const elbowPath = e => {
       const { elbow } = e,
         [a, z] = [elbow[0], elbow.at(-1)];
-      // to the frame, it may leave by one side and arrive by another, and the path of Excalidraw is not sure. A text that
-      // left the border of the frame has a spot on elbow, and does not follow the arrow
-      if (elbow.length < 4 || elbow.length % 2 || e.whole || e.moved) return [elbow, elbow.length > 3];
+      // between two outer boxes, the turn halfway could go through the frame. To the frame, it may leave by one side and
+      // arrive by another, and the path of Excalidraw is not sure. A text that left the border of the frame has a spot on
+      // elbow, and does not follow the arrow
+      if (elbow.length < 4 || elbow.length % 2 || e.whole || e.outer || e.moved) return [elbow, elbow.length > 3];
       // the axis along which it leaves a box and arrives at the other
       const k = a[1] === elbow[1][1] ? 0 : 1,
         turnAt = v => (k ? [a, [a[0], v], [z[0], v], z] : [a, [v, a[1]], [v, z[1]], z]),
