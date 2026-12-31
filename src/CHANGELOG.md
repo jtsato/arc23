@@ -5,6 +5,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 ## 99
 
 - On the Overview, drag a system out of the frame of the company with `Ctrl` (`Command` on a Mac), and it becomes external, with its contents and connections. The screen says so before the drop, and one undo brings it back
+- New icons in the top bar for **Code only**, **Side by side** and **Diagram only**, and a house for the Overview
 
 ## 98
 

@@ -409,7 +409,7 @@
     delete $('title').dataset.i18n;
     $('title').textContent = state.model.title || t('bar.untitled');
     const diagramName = state.model.title || t('bar.untitled'),
-      diagramIcon = lineIcon('page-with-boxes', 1.6),
+      diagramIcon = lineIcon('house', 1.6),
       parent = id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
       siblings = state.level ? [...state.model.nodes.values()].filter(n => parent(n.id) === parent(state.level) && n.kids > 0) : [],
       steps = ['', ...path.map((_, i) => path.slice(0, i + 1).join('.'))];
