@@ -265,7 +265,8 @@ const MESSAGE_TYPES = {
   error: `msg.notSaved msg.blocked msg.noDownloads msg.downloadFailed msg.unreadableFile msg.imageFailed msg.cannotPaste
     msg.cannotPlace msg.cannotMove`,
   warning: `msg.errorNote msg.fixLine msg.otherTab msg.twoBoxes msg.stayInside msg.componentInside msg.noBoxesInClipboard
-    msg.positionNameConflict msg.declined msg.notFormatted drop.peopleOutside drop.outsideFrame drop.componentInside`,
+    msg.positionNameConflict msg.declined msg.notFormatted drop.peopleOutside drop.outsideFrame drop.componentInside
+    msg.keyMissing msg.keyWaits`,
   tip: `msg.selectFirst msg.clickUsed msg.nowClickUsed msg.clickSource msg.nameBox msg.completeSentence msg.inOverview
     drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.enters drop.withLinks drop.place drop.stays`,
   info: 'msg.noArrangement msg.alreadyArranged msg.alreadyInside msg.nothingInside msg.nothingToSave change.nothing linked.none',

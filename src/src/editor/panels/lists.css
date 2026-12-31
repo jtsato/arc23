@@ -237,6 +237,12 @@ dialog button {
 #canvas:has(#types:not([hidden])) #notice {
   z-index: 2;
 }
+/* nor the button that goes up, which is beside the toolbar that stands; and the panel of Change cloud does the same */
+@media (min-width: 861px) {
+  #canvas:has(#up-level:not([hidden])) :is(#notice, #change-cloud) {
+    --clear: calc(var(--edge) + var(--group) + var(--button) + 2 * var(--gap));
+  }
+}
 /* each panel with the space beside it */
 main:has(#panel:not([hidden])) #notice {
   --panels: 284px;

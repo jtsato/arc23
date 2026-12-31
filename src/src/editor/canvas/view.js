@@ -1,6 +1,6 @@
 // What is on screen: zoom, position, the drawing of the level and its legend.
 (Arc23 => {
-  const { editor, warningDetails, isPerson, STYLE_LIST, styleOf, legendItems, legendIconSvg, escapeXml, interfaceIcon, lineIcon, composer, paint } = Arc23;
+  const { editor, warningDetails, isPerson, STYLE_LIST, styleOf, legendItems, legendIconSvg, escapeXml, interfaceIcon, lineIcon, composer, paint, BOX_WIDTH, BOX_HEIGHT } = Arc23;
   const { state, $, drawing, isNarrow, THEME_ICONS, DIRECTION_ICONS, kindLabel, kindIcon, t, coreText, onLanguage, readSaved, save } =
     editor;
 
@@ -388,8 +388,46 @@
       const items = siblings.map(n => `<button type="button" role="menuitemradio" tabindex="-1" data-sibling="${escapeXml(n.id)}" aria-checked="${n.id === p}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}</span></button>`).join('');
       return `<span class="level-current">${trigger}<button type="button" class="level-more" aria-label="${escapeXml(t('bar.siblings'))}" aria-haspopup="menu" aria-expanded="false" aria-controls="level-menu">${interfaceIcon('chevron')}</button><span id="level-menu" class="float" role="menu" aria-label="${escapeXml(t('bar.siblings'))}" hidden>${items}</span></span>`;
     }).join('<i aria-hidden="true">/</i>');
+    // the button that goes up. On the Overview there is nowhere to go, and it does not take the focus with it
+    const up = $('up-level');
+    if (!state.level && document.activeElement === up) editor.setLevelByKeys(true);
+    up.hidden = !state.level;
     fitBar();
   }
+
+  // The button that goes up lies over the drawing, at the right of the toolbar that stands. Only where it would cover a box,
+  // a fitted drawing starts after it: at its right or below it, where it shows larger
+  const clearOfUp = () => {
+    const button = $('up-level');
+    if (button.hidden || isNarrow()) return;
+    const { scene } = state,
+      [left, top, bottom] = scene.margins,
+      room = 4,
+      right = button.offsetLeft + button.offsetWidth + room,
+      under = button.offsetTop + button.offsetHeight + room,
+      areas = scene.nodes.map(n => [n.x, n.y, BOX_WIDTH, BOX_HEIGHT]),
+      fitted = withPanel => frameView(scene.fitArea, withPanel);
+    const covers = [false, true].some(withPanel => {
+      const [x, y, w] = fitted(withPanel),
+        k = drawing.clientWidth / w;
+      return areas.some(
+        a =>
+          (a[0] - x) * k < right &&
+          (a[0] + a[2] - x) * k > button.offsetLeft - room &&
+          (a[1] - y) * k < under &&
+          (a[1] + a[3] - y) * k > button.offsetTop - room,
+      );
+    });
+    if (!covers) return;
+    const [aside, below] = [
+      [Math.max(left, right), top, bottom],
+      [left, Math.max(top, under), bottom],
+    ].map(margins => {
+      scene.margins = margins;
+      return { margins, width: fitted(false)[2] };
+    });
+    scene.margins = (aside.width <= below.width ? aside : below).margins;
+  };
 
   function build() {
     // a slide ends here: whoever draws again keeps state.view, which would be a point of the way
@@ -427,6 +465,7 @@
     state.scene.content = state.scene.bounds;
     state.scene.fitArea = withMargin(state.scene.bounds, state.scene.margin);
     state.scene.margins = [left, top, bottom];
+    clearOfUp();
     // the area it was made for
     state.scene.size = [width, height];
     // and the part of it that is free for the drawing

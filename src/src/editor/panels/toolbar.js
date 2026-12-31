@@ -172,6 +172,9 @@
     $('tip').hidden = true;
   };
 
+  // the right of a button, or of the one that goes up, which is beside Select
+  const besideOf = b => (b.dataset.tool === 'select' && !$('up-level').hidden ? $('up-level') : b).getBoundingClientRect().right;
+
   const showTip = b => {
     const tip = $('tip');
     // the list of types opens where the tip of its button would be
@@ -186,7 +189,7 @@
       origin = $('canvas').getBoundingClientRect(),
       r = b.getBoundingClientRect(),
       inside = (v, room) => Math.max(4, Math.min(v, room - 4));
-    const left = lying ? r.x + r.width / 2 - origin.x - tip.offsetWidth / 2 : r.right - origin.x + 8,
+    const left = lying ? r.x + r.width / 2 - origin.x - tip.offsetWidth / 2 : besideOf(b) - origin.x + 8,
       under = r.bottom - origin.y + 8,
       // over a row with no room under it, as the tip may not cover the other buttons
       over = row && under + tip.offsetHeight > origin.height - 4;
@@ -484,6 +487,46 @@
   $('toolbar').addEventListener('click', useTool);
 
   $('types-list').addEventListener('click', useTool);
+
+  // The button that goes up one level does it at the first click, whatever is selected or open; Esc ends one thing at a time.
+  // The focus goes to the box left, as with Esc
+  const upLevel = $('up-level');
+  // a field being typed keeps the focus until the click, which finishes it
+  upLevel.addEventListener('mousedown', e => editor.inPanel() && e.preventDefault());
+  // The second click or tap of a quick pair may come when the button has already left: what is in its place now, as More types
+  // or a box, does not take it. "leaving" is when and where the button was pressed, and "second" is that press, up to its click
+  const PAIR_MS = 500;
+  let leaving = null,
+    second = false;
+  const swallow = e => {
+    if (e.type === 'pointerdown') {
+      const { x, y, right, bottom } = leaving?.area ?? {};
+      second = !!leaving && e.timeStamp - leaving.time < PAIR_MS && e.clientX >= x && e.clientX <= right && e.clientY >= y && e.clientY <= bottom;
+      leaving = null;
+    }
+    if (!second) return;
+    // the click of a key has no count, and is not of the pair
+    if (e.type === 'click') {
+      if (!e.detail) return;
+      second = false;
+    }
+    if (upLevel.contains(e.target)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  for (const type of ['pointerdown', 'mousedown', 'click']) addEventListener(type, swallow, true);
+  // that press, with the button still there, does not take the focus from the box that the first one is going to
+  upLevel.addEventListener('pointerdown', () => second && editor.setLevelByKeys(true));
+  upLevel.addEventListener('click', e => {
+    // on the way to the Overview, the second click only arrives
+    if (!state.level) return;
+    if (e.detail) leaving = { time: e.timeStamp, area: upLevel.getBoundingClientRect() };
+    const refused = editor.finishPanel();
+    toggleTypes(false);
+    editor.setLevelByKeys(true);
+    editor.goUp();
+    if (refused) toast('warning', refused);
+  });
 
   onLanguage(() => {
     hideTip();

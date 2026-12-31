@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 86
+
+- A button beside **Select** goes up one level, with one click. It closes the properties and keeps what was typed
+
 ## 85
 
 - **Properties** lists the types of the cloud chosen in the toolbar first, in the same order as **More types**. Changing the cloud keeps the type of the box and what is being typed

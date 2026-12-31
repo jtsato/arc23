@@ -590,6 +590,35 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (!group || confirmMetadata(group)) leavePanel();
   }
 
+  // For whoever closes the panel to go somewhere else: finishes the field being typed. A key that cannot be written, or that
+  // is missing, waits in its box. Gives the message that says so, or null
+  function finishPanel() {
+    const panel = $('panel'),
+      key = !panel.hidden && panel.querySelector('.metadata-key'),
+      typing = document.activeElement === key;
+    if (!panel.hidden && hasFocus()) document.activeElement.blur();
+    const group = key && key.closest('.metadata-edit');
+    if (!group?.isConnected || state.errorLine) return null;
+    const fresh = group.hasAttribute('data-new'),
+      id = boxOf(group);
+    if (fresh && !key.value.trim() && valuesOf(group).some(v => v.trim())) {
+      keepDraft(group);
+      // or it would be thrown away, as a row left empty
+      group.remove();
+    } else if (typing || fresh || draftsOf(id).has(group.dataset.key)) renamedKey(key);
+    // the next time, the box opens the key that waits
+    metadataBox = null;
+    const waiting = draftsOf(id).get(group.dataset.key),
+      problem = waiting && keyProblem(id, group.dataset.key, waiting.typed),
+      title = state.model.nodes.get(id)?.title;
+    if (!problem) return null;
+    return () => {
+      if (!waiting.typed.trim()) return t('msg.keyMissing', { title });
+      const m = coreText(problem);
+      return t('msg.keyWaits', { problem: m[0].toUpperCase() + m.slice(1), title });
+    };
+  }
+
   // the field goes back to what it had, in the text and in the drawing, with the undo steps as they were
   function cancelPanel(field) {
     const group = field.closest('.metadata-edit'), before = entry?.before;
@@ -769,5 +798,5 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (state.selection) renderPanel();
   });
 
-  Object.assign(editor, { renderPanel, orderKinds, inPanel });
+  Object.assign(editor, { renderPanel, orderKinds, inPanel, finishPanel });
 })(globalThis.Arc23);

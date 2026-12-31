@@ -108,6 +108,20 @@
   overflow: auto;
   scrollbar-width: none;
 }
+/* up one level: on the line of Select, at the right of the toolbar */
+#up-level {
+  display: grid;
+  place-items: center;
+  left: calc(var(--edge) + var(--group) + var(--gap));
+  top: calc(var(--edge) + var(--pad));
+  width: var(--button);
+  height: var(--button);
+  padding: 0;
+}
+/* until the release, the pointer finds what is under it, as the box where a connection ends */
+#canvas:has(#notice.through) #up-level {
+  pointer-events: none;
+}
 /* too low for the toolbar with undo and redo below it (fitToolbar says so): they go to the row of the legend */
 #canvas:has(#tools.low) {
   --undo-room: calc(2 * var(--button) + 2 * var(--pad) + var(--gap));
@@ -289,6 +303,14 @@
     right: var(--edge);
     top: var(--edge);
     flex-direction: row;
+  }
+  /* it covers nothing of the drawing: the toolbar ends before it */
+  #canvas:has(#up-level:not([hidden])) #toolbar {
+    right: calc(var(--edge) + var(--button) + var(--gap));
+  }
+  #up-level {
+    left: auto;
+    right: var(--edge);
   }
   #toolbar hr {
     border: 0;

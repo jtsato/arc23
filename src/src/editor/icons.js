@@ -14,6 +14,7 @@
     'boxes-filled': '<rect x="8" y="3" width="8" height="6" rx="1" fill="currentColor"/><rect x="2.5" y="15" width="8" height="6" rx="1" fill="currentColor"/><rect x="13.5" y="15" width="8" height="6" rx="1" fill="currentColor"/><path d="M12 9v3M6.5 15v-3h11v3"/>',
     'lines-indented': '<path d="M4 5.5h16M9 10h11M9 14.5h8M4 19h16"/>',
     'arrow-back': '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>',
+    'arrow-up': '<path d="M12 19V5M6 11l6-6 6 6"/>',
     'arrow-forward': '<path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/>',
     minus: '<path d="M5 12h14"/>',
     cross: '<path d="M6 6l12 12M18 6L6 18"/>',
