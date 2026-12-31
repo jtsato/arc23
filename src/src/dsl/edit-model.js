@@ -104,6 +104,14 @@
     ].join('\n');
   }
 
+  // new values for a key, there or not
+  const putMetadata = (src, id, key, values) =>
+    (parse(src).nodes.get(id).metadataBlock?.lines.has(key) ? setMetadata : addMetadata)(src, id, key, values);
+
+  // The same change in each of these boxes, or in only one. Each finds its lines in the text that the one before left, as a
+  // box may be inside another. With an error in one of them, no text comes back
+  const inEach = change => (src, ids, ...rest) => [ids].flat().reduce((text, id) => change(text, id, ...rest), src);
+
   // ---------- how deep a box may go: a system, a container and a component (decision 5). A component takes no new box
   // inside. The parser reads deeper ones, of older models, and what they already have stays
   const DEEPEST = 3,
@@ -566,5 +574,5 @@
     return pasteBoxes(src, copyBoxes(src, ids), inside.length === 1 ? inside[0] : '', owners);
   }
 
-  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, duplicatesTooDeep, moveBox, copyBoxes, pasteBoxes, duplicateBoxes, addBlock, removeEmptyBlock, addMetadata, setMetadata, renameMetadata, moveMetadata });
+  Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, duplicatesTooDeep, moveBox, copyBoxes, pasteBoxes, duplicateBoxes, addBlock, removeEmptyBlock, addMetadata: inEach(addMetadata), setMetadata: inEach(setMetadata), putMetadata: inEach(putMetadata), renameMetadata: inEach(renameMetadata), moveMetadata: inEach(moveMetadata) });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

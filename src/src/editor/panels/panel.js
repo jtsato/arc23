@@ -1,6 +1,6 @@
 // The properties panel of the selected box or arrow.
 (Arc23 => {
-  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, interfaceIcon, parse, copyBoxes, addMetadata, setMetadata, renameMetadata, moveMetadata } = Arc23;
+  const { editor, CLOUD_LIST, PRODUCTS, escapeXml, interfaceIcon, parse, copyBoxes, addMetadata, setMetadata, putMetadata, renameMetadata, moveMetadata } = Arc23;
 
   const {
     state,
@@ -66,38 +66,68 @@
   const listOf = v => [v].flat();
   let metadataBox = null, openKey = null, newMetadata = false, renderedSelection = null, renderingPanel = false;
 
-  // A key that cannot be written waits here, by box and by the key it was in the text ('' for a new one), until it is
+  // The section is of one box or of all the selected ones. "box" is the path of the only one, or all of them with commas
+  const idsOf = box => box.split(','),
+    nodesOf = box => idsOf(box).map(id => state.model.nodes.get(id)).filter(Boolean);
+
+  // The keys of these boxes: the ones of the first, and then the ones that only the others have. "count" is in how many of
+  // them the key is, and "mixed" says that they do not have the same values for it
+  function entriesOf(box) {
+    const entries = new Map();
+    for (const n of nodesOf(box))
+      for (const [key, value] of Object.entries(n.metadata ?? {})) {
+        const values = listOf(value), entry = entries.get(key);
+        if (!entry) entries.set(key, { values, count: 1, mixed: false });
+        else {
+          entry.count++;
+          if (values.length !== entry.values.length || values.some((v, i) => v !== entry.values[i])) entry.mixed = true;
+        }
+      }
+    return entries;
+  }
+
+  // A key that cannot be written waits here, by box, or by the set of them in any order, and by the key it was in the text ('' for a new one), until it is
   // corrected or deleted, or another drawing opens. "fixed" is the last key written in another way than it was typed
   const drafts = new Map();
   let draftsDrawing = null, fixed = null;
 
   const titlesOf = nodes => new Map([...nodes.values()].map(n => [n.id, n.title]));
 
-  function draftsOf(id) {
-    const { nodes } = state.model, n = nodes.get(id);
-    if (!drafts.has(id) && n) {
-      // The box has another path since then: it, or a box around it, was moved or renamed. The end of the path says which
+  const setOf = box => idsOf(box).sort().join(',');
+
+  function draftsOf(box) {
+    const { nodes } = state.model, set = setOf(box), ids = idsOf(box), here = ids.every(id => nodes.has(id));
+    if (!drafts.has(set) && here) {
+      // A box has another path since then: it, or a box around it, was moved or renamed. The end of the path says which
       // one it was. With two that match as well, none takes what waits in another
       const same = (p, q) => {
           const [u, v] = [p, q].map(x => x.split('.').reverse()), i = u.findIndex((name, k) => name !== v[k]);
           return i < 0 ? u.length : i;
         },
-        from = [...drafts].filter(([old, { keys, known, title }]) => {
-          if (!keys.size || nodes.has(old) || known.has(id) || title !== n.title) return false;
+        follows = (old, id, { known, titles }) => {
+          const { title } = nodes.get(id);
+          if (nodes.has(old) || known.has(id) || titles.get(old) !== title) return false;
           const match = same(old, id);
           return ![...nodes.values()].some(x => x.id !== id && x.title === title && !known.has(x.id) && same(old, x.id) >= match)
             && ![...known].some(([x, name]) => x !== old && name === title && !nodes.has(x) && same(x, id) >= match);
+        },
+        from = [...drafts].filter(([was, draft]) => {
+          const before = idsOf(was), gone = before.filter(old => !ids.includes(old)), came = ids.filter(id => !before.includes(id));
+          if (!draft.keys.size || gone.length !== came.length) return false;
+          const pairs = came.map(id => gone.filter(old => follows(old, id, draft)));
+          return pairs.every(p => p.length === 1) && new Set(pairs.flat()).size === came.length;
         });
       if (from.length === 1) {
-        const [[old, draft]] = from;
-        drafts.set(id, { ...draft, known: titlesOf(nodes) });
-        drafts.delete(old);
+        const [[was, draft]] = from;
+        drafts.set(set, { ...draft, known: titlesOf(nodes) });
+        drafts.delete(was);
       }
     }
-    const kept = drafts.get(id);
-    if (kept && n) {
-      kept.title = n.title;
-      for (const key of kept.keys.keys()) if (key && n.metadata?.[key] === undefined) kept.keys.delete(key);
+    const kept = drafts.get(set);
+    if (kept && here) {
+      const entries = entriesOf(box);
+      kept.titles = new Map(ids.map(id => [id, nodes.get(id).title]));
+      for (const key of kept.keys.keys()) if (key && !entries.has(key)) kept.keys.delete(key);
     }
     return kept?.keys ?? new Map();
   }
@@ -107,43 +137,47 @@
     dropDraft = group => draftsOf(boxOf(group)).delete(group.dataset.key);
 
   function keepDraft(group) {
-    const id = boxOf(group), keys = draftsOf(id);
+    const box = boxOf(group), keys = draftsOf(box);
     keys.set(group.dataset.key, { typed: group.querySelector('.metadata-key').value, values: valuesOf(group) });
-    drafts.set(id, { title: state.model.nodes.get(id)?.title, known: titlesOf(state.model.nodes), keys });
+    drafts.set(setOf(box), { titles: new Map(nodesOf(box).map(n => [n.id, n.title])), known: titlesOf(state.model.nodes), keys });
   }
 
   // the key as the language takes it: no accents, and _ for the spaces
   const cleanKey = typed => typed.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_');
 
   // why the text cannot have this key in the place of the old one, or null
-  function keyProblem(id, old, typed) {
+  function keyProblem(box, old, typed) {
     const name = cleanKey(typed);
     if (name === old && old) return null;
     if (!/^[A-Za-z]\w*$/.test(name)) return { key: 'error.metadataKey', values: { name: typed.trim() } };
-    const at = state.model.nodes.get(id)?.metadataBlock?.lines.get(name);
+    const at = nodesOf(box).map(n => n.metadataBlock?.lines.get(name)).find(line => line !== undefined);
     return at === undefined ? null : { key: 'error.metadataKeyTwice', values: { name, line: at + 1 } };
   }
 
   // what is said beside a key
-  function noteOf(id, key) {
-    const draft = draftsOf(id).get(key), problem = draft && keyProblem(id, key, draft.typed);
+  function noteOf(box, key) {
+    const draft = draftsOf(box).get(key), problem = draft && keyProblem(box, key, draft.typed);
     if (problem) {
       const m = coreText(problem);
       return { error: true, text: m[0].toUpperCase() + m.slice(1) + '.' };
     }
-    return { error: false, text: fixed?.id === id && fixed.key === key ? t('panel.metadataKeyFixed', { name: key }) : '' };
+    if (fixed?.box === box && fixed.key === key) return { error: false, text: t('panel.metadataKeyFixed', { name: key }) };
+    const entry = entriesOf(box).get(key), total = idsOf(box).length,
+      some = !!entry && !entry.mixed && entry.count < total;
+    return { error: false, some, text: some ? t('panel.metadataSome', { n: entry.count, total }) : '' };
   }
 
-  const noteHtml = ({ error, text }, id) =>
-    `<p class="metadata-note${error ? ' error' : ''}" id="${id}" role="status">${escapeXml(text)}</p>`;
+  const noteHtml = ({ error, some, text }, id) =>
+    `<p class="metadata-note${error ? ' error' : some ? ' some' : ''}" id="${id}" role="status">${escapeXml(text)}</p>`;
 
   // The note takes room. While a button is pressed it waits, or what is under the pointer would leave before the click
   let pressing = false, waitingNote = null;
   function showNote(group) {
     if (pressing) { waitingNote = group; return; }
     if (!group.isConnected) return;
-    const { error, text } = noteOf(boxOf(group), group.dataset.key), note = group.querySelector('.metadata-note');
+    const { error, some, text } = noteOf(boxOf(group), group.dataset.key), note = group.querySelector('.metadata-note');
     note.classList.toggle('error', error);
+    note.classList.toggle('some', !!some);
     if (note.textContent !== text) note.textContent = text;
     group.querySelector('.metadata-key').setAttribute('aria-invalid', error);
     // the row of a key has its own bin, and a new key has no row yet
@@ -171,15 +205,15 @@
   }
   $('panel').addEventListener('pointerdown', () => {
     pressing = true;
-    if (fixed) fixed.seen = !!$('panel').querySelector('.metadata-note:not(.error):not(:empty)');
+    if (fixed) fixed.seen = !!$('panel').querySelector('.metadata-note:not(.error, .some, :empty)');
     // the click comes right after the button goes up; with touch, all of it comes after the finger leaves
     const once = { capture: true, once: true };
     addEventListener('mouseup', () => setTimeout(released), once);
     addEventListener('pointerup', e => setTimeout(released, e.pointerType === 'mouse' ? 0 : 400), once);
     addEventListener('pointercancel', released, once);
   }, true);
-  function metadataValues(key, values) {
-    return values.map((v, i) => `<div class="metadata-value-line"><input class="metadata-value" value="${escapeXml(v)}" autocomplete="off" spellcheck="false" data-i="${i}" aria-label="${escapeXml(t('panel.itemValue', { name: key, n: i + 1 }))}">${values.length > 1 ? `<button type="button" data-action="metadata-value-delete" data-i="${i}" aria-label="${escapeXml(t('panel.metadataValueDelete', { name: key, value: v }))}">×</button>` : ''}</div>`).join('');
+  function metadataValues(key, values, mixed) {
+    return values.map((v, i) => `<div class="metadata-value-line"><input class="metadata-value" value="${escapeXml(v)}"${mixed ? ` placeholder="${escapeXml(t('panel.metadataSeveral'))}"` : ''} autocomplete="off" spellcheck="false" data-i="${i}" aria-label="${escapeXml(t('panel.itemValue', { name: key, n: i + 1 }))}">${values.length > 1 ? `<button type="button" data-action="metadata-value-delete" data-i="${i}" aria-label="${escapeXml(t('panel.metadataValueDelete', { name: key, value: v }))}">×</button>` : ''}</div>`).join('');
   }
 
   // the same bin as in the recent drawings
@@ -199,47 +233,58 @@
     toolName = (text, name, value) => t(text, { name: name.trim() || value });
 
   // it opens with a click on its text or on the pencil
-  function rowLine(key, name, value, expanded, noteId) {
+  function rowLine(key, name, value, expanded, noteId, mixed) {
     const does = action => ` data-action="${action}" data-key="${escapeXml(key)}"${action === 'metadata-open' ? ` aria-expanded="${expanded}"` : ''}`,
       // a new key that waits is not in the text yet, and has no place to change
       tools = ROW_TOOLS.filter(([, action]) => key || !isMove(action)).map(([className, action, icon, text]) => {
         const label = escapeXml(toolName(text, name, value));
         return `<button type="button" class="metadata-tool ${className}"${does(action)} aria-label="${label}" title="${label}">${interfaceIcon(icon)}</button>`;
       });
-    return `<div class="metadata-line"><button type="button" class="metadata-summary"${does('metadata-open')} aria-label="${escapeXml(name + ': ' + value)}"${noteId ? ` aria-describedby="${noteId}"` : ''}><span>${escapeXml(name)}</span><span>${escapeXml(value)}</span></button>${tools.join('')}</div>`;
+    return `<div class="metadata-line"><button type="button" class="metadata-summary"${does('metadata-open')} aria-label="${escapeXml(name + ': ' + value)}"${noteId ? ` aria-describedby="${noteId}"` : ''}><span>${escapeXml(name)}</span><span${mixed ? ' class="several"' : ''}>${escapeXml(value)}</span></button>${tools.join('')}</div>`;
   }
 
-  // The first key does not go up, nor the last one down. Not with "disabled", which would lose the focus of who got there
+  // The first key does not go up, nor the last one down, and with other keys, or another order, in one of the boxes none
+  // moves. Not with "disabled", which would lose the focus of who got there
   function markEnds() {
+    const section = $('panel').querySelector('.metadata');
+    if (!section) return;
+    const orders = nodesOf(section.dataset.box).map(n => Object.keys(n.metadata ?? {}).join()),
+      still = orders.some(order => order !== orders[0]);
     for (const [name, end] of [['up', 0], ['down', -1]]) {
-      const all = [...$('panel').querySelectorAll('.metadata-' + name)];
-      for (const button of all) button.setAttribute('aria-disabled', button === all.at(end));
+      const all = [...section.querySelectorAll('.metadata-' + name)];
+      for (const button of all) {
+        button.setAttribute('aria-disabled', still || button === all.at(end));
+        button.title = still ? t('panel.metadataOrder') : button.getAttribute('aria-label');
+      }
     }
   }
 
-  function metadataSection(n, draftValues) {
-    const waiting = draftsOf(n.id), fresh = waiting.get('');
+  function metadataSection(box, draftValues) {
+    const waiting = draftsOf(box), fresh = waiting.get('');
     const button = (action, text, more = '') => `<button type="button" data-action="${action}"${more}>${text}</button>`,
       input = (className, value, more = '') => `<input class="${className}" value="${escapeXml(value)}" autocomplete="off" spellcheck="false"${more}>`,
-      edit = (key, values, isNew = false) => {
-        const note = noteOf(n.id, key);
-        return `<div class="metadata-edit" data-key="${escapeXml(key)}"${isNew ? ' data-new="true"' : ''}>
+      // with several values there is one empty field, and nothing to add to until something is typed in it
+      edit = (key, values, isNew = false, mixed = false) => {
+        const note = noteOf(box, key);
+        return `<div class="metadata-edit" data-key="${escapeXml(key)}"${isNew ? ' data-new="true"' : ''}${mixed ? ' data-mixed' : ''}>
         <label>${t('panel.metadataKeyLabel')}${input('metadata-key', waiting.get(key)?.typed ?? key, ` aria-label="${escapeXml(t('panel.metadataKeyLabel'))}" aria-describedby="metadata-note" aria-invalid="${note.error}"`)}</label>${noteHtml(note, 'metadata-note')}
-        <span class="metadata-label">${t('panel.metadataValuesLabel')}</span>${metadataValues(key, values)}
-        ${button('metadata-value-add', t('panel.valueAdd'), ' class="metadata-more"')}${isNew && note.error ? deleteKeyButton() : ''}</div>`;
+        <span class="metadata-label">${t('panel.metadataValuesLabel')}</span>${metadataValues(key, mixed ? [''] : values, mixed)}
+        ${button('metadata-value-add', t('panel.valueAdd'), ` class="metadata-more"${mixed ? ' hidden' : ''}`)}${isNew && note.error ? deleteKeyButton() : ''}</div>`;
       },
       // a closed row keeps its note, below it
-      row = (key, name, values, i) => {
-        const expanded = !newMetadata && openKey === key, note = !expanded && noteOf(n.id, key), noteId = 'metadata-note-' + i;
-        return `<div class="metadata-row">${rowLine(key, name, values.join(', '), expanded, note.text && noteId)}${expanded ? edit(key, values) : note.text ? noteHtml(note, noteId) : ''}</div>`;
+      row = (key, name, values, i, mixed = false) => {
+        const expanded = !newMetadata && openKey === key, note = !expanded && noteOf(box, key), noteId = 'metadata-note-' + i;
+        return `<div class="metadata-row">${rowLine(key, name, mixed ? t('panel.metadataSeveral') : values.join(', '), expanded, note.text && noteId, mixed)}${expanded ? edit(key, values, false, mixed) : note.text ? noteHtml(note, noteId) : ''}</div>`;
       },
-      rows = Object.entries(n.metadata || {}).map(([key, value], i) => row(key, key, listOf(value), i)).join('')
+      rows = [...entriesOf(box)].map(([key, { values, mixed }], i) => row(key, key, values, i, mixed)).join('')
         + (fresh && !newMetadata ? row('', fresh.typed, fresh.values, 'new') : '');
-    return `<fieldset class="metadata" data-box="${escapeXml(n.id)}"><legend>${t('panel.metadata')}</legend>${rows}${newMetadata ? edit('', draftValues || fresh?.values || [''], true) : ''}${button('metadata-add', t('panel.metadataAdd'), ' class="outline metadata-add"')}</fieldset>`;
+    return `<fieldset class="metadata" data-box="${escapeXml(box)}"><legend>${t('panel.metadata')}</legend>${rows}${newMetadata ? edit('', draftValues || fresh?.values || [''], true) : ''}${button('metadata-add', t('panel.metadataAdd'), ' class="outline metadata-add"')}</fieldset>`;
   }
 
-  function writeMetadata(text, ownStep) {
-    try { parse(text); } catch (e) {
+  // "change" gives the new text from the one of now. Nothing is written when it cannot be done in every box
+  function writeMetadata(change, ownStep) {
+    let text;
+    try { parse(text = change(source.value)); } catch (e) {
       const m = coreText(e);
       toast('warning', () => m[0].toUpperCase() + m.slice(1) + '.');
       return false;
@@ -261,7 +306,8 @@
   function syncMetadataSummary(group) {
     const summary = group.closest('.metadata-row')?.querySelector('.metadata-summary');
     if (!summary) return;
-    const key = group.dataset.key, value = [...group.querySelectorAll('.metadata-value')].map(input => input.value).join(', '),
+    const key = group.dataset.key, mixed = group.hasAttribute('data-mixed'),
+      value = mixed ? t('panel.metadataSeveral') : valuesOf(group).join(', '),
       spans = summary.querySelectorAll('span');
     summary.dataset.key = key;
     for (const [className, , , text] of ROW_TOOLS) {
@@ -272,27 +318,30 @@
     }
     spans[0].textContent = key;
     spans[1].textContent = value;
+    spans[1].classList.toggle('several', mixed);
     summary.setAttribute('aria-label', key + ': ' + value);
+    markEnds();
   }
 
   function renamedKey(field) {
     const group = field.closest('.metadata-edit'), old = group.dataset.key, typed = field.value.trim(), name = cleanKey(typed),
-      id = boxOf(group), fresh = group.hasAttribute('data-new'), node = state.model.nodes.get(id);
-    if (!node || (!fresh && node.metadata?.[old] === undefined)) return false;
-    if (keyProblem(id, old, typed) && (typed || !fresh)) {
+      box = boxOf(group), ids = idsOf(box), fresh = group.hasAttribute('data-new');
+    // a box that is gone, or a key that is
+    if (nodesOf(box).length < ids.length || (!fresh && !entriesOf(box).has(old))) return false;
+    if (keyProblem(box, old, typed) && (typed || !fresh)) {
       keepDraft(group);
       showNote(group);
       return false;
     }
     dropDraft(group);
-    if (typed && (name !== old || name !== typed)) fixed = name === typed ? null : { id, key: name };
+    if (typed && (name !== old || name !== typed)) fixed = name === typed ? null : { box, key: name };
     if ((fresh && !typed) || name === old) {
       field.value = old;
       showNote(group);
       return true;
     }
     const values = valuesOf(group).map(cleanText);
-    if (writeMetadata(fresh ? addMetadata(source.value, id, name, values) : renameMetadata(source.value, id, old, name), true)) {
+    if (writeMetadata(text => (fresh ? addMetadata(text, ids, name, values) : renameMetadata(text, ids, old, name)), true)) {
       group.dataset.key = openKey = name;
       group.removeAttribute('data-new');
       newMetadata = false;
@@ -312,7 +361,6 @@
         line.innerHTML = rowLine(name, name, values.join(', '), true);
         group.before(row);
         row.append(line.content, group);
-        markEnds();
         if (active && document.activeElement !== active) {
           active.focus({ preventScroll: true });
           if (typeof start === 'number') active.setSelectionRange(start, end, direction);
@@ -333,23 +381,38 @@
       if (draftsOf(boxOf(group)).has('')) keepDraft(group);
       return;
     }
-    const key = group.dataset.key, id = state.selection.id,
-      values = [...listOf(state.model.nodes.get(id).metadata[key])];
+    const key = group.dataset.key, box = boxOf(group), ids = idsOf(box),
+      { values: written, mixed, count } = entriesOf(box).get(key),
+      values = mixed ? [''] : [...written],
+      before = source.value;
     values[+field.dataset.i] = cleanText(field.value);
+    // a space is still nothing typed over the several values
+    if (mixed && !values[0]) return;
     field.parentElement.querySelector('[data-action="metadata-value-delete"]')?.setAttribute('aria-label', t('panel.metadataValueDelete', { name: key, value: field.value }));
-    if (writeMetadata(setMetadata(source.value, id, key, values))) syncMetadataSummary(group);
+    // in several boxes, all that is typed in one visit to the field is one step, however slow
+    if (ids.length > 1) state.undoTime = entry.written ? performance.now() : -1e9;
+    if (!writeMetadata(text => putMetadata(text, ids, key, values))) return;
+    if (source.value !== before) entry.written = true;
+    if (mixed) {
+      group.removeAttribute('data-mixed');
+      field.removeAttribute('placeholder');
+      group.querySelector('.metadata-more').hidden = false;
+    }
+    syncMetadataSummary(group);
+    // now it is in all of them
+    if (count < ids.length) showNote(group);
   }
 
   function metadataAction(action, button) {
     if (!canEdit()) return;
-    const id = state.selection.id, group = button.closest('.metadata-edit');
+    const box = boxOf(button), ids = idsOf(box), group = button.closest('.metadata-edit');
     // a note that was already there before this click has been read
     if ((action === 'metadata-open' || action === 'metadata-add') && fixed?.seen) fixed = null;
     if (action === 'metadata-open') {
       const key = button.dataset.key;
       if (!newMetadata && openKey === key) { openKey = null; return renderMetadata(button.matches('.metadata-pencil') ? '.metadata-pencil' : '.metadata-summary', key); }
       newMetadata = !key; openKey = key || null;
-      return renderMetadata(draftsOf(id).has(key) ? '.metadata-key' : '.metadata-value');
+      return renderMetadata(draftsOf(box).has(key) ? '.metadata-key' : '.metadata-value');
     }
     if (action === 'metadata-add') {
       openKey = null; newMetadata = true;
@@ -358,19 +421,19 @@
     if (isMove(action)) {
       const key = button.dataset.key;
       if (button.getAttribute('aria-disabled') === 'true') return button.focus();
-      if (writeMetadata(moveMetadata(source.value, id, key, action === 'metadata-up' ? -1 : 1), true)) renderMetadata('.' + action, key);
+      if (writeMetadata(text => moveMetadata(text, ids, key, action === 'metadata-up' ? -1 : 1), true)) renderMetadata('.' + action, key);
       return;
     }
     if (action === 'metadata-delete') {
       // from the bin of a row, or from inside a new key, which has no row
       const key = (group || button).dataset.key, row = button.closest('.metadata-row');
-      draftsOf(id).delete(key);
+      draftsOf(box).delete(key);
       if (key) {
-        if (!writeMetadata(setMetadata(source.value, id, key, []), true)) return;
+        if (!writeMetadata(text => setMetadata(text, ids, key, []), true)) return;
         if (openKey === key) openKey = null;
         // the open key may have waited only for this one to go: it is written now, in a step of its own
-        const waits = $('panel').querySelector('.metadata-edit'), old = waits?.dataset.key, draft = draftsOf(id).get(old);
-        if (draft && !keyProblem(id, old, draft.typed)) renamedKey(waits.querySelector('.metadata-key'));
+        const waits = $('panel').querySelector('.metadata-edit'), old = waits?.dataset.key, draft = draftsOf(box).get(old);
+        if (draft && !keyProblem(box, old, draft.typed)) renamedKey(waits.querySelector('.metadata-key'));
       } else if (group) newMetadata = false;
       // the row that goes is still on the screen, and the others have the names of now
       const rows = [...$('panel').querySelectorAll('.metadata-row')], at = rows.indexOf(row),
@@ -386,15 +449,15 @@
       else values.splice(+button.dataset.i, 1);
       group.querySelectorAll('.metadata-value-line').forEach(line => line.remove());
       group.querySelector('.metadata-label').insertAdjacentHTML('afterend', metadataValues(key, values));
-      if (draftsOf(id).has('')) keepDraft(group);
+      if (draftsOf(box).has('')) keepDraft(group);
       const fields = group.querySelectorAll('.metadata-value');
       fields[action === 'metadata-value-add' ? fields.length - 1 : Math.min(+button.dataset.i, fields.length - 1)]?.focus();
       return;
     }
-    const values = [...listOf(state.model.nodes.get(id).metadata[key])];
+    const values = [...entriesOf(box).get(key).values];
     if (action === 'metadata-value-add') values.push('');
     else values.splice(+button.dataset.i, 1);
-    if (writeMetadata(setMetadata(source.value, id, key, values), true)) {
+    if (writeMetadata(text => putMetadata(text, ids, key, values), true)) {
       group.remove();
       renderMetadata(action === 'metadata-value-add' ? '.metadata-value-line:last-of-type .metadata-value' : '.metadata-value');
     }
@@ -475,11 +538,11 @@
         `<div class="head"><div><h2>${t('panel.label')}</h2><p class="${className}">${what}</p></div>${closeButton}</div>`,
       action = (name, key, className = 'outline') =>
         `<button type="button" class="${className}" data-action="${name}">${t(key)}</button>`;
-    const selection = state.selection, selectionKey = selection.type + ':' + (selection.id ?? selection.line ?? selection.ids?.join(',') ?? ''),
+    const selection = state.selection, box = selectedIds().join(','), selectionKey = selection.type + ':' + (selection.id ?? selection.line ?? selection.ids?.join(',') ?? ''),
       sameSelection = !panel.hidden && renderedSelection === selectionKey,
       focused = sameSelection ? rememberPanelFocus(panel) : null,
       shown = panel.hidden ? null : panel.querySelector('.metadata'), oldGroup = shown?.querySelector('.metadata-edit'),
-      sameBox = shown && shown.dataset.box === state.selection.id,
+      sameBox = shown && shown.dataset.box === box,
       draft = sameBox && oldGroup && ((newMetadata && oldGroup.hasAttribute('data-new')) || (!newMetadata && oldGroup.dataset.key === openKey))
         ? [oldGroup.querySelector('.metadata-key').value, ...[...oldGroup.querySelectorAll('.metadata-value')].map(x => x.value)] : null,
       top = panel.scrollTop;
@@ -487,29 +550,26 @@
     if (draftsDrawing !== state.currentId) { draftsDrawing = state.currentId; drafts.clear(); fixed = null; metadataBox = null; }
     // a box just made, maybe with the name or the title of one that was deleted, starts with nothing waiting
     if (selection.type === 'box' && selection.id === state.newBox && !sameSelection) {
-      drafts.set(selection.id, { known: new Set(), keys: new Map() });
+      for (const set of [...drafts.keys()]) if (idsOf(set).includes(box)) drafts.delete(set);
+      drafts.set(box, { known: new Set(), keys: new Map() });
       metadataBox = null;
-      if (fixed?.id === selection.id) fixed = null;
+      if (fixed && idsOf(fixed.box).includes(box)) fixed = null;
     }
     if (sameBox && newMetadata && oldGroup?.hasAttribute('data-new') && !oldGroup.querySelector('.metadata-key').value.trim() && !oldGroup.contains(document.activeElement)) { newMetadata = false; dropDraft(oldGroup); }
-    if (metadataBox !== state.selection.id) {
-      metadataBox = state.selection.id; openKey = null; newMetadata = false;
+    if (metadataBox !== box) {
+      metadataBox = box; openKey = null; newMetadata = false;
       // coming back to a box opens the key that waits there
-      const [waiting] = selection.type === 'box' ? draftsOf(metadataBox).keys() : [];
+      const [waiting] = box ? draftsOf(box).keys() : [];
       if (waiting !== undefined) { newMetadata = !waiting; openKey = waiting || null; }
     }
     renderedSelection = selectionKey;
     renderingPanel = true;
+    const metadata = box && metadataSection(box, newMetadata && draft ? draft.slice(1) : null);
     panel.hidden = false;
     panel.scrollTop = 0;
     if (state.selection.type === 'boxes') {
-      panel.innerHTML = `${head(t('panel.boxes', { n: state.selection.ids.length }))}<p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons">${action('copy', 'panel.copy')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
-      restorePanelFocus(panel, focused);
-      if (sameSelection) panel.scrollTop = top;
-      renderingPanel = false;
-      return;
-    }
-    if (state.selection.type === 'box') {
+      panel.innerHTML = `${head(t('panel.boxes', { n: state.selection.ids.length }))}<p>${state.selection.ids.map(i => escapeXml(state.model.nodes.get(i).title)).join(', ')}</p><div class="buttons">${action('copy', 'panel.copy')}${action('delete', 'panel.delete', 'outline danger')}</div>${metadata}`;
+    } else if (state.selection.type === 'box') {
       const n = state.model.nodes.get(state.selection.id);
       panel.innerHTML = `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}<label>${t('panel.description')}<textarea id="box-description" rows="1" placeholder="${escapeXml(t('panel.descriptionHint'))}" maxlength="140" autocomplete="off" enterkeyhint="done">${escapeXml(n.description)}</textarea></label>${field('box-technology', t('panel.technology'), n.ownTech, PRODUCTS[n.kind] ? t('panel.included', { name: PRODUCTS[n.kind].name }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
@@ -531,19 +591,7 @@ ${(() => {
         .join('')}</select></label>`
     : '';
 })()}
-<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${metadataSection(n, newMetadata && draft ? draft.slice(1) : null)}`;
-      if (draft) {
-        const group = panel.querySelector('.metadata-edit');
-        if (group) {
-          group.querySelector('.metadata-key').value = draft[0];
-          if (!newMetadata) {
-            group.querySelectorAll('.metadata-value').forEach((input, i) => {
-              if (draft[i + 1] !== undefined && cleanText(draft[i + 1]) === input.value) input.value = draft[i + 1];
-            });
-            syncMetadataSummary(group);
-          }
-        }
-      }
+<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${metadata}`;
     } else {
       const e = selectedArrow(),
         // a row of the list of connected boxes may be of more than one arrow, as two written between the same boxes
@@ -573,6 +621,16 @@ ${(() => {
       panel.innerHTML = `${head(t('panel.connection'))}${links.length > 1 ? `<label>${t(arrows.length > 1 ? 'panel.groups' : 'panel.group', { n: links.length })}<select id="link-group">${links.map(x => `<option value="${x.line}"${x === r || x.line === r.line ? ' selected' : ''}>${T(x.a)} → ${T(x.b)}${x.label ? ': ' + escapeXml(x.label) : ''}</option>`).join('')}</select></label>` : ''}
 ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r.label, t('panel.sentenceHint'))}${endField('b', t('panel.to'))}${field('link-protocol', t('panel.protocol'), r.tech, t('panel.protocolHint'))}<label class="checkbox"><input type="checkbox" id="link-async"${r.dash ? ' checked' : ''}>${t('panel.async')}</label>
 <div class="buttons">${action('reverse', 'panel.reverse')}${action('delete', 'panel.delete', 'outline danger')}</div>`;
+    }
+    const group = draft && panel.querySelector('.metadata-edit');
+    if (group) {
+      group.querySelector('.metadata-key').value = draft[0];
+      if (!newMetadata) {
+        group.querySelectorAll('.metadata-value').forEach((input, i) => {
+          if (draft[i + 1] !== undefined && cleanText(draft[i + 1]) === input.value) input.value = draft[i + 1];
+        });
+        syncMetadataSummary(group);
+      }
     }
     markEnds();
     fitDescription();
@@ -615,7 +673,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   $('panel').addEventListener('focusin', e => {
     if (renderingPanel || e.target === away) return;
     const group = e.target.matches('.metadata-key') && e.target.closest('.metadata-edit');
-    entry = { value: e.target.value, waited: !!group && draftsOf(boxOf(group)).has(group.dataset.key), before: null };
+    entry = { value: e.target.value, waited: !!group && draftsOf(boxOf(group)).has(group.dataset.key), before: null, written: false };
     // as the browser does with the other fields. Safari puts the cursor at the start a moment later
     if (tabbing && e.target.matches('textarea')) {
       const { target } = e, { value } = target;
@@ -661,17 +719,17 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     const group = key && key.closest('.metadata-edit');
     if (!group?.isConnected || state.errorLine) return null;
     const fresh = group.hasAttribute('data-new'),
-      id = boxOf(group);
+      box = boxOf(group);
     if (fresh && !key.value.trim() && valuesOf(group).some(v => v.trim())) {
       keepDraft(group);
       // or it would be thrown away, as a row left empty
       group.remove();
-    } else if (typing || fresh || draftsOf(id).has(group.dataset.key)) renamedKey(key);
+    } else if (typing || fresh || draftsOf(box).has(group.dataset.key)) renamedKey(key);
     // the next time, the box opens the key that waits
     metadataBox = null;
-    const waiting = draftsOf(id).get(group.dataset.key),
-      problem = waiting && keyProblem(id, group.dataset.key, waiting.typed),
-      title = state.model.nodes.get(id)?.title;
+    const waiting = draftsOf(box).get(group.dataset.key),
+      problem = waiting && keyProblem(box, group.dataset.key, waiting.typed),
+      title = nodesOf(box).map(n => n.title).join(', ');
     if (!problem) return null;
     return () => {
       if (!waiting.typed.trim()) return t('msg.keyMissing', { title });
@@ -728,8 +786,8 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   $('panel').addEventListener('focusout', e => {
     // the other key with this name is gone: what was typed is accepted now, although it did not change
     if (!renderingPanel && e.target.matches('.metadata-key') && e.target.isConnected) {
-      const group = e.target.closest('.metadata-edit'), id = boxOf(group), key = group.dataset.key;
-      if (draftsOf(id).has(key) && !keyProblem(id, key, e.target.value) && canEdit()) renamedKey(e.target);
+      const group = e.target.closest('.metadata-edit'), box = boxOf(group), key = group.dataset.key;
+      if (draftsOf(box).has(key) && !keyProblem(box, key, e.target.value) && canEdit()) renamedKey(e.target);
     }
     const group = e.target.closest('.metadata-edit[data-new]');
     if (!group) return;
@@ -745,7 +803,6 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
   $('panel').addEventListener('input', e => {
     if (
       !state.selection ||
-      state.selection.type === 'boxes' ||
       /^(link-group|link-a|link-b|box-side|box-reference|box-inside)$/.test(e.target.id) ||
       (e.target.closest('.metadata') && !e.target.matches('.metadata-value')) ||
       !canEdit()
@@ -819,7 +876,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       drafts.delete(n.id);
       state.newBox = (p ? p + '.' : '') + id;
       if (kept) drafts.set(state.newBox, kept);
-      if (fixed?.id === n.id) fixed.id = state.newBox;
+      if (fixed?.box === n.id) fixed.box = state.newBox;
       state.selection = { type: 'box', id: state.newBox };
       writeLines(lines, true);
       $('panel').querySelector('.metadata').dataset.box = state.newBox;

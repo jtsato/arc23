@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 95
+
+- With several boxes selected, **Properties** edits the metadata of all of them. Different values show as **Several values**, and only change when you type
+
 ## 94
 
 - In **Properties**, each key of the metadata has two buttons, up and down, which change its order in the panel and in the code

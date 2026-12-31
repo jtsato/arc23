@@ -86,6 +86,8 @@
 }
 #panel .metadata-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #panel .metadata-summary span:first-child { color: var(--dim); }
+/* not a value of the model. It shows whole, in two lines where there is no room */
+#panel .metadata-summary .several { font-style: italic; line-height: 1.15; white-space: normal; overflow: visible; }
 #panel .metadata-tool { display: grid; flex: none; place-items: center; width: 32px; padding: 0; }
 @media (max-width: 860px), (pointer: coarse) {
   #panel .metadata-tool { width: var(--button); }

@@ -107,6 +107,7 @@ The other parts of the interface: Menu, panel, lists and toolbar.
 | `linked` | The list of connected boxes, with `G`, and editing a connection from it |
 | `menu` | The Menu and its submenus, with the mouse, with the keyboard and on a small or touch screen |
 | `metadata` | Metadata in the text and compact panel, and nothing in the drawing |
+| `metadata-several` | The metadata of several boxes at once: equal, different and missing values, conflicts, order and undo |
 | `narrow-panel` | The panel on a phone: the drawing goes up with it, and comes back when it closes |
 | `recent` | The list of drawings and the drawing of each tab |
 | `search` | Finding a box and going to it |
