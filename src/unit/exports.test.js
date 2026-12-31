@@ -213,19 +213,19 @@ test('in the copy of Sketch to draw.io, the technology has the color of the bord
   assert.deepEqual(colors('"Keeps it"'), ['#5d5d68']);
 });
 
-test('in the copy of Sketch to Excalidraw, the technology is right under the title, and the description after it', () => {
+test('in the copy of Sketch to Excalidraw, the technology is right under the title in the color of the border, and the description after it in gray', () => {
   const long = 'International Payment Processing Platform for the Stores of South America',
     about = 'Takes the orders of every store of the country',
     cases = [
-      [`a = service "Bank" "${about}" "Java"`, ['Bank'], ['Java', 'Takes the orders of every', 'store of the country']],
-      [`a = service "Core Banking System" "${about}" "Java"`, ['Core Banking', 'System'], ['Java', 'Takes the orders of every…']],
-      [`a = service "${long}" "${about}" "Java, Spring Boot, Kafka and PostgreSQL"`, ['International', 'Payment', 'Processing…'], ['Java, Spring Boot, Kafka…']],
-      [`a = service "Bank" "" "Java"`, ['Bank'], ['Java']],
-      [`a = service "Bank" "${about}"`, ['Bank'], ['Takes the orders of every', 'store of the country']],
-      [`a = service "Bank"`, ['Bank'], []],
+      [`a = service "Bank" "${about}" "Java"`, ['Bank'], ['Java'], ['Takes the orders of every', 'store of the country']],
+      [`a = service "Core Banking System" "${about}" "Java"`, ['Core Banking', 'System'], ['Java'], ['Takes the orders of every…']],
+      [`a = service "${long}" "${about}" "Java, Spring Boot, Kafka and PostgreSQL"`, ['International', 'Payment', 'Processing…'], ['Java, Spring Boot, Kafka…'], []],
+      [`a = service "Bank" "" "Java"`, ['Bank'], ['Java'], []],
+      [`a = service "Bank" "${about}"`, ['Bank'], [], ['Takes the orders of every', 'store of the country']],
+      [`a = service "Bank"`, ['Bank'], [], []],
     ],
     { copy } = loadExports().find(x => x.id === 'excalidraw');
-  for (const [text, title, lines] of cases)
+  for (const [text, title, tech, lines] of cases)
     // the overview, and the level of the box, with nothing inside
     for (const level of ['', 'a']) {
       const model = Arc23.parse(text),
@@ -234,7 +234,15 @@ test('in the copy of Sketch to Excalidraw, the technology is right under the tit
       const { elements } = JSON.parse(copy({ scene, model, level })),
         box = elements.find(e => e.type === 'rectangle' && e.width === 204 && e.height === 158),
         texts = elements.filter(e => e.type === 'text' && e.groupIds[0] === box.groupIds[0]);
-      assert.deepEqual(texts.map(t => t.text.split('\n')), lines.length ? [title, lines] : [title]);
+      assert.deepEqual(texts.map(t => t.text.split('\n')), [title, tech, lines].filter(l => l.length));
+      assert.deepEqual(texts.map(t => t.strokeColor), ['#1e1e1e', ...(tech.length ? [box.strokeColor] : []), ...(lines.length ? ['#5c636a'] : [])]);
+      // the first one under the title is where it was with both in one text, and the next is a line of 14 below
+      const top = box.y + [96, 112, 133][title.length - 1];
+      assert.deepEqual(texts.slice(1).map(t => t.y), [top, top + 17.5].slice(0, texts.length - 1), text);
+      // as wide as the longest line of both: Excalidraw cuts what passes the width
+      const wide = Math.max(...[...tech, ...lines].map(l => l.length)) * 14 * 0.55;
+      for (const t of texts.slice(1)) assert.equal(t.width, wide, text);
+      for (const t of texts) assert.deepEqual([t.textAlign, t.x + t.width / 2], ['center', box.x + box.width / 2], text);
       assert.ok(texts.at(-1).y + texts.at(-1).height < box.y + box.height - 4, text);
     }
 });
