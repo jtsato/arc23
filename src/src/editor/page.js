@@ -1,6 +1,6 @@
 // The page: its parts, names of the kinds, messages and questions.
 (Arc23 => {
-  const { editor, PRODUCTS, iconSvg, lineIcon, FONT_CSS, VERSION } = Arc23;
+  const { editor, PRODUCTS, iconSvg, lineIcon, noticeIcon, FONT_CSS, VERSION } = Arc23;
   const { t, onLanguage, onPointer } = editor;
 
   const $ = i => document.getElementById(i);
@@ -50,32 +50,106 @@
     source = $('source'),
     main = document.querySelector('main');
 
-  let toastTimer,
-    toastMessage,
-    // it stays while something is being done, as connecting: it says what to do now, and not what was done
-    toastKept = false;
-
   // the message is a function, when it has to be written again in another language
   const textOf = m => (typeof m === 'function' ? m() : m);
 
-  const toast = (message, keep, ms = 4500) => {
-    clearTimeout(toastTimer);
-    toastMessage = message;
-    toastKept = keep;
-    $('toast').textContent = textOf(message);
-    $('toast').hidden = !message;
-    if (message && !keep) toastTimer = setTimeout(() => ($('toast').hidden = true), ms);
+  // Every message says its type, which gives its icon; the colors are in panels/lists.css
+  const NOTICE_ICONS = { info: 'letter-i', tip: 'light-bulb', done: 'check-mark', warning: 'triangle', error: 'cross-in-circle' },
+    NOTICE_TIME = 8000;
+
+  // the box of a message, with its icon, its text, which the screen reader reads, and the button that closes it
+  const notice = $('notice');
+  let noticeTimer = 0,
+    noticeStart = 0,
+    // what is left of its time
+    noticeLeft = 0,
+    noticeMessage,
+    // it stays while something is being done, as connecting: it says what to do now, and not what was done
+    noticeStays = false,
+    underPointer = false,
+    // where the focus was before the button that closes the message, or null while it is not there
+    focusBefore = null;
+
+  const stopNoticeTime = () => {
+    if (!noticeTimer) return;
+    clearTimeout(noticeTimer);
+    noticeTimer = 0;
+    noticeLeft -= performance.now() - noticeStart;
   };
+  // the time does not run with the pointer over the message or the focus in it
+  const runNoticeTime = () => {
+    stopNoticeTime();
+    if ($('toast').hidden || noticeStays || underPointer || focusBefore) return;
+    noticeStart = performance.now();
+    noticeTimer = setTimeout(hideToast, Math.max(0, noticeLeft));
+  };
+
+  // the button is about to leave the screen: the focus goes back to where it was
+  const giveFocusBack = () => {
+    if (!focusBefore) return;
+    const before = focusBefore;
+    before.focus({ preventScroll: true });
+    if (document.activeElement !== before) drawing.focus({ preventScroll: true });
+    focusBefore = null;
+  };
+
+  function hideToast() {
+    $('toast').hidden = true;
+    giveFocusBack();
+    stopNoticeTime();
+  }
+
+  // lasts: nothing, for the usual time; 'stays', until what is being done ends; or 'drag', the same during a drag, when
+  // there is nothing to press in it
+  const toast = (type, message, lasts) => {
+    if (!NOTICE_ICONS[type]) throw Error(`A message without a type: ${type}`);
+    stopNoticeTime();
+    noticeMessage = message;
+    noticeStays = !!lasts;
+    noticeLeft = NOTICE_TIME;
+    if (lasts === 'drag') giveFocusBack();
+    if (notice.dataset.type !== type) $('notice-icon').innerHTML = noticeIcon(NOTICE_ICONS[type]);
+    notice.dataset.type = type;
+    notice.dataset.lasts = lasts || '';
+    $('toast').textContent = textOf(message);
+    $('toast').hidden = false;
+    runNoticeTime();
+  };
+
+  notice.addEventListener('pointerenter', () => {
+    underPointer = true;
+    stopNoticeTime();
+  });
+  notice.addEventListener('pointerleave', () => {
+    underPointer = false;
+    runNoticeTime();
+  });
+  $('notice-close').addEventListener('focus', e => {
+    focusBefore = e.relatedTarget || drawing;
+    stopNoticeTime();
+  });
+  $('notice-close').addEventListener('blur', () => {
+    focusBefore = null;
+    runNoticeTime();
+  });
+  // the click leaves the focus where it is, as in a field being written
+  notice.addEventListener('mousedown', e => e.preventDefault());
+  $('notice-close').onclick = hideToast;
+  // the wheel is for the drawing, as if the message were not there; with Ctrl, the browser would zoom the whole page
+  notice.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault();
+      drawing.dispatchEvent(new WheelEvent('wheel', e));
+    },
+    { passive: false },
+  );
 
   // what was done is not so any more, as after undo: the message that told it goes at once
-  const endNotice = () => {
-    if (toastKept) return;
-    clearTimeout(toastTimer);
-    $('toast').hidden = true;
-  };
+  const endNotice = () => noticeStays || hideToast();
 
   const writeAgain = () => {
-    if (!$('toast').hidden) $('toast').textContent = textOf(toastMessage);
+    if (!$('toast').hidden) $('toast').textContent = textOf(noticeMessage);
   };
   onLanguage(writeAgain);
   onPointer(writeAgain);
@@ -121,6 +195,7 @@
     source,
     main,
     toast,
+    hideToast,
     endNotice,
     textOf,
     isNarrow,

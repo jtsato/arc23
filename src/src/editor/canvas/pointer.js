@@ -9,6 +9,7 @@
     setView,
     stopAnimation,
     toast,
+    hideToast,
     sceneBox,
     boxes,
     sizeOf,
@@ -234,7 +235,7 @@
   // then does nothing
   const endGesture = () => {
     if (!state.press || state.press.done) return;
-    if (state.drag || state.press.end || draggingLink) $('toast').hidden = true;
+    if (state.drag || state.press.end || draggingLink) hideToast();
     cancelDrag();
     if (draggingLink) state.linkFrom = null;
     draggingLink = false;
@@ -363,6 +364,8 @@
       }
     }
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    // until the release, the pointer finds what is under a message, as the box where a connection ends
+    $('notice').classList.add('through');
   });
 
   const moveScreen = (from, to) => {
@@ -455,7 +458,7 @@
             : ''),
       );
       const key = !n ? 'drop.dragEnd' : state.press.end === 'a' ? 'drop.arrowStarts' : 'drop.arrowPoints';
-      toast(m || (() => t(key, { title: n?.title })), true);
+      toast(m ? m.type : 'tip', m ? m.text : () => t(key, { title: n?.title }), 'drag');
       pointers.set(e.pointerId, q);
       return;
     }
@@ -522,8 +525,9 @@
             ? {}
             : { box: x.title, from: d.leaves && titleOf(state.level), to: d.to && titleOf(d.to) };
         toast(
+          d.refused ? 'warning' : 'tip',
           () => (k && !d.refused ? t('drop.withLinks', { message: t(key, values), n: k }) : t(key, values)),
-          true,
+          'drag',
         );
         pointers.set(e.pointerId, q);
         return;
@@ -536,7 +540,7 @@
                 : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
           : '') + originRect(),
       );
-      toast(() => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), true);
+      toast('tip', () => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), 'drag');
       pointers.set(e.pointerId, q);
       return;
     }
@@ -555,7 +559,7 @@
   // while drawing a connection with clicks, the source is chosen and the target is next
   const askForTarget = () => {
     const { title } = state.model.nodes.get(state.linkFrom);
-    toast(() => t('msg.nowClickUsed', { title }), true);
+    toast('tip', () => t('msg.nowClickUsed', { title }), 'stays');
   };
 
   const tap = (hit, direct) => {
@@ -625,7 +629,7 @@
         selectIds([...new Set([...(state.press.shift ? selectedIds() : []), ...(state.press.picked || [])])]);
       else drawOverlay();
     } else if (had && state.press?.end) {
-      $('toast').hidden = true;
+      hideToast();
       if (type === 'pointerup' && moved >= 6 && state.press.over) moveEnd(state.press.end, state.press.over.id);
       else drawOverlay();
     } else if (had && type === 'pointerup' && state.press) {
@@ -654,10 +658,11 @@
       if (type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to);
       else if (ok) {
         clearSelection();
-        if (dropInto(x, m)) toast(() => t('msg.placed', { box: x.title, place: describeSlot(m) }));
-      } else $('toast').hidden = true;
+        if (dropInto(x, m)) toast('done', () => t('msg.placed', { box: x.title, place: describeSlot(m) }));
+      } else hideToast();
     }
     if (!pointers.size) {
+      $('notice').classList.remove('through');
       state.press = null;
       draggingLink = false;
       drawing.classList.remove('panning', 'grabbed');

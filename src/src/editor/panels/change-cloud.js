@@ -117,9 +117,9 @@
     setCloud(cloud);
     if (!r.approximate.length && !r.held.length) {
       const values = { n, cloud: nameOf(cloud) };
-      return toast(() => (n ? t('change.notice', values) : t('change.nothing', values)));
+      return n ? toast('done', () => t('change.notice', values)) : toast('info', () => t('change.nothing', values));
     }
-    toast('');
+    editor.hideToast();
     shown = {
       cloud,
       drawing: state.currentId,

@@ -20,6 +20,7 @@
     canOpen,
     setLevelByKeys,
     toast,
+    hideToast,
     t,
     deleteSelection,
     clearSelection,
@@ -69,7 +70,7 @@
     else if (canOpen(state.model.nodes.get(id))) {
       setLevelByKeys(true);
       goTo(id);
-    } else toast(() => t('msg.nothingInside'));
+    } else toast('info', () => t('msg.nothingInside'));
   };
 
   const zoom = action => () => {
@@ -87,13 +88,13 @@
     if (state.press?.end) {
       state.press.end = undefined;
       state.press.done = true;
-      $('toast').hidden = true;
+      hideToast();
       return drawOverlay();
     }
     if (state.drag) {
       state.press.pan = true;
       cancelDrag();
-      $('toast').hidden = true;
+      hideToast();
       return;
     }
     if (!$('menu').hidden) return menuBack();

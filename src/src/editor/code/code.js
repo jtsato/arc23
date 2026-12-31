@@ -355,7 +355,7 @@
       // the box where a connection was starting is gone
       if (state.linkFrom && !m.nodes.has(state.linkFrom)) {
         state.linkFrom = null;
-        $('toast').hidden = true;
+        editor.hideToast();
       }
       const levelBefore = state.level;
       while (state.level && !canOpen(state.model.nodes.get(state.level)))
@@ -461,7 +461,7 @@
     // takes its name then, and the formatting would end the selection first. A button of the panel keeps the focus
     if ($('panel').contains(document.activeElement) && document.activeElement.matches('input, select, textarea'))
       document.activeElement.blur();
-    if (!settleDrawing()) return toast(() => t('msg.notFormatted', { line: state.errorLine }));
+    if (!settleDrawing()) return toast('warning', () => t('msg.notFormatted', { line: state.errorLine }));
     const { value, selectionStart, selectionEnd, selectionDirection, scrollTop } = source,
       text = formatCode(value);
     if (text === value) return;

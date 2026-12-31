@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 84
+
+- Messages now show in the top right corner of the drawing, beside the panels, with an icon for each type: information, tip, done, warning and error
+- They stay for 8 seconds, wait while the pointer is over them, and have an X to close them
+
 ## 83
 
 - **Sketch** always shows the technology of a box, right below its title. The description takes the lines that are left

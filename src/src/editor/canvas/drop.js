@@ -302,7 +302,7 @@
       }
       if (better) bestText = dropExtraHints(better, q => attempt(q, r => r <= best + 8) !== null);
     }
-    if (bestText === null) return toast(() => t('msg.cannotPlace'));
+    if (bestText === null) return toast('error', () => t('msg.cannotPlace'));
     if (state.selection?.type === 'arrow') state.selection = null;
     smoothly(() => {
       putText(bestText);
@@ -313,7 +313,7 @@
 
   function changeOwner(id, to) {
     if (!canEdit()) return;
-    if (movesTooDeep(state.model, id, to)) return toast(() => t('msg.componentInside'));
+    if (movesTooDeep(state.model, id, to)) return toast('warning', () => t('msg.componentInside'));
     const box = state.model.nodes.get(id),
       from = parentId(id),
       stayedExternal = box.kind === 'external' && to;
@@ -328,7 +328,7 @@
     try {
       moved = moveBox(lines.filter(l => l !== null).join('\n'), id, to);
     } catch (e) {
-      toast(() => {
+      toast('error', () => {
         const m = e.m && coreText(e);
         return m ? m[0].toUpperCase() + m.slice(1) + '.' : t('msg.cannotMove');
       });
@@ -388,11 +388,7 @@
       ]
         .filter(Boolean)
         .join(' ');
-    toast(
-      () => t('msg.undoIt', { message: message() }),
-      false,
-      8000,
-    );
+    toast('done', () => t('msg.undoIt', { message: message() }));
   }
 
   // In the level of a box with nothing inside, where an outer box with a position goes without it: null when there is no

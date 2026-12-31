@@ -42,10 +42,10 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // a message that is not the answer to what the person did: after the one of the action, and only with the page in sight
-  const tell = message =>
+  const tell = (type, message) =>
     queueMicrotask(() => {
-      if (!document.hidden) return toast(message);
-      document.addEventListener('visibilitychange', () => toast(message), { once: true });
+      if (!document.hidden) return toast(type, message);
+      document.addEventListener('visibilitychange', () => toast(type, message), { once: true });
     });
 
   // another tab changed this drawing too: the text of this tab goes on as another drawing, and none is lost
@@ -55,7 +55,7 @@
     if (isOpen) setCurrent(copy);
     if (edited.has(id)) edited.add(copy);
     editor.copyCloud?.(id, copy);
-    if (isOpen) tell(() => t('msg.otherTab'));
+    if (isOpen) tell('warning', () => t('msg.otherTab'));
     return copy;
   };
 
@@ -128,7 +128,7 @@
     known = stored || known;
     if (!memoryList) {
       addEventListener('beforeunload', warnBeforeLeaving);
-      tell(() => t('msg.notSaved'));
+      tell('error', () => t('msg.notSaved'));
     }
     memoryList = l;
     return false;
@@ -254,7 +254,7 @@
   }
 
   // puts a drawing on the screen; Undo starts over, because the previous one is still in the list
-  function showDrawing(drawing, message) {
+  function showDrawing(drawing, type, message) {
     editor.toggleMenu(false);
     clearSelection();
     editor.setMode(editor.restingTool());
@@ -281,7 +281,7 @@
     editor.showCloud?.();
     editor.fitToolbar();
     updateUndoButtons();
-    toast(message);
+    toast(type, message);
   }
 
   function openRecent(id) {
@@ -291,7 +291,7 @@
     if (!drawing || id === state.currentId) return editor.toggleMenu(false);
     list = list.filter(q => q.i === id || q.i !== state.currentId || !isReadyMade(q.t));
     writeRecent([drawing, ...list.filter(q => q !== drawing)]);
-    showDrawing(drawing, () => t('msg.opened', { title: recentTitle(drawing) }));
+    showDrawing(drawing, 'done', () => t('msg.opened', { title: recentTitle(drawing) }));
   }
 
   async function newDrawing(text, name, message) {
@@ -307,7 +307,7 @@
       const isOpen = source.value === text && state.fileName === name && !list.some(d => d.i === state.currentId);
       // the open one may be on the screen as it was before another tab changed it: then it opens again. What this tab had
       // to save is already in the list
-      if (isOpen || (existing?.i === state.currentId && source.value === text)) return toast(message);
+      if (isOpen || (existing?.i === state.currentId && source.value === text)) return toast('done', message);
       list = list.filter(d => d === existing || d.i !== state.currentId || !isReadyMade(d.t));
       if (existing) break;
       // one that changed since is not the one that the person agreed to remove
@@ -335,6 +335,7 @@
       kept = list.some(q => q !== drawing && q.i === state.currentId);
     showDrawing(
       drawing,
+      ok ? 'done' : 'error',
       !ok
         ? () => t('msg.notSaved')
         : kept

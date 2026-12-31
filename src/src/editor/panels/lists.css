@@ -210,20 +210,126 @@ dialog button {
   flex: none;
   white-space: nowrap;
 }
-#toast {
-  left: 50%;
-  top: 14px;
-  transform: translateX(-50%);
-  padding: 9px 14px;
-  font-size: 14px;
+/* a message, in the top right corner of the drawing, at the left of the properties and of Change cloud. It never covers the
+   toolbar: it breaks the line instead. With no room beside the panels, it goes over them */
+#notice {
+  --clear: calc(var(--edge) + var(--group) + var(--gap));
+  --panels: 0px;
+  --beside: max(var(--edge), min(var(--edge) + var(--panels), 100% - var(--clear) - 160px));
+  right: var(--beside);
+  top: var(--edge);
   width: max-content;
-  max-width: min(430px, calc(100% - 200px));
+  max-width: calc(100% - var(--beside) - var(--clear));
+  min-height: 46px;
+  padding-left: 12px;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  font-size: 14px;
+  line-height: 20px;
+  user-select: none;
+  z-index: 4;
+}
+#notice:has(> #toast[hidden]) {
+  display: none;
+}
+/* the list of types opens over it */
+#canvas:has(#types:not([hidden])) #notice {
   z-index: 2;
+}
+/* each panel with the space beside it */
+main:has(#panel:not([hidden])) #notice {
+  --panels: 284px;
+}
+main:has(#change-cloud:not([hidden])) #notice {
+  --panels: 312px;
+}
+main:has(#panel:not([hidden])):has(#change-cloud:not([hidden])) #notice {
+  --panels: 596px;
+}
+#toast {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+#notice-close {
+  flex: none;
+  align-self: flex-start;
+  width: var(--button);
+  margin: 2px 2px 2px 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+}
+#notice-close svg {
+  width: 16px;
+  height: 16px;
+}
+/* while something is being done, what is under the message can be pressed; and during a drag nothing in it takes the
+   pointer */
+#notice:not([data-lasts=""]),
+#notice.through,
+#notice.through #notice-close {
   pointer-events: none;
 }
-main:has(#panel:not([hidden])) #toast {
-  left: calc(50% - 96px);
-  max-width: min(430px, calc(100% - 400px));
+#notice:not(.through) #notice-close {
+  pointer-events: auto;
+}
+#notice[data-lasts="drag"] {
+  padding-right: 14px;
+}
+#notice[data-lasts="drag"] #notice-close {
+  display: none;
+}
+/* the color of each type, and of what is drawn over it */
+#notice {
+  --shape: light-dark(#1467b8, #6db3f2);
+  --line: var(--shape);
+  --mark: light-dark(#ffffff, #1b1b1f);
+}
+#notice[data-type="tip"] {
+  --shape: light-dark(#ffd02e, #ffdb4d);
+  --line: light-dark(#a87b00, #ffdb4d);
+}
+#notice[data-type="done"] {
+  --shape: light-dark(#23803a, #5fca78);
+}
+#notice[data-type="warning"] {
+  --shape: light-dark(#f2a100, #ffb52e);
+  --mark: #1b1b1f;
+}
+#notice[data-type="error"] {
+  --shape: light-dark(#c4202b, #ff7b7b);
+}
+#notice-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#notice-icon {
+  flex: none;
+}
+#notice-icon .shape {
+  fill: var(--shape);
+  stroke: var(--line);
+  stroke-width: 1.6;
+}
+#notice-icon .mark {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2.2;
+}
+@media (forced-colors: active) {
+  #notice[data-type] {
+    --shape: CanvasText;
+    --line: CanvasText;
+    --mark: Canvas;
+  }
+  #notice-icon svg {
+    forced-color-adjust: none;
+  }
 }
 /* what Change cloud has to check: at the right, beside the properties when both are open. It never covers the toolbar:
    with no room beside, it goes under the properties */
@@ -356,8 +462,10 @@ main:has(#panel:not([hidden])) #change-cloud {
     max-height: min(62%, 100% - var(--clear));
     border-radius: 14px 14px 0 0;
   }
-  #toast {
-    top: calc(var(--edge) + var(--group) + var(--gap) + 2px);
-    max-width: calc(100% - 24px);
+  /* below the toolbar, which lies at the top. The panels are at the bottom */
+  #notice {
+    top: var(--clear);
+    right: var(--edge);
+    max-width: calc(100% - 2 * var(--edge));
   }
 }

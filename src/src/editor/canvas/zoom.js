@@ -58,7 +58,7 @@
         const b = selectionArea();
         b
           ? animateTo(frameView(b, !$('panel').hidden && !isNarrow(), 2), 200)
-          : toast(() => t('msg.selectFirst'));
+          : toast('tip', () => t('msg.selectFirst'));
       },
     ],
     ['zoom.reset', 'Ctrl+0', () => zoomBy(drawing.clientWidth / state.view[2], ...viewCenter())],

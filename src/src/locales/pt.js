@@ -331,6 +331,7 @@
     'msg.restore': 'Ctrl+Z traz a sua de volta.',
     'msg.restoreFinger': 'Use Desfazer para trazer a sua de volta.',
     'drawing.open': ['Abrir: {n} parte', 'Abrir: {n} partes'],
+    'msg.close': 'Fechar aviso',
     'msg.selectFirst': 'Selecione antes uma caixa ou uma conexão.',
     'msg.levelCopiedExcalidraw': 'Nível copiado. Cole no Excalidraw.',
     'msg.levelCopiedDrawio': 'Nível copiado. Cole no draw.io.',

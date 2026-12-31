@@ -32,7 +32,7 @@
     if (!diagramHasFocus() || !selectedIds().length || !canEdit()) return;
     e.preventDefault();
     e.clipboardData.setData('text/plain', copyBoxes(source.value, selectedIds()));
-    toast(copiedMessage());
+    toast('done', copiedMessage());
   });
 
   document.addEventListener('paste', e => {
@@ -47,14 +47,14 @@
       if (!parse(text.replace(/\r\n?/g, '\n')).nodes.size) throw { m: 1 };
     } catch (x) {
       if (!x.m) throw x;
-      return toast(() => t('msg.noBoxesInClipboard'));
+      return toast('warning', () => t('msg.noBoxesInClipboard'));
     }
-    if (pastesTooDeep(state.model, text, state.level)) return toast(() => t('msg.componentInside'));
+    if (pastesTooDeep(state.model, text, state.level)) return toast('warning', () => t('msg.componentInside'));
     try {
       r = pasteBoxes(source.value, text, state.level);
     } catch (x) {
       if (!x.m) throw x;
-      return toast(() => t('msg.cannotPaste'));
+      return toast('error', () => t('msg.cannotPaste'));
     }
     clearSelection();
     setMode('select');
@@ -64,7 +64,7 @@
     });
     const toTop = state.level ? r.ids.filter(i => !parentId(i)).length : 0;
     selectIds(r.ids.filter(sceneBox));
-    toast(() =>
+    toast('done', () =>
       t('msg.undoIt', {
         message: [t('msg.pasted', { n: r.ids.length }), toTop && t('msg.pastedToOverview', { n: toTop })]
           .filter(Boolean)

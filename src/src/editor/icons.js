@@ -16,6 +16,7 @@
     'arrow-back': '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>',
     'arrow-forward': '<path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/>',
     minus: '<path d="M5 12h14"/>',
+    cross: '<path d="M6 6l12 12M18 6L6 18"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     question: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 114 2.3c-1 .7-1.6 1.2-1.6 2.3M12 17h.01"/>',
     sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/>',
@@ -47,6 +48,16 @@
     'open-book': '<path d="M12 6.5C10 4.5 7 4 4 4.5v14c3-.5 6 0 8 2 2-2 5-2.5 8-2v-14c-3-.5-6 0-8 2zM12 6.5v14"/>',
   };
 
+  // The ones of the messages: a shape filled with the color of the type, and what is over it. The names of the classes are
+  // in panels/lists.css
+  const NOTICES = {
+    'letter-i': '<circle class="shape" cx="12" cy="12" r="10"/><path class="mark" d="M12 11v6M12 7h.01"/>',
+    'light-bulb': '<path class="shape" d="M8.5 16.5c0-2-3-3.4-3-7.2a6.5 6.5 0 0113 0c0 3.8-3 5.2-3 7.2zM9.5 19.5h5M10.5 22h3"/>',
+    'check-mark': '<circle class="shape" cx="12" cy="12" r="10"/><path class="mark" d="M7.5 12.3l3 3 6-6.5"/>',
+    triangle: '<path class="shape" d="M12 3L1.8 20.5h20.4z"/><path class="mark" d="M12 9.5v5M12 17.5h.01"/>',
+    'cross-in-circle': '<circle class="shape" cx="12" cy="12" r="10"/><path class="mark" d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+  };
+
   // drawn on a grid of 24, except this one
   const SMALL = ['chevron'];
 
@@ -58,6 +69,9 @@
   const lineIcon = (name, width) =>
     interfaceIcon(name, `fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"`);
 
+  // only decoration: the text of the message says it all
+  const noticeIcon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${NOTICES[name]}</svg>`;
+
   customElements.define(
     'ui-icon',
     class extends HTMLElement {
@@ -67,5 +81,5 @@
     },
   );
 
-  Object.assign(Arc23, { interfaceIcon, lineIcon });
+  Object.assign(Arc23, { interfaceIcon, lineIcon, noticeIcon });
 })((globalThis.Arc23 ??= {}));

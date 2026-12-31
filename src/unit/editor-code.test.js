@@ -10,7 +10,7 @@ function textEditor(text, id = null, level = '') {
   const state = { model: Arc23.parse(text), level, scene: { nodes: [], edges: [] }, newBox: id, selection: id && { type: 'box', id } };
   const editor = {
     state, source, $: () => panel, onLanguage() {}, parentId: id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
-    t: (key, values) => ({ key, values }), toast: fn => notices.push(fn()), kindName: () => 'Service', select: s => { state.selection = s; },
+    t: (key, values) => ({ key, values }), toast: (type, fn) => notices.push(fn()), kindName: () => 'Service', select: s => { state.selection = s; },
     smoothly: f => f(), drawOverlay() {}, sceneBox: id => ({ id }), selectedArrow: () => state.model.rels.find(r => r.line === state.selection?.line),
     canEdit: () => true, setMode() {}, replaceSource: text => { source.value = text; },
     update: () => { state.model = Arc23.parse(source.value); }, settleDrawing: () => { editor.update(); return true; },

@@ -23,7 +23,7 @@
     // with only the diagram on the screen, the code opens where the error is
     update(true);
     const line = state.errorLine;
-    toast(() => t('msg.fixLine', { line }));
+    toast('warning', () => t('msg.fixLine', { line }));
     return false;
   };
 
@@ -92,7 +92,7 @@
     if (!canEdit()) return;
     if (isPerson(kind) || kind === 'external') parent = '';
     if (parent && !state.model.nodes.has(parent)) parent = '';
-    if (!takesBoxes(parent)) return toast(() => t('msg.componentInside'));
+    if (!takesBoxes(parent)) return toast('warning', () => t('msg.componentInside'));
     const lines = sourceLines(),
       owner = state.model.nodes.get(parent),
       title = kindName(kind),
@@ -141,7 +141,7 @@
     }
     state.newBox = path;
     select({ type: 'box', id: path }, true);
-    toast(() => t(changes ? 'msg.inOverview' : 'msg.nameBox'));
+    toast('tip', () => t(changes ? 'msg.inOverview' : 'msg.nameBox'));
   }
 
   function deleteSelection() {
@@ -167,7 +167,7 @@
       n = selectedIds().length;
     clearSelection();
     writeLines(lines.filter((_, i) => !removed.has(i)));
-    toast(() => t(message, { n }));
+    toast('done', () => t(message, { n }));
   }
 
   const rewriteLine = (i, f) => {

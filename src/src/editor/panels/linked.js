@@ -199,7 +199,7 @@
 
   const openLinked = id => {
     const rows = linkedTo(id);
-    if (!rows.length) return toast(() => t('linked.none'));
+    if (!rows.length) return toast('info', () => t('linked.none'));
     // the box shows whole before the list is put beside it
     stopAnimation();
     showBox(id, 0);

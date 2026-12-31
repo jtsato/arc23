@@ -7,7 +7,7 @@
     editor.toggleMenu(false);
     try {
       await navigator.clipboard.writeText(text);
-      return toast(message);
+      return toast('done', message);
     } catch {}
     // inside another site the new way may be blocked, and the old one works
     const area = document.createElement('textarea');
@@ -20,7 +20,7 @@
       v = document.execCommand('copy');
     } catch {}
     area.remove();
-    toast(v ? message : () => t('msg.blocked'));
+    v ? toast('done', message) : toast('error', () => t('msg.blocked'));
   };
 
   // inside Claude, the page asks for the file to be saved, and only some extensions are accepted
@@ -30,13 +30,12 @@
   async function saveFile(name, data) {
     if (downloads) {
       const d = await Promise.race([downloads, new Promise(r => setTimeout(r, 4000, null))]);
-      if (!d) return toast(() => t('msg.noDownloads'));
+      if (!d) return toast('error', () => t('msg.noDownloads'));
       try {
         await d.save({ filename: name, data });
         return true;
       } catch (e) {
-        const key = e?.code === 'declined' ? 'msg.declined' : 'msg.downloadFailed';
-        return toast(() => t(key));
+        return e?.code === 'declined' ? toast('warning', () => t('msg.declined')) : toast('error', () => t('msg.downloadFailed'));
       }
     }
     const a = document.createElement('a');
@@ -99,12 +98,13 @@
           return e.line || 0;
         }
       })();
-    if (!text.trim()) return toast(() => t('msg.nothingToSave'));
+    if (!text.trim()) return toast('info', () => t('msg.nothingToSave'));
     // Claude does not take .arc: the file goes as .txt
     const name = nameToSave() + '.arc';
     if (!(await saveFile(name + (downloads ? '.txt' : ''), text))) return;
     const saved = () => (downloads ? t('msg.downloadedTxt') : t('msg.downloaded', { name }));
-    toast(errorLine ? () => t('msg.errorNote', { message: textOf(saved), line: errorLine }) : saved);
+    if (errorLine) toast('warning', () => t('msg.errorNote', { message: textOf(saved), line: errorLine }));
+    else toast('done', saved);
   }
 
   $('menu-download').onclick = downloadModel;
@@ -126,16 +126,16 @@
   const saveLevel = async ({ file, extension, done, failed }) => {
     editor.toggleMenu(false);
     editor.settleDrawing();
-    if (!state.scene.nodes.length && !state.level) return toast(() => t('msg.nothingToSave'));
+    if (!state.scene.nodes.length && !state.level) return toast('info', () => t('msg.nothingToSave'));
     // the drawing may change while the file is made
     const name = [nameToSave(), ...(state.level ? state.level.split('.') : ['overview'])].join('-') + extension;
     let data;
     try {
       data = await file(openDrawing());
     } catch {
-      return toast(() => t(failed));
+      return toast('error', () => t(failed));
     }
-    if (await saveFile(name, data)) toast(() => t(done, { name }));
+    if (await saveFile(name, data)) toast('done', () => t(done, { name }));
   };
 
   const exportLevel = to => (to.copy ? copyLevel(to) : saveLevel(to));
@@ -155,7 +155,7 @@
       text = (await f.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
       if (text.includes('\0')) throw 0;
     } catch {
-      return toast(() => t('msg.unreadableFile', { name: f.name }));
+      return toast('error', () => t('msg.unreadableFile', { name: f.name }));
     }
     newDrawing(text, f.name.replace(/\.(txt|arc)$/i, '').replace(/\.arc$/i, '') + '.arc', () =>
       t('msg.opened', { title: f.name }),

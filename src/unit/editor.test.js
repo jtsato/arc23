@@ -259,3 +259,73 @@ test('the tab icon and the logo of the bar are src/assets/logo.svg, inside the p
     assert.equal(decodeURIComponent(data), logo);
   }
 });
+
+// Each message by its type, which gives its icon. A new text of msg. or drop. goes here too, and its toast says the same
+const MESSAGE_TYPES = {
+  error: `msg.notSaved msg.blocked msg.noDownloads msg.downloadFailed msg.unreadableFile msg.imageFailed msg.cannotPaste
+    msg.cannotPlace msg.cannotMove`,
+  warning: `msg.errorNote msg.fixLine msg.otherTab msg.twoBoxes msg.stayInside msg.componentInside msg.noBoxesInClipboard
+    msg.positionNameConflict msg.declined msg.notFormatted drop.peopleOutside drop.outsideFrame drop.componentInside`,
+  tip: `msg.selectFirst msg.clickUsed msg.nowClickUsed msg.clickSource msg.nameBox msg.completeSentence msg.inOverview
+    drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.enters drop.withLinks drop.place drop.stays`,
+  info: 'msg.noArrangement msg.alreadyArranged msg.alreadyInside msg.nothingInside msg.nothingToSave change.nothing linked.none',
+  done: `msg.organized msg.levelCopiedExcalidraw msg.levelCopiedDrawio msg.codeCopied msg.newModel msg.opened msg.previousKept
+    msg.downloadedTxt msg.downloaded msg.imageDownloaded msg.connectionDeleted msg.boxesDeleted msg.boxDeleted msg.nowConnected
+    msg.nowConnectedIncomplete msg.nowStarts msg.nowPoints msg.nowDetailed msg.copied msg.undoIt msg.arranged
+    msg.arrangedOverview msg.nowVertical msg.nowHorizontal msg.overviewVertical msg.overviewHorizontal msg.placed change.notice`,
+  // a part of another message, or the name of something
+  none: `msg.close msg.undo msg.restore msg.pasted msg.pastedToOverview msg.removedPositions msg.removedDirection msg.removedBoth
+    msg.nowIn msg.nowInOverview msg.movedLinks msg.notShown msg.gone msg.stayedExternal msg.renamed msg.hintsRemoved drop.handle
+    drop.automatic drop.gapColumn drop.gapRow drop.newRow drop.newColumn drop.newRowInColumn drop.newColumnInRow drop.below
+    drop.above drop.right drop.left`,
+};
+
+test('every message has a type, and every call that shows one says it', () => {
+  const typeOf = {};
+  for (const [type, keys] of Object.entries(MESSAGE_TYPES))
+    for (const key of keys.split(/\s+/)) {
+      assert.ok(!(key in typeOf), `${key} is twice in the list`);
+      assert.ok(key in TEXTS.en, `${key} is not a text`);
+      typeOf[key] = type;
+    }
+  assert.deepEqual(
+    Object.keys(TEXTS.en).filter(k => /^(msg|drop)\./.test(k) && !(k in typeOf) && !(k.replace(/Finger$/, '') in typeOf)),
+    [],
+    'messages without a type',
+  );
+
+  const types = Object.keys(MESSAGE_TYPES).filter(t => t !== 'none');
+  // the arguments of the call that opens at a parenthesis
+  const argumentsAt = (code, at) => {
+    const all = [''];
+    for (let i = at + 1, depth = 0; i < code.length; i++) {
+      const c = code[i];
+      if ('([{'.includes(c)) depth++;
+      if (')]}'.includes(c) && --depth < 0) break;
+      if (c === ',' && !depth) all.push('');
+      else all[all.length - 1] += c;
+    }
+    return all.map(a => a.trim());
+  };
+  // what shows a message, and the argument with its type
+  const calls = { toast: 0, tell: 0, showDrawing: 1 };
+  let found = 0;
+  for (const file of filesIn('editor').filter(f => f.endsWith('.js'))) {
+    const code = read('src/' + file);
+    for (const m of code.matchAll(/(?<!function )\b(toast|tell|showDrawing)\(/g)) {
+      const all = argumentsAt(code, m.index + m[0].length - 1),
+        type = all[calls[m[1]]] ?? '',
+        said = [...type.matchAll(/'(\w*)'/g)].map(x => x[1]).filter(x => x !== 'declined'),
+        // it came from who asked for the message
+        passed = /^(\w+\.)?type$/.test(type),
+        where = `${file}: ${m[1]}(${all.join(', ').slice(0, 90)}`;
+      found++;
+      assert.ok(passed || (said.length && said.every(t => types.includes(t))), `without a type: ${where}`);
+      if (!passed)
+        for (const [, key] of all.join(' ').matchAll(/'((?:msg|drop|change|linked)\.\w+)'/g))
+          if (typeOf[key] !== 'none') assert.ok(said.includes(typeOf[key]), `${key} is of another type: ${where}`);
+    }
+    for (const [, type, key] of code.matchAll(/type: '(\w+)', text: \(\) => t\('([\w.]+)'/g)) assert.equal(type, typeOf[key], key);
+  }
+  assert.ok(found > 40, `only ${found} calls were read`);
+});

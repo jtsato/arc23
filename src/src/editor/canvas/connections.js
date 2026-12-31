@@ -76,23 +76,23 @@
     clearSelection();
     smoothly(() => writeLines(lines));
     select({ type: 'arrow', line: lineNumbers.get(links[0].line) }, incomplete);
-    toast(() => t(incomplete ? 'msg.nowConnectedIncomplete' : 'msg.nowConnected', { from: title, to: n.title }));
+    toast('done', () => t(incomplete ? 'msg.nowConnectedIncomplete' : 'msg.nowConnected', { from: title, to: n.title }));
   }
 
   // moves one end of the chosen arrow; the sentence, the protocol and the other end stay
-  // why the end cannot go there, or ''. The text is a function, for the toast
+  // why the end cannot go there, with the type of the message, or null
   const endProblem = (end, id) => {
     const arrow = selectedArrow(),
       box = sceneBox(id);
-    if (!arrow || !box) return '';
+    if (!arrow || !box) return null;
     const other = sceneBox(end === 'a' ? arrow.b : arrow.a);
     const level = state.model.nodes.get(state.level)?.title;
-    if (!other) return box.ext ? '' : () => t('msg.alreadyInside', { box: box.title, level });
+    if (!other) return box.ext ? null : { type: 'info', text: () => t('msg.alreadyInside', { box: box.title, level }) };
     return other.id === id
-      ? () => t('msg.twoBoxes')
+      ? { type: 'warning', text: () => t('msg.twoBoxes') }
       : state.level && box.ext && other.ext
-        ? () => t('msg.stayInside', { level })
-        : '';
+        ? { type: 'warning', text: () => t('msg.stayInside', { level }) }
+        : null;
   };
 
   function moveEnd(end, id) {
@@ -102,7 +102,7 @@
     if (problem) {
       drawOverlay();
       editor.renderPanel();
-      return toast(problem);
+      return toast(problem.type, problem.text);
     }
     if (!canEdit()) return;
     const link = state.model.rels.find(r => r.line === state.selection.line),
@@ -116,7 +116,7 @@
     editor.renderPanel();
     drawOverlay();
     const title = state.model.nodes.get(id).title;
-    toast(() => t(end === 'a' ? 'msg.nowStarts' : 'msg.nowPoints', { title }));
+    toast('done', () => t(end === 'a' ? 'msg.nowStarts' : 'msg.nowPoints', { title }));
   }
 
   // 1: x is y or is inside it; -1: y is inside x; 0: unrelated
@@ -134,7 +134,7 @@
 
   const askSentence = line => {
     select({ type: 'arrow', line }, true);
-    toast(() => t('msg.completeSentence'));
+    toast('tip', () => t('msg.completeSentence'));
   };
 
   function connect(from, to) {
@@ -161,7 +161,7 @@
       smoothly(() => writeLines(lines));
       select({ type: 'arrow', line: lineNumbers.get(existing.line) }, !existing.label);
       const names = { a, b, c: titleOf(newFrom), d: titleOf(newTo) };
-      return toast(() => t('msg.nowDetailed', names), false, 7000);
+      return toast('done', () => t('msg.nowDetailed', names));
     }
     const pa = from.split('.'),
       pb = to.split('.');

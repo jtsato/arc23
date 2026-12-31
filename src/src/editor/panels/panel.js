@@ -201,7 +201,7 @@
   function writeMetadata(text, ownStep) {
     try { parse(text); } catch (e) {
       const m = coreText(e);
-      toast(() => m[0].toUpperCase() + m.slice(1) + '.');
+      toast('warning', () => m[0].toUpperCase() + m.slice(1) + '.');
       return false;
     }
     if (ownStep) state.undoTime = -1e9;
@@ -746,7 +746,7 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
       state.linkFrom = id;
       drawOverlay();
       const title = state.model.nodes.get(id).title;
-      toast(() => t('msg.clickUsed', { title }), true);
+      toast('tip', () => t('msg.clickUsed', { title }), 'stays');
     }
     if (a === 'reverse' && canEdit()) {
       state.undoTime = -1e9;

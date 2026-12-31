@@ -109,7 +109,7 @@
   // removes the hints of a level at once, as undo brings them back: the boxes arrange themselves again
   function autoArrange(target = state.level) {
     if (!canEdit()) return;
-    if (!hasHints(target)) return toast(() => t('msg.alreadyArranged'));
+    if (!hasHints(target)) return toast('info', () => t('msg.alreadyArranged'));
     const hints = state.model.hints.filter(d => d.scope === target),
       hasDirection = state.model.directions.has(target),
       title = target && state.model.nodes.get(target).title,
@@ -121,10 +121,8 @@
     state.keptDirection = null;
     smoothly(() => writeLines([text]));
     const removed = !hints.length ? 'msg.removedDirection' : hasDirection ? 'msg.removedBoth' : 'msg.removedPositions';
-    toast(
-      () => t(target ? 'msg.arranged' : 'msg.arrangedOverview', { title, removed: t(removed, { n: hints.length }) }),
-      false,
-      7000,
+    toast('done', () =>
+      t(target ? 'msg.arranged' : 'msg.arrangedOverview', { title, removed: t(removed, { n: hints.length }) }),
     );
   }
 
@@ -177,7 +175,7 @@
         ? { vertical: 'msg.nowVertical', horizontal: 'msg.nowHorizontal' }[direction]
         : { vertical: 'msg.overviewVertical', horizontal: 'msg.overviewHorizontal' }[direction],
       title = box?.title;
-    toast(() => t(key, { title }));
+    toast('done', () => t(key, { title }));
   }
 
   const hintText = (lines, box, side, to, others, own) =>
@@ -268,7 +266,7 @@
             }
           }
         }
-        toast(() => t('msg.positionNameConflict', { boxes: [...names].join(', ') }));
+        toast('warning', () => t('msg.positionNameConflict', { boxes: [...names].join(', ') }));
         return null;
       }
     }
@@ -328,7 +326,7 @@
       lines.splice(end, 0, ...added);
       return lines.join('\n');
     });
-    if (!text) return toast(() => t('msg.noArrangement'));
+    if (!text) return toast('info', () => t('msg.noArrangement'));
     // with nothing selected, writing the text is enough: the colored copy of the code is made only once
     if (state.selection || !$('panel').hidden) clearSelection();
     state.keptDirection = null;
@@ -341,7 +339,7 @@
       if (direction < 0) lines[end] = setDirection(lines[end], 'vertical');
     }
     writeLines(lines);
-    toast(() => t('msg.organized'));
+    toast('done', () => t('msg.organized'));
   };
   $('auto-arrange').onclick = () => autoArrange();
 

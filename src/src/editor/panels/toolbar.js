@@ -296,7 +296,7 @@
     updateCanvasClass();
     for (const tool of MODES) $('toolbar').querySelector(`[data-tool=${tool}]`).setAttribute('aria-pressed', tool === m);
     drawOverlay();
-    if (m !== 'connect') $('toast').hidden = true;
+    if (m !== 'connect') editor.hideToast();
   }
 
   // a click on the marked type adds it
@@ -374,7 +374,7 @@
     state.lastTap = [0, ''];
     if (chosen !== active) clearSelection();
     setMode(chosen);
-    if (state.mode === 'connect') toast(() => t('msg.clickSource'), true);
+    if (state.mode === 'connect') toast('tip', () => t('msg.clickSource'), 'stays');
   };
 
   // what a click on a type does, in the toolbar, in More types and in the row of Client
