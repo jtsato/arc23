@@ -36,9 +36,10 @@
     if (legendHeight(false) > least || (width <= 760 && width - $('controls').offsetWidth < 240)) legendHeight(true);
   };
 
-  // the legend ends where the group at the right starts. Rounded up: offsetWidth may round down, over the gap
+  // the legend ends where the group at the right starts. Rounded up: offsetWidth may round down, over the gap. Only the
+  // legend has the width: on the canvas, each measure would look at the style of the whole drawing again
   const controlsWidth = () =>
-    $('canvas').style.setProperty('--controls-width', Math.ceil($('controls').getBoundingClientRect().width) + 'px');
+    $('legend').style.setProperty('--controls-width', Math.ceil($('controls').getBoundingClientRect().width) + 'px');
 
   const showView = v => {
     state.view = v;

@@ -36,6 +36,62 @@
     }
     return false;
   };
+  // For many questions about many lines: the points of all of them in the cells of a grid. Gives the function that finds
+  // the lines with a point closer than w and h to a spot, by their numbers and in their order
+  const CELL = 64,
+    NONE = [];
+  function linesNear(lines) {
+    let left = Infinity,
+      top = Infinity,
+      right = -Infinity,
+      bottom = -Infinity,
+      count = 0;
+    for (const pts of lines)
+      for (const [x, y] of pts) {
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
+        count++;
+      }
+    if (!count) return () => NONE;
+    const columns = Math.floor((right - left) / CELL) + 1,
+      rows = Math.floor((bottom - top) / CELL) + 1,
+      cellOf = ([x, y]) => Math.floor((y - top) / CELL) * columns + Math.floor((x - left) / CELL),
+      // the points of the cell c go from first[c] to first[c + 1]
+      first = new Int32Array(columns * rows + 1),
+      line = new Int32Array(count),
+      xs = new Float64Array(count),
+      ys = new Float64Array(count);
+    for (const pts of lines) for (const p of pts) first[cellOf(p) + 1]++;
+    for (let c = 0; c < columns * rows; c++) first[c + 1] += first[c];
+    const next = first.slice();
+    lines.forEach((pts, i) => {
+      for (const p of pts) {
+        const at = next[cellOf(p)]++;
+        line[at] = i;
+        xs[at] = p[0];
+        ys[at] = p[1];
+      }
+    });
+    return (x, y, w, h) => {
+      // with 1 px of slack
+      const c0 = Math.max(0, Math.floor((x - w - 1 - left) / CELL)),
+        c1 = Math.min(columns - 1, Math.floor((x + w + 1 - left) / CELL)),
+        r0 = Math.max(0, Math.floor((y - h - 1 - top) / CELL)),
+        r1 = Math.min(rows - 1, Math.floor((y + h + 1 - top) / CELL));
+      let found = NONE;
+      for (let r = r0; r <= r1; r++)
+        for (let k = first[r * columns + c0], end = c0 <= c1 ? first[r * columns + c1 + 1] : k; k < end; k++) {
+          if (Math.abs(xs[k] - x) >= w || Math.abs(ys[k] - y) >= h || found.includes(line[k])) continue;
+          if (found === NONE) found = [];
+          let j = found.push(line[k]) - 1;
+          for (; j && found[j - 1] > line[k]; j--) found[j] = found[j - 1];
+          found[j] = line[k];
+        }
+      return found;
+    };
+  }
 
   // the rectangle around the head of an arrow: the tip and the ends of its two strokes
   const headOf = pts => {
@@ -49,33 +105,48 @@
   };
 
   // whether a line goes through a rectangle
-  const crossesRect = (pts, [x0, y0, x1, y1]) =>
-    pts.some((p, i) => {
-      const q = pts[i + 1] || p;
+  const crossesRect = (pts, rect) => {
+    const x0 = rect[0],
+      y0 = rect[1],
+      x1 = rect[2],
+      y1 = rect[3];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i],
+        q = pts[i + 1] || p,
+        px = p[0],
+        py = p[1],
+        qx = q[0],
+        qy = q[1];
       // far from the rectangle: the calculation below is not needed
       if (
-        (p[0] < x0 - 1 && q[0] < x0 - 1) ||
-        (p[0] > x1 + 1 && q[0] > x1 + 1) ||
-        (p[1] < y0 - 1 && q[1] < y0 - 1) ||
-        (p[1] > y1 + 1 && q[1] > y1 + 1)
+        (px < x0 - 1 && qx < x0 - 1) ||
+        (px > x1 + 1 && qx > x1 + 1) ||
+        (py < y0 - 1 && qy < y0 - 1) ||
+        (py > y1 + 1 && qy > y1 + 1)
       )
-        return false;
+        continue;
       let from = 0,
         to = 1;
-      for (const [a, b, lo, hi] of [
-        [p[0], q[0], x0, x1],
-        [p[1], q[1], y0, y1],
-      ]) {
-        if (a === b) {
-          if (a < lo || a > hi) return false;
-          continue;
-        }
-        const [u, v] = [(lo - a) / (b - a), (hi - a) / (b - a)];
+      if (px === qx) {
+        if (px < x0 || px > x1) continue;
+      } else {
+        const u = (x0 - px) / (qx - px),
+          v = (x1 - px) / (qx - px);
         from = Math.max(from, Math.min(u, v));
         to = Math.min(to, Math.max(u, v));
       }
-      return from <= to;
-    });
+      if (py === qy) {
+        if (py < y0 || py > y1) continue;
+      } else {
+        const u = (y0 - py) / (qy - py),
+          v = (y1 - py) / (qy - py);
+        from = Math.max(from, Math.min(u, v));
+        to = Math.min(to, Math.max(u, v));
+      }
+      if (from <= to) return true;
+    }
+    return false;
+  };
 
   const boundsOf = a => [
     Math.min(...a.map(p => p[0])),
@@ -88,11 +159,17 @@
   const awayFrom = (pts, x, y) => {
     let least = Infinity;
     for (let i = 0; i < pts.length; i++) {
-      const [ax, ay] = pts[i],
-        [bx, by] = pts[i + 1] || pts[i],
-        [dx, dy] = [bx - ax, by - ay],
-        t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
-      least = Math.min(least, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+      const a = pts[i],
+        b = pts[i + 1] || a,
+        ax = a[0],
+        ay = a[1],
+        dx = b[0] - ax,
+        dy = b[1] - ay,
+        t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))),
+        u = ax + t * dx - x,
+        v = ay + t * dy - y;
+      // the exact distance is slow, and only a closer point needs it
+      if (Math.abs(u) < least && Math.abs(v) < least) least = Math.min(least, Math.hypot(u, v));
     }
     return least;
   };
@@ -122,5 +199,5 @@
     return !gap || near.every(line => gapTo(line, r) >= gap + 2);
   };
 
-  Object.assign(Arc23, { stretchesOf, someNear, headOf, crossesRect, boundsOf, awayFrom, gapTo, belongsTo });
+  Object.assign(Arc23, { stretchesOf, someNear, linesNear, headOf, crossesRect, boundsOf, awayFrom, gapTo, belongsTo });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

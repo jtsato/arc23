@@ -76,51 +76,62 @@
     return found;
   };
 
-  // Gives the items back from the lowest cost; with the same cost, in the order they came. The three lists are a heap
-  function queueOf() {
-    const costs = [],
-      orders = [],
-      items = [];
-    let count = 0;
-    const move = (to, from) => {
-      costs[to] = costs[from];
-      orders[to] = orders[from];
-      items[to] = items[from];
+  // Gives the items, which are whole numbers, back from the lowest cost; with the same cost, in the order they came. The
+  // three lists are a heap. It is emptied, and not made again, for each path
+  let costs = new Float64Array(1024),
+    orders = new Int32Array(1024),
+    items = new Int32Array(1024),
+    waiting = 0,
+    count = 0;
+  const emptyQueue = () => (waiting = count = 0),
+    grown = (Type, list) => {
+      const larger = new Type(2 * list.length);
+      larger.set(list);
+      return larger;
     };
-    const put = (i, cost, order, item) => {
-      costs[i] = cost;
-      orders[i] = order;
-      items[i] = item;
-    };
-    return {
-      push(cost, item) {
-        // the newest is after all the others of the same cost
-        let i = costs.length;
-        for (let up; i && cost < costs[(up = (i - 1) >> 1)]; i = up) move(i, up);
-        put(i, cost, count++, item);
-      },
-      // gives the item, or undefined when there is nothing left
-      pop() {
-        if (!costs.length) return;
-        const first = items[0],
-          cost = costs.pop(),
-          order = orders.pop(),
-          item = items.pop(),
-          length = costs.length;
-        if (length) {
-          let i = 0;
-          for (let down = 1; down < length; down = 2 * i + 1) {
-            const other = down + 1;
-            if (other < length && (costs[other] - costs[down] || orders[other] - orders[down]) < 0) down = other;
-            if ((costs[down] - cost || orders[down] - order) >= 0) break;
-            move(i, down);
-            i = down;
-          }
-          put(i, cost, order, item);
-        }
-        return first;
-      },
-    };
+  function push(cost, item) {
+    if (waiting === costs.length) {
+      costs = grown(Float64Array, costs);
+      orders = grown(Int32Array, orders);
+      items = grown(Int32Array, items);
+    }
+    // the newest is after all the others of the same cost
+    let i = waiting++;
+    while (i) {
+      const up = (i - 1) >> 1;
+      if (cost >= costs[up]) break;
+      costs[i] = costs[up];
+      orders[i] = orders[up];
+      items[i] = items[up];
+      i = up;
+    }
+    costs[i] = cost;
+    orders[i] = count++;
+    items[i] = item;
+  }
+  // gives the item, or -1 when there is nothing left
+  function pop() {
+    if (!waiting) return -1;
+    const first = items[0],
+      length = --waiting,
+      cost = costs[length],
+      order = orders[length],
+      item = items[length];
+    let i = 0;
+    for (let down = 1; down < length; down = 2 * i + 1) {
+      const other = down + 1;
+      if (other < length && (costs[other] < costs[down] || (costs[other] === costs[down] && orders[other] < orders[down])))
+        down = other;
+      if (costs[down] > cost || (costs[down] === cost && orders[down] > order)) break;
+      costs[i] = costs[down];
+      orders[i] = orders[down];
+      items[i] = items[down];
+      i = down;
+    }
+    costs[i] = cost;
+    orders[i] = order;
+    items[i] = item;
+    return first;
   }
 
   // how many times two lines cross
@@ -286,15 +297,15 @@
       d0 = D.findIndex(d => d[0] === N[la][0] && d[1] === N[la][1]),
       d1 = D.findIndex(d => d[0] === -N[lb][0] && d[1] === -N[lb][1]);
     const dist = new Float64Array(nx * ny * 4).fill(1e12),
-      de = new Int32Array(nx * ny * 4),
-      queue = queueOf();
+      de = new Int32Array(nx * ny * 4);
+    emptyQueue();
     dist[from * 4 + d0] = 0;
     de[from * 4 + d0] = -1;
-    queue.push(0, from * 4 + d0);
+    push(0, from * 4 + d0);
     const end = goal * 4 + d1,
       done = new Uint8Array(nx * ny * 4);
     let g = null;
-    for (let e = queue.pop(); e !== undefined; e = queue.pop()) {
+    for (let e = pop(); e >= 0; e = pop()) {
       // the first time that one comes is the one of its lowest cost
       if (done[e]) continue;
       done[e] = 1;
@@ -312,8 +323,8 @@
         let w = v,
           cc = c + 90;
         if (t === d) {
-          const p = i + D[t][0],
-            q = j + D[t][1];
+          const p = i + (t === 0 ? 1 : t === 2 ? -1 : 0),
+            q = j + (t === 1 ? 1 : t === 3 ? -1 : 0);
           if (p < 0 || q < 0 || p >= nx || q >= ny) continue;
           if (p !== i) {
             if (right[j * nx + Math.min(i, p)]) continue;
@@ -331,7 +342,7 @@
         if (cc < dist[s] && cc <= dist[end]) {
           dist[s] = cc;
           de[s] = e;
-          queue.push(cc, s);
+          push(cc, s);
         }
       }
     }
@@ -387,12 +398,20 @@
     [/[\p{Lu}0-9&#+<=>_~]/u, 0.68],
     [/./su, 0.54],
   ];
+  const widthOf = c => LETTER_WIDTHS.find(([letters]) => letters.test(c))[1],
+    // of the characters of ASCII, by their codes
+    PLAIN_WIDTHS = Array.from({ length: 128 }, (_, i) => widthOf(String.fromCharCode(i)));
   // An accent does not change the width of its letter. The syllables of Korean come apart with the accents, and join again
-  const emWidth = text =>
-    [...text.normalize('NFD').replace(/\p{Mn}/gu, '').normalize('NFC')].reduce(
-      (w, c) => w + LETTER_WIDTHS.find(([letters]) => letters.test(c))[1],
-      0,
-    );
+  const emWidth = text => {
+    let width = 0;
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code > 127)
+        return [...text.normalize('NFD').replace(/\p{Mn}/gu, '').normalize('NFC')].reduce((w, c) => w + widthOf(c), 0);
+      width += PLAIN_WIDTHS[code];
+    }
+    return width;
+  };
 
   // How wide a title is at most, in ems, in any font of any computer: stretch is how much wider than emWidth counts the
   // letters may be. An emoji is wider than any letter

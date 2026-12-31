@@ -329,7 +329,8 @@
       return lines.join('\n');
     });
     if (!text) return toast(() => t('msg.noArrangement'));
-    clearSelection();
+    // with nothing selected, writing the text is enough: the colored copy of the code is made only once
+    if (state.selection || !$('panel').hidden) clearSelection();
     state.keptDirection = null;
     const lines = text.split('\n');
     if (vertical) {

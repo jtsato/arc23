@@ -12,7 +12,9 @@
       allLinks = [...view.edges, ...wholeEdges],
       wholeOnlyIds = new Set(view.wholeOnly.map(p => p.id));
     for (const e of view.edges) if (!nodeById.get(e.a).ext && !nodeById.get(e.b).ext) out.get(e.a).push(e.b);
-    const indegree = n => view.edges.filter(e => e.b === n.id && !nodeById.get(e.a).ext).length,
+    const indegrees = new Map(innerNodes.map(n => [n.id, 0]));
+    for (const targets of out.values()) for (const v of targets) indegrees.set(v, indegrees.get(v) + 1);
+    const indegree = n => indegrees.get(n.id),
       mark = {},
       topo = [],
       dag = new Map(innerNodes.map(n => [n.id, []]));
@@ -121,14 +123,27 @@
       }
       return { ...e, ch, rev };
     });
-    const reindex = () => layers.forEach(l => l.forEach((o, i) => (o.i = i))),
+    const widest = Math.max(...layers.map(l => l.length)),
+      // how many arrows of the cells before end in each part of the next layer, as a tree of sums (Fenwick)
+      ends = new Int32Array(widest + 1),
+      reindex = () => layers.forEach(l => l.forEach((o, i) => (o.i = i))),
+      // The cells of a layer are in their order. An arrow crosses the ones of the cells before that end after it
       crossings = () => {
         let c = 0;
-        layers.forEach(l => {
-          const E = l.flatMap(o => o.nb[1].map(q => [o.i, q.i]));
-          for (let i = 0; i < E.length; i++)
-            for (let j = 0; j < i; j++) if ((E[i][0] - E[j][0]) * (E[i][1] - E[j][1]) < 0) c++;
-        });
+        for (const l of layers) {
+          ends.fill(0);
+          let count = 0;
+          for (const { nb } of l) {
+            const next = nb[1];
+            for (let j = 0; j < next.length; j++) {
+              c += count;
+              for (let k = next[j].i + 1; k; k &= k - 1) c -= ends[k];
+            }
+            // two arrows of the same cell do not cross
+            for (let j = 0; j < next.length; j++) for (let k = next[j].i + 1; k <= widest; k += k & -k) ends[k]++;
+            count += next.length;
+          }
+        }
         return c;
       };
     reindex();
@@ -185,13 +200,22 @@
       });
       l.forEach(o => (o.p -= (p - gap) / 2));
     });
+    // the cells linked to each one do not change anymore, nor how much each of them pulls it
+    const pulls = new Map();
+    for (const l of layers)
+      for (const o of l) {
+        const linked = [...o.nb[0], ...o.nb[1]],
+          weights = linked.map(q => (o.d && q.d ? 6 : o.d || q.d ? 2 : 1));
+        pulls.set(o, { linked, weights, total: weights.reduce((s, v) => s + v, 0) });
+      }
     for (let t = 0; t < 30; t++)
       (t % 2 ? [...layers].reverse() : layers).forEach(l => {
         const w = l.map(o => {
-            const b = [...o.nb[0], ...o.nb[1]];
-            const g = q => (o.d && q.d ? 6 : o.d || q.d ? 2 : 1);
-            return b.length
-              ? b.reduce((s, q) => s + q.p * g(q), 0) / b.reduce((s, q) => s + g(q), 0)
+            const { linked, weights, total } = pulls.get(o);
+            let sum = 0;
+            for (let i = 0; i < linked.length; i++) sum += linked[i].p * weights[i];
+            return linked.length
+              ? sum / total
               : o.n && wholeOnlyIds.has(o.n.id) && innerNodes.length
                 ? innerNodes.reduce((s, n) => s + cellOf.get(n.id).p, 0) / innerNodes.length
                 : o.p;
@@ -229,9 +253,14 @@
             Math.abs(L - z.p) +
             Math.abs(L - a.p) * 0.8 +
             (Math.abs(L - z.p) > 1 ? 40 : 0) +
-            (Math.abs(L - a.p) > 1 ? 40 : 0),
-          ok = c.filter(L => isFree(L, e, e)).sort((x, y) => cost(x) - cost(y));
-        const L = ok.length ? ok[0] : e.ch[1].p;
+            (Math.abs(L - a.p) > 1 ? 40 : 0);
+        // the cheapest free one and, with the same cost, the first
+        let L = e.ch[1].p,
+          least = Infinity;
+        for (const p of c) {
+          const v = cost(p);
+          if (v < least && isFree(p, e, e)) [L, least] = [p, v];
+        }
         e.L = L;
         e.ch.slice(1, -1).forEach(o => (o.p = L));
         lanes.push({ e, a: a.r, b: z.r, L });

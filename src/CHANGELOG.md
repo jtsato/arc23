@@ -4,6 +4,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 
 ## 80
 
+- **Auto-arrange** scores layouts and routes arrows faster while keeping manual positions and the same choice of arrangement
 - Open an empty box to see its connections. The box keeps its appearance until its first child turns it into a frame
 - The drawing editor prevents adding boxes inside components. Existing models with deeper nesting still open with their contents
 

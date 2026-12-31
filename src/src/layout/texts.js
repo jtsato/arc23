@@ -5,8 +5,7 @@
     BOX_HEIGHT,
     wrapEven,
     emWidth,
-    stretchesOf,
-    someNear,
+    linesNear,
     headOf,
     crossesRect,
     boundsOf,
@@ -366,21 +365,26 @@
     };
     // how much a text covers there: a box, the title or another text is what no text moves over. A head is worse than an
     // arrow, and an arrow than the border of the frame
-    const HIDES = 1000;
+    const HIDES = 1000,
+      all = edges.map((_, k) => k),
+      everything = { boxes, heads, texts: all.filter(k => kept[k]), lines: all };
+    // what a text may cover: everything or, while it looks for a spot, only what is near its line
+    let close = everything;
     const cost = (r, i, limit) => {
       let c = 0;
-      for (const b of boxes) if (meet(r, b)) c += HIDES;
+      for (let k = 0; k < close.boxes.length; k++) if (meet(r, close.boxes[k])) c += HIDES;
       if (c >= limit) return c;
       // where a text is now, what counts is what shows of the two
-      kept.forEach((q, k) => {
-        if (k !== i && q && meet(r, limit === Infinity ? seenOf(k) : q)) c += HIDES;
-      });
+      for (const k of close.texts) if (k !== i && meet(r, limit === Infinity ? seenOf(k) : kept[k])) c += HIDES;
       if (c >= limit) return c;
       if (limit === Infinity && title && meet(r, rect(...labels[0]))) c += HIDES;
-      for (const head of heads) if (meet(r, head)) c += 200;
+      for (let k = 0; k < close.heads.length; k++) if (meet(r, close.heads[k])) c += 200;
+      if (c >= limit) return c;
       if (frame && meet(r, frame) && !(r[0] > frame[0] && r[1] > frame[1] && r[2] < frame[2] && r[3] < frame[3])) c += 20;
-      for (let j = 0; j < edges.length && c < limit; j++)
-        if (j !== i && meet(r, reaches[j]) && crossesRect(edges[j].pts, r)) c += 50;
+      for (const j of close.lines) {
+        if (c >= limit) break;
+        if (j !== i && meet(r, reaches[j]) && crossesRect(paths[j], r)) c += 50;
+      }
       return c;
     };
     edges.forEach((e, i) => {
@@ -393,6 +397,15 @@
         far = 0,
         spot = null;
       if (best <= 20) return;
+      const aside = 2 * (w + h) + 10,
+        [left, top, right, bottom] = reaches[i],
+        area = [left - aside, top - aside, right + aside, bottom + aside];
+      close = {
+        boxes: boxes.filter(q => meet(area, q)),
+        heads: heads.filter(q => meet(area, q)),
+        texts: everything.texts.filter(k => meet(area, kept[k])),
+        lines: all.filter(k => reaches[k][0] <= area[2] && reaches[k][2] >= area[0] && reaches[k][1] <= area[3] && reaches[k][3] >= area[1]),
+      };
       const attempt = (px, py, beside) => {
         const away = Math.hypot(px - x, py - y);
         if (spot && best === 0 && away >= far) return;
@@ -412,6 +425,7 @@
         for (const room of [3, 8])
           for (const side of [-1, 1]) attempt(...move(side * (across([w, h]) + room)), true);
       });
+      close = everything;
       if (!spot) return;
       e.labelAt = spot.slice(0, 2);
       e.beside = spot[2];
@@ -433,7 +447,7 @@
     // label: the most central point of the line that hits no box, label or other line.
     // When the line is crowded, or there is another arrow between the same boxes, it may sit beside the line
     const labelsOverlap = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - 3 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 3;
-    const stretches = new Map(edges.map(e => [e, stretchesOf(e.pts)]));
+    const linesUnder = linesNear(edges.map(e => e.pts));
     edges.forEach(e => {
       // for each line of the text: whether it is of the protocol, and how far the space between blocks moves it
       const lines = textLines(e.blocks);
@@ -453,16 +467,31 @@
         if (i) al.push(al[i - 1] + Math.hypot(p[0] - e.pts[i - 1][0], p[1] - e.pts[i - 1][1]));
       });
       const middle = al[al.length - 1] * 0.5 || 1;
+      // The boxes and the texts that this one may reach from its line, or from `aside` of it. Most of them are far
+      const reach = boundsOf(e.pts.map(([x, y]) => [x, y, x, y]));
+      let closeNodes, closeLabels;
+      const lookAround = aside => {
+        const left = reach[0] - w - aside - 4,
+          top = reach[1] - h - aside - 4,
+          right = reach[2] + w + aside + 4,
+          bottom = reach[3] + h + aside + 4;
+        closeNodes = nodes.filter(n => n.x < right && n.x + BOX_WIDTH > left && n.y < bottom && n.y + BOX_HEIGHT > top);
+        closeLabels = labels.filter(l => l[0] - l[2] < right && l[0] + l[2] > left && l[1] - l[3] < bottom && l[1] + l[3] > top);
+      };
+      lookAround(0);
       let best = 1e9;
       // Staggered labels can slide towards the tip of a neighbouring line. Keep their own heads clear as well.
       const parent = pairs.get(e),
         head = parent.length > 1 ? headOf(e.pts) : null,
         cost = (x, y, c) => {
-          for (const n of nodes) {
-            const a = Math.min(x + w, n.x + BOX_WIDTH + 3) - Math.max(x - w, n.x - 3),
+          for (let k = 0; k < closeNodes.length; k++) {
+            const n = closeNodes[k],
+              a = Math.min(x + w, n.x + BOX_WIDTH + 3) - Math.max(x - w, n.x - 3),
               b = Math.min(y + h, n.y + BOX_HEIGHT + 3) - Math.max(y - h, n.y - 3);
             if (a > 0 && b > 0) c += 300 + Math.min(a, b) * 20;
           }
+          // it only grows: a spot that is already not the best one needs no more counting
+          if (c >= best) return c;
           if (e.whole) {
             const a = Math.min(x + w, frame[2]) - Math.max(x - w, frame[0]),
               b = Math.min(y + h, frame[3]) - Math.max(y - h, frame[1]);
@@ -470,19 +499,20 @@
           }
           // worse than a spot beside the line or over a line, better than over another text or a box
           if (head && x - w < head[2] && x + w > head[0] && y - h < head[3] && y + h > head[1]) c += 40;
-          for (const l of labels)
+          for (let k = 0; k < closeLabels.length; k++) {
+            const l = closeLabels[k];
             if (Math.abs(l[0] - x) < l[2] + w - slack && Math.abs(l[1] - y) < l[3] + h - slack)
               c += 60 + Math.min(l[2] + w - Math.abs(l[0] - x), l[3] + h - Math.abs(l[1] - y));
-          const under = p => Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < h;
-          for (const q of edges) {
-            // it only grows: a spot that is already not the best one needs no more counting
-            if (c >= best) break;
-            if (q !== e && someNear(q.pts, stretches.get(q), x - w - 1, y - h - 1, x + w + 1, y + h + 1, under)) {
-              c += parent.includes(q) || bends ? 20 : 5;
-              // curves come closer to the texts of one another: with them, a line through the middle of a text is worse
-              const through = p => Math.abs(p[0] - x) < w * 0.7 && Math.abs(p[1] - y) < h;
-              if (bends && someNear(q.pts, stretches.get(q), x - w, y - h, x + w, y + h, through)) c += 20;
-            }
+          }
+          if (c >= best) return c;
+          const under = linesUnder(x, y, w, h),
+            // curves come closer to the texts of one another: with them, a line through the middle of a text is worse
+            through = bends && under.length ? linesUnder(x, y, w * 0.7, h) : under;
+          for (let k = 0; k < under.length && c < best; k++) {
+            const q = edges[under[k]];
+            if (q === e) continue;
+            c += parent.includes(q) || bends ? 20 : 5;
+            if (bends && through.includes(under[k])) c += 20;
           }
           return c;
         };
@@ -500,7 +530,8 @@
         part = inside ? (index - 0.5) / (written.length - 2) : 0.5,
         target = 2 * middle * (parent[0].a === e.a ? part : 1 - part);
       e.pts.forEach(([x, y], i) => attempt(x, y, (Math.abs(al[i] - target) / middle) * 3, false));
-      if (e.text.length && best > 12 && (!inside || (!e.whole && best >= 60)))
+      if (e.text.length && best > 12 && (!inside || (!e.whole && best >= 60))) {
+        lookAround(w + h + 3);
         e.pts.forEach(([x, y], i) => {
           if (!i || i === e.pts.length - 1) return;
           const c = 12 + (Math.abs(al[i] - middle) / middle) * 3;
@@ -513,6 +544,7 @@
             sx = (q[0] - p[0]) * (q[1] - p[1]) > 0 ? -1 : 1;
           for (const d of [-1, 1]) attempt(x + d * k * nx, y + d * k * ny * sx, c, true);
         });
+      }
       const r = [...e.labelAt, w, h];
       if (i === undefined) labels.push(r);
       else labels[i] = r;

@@ -343,18 +343,29 @@
     const isStraight = view.style.arrows.straight,
       { isHeaded, curve, bend, corner, pathAround, routes, makeEdge, straight, untangle, port } = tools;
     // each arrow leaves from the side that faces the other box
-    const hits = (p, e, m) =>
-      p.some(([x, y]) =>
-        nodes.some(
-          n =>
-            n.id !== e.a &&
-            n.id !== e.b &&
-            x > n.x - m &&
-            x < n.x + BOX_WIDTH + m &&
-            y > n.y - m &&
-            y < n.y + BOX_HEIGHT + m,
-        ),
-      );
+    const hits = (p, e, m) => {
+      let left = Infinity,
+        top = Infinity,
+        right = -Infinity,
+        bottom = -Infinity;
+      for (let i = 0; i < p.length; i++) {
+        left = Math.min(left, p[i][0]);
+        top = Math.min(top, p[i][1]);
+        right = Math.max(right, p[i][0]);
+        bottom = Math.max(bottom, p[i][1]);
+      }
+      for (let k = 0; k < nodes.length; k++) {
+        const n = nodes[k],
+          x0 = n.x - m,
+          y0 = n.y - m,
+          x1 = n.x + BOX_WIDTH + m,
+          y1 = n.y + BOX_HEIGHT + m;
+        // most of the boxes are far from the line
+        if (right <= x0 || left >= x1 || bottom <= y0 || top >= y1 || n.id === e.a || n.id === e.b) continue;
+        for (let i = 0; i < p.length; i++) if (p[i][0] > x0 && p[i][0] < x1 && p[i][1] > y0 && p[i][1] < y1) return true;
+      }
+      return false;
+    };
     const connect = (A, la, B) => {
       if (isStraight) return straight(A, B);
       const h = la === 'r' || la === 'l',
