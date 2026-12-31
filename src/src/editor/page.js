@@ -1,7 +1,7 @@
 // The page: its parts, names of the kinds, messages and questions.
 (Arc23 => {
   const { editor, PRODUCTS, iconSvg, lineIcon, noticeIcon, FONT_CSS, VERSION } = Arc23;
-  const { t, onLanguage, onPointer } = editor;
+  const { state, t, onLanguage, onPointer } = editor;
 
   const $ = i => document.getElementById(i);
 
@@ -84,12 +84,14 @@
     noticeTimer = setTimeout(hideToast, Math.max(0, noticeLeft));
   };
 
+  const codeOnly = () => state.screenMode === 'code';
+
   // the button is about to leave the screen: the focus goes back to where it was
   const giveFocusBack = () => {
     if (!focusBefore) return;
     const before = focusBefore;
     before.focus({ preventScroll: true });
-    if (document.activeElement !== before) drawing.focus({ preventScroll: true });
+    if (document.activeElement !== before) (codeOnly() ? source : drawing).focus({ preventScroll: true });
     focusBefore = null;
   };
 
@@ -135,11 +137,18 @@
   // the click leaves the focus where it is, as in a field being written
   notice.addEventListener('mousedown', e => e.preventDefault());
   $('notice-close').onclick = hideToast;
-  // the wheel is for the drawing, as if the message were not there; with Ctrl, the browser would zoom the whole page
+  // the wheel is for the drawing, as if the message were not there; with Ctrl, the browser would zoom the whole page. With
+  // only the code on the screen it is for the code, and Ctrl is of the browser
   notice.addEventListener(
     'wheel',
     e => {
+      if (codeOnly() && e.ctrlKey) return;
       e.preventDefault();
+      if (codeOnly()) {
+        // in pixels, lines or pages
+        source.scrollTop += e.deltaY * [1, 22, source.clientHeight][e.deltaMode];
+        return;
+      }
       drawing.dispatchEvent(new WheelEvent('wheel', e));
     },
     { passive: false },

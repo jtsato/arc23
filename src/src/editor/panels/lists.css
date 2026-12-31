@@ -479,3 +479,19 @@ main:has(#panel:not([hidden])) #change-cloud {
     max-width: calc(100% - 2 * var(--edge));
   }
 }
+/* with only the code on the screen, the message is in the top right corner of the code, below the bar with its button. It is
+   the same element: of all that is over the drawing, only it shows */
+main.screen-code-only:has(#toast:not([hidden])) {
+  position: relative;
+}
+main.screen-code-only:has(#toast:not([hidden])) #canvas {
+  display: contents;
+}
+main.screen-code-only #canvas > :not(#notice) {
+  display: none;
+}
+main.screen-code-only #notice {
+  top: calc(var(--group) + var(--edge));
+  right: var(--edge);
+  max-width: calc(100% - 2 * var(--edge));
+}

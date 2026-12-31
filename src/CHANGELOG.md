@@ -6,6 +6,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 
 - The legend of C4 Classic shows small color squares with the name beside, like the one of C4 Model, on screen, in the images and in the copy to Excalidraw. The copy to draw.io stays the same
 - The editor and its manual say **element** in place of box, and **elemento** in Portuguese, in every text. The language of the models does not change
+- The messages also show with only the code on the screen, in its top right corner
 
 ## 95
 

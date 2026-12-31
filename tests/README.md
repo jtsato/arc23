@@ -125,7 +125,7 @@ What is of the whole screen.
 | `interface-icons` | The icons of the screen are there from the first moment |
 | `logo` | The logo of the bar, the icon of the tab and the room they take |
 | `marks` | What does not depend only on color: the outlines, the code, the tool in use, the search and the legend |
-| `messages` | The messages over the drawing: place, look, icon and time, the X, and what is under them |
+| `messages` | The messages over the drawing, or over the code when it is alone: place, look, icon and time, the X, and what is under them |
 | `open` | The page opens with no JavaScript error, at the first visit and at the next ones |
 | `page` | Levels, styles, zoom, opening, downloading, saving, phone and the language of the screen |
 | `opening` | The drawing is made once on opening, on a computer and on a phone, however the page opens |

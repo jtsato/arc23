@@ -1,4 +1,4 @@
-// The messages over the drawing: their place, look, icon and time, and the button that closes them.
+// The messages over the drawing, or over the code when it is alone: their place, look, icon and time, and the button that closes them.
 import { test, expect, waitDrawing } from '../../helpers.js';
 
 const EDGE = 12;
@@ -314,4 +314,199 @@ test('in high contrast the message has a border and its icon the color of the te
   expect(fill).toBe(color);
   expect(mark).toBe(back);
   await expect(card(editor)).toHaveCSS('border-top-width', '1px');
+});
+
+const codeOnly = async e => {
+  await e.button('Code only').click();
+  await expect(e.drawing).toBeHidden();
+};
+// the distances of the message to the area of the code, which starts below the bar of Format code
+const placeInCode = e =>
+  e.page.evaluate(() => {
+    const [n, c, head] = ['#notice', '#code-panel .code', '#code-head'].map(q => document.querySelector(q).getBoundingClientRect());
+    return {
+      // in a narrow window the panel has a line at the top
+      top: Math.abs(n.top - c.top - 12) <= 1 ? 12 : n.top - c.top,
+      right: Math.round(c.right - n.right),
+      inside: n.width > 0 && n.left >= c.left && n.right <= c.right && n.bottom <= c.bottom,
+      overHead: n.top < head.bottom,
+    };
+  });
+const IN_CODE = { top: EDGE, right: EDGE, inside: true, overHead: false };
+
+test('with only the code, each type shows in the top right corner of the code, with the look it has over the drawing @browsers', async ({ editor }) => {
+  await editor.open(model('a = service "A"'));
+  await editor.hideCode();
+  const look = () =>
+    card(editor).evaluate(x => {
+      const css = (e, keys) => keys.map(k => getComputedStyle(e)[k]),
+        r = x.getBoundingClientRect();
+      return {
+        size: [Math.round(r.width), Math.round(r.height)],
+        card: css(x, ['color', 'backgroundColor', 'borderTopColor', 'borderRadius', 'boxShadow', 'fontSize']),
+        icon: css(x.querySelector('.shape'), ['fill', 'stroke']),
+        drawing: x.querySelector('#notice-icon').innerHTML,
+      };
+    });
+  const looks = async () => {
+    const all = {};
+    for (const dark of [false, true]) {
+      await editor.page.evaluate(dark => (document.documentElement.dataset.theme = dark ? 'dark' : 'light'), dark);
+      for (const type of Object.keys(COLORS)) {
+        await say(editor, type, 'Message');
+        await expect(card(editor)).toBeVisible();
+        all[type + dark] = await look();
+      }
+    }
+    return all;
+  };
+  const overDrawing = await looks();
+  await codeOnly(editor);
+  expect(await looks()).toEqual(overDrawing);
+  expect(await placeInCode(editor)).toEqual(IN_CODE);
+  // of all that is over the drawing, only the message shows
+  expect(await editor.page.evaluate(() => [...document.querySelectorAll('#canvas > *')].filter(x => x.getClientRects().length).map(x => x.id))).toEqual(['notice']);
+});
+
+test('with only the code, a message fits in every window and leaves Format code free', async ({ editor }) => {
+  await editor.open(model('a = service "A"', 'b = service "B"'));
+  // the panel open in the drawing takes no room here
+  await editor.useSelect();
+  await editor.select('A');
+  await codeOnly(editor);
+  for (const [width, height] of [[1440, 900], [860, 700], [390, 800], [320, 640], [390, 330]]) {
+    await editor.page.setViewportSize({ width, height });
+    for (const text of ['Short', LONG]) {
+      await say(editor, 'info', text);
+      expect(await placeInCode(editor), `${width} ${height} ${text}`).toEqual(IN_CODE);
+    }
+    await editor.button('Format code').click({ trial: true });
+  }
+});
+
+test('with only the code, a message leaves after the same 8 seconds, and takes nothing from who types', async ({ editor }) => {
+  await editor.page.clock.install();
+  await editor.open(model('a = service "A"'));
+  await codeOnly(editor);
+  const { page } = editor;
+  await editor.code.focus();
+  await page.mouse.move(5, 5);
+  await page.clock.pauseAt(Date.now() + 60000);
+  await say(editor, 'done', 'Message');
+  await expect(editor.code).toBeFocused();
+  await page.clock.runFor(7900);
+  await expect(card(editor)).toBeVisible();
+  await page.clock.runFor(200);
+  await expect(card(editor)).toBeHidden();
+  await say(editor, 'done', 'Message');
+  await editor.toast.hover();
+  await page.clock.runFor(20000);
+  await expect(card(editor)).toBeVisible();
+  await page.mouse.move(5, 5);
+  await page.clock.runFor(8100);
+  await expect(card(editor)).toBeHidden();
+});
+
+test('a message goes with the change of screen, keeps its time and is not read again @browsers', async ({ editor }) => {
+  await editor.page.clock.install();
+  await editor.open(model('a = service "A"'));
+  const { page } = editor;
+  await page.mouse.move(5, 5);
+  await page.clock.pauseAt(Date.now() + 60000);
+  await say(editor, 'done', 'Message');
+  await page.evaluate(() => {
+    window.changes = 0;
+    new MutationObserver(all => window.changes += all.length).observe(document.getElementById('notice'), {
+      childList: true,
+      characterData: true,
+      attributeFilter: ['hidden'],
+      subtree: true,
+    });
+  });
+  const overDrawing = { top: EDGE, inside: true };
+  await page.clock.runFor(2000);
+  await codeOnly(editor);
+  expect(await placeInCode(editor)).toEqual(IN_CODE);
+  await page.clock.runFor(2000);
+  await editor.button('Side by side').click();
+  expect(await place(editor)).toMatchObject(overDrawing);
+  await editor.button('Code only').click();
+  expect(await placeInCode(editor)).toEqual(IN_CODE);
+  await editor.button('Diagram only').click();
+  expect(await place(editor)).toMatchObject(overDrawing);
+  await editor.button('Code only').click();
+  await page.clock.runFor(3900);
+  await expect(card(editor)).toBeVisible();
+  expect(await page.evaluate(() => window.changes)).toBe(0);
+  await page.clock.runFor(200);
+  await expect(card(editor)).toBeHidden();
+});
+
+test('with only the code, the X is the stop after the code and gives the focus back to it', async ({ editor }) => {
+  await editor.open(model('a = service "A"'));
+  await codeOnly(editor);
+  const { page } = editor;
+  await editor.code.focus();
+  await say(editor, 'error', 'Message');
+  await closeButton(editor).click();
+  await expect(card(editor)).toBeHidden();
+  await expect(editor.code).toBeFocused();
+  for (const key of ['Enter', 'Space']) {
+    await say(editor, 'error', 'Message');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await expect(closeButton(editor)).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(card(editor)).toBeHidden();
+    await expect(editor.code).toBeFocused();
+  }
+  // where it was is in the drawing, which is hidden: the code
+  await editor.button('Side by side').click();
+  await say(editor, 'error', 'Message');
+  await page.locator('#help').focus();
+  await page.keyboard.press('Tab');
+  await expect(closeButton(editor)).toBeFocused();
+  await page.evaluate(() => Arc23.editor.setScreen('code'));
+  await expect(closeButton(editor)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(editor.code).toBeFocused();
+});
+
+test('with only the code, what the person does shows its message, and undo takes it away', async ({ editor }) => {
+  await editor.open(model('a = service "A"'));
+  await codeOnly(editor);
+  // not write, which would bring the drawing back
+  await editor.code.fill('a = nothing "A"');
+  await waitDrawing(editor.page);
+  await editor.button('Format code').click();
+  await expect(editor.toast).toBeVisible();
+  await expect(card(editor)).toHaveAttribute('data-type', 'warning');
+  await editor.code.focus();
+  await editor.page.keyboard.press('Control+z');
+  await expect(card(editor)).toBeHidden();
+  await expect(editor.drawing).toBeHidden();
+  await expect(editor.code).toHaveValue(/service/);
+});
+
+test('with only the code, the wheel over a message rolls the code and leaves the drawing as it was', async ({ editor }) => {
+  await editor.open(model(...Array.from({ length: 80 }, (_, i) => `a${i} = service "A${i}"`)));
+  await codeOnly(editor);
+  await editor.code.evaluate(x => (x.scrollTop = 0));
+  await say(editor, 'info', LONG);
+  const view = () => editor.page.evaluate(() => Arc23.editor.state.view.join());
+  const before = await view();
+  await editor.toast.hover();
+  await editor.page.mouse.wheel(0, 200);
+  await expect.poll(() => editor.code.evaluate(x => x.scrollTop)).toBeGreaterThan(100);
+  expect(await view()).toBe(before);
+});
+
+test('with only the code, the message keeps its border in high contrast', async ({ editor }) => {
+  await editor.page.emulateMedia({ forcedColors: 'active' });
+  await editor.open(model('a = service "A"'));
+  await codeOnly(editor);
+  await say(editor, 'warning', 'Message');
+  await expect(card(editor)).toBeVisible();
+  await expect(card(editor)).toHaveCSS('border-top-width', '1px');
+  expect(await placeInCode(editor)).toEqual(IN_CODE);
 });
