@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 85
+
+- **Properties** lists the types of the cloud chosen in the toolbar first, in the same order as **More types**. Changing the cloud keeps the type of the box and what is being typed
+
 ## 84
 
 - Messages now show in the top right corner of the drawing, beside the panels, with an icon for each type: information, tip, done, warning and error

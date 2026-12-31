@@ -112,6 +112,143 @@ test('the types of the panel are grouped by cloud, and a product says that it is
   expect(await editor.lines(/a = blobstorage "Api"/)).toHaveLength(1);
 });
 
+// the types of each group, in the order of the screen
+const groupsOf = (e, list, group, type) =>
+  e.page
+    .locator(list)
+    .evaluate((l, [group, type]) => [...l.querySelectorAll(group)].map(g => [...g.querySelectorAll(type)].map(x => x.value || x.dataset.kind)), [group, type]);
+const inPanel = e => groupsOf(e, '#box-kind', 'optgroup', 'option');
+const chooseCloud = async (e, cloud) => {
+  await e.page.locator('#cloud').click();
+  await e.page.locator(`#clouds [data-cloud="${cloud}"]`).click();
+};
+
+for (const [style, theme, language] of [
+  ['sketch', 'light', 'en'],
+  ['c4', 'dark', 'pt'],
+  ['c4-classic', 'dark', 'en'],
+])
+  test(`the types of the panel are in the order of More types, for each cloud: ${style}, ${theme}, ${language}`, async ({ editor }) => {
+    const { page } = editor,
+      kind = page.locator('#box-kind'),
+      text = 'a = fargate "Api"\n';
+    await editor.open(text, { style });
+    if ((await page.locator('html').getAttribute('data-theme')) !== theme) await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    if (language === 'pt') {
+      await editor.menu('Preferences');
+      await page.getByRole('menuitemradio', { name: 'Português', exact: true }).click();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+    }
+    await editor.box('Api').click();
+    const generic = language === 'pt' ? 'Agnóstico de nuvem' : 'Cloud-agnostic';
+    for (const [cloud, order] of [
+      ['azure', ['Azure', generic, 'AWS', 'GCP']],
+      ['gcp', ['GCP', generic, 'AWS', 'Azure']],
+      ['', [generic, 'AWS', 'Azure', 'GCP']],
+      ['aws', ['AWS', generic, 'Azure', 'GCP']],
+    ]) {
+      await chooseCloud(editor, cloud);
+      // the panel was open all the time, with a type of AWS
+      expect(await kind.locator('optgroup').evaluateAll(g => g.map(x => x.label))).toEqual(order);
+      await expect(kind).toHaveValue('fargate');
+      const panel = await inPanel(editor);
+      await page.locator('#toolbar [data-tool=more]').click();
+      expect(panel).toEqual(await groupsOf(editor, '#types-list', '[role=group]', '[role=option]'));
+      await page.locator('#toolbar [data-tool=more]').click();
+      // and when the panel is made again
+      await page.locator('#panel [data-action="close"]').click();
+      await expect(kind).toBeHidden();
+      await editor.box('Api').click();
+      expect(await inPanel(editor)).toEqual(panel);
+      await expect(kind).toHaveValue('fargate');
+    }
+    expect(await editor.text()).toBe(text);
+  });
+
+test('another cloud keeps the focus, the cursor and what Esc and undo go back to in the field being typed', async ({ editor }) => {
+  const text = 'a = fargate "Api" "Old"\n';
+  await editor.open(text);
+  await editor.select('Api');
+  const { page } = editor,
+    title = page.locator('#box-title');
+  await page.waitForTimeout(950); // another step of undo
+  await title.fill('Orders');
+  await title.press('ArrowLeft');
+  // without taking the focus, as Safari does with a click on a button
+  await page.evaluate(() => Arc23.editor.setCloud('gcp'));
+  await expect(page.locator('#box-kind optgroup').first()).toHaveAttribute('label', 'GCP');
+  await expect(page.locator('#box-kind')).toHaveValue('fargate');
+  await expect(title).toBeFocused();
+  await page.keyboard.type('X');
+  await expect(title).toHaveValue('OrderXs');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#panel')).toBeHidden();
+  expect(await editor.text()).toBe(text);
+  await page.keyboard.press('Control+Shift+z');
+  expect(await editor.text()).toBe(text);
+});
+
+test('another cloud keeps a metadata key that waits, and the type chosen after it is written', async ({ editor }) => {
+  await editor.open('a = fargate "Api" {\n  metadata {\n    team: "Sales"\n  }\n}\n');
+  await editor.select('Api');
+  const { page } = editor,
+    kind = page.locator('#box-kind');
+  await kind.selectOption('blobstorage');
+  await page.locator('#panel .metadata-add').click();
+  // it already exists, so it is not written
+  await page.locator('#panel .metadata-key').fill('team');
+  await page.locator('#panel .metadata-value').first().fill('x');
+  const text = await editor.text();
+  await chooseCloud(editor, 'gcp');
+  await expect(kind.locator('optgroup').first()).toHaveAttribute('label', 'GCP');
+  await expect(kind).toHaveValue('blobstorage');
+  await expect(page.locator('#panel .metadata-key')).toHaveValue('team');
+  await expect(page.locator('#panel .metadata-value').first()).toHaveValue('x');
+  expect(await editor.text()).toBe(text);
+  await kind.selectOption('cloudrun');
+  expect(await editor.lines(/a = cloudrun "Api"/)).toHaveLength(1);
+});
+
+test('on a narrow screen, only with the keyboard, another cloud changes the list of the panel', async ({ editor }) => {
+  const { page } = editor;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await editor.open('p = person "Ana"\nx = external "Bank"\n');
+  await editor.button('Diagram only').click();
+  for (const [title, type, cloud, name, key] of [['Ana', 'person', 'gcp', 'GCP', 'End'], ['Bank', 'external', 'aws', 'AWS', 'Home']]) {
+    await editor.select(title);
+    await page.locator('#cloud').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#clouds')).toBeVisible();
+    await page.keyboard.press(key);
+    if (key === 'Home') await page.keyboard.press('ArrowRight');
+    await expect(page.locator(`#clouds [data-cloud=${cloud}]`)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#cloud')).toBeFocused();
+    await expect(page.locator('#box-kind optgroup').first()).toHaveAttribute('label', name);
+    await expect(page.locator('#box-kind')).toHaveValue(type);
+    await page.locator('#panel [data-action="close"]').click();
+  }
+});
+
+test('with several boxes selected, another cloud changes nothing in the panel', async ({ editor }) => {
+  await editor.open('a = fargate "Api"\nb = service "Shop"\n');
+  await editor.select('Api');
+  await editor.box('Shop').click({ modifiers: ['Shift'] });
+  const { page } = editor,
+    panel = await page.locator('#panel').innerHTML();
+  expect(panel).toContain('Api, Shop');
+  await chooseCloud(editor, 'azure');
+  expect(await page.locator('#panel').innerHTML()).toBe(panel);
+  await expect(page.locator('#panel')).toBeVisible();
+  // and one of them alone has the new order
+  await page.locator('#panel [data-action="close"]').click();
+  await editor.select('Shop');
+  await expect(page.locator('#box-kind optgroup').first()).toHaveAttribute('label', 'Azure');
+  await expect(page.locator('#box-kind')).toHaveValue('service');
+});
+
 test('Enter adds the marked type', async ({ editor }) => {
   await openTypes(editor);
   await field(editor).fill('run');

@@ -57,12 +57,12 @@ test('a new cloud is in the toolbar, in More types, in the panel and in the auto
   await page.locator('#types-list [data-kind="nimbusdb"]').click();
   expect(await editor.lines(/= nimbusdb "Nimbus DB"/)).toHaveLength(1);
 
-  // the panel
+  // the panel, in the same order
   await page.keyboard.press('Escape');
   await editor.select('A');
   const kind = page.locator('#box-kind');
   await expect(kind).toHaveValue('nimbusrun');
-  expect(await kind.locator('optgroup').evaluateAll(g => g.map(x => x.label))).toEqual(['Cloud-agnostic', 'AWS', 'Nimbus', 'Azure', 'GCP']);
+  expect(await kind.locator('optgroup').evaluateAll(g => g.map(x => x.label))).toEqual(['Nimbus', 'Cloud-agnostic', 'AWS', 'Azure', 'GCP']);
   await expect(page.locator('#box-technology')).toHaveAttribute('placeholder', /Nimbus Run/);
 
   // the autocomplete, with the description of the type it is like

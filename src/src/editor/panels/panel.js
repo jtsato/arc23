@@ -43,16 +43,24 @@
     coreText,
   } = editor;
 
+  // the types, in the order of More types
   const kindOptions = k =>
-    [
-      [t('panel.generic'), Object.keys(KIND_NAMES)],
-      ...CLOUD_LIST.map(c => [c.name, Object.keys(c.kinds)]),
-    ]
+    editor
+      .typeGroups([
+        [t('panel.generic'), Object.keys(KIND_NAMES)],
+        ...CLOUD_LIST.map(c => [c.name, Object.keys(c.kinds), c.id]),
+      ])
       .map(
         ([g, l]) =>
           `<optgroup label="${escapeXml(g)}">${l.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${escapeXml(kindLabel(x))}</option>`).join('')}</optgroup>`,
       )
       .join('');
+
+  // another cloud was chosen: only this list is made again, so the focus and what is being typed stay
+  const orderKinds = () => {
+    const list = $('box-kind');
+    if (list) list.innerHTML = kindOptions(list.value);
+  };
 
   // Only one metadata row is edited at a time. A new row is a draft until named.
   const listOf = v => [v].flat();
@@ -761,5 +769,5 @@ ${endField('a', t('panel.from'))}${field('link-sentence', t('panel.sentence'), r
     if (state.selection) renderPanel();
   });
 
-  Object.assign(editor, { renderPanel, inPanel });
+  Object.assign(editor, { renderPanel, orderKinds, inPanel });
 })(globalThis.Arc23);

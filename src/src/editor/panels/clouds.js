@@ -3,7 +3,7 @@
 (Arc23 => {
   const { editor, CLOUD_LIST, escapeXml, interfaceIcon, parse } = Arc23;
 
-  const { state, $, source, isNarrow, t, onLanguage, putTypes, fitToolbar, GENERIC, popupMenu, readRecent, readSavedData, save } = editor;
+  const { state, $, source, isNarrow, t, onLanguage, putTypes, orderKinds, fitToolbar, GENERIC, popupMenu, readRecent, readSavedData, save } = editor;
 
   // the choices, by drawing; in memory where the browser keeps nothing
   let memory = {};
@@ -240,6 +240,7 @@
     label();
     paint();
     putTypes(typesOf(cloud()));
+    orderKinds();
   };
 
   // puts the toolbar in a cloud, or in Cloud-agnostic with '', and keeps that choice for the drawing
@@ -261,7 +262,7 @@
     choose(kept === '' || CLOUD_LIST.some(c => c.id === kept) ? kept : cloudOfText());
   };
 
-  // in More types, the types of the chosen cloud come first
+  // in More types and in the type of a box, the types of the chosen cloud come first
   const typeGroups = groups => [...groups].sort((a, b) => (b[2] === chosen) - (a[2] === chosen));
 
   list.addEventListener('click', e => {

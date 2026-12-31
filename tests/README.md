@@ -107,7 +107,7 @@ The other parts of the interface: Menu, panel, lists and toolbar.
 | `tip` | The name of each button of the toolbar, with the mouse, the keyboard and touch |
 | `fingers` | The messages, the gestures of the help and the legend, where the pointer is the finger |
 | `toolbar` | The toolbar as a single stop of `Tab`, the arrow keys inside it, and `A` for More types |
-| `types` | The marked result in More types |
+| `types` | The marked result in More types, the same order of types in Properties, and what stays in the panel when the cloud of the toolbar changes |
 
 ### `interface/`
 
