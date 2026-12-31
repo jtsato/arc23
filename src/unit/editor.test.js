@@ -197,6 +197,7 @@ test('what is kept in the browser keeps its keys, and a storage blocked, full or
     'tema-v1': 'theme',
     'language-v1': 'language',
     'animate-arrows-v1': 'animateArrows',
+    'animate-transitions-v1': 'animateTransitions',
     'largura-v1': 'codeWidth',
     'screen-mode-v1': 'screenMode',
   });

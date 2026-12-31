@@ -1,7 +1,7 @@
 // Levels: opening a box, going back and the address of each level.
 (Arc23 => {
   const { editor, buildView, isPerson, BOX_WIDTH, BOX_HEIGHT } = Arc23;
-  const { state, drawing, setView, animateTo, stopAnimation, build } = editor;
+  const { state, drawing, setView, animateTo, stopAnimation, movesTransitions, build } = editor;
 
   const levelHash = l => (l ? 'n-' + l.replace(/\./g, '-') : '');
 
@@ -100,11 +100,13 @@
     canGoForward = () => !foreign && visit.at < visit.last;
 
   // Goes to a view of this level, changes the level, and goes from the first view of the other one to its last.
-  // expected is how much the second stage should zoom. arrived and move are the ones of goTo
+  // expected is how much the second stage should zoom. arrived and move are the ones of goTo. Without
+  // the transition animations, each stage takes no time, and the first view of the other level never shows
   function twoStages(near, expected, change, { arrived, move }) {
     const zoom = zoomBetween(state.view, near),
       curves = levelCurves(zoom, expected),
-      [ms1, ms2] = STAGES;
+      moves = movesTransitions(),
+      [ms1, ms2] = moves ? STAGES : [0, 0];
     // the second stage may end somewhere else, as in the search: the curve is made for where it goes
     const second = (k, from, to) => {
       const zoom = zoomBetween(from, to);
@@ -115,7 +117,7 @@
       ms1,
       () => {
         const [from, to] = change();
-        setView(from);
+        setView(moves ? from : to);
         arrived?.();
         if (move) return move(ms2, second);
         // the end callback, even with little to do, lets a click or a key arrive at once
@@ -133,7 +135,8 @@
   // already open:
   // - arrived(): something else to do, as giving the focus. The screen goes on by itself to the whole level
   // - move(ms, ease): the way to another place of the level. It takes the place of the second stage, so it moves the
-  //   screen from far away to where it stops
+  //   screen from far away to where it stops. Without ms, it takes its own time;
+  //   with 0, it is there before it returns, or the whole level would show for a moment
   function goTo(target, push = true, { arrived, move } = {}) {
     if (state.arrive && target === state.goingTo) return;
     stopAnimation();
@@ -198,7 +201,7 @@
       change();
       setView(editor.levelView());
       arrived?.();
-      move?.();
+      move?.(movesTransitions() ? undefined : 0);
     }
   }
 

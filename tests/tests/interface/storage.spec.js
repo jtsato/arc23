@@ -118,6 +118,55 @@ test('each choice is kept with the key and the value of version 50', async ({ ed
   });
 });
 
+const transitions = async page => {
+  await page.locator('#menu-button').click();
+  await page.locator('#menu-preferences').click();
+  return page.locator('#menu-transitions');
+};
+
+test('Transition animations starts on, and the choice stays for the next visit', { tag: '@browsers' }, async ({ editor }) => {
+  const { page } = editor,
+    saved = () => page.evaluate(() => localStorage.getItem('animate-transitions-v1'));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await visit(page, {});
+  await expect(await transitions(page)).toHaveAttribute('aria-checked', 'true');
+  expect(await saved()).toBe(null);
+  for (const [value, checked] of [
+    ['off', 'false'],
+    ['on', 'true'],
+  ]) {
+    await page.locator('#menu-transitions').click();
+    await expect(page.locator('#menu-transitions')).toHaveAttribute('aria-checked', checked);
+    expect(await saved()).toBe(value);
+    await page.reload();
+    await expect(await transitions(page)).toHaveAttribute('aria-checked', checked);
+  }
+});
+
+test('Transition animations is on with another value in the storage, and with it blocked the choice counts until the page closes', async ({
+  editor,
+}) => {
+  const { page } = editor;
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await visit(page, { 'animate-transitions-v1': '{oops' });
+  await expect(await transitions(page)).toHaveAttribute('aria-checked', 'true');
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    }),
+  );
+  await page.reload();
+  const option = await transitions(page);
+  await expect(option).toHaveAttribute('aria-checked', 'true');
+  await option.click();
+  await expect(option).toHaveAttribute('aria-checked', 'false');
+  await page.locator('#menu-button').click();
+  await transitions(page);
+  await expect(option).toHaveAttribute('aria-checked', 'false');
+});
+
 test('with other values in the storage, the editor opens as for the first time', async ({ editor }) => {
   const { page } = editor;
   await visit(page, Object.fromEntries(Object.keys(LOCAL).map(key => [key, '{oops'])), { 'desenho-v1': 'gone' });

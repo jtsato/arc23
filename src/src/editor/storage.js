@@ -14,6 +14,7 @@
     theme: 'tema-v1',
     language: 'language-v1',
     animateArrows: 'animate-arrows-v1',
+    animateTransitions: 'animate-transitions-v1',
     codeWidth: 'largura-v1',
     screenMode: 'screen-mode-v1',
   };

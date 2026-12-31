@@ -20,6 +20,7 @@
     'menu.drawio': 'Copy to draw.io',
     'menu.copy': 'Copy model code',
     'menu.animate': 'Animate arrows',
+    'menu.transitions': 'Transition animations',
     'menu.language': 'Language',
     'menu.back': 'Back',
     'menu.manual': 'Language manual',

@@ -128,6 +128,26 @@
     state.frameRequest = requestAnimationFrame(f);
   };
 
+  // Transition animations, in the Preferences: the zoom from one level to another. Until the person chooses, or with another
+  // value in the storage, it follows the system, as Animate arrows. With the system asking for less motion, animateTo moves
+  // nothing even if the person chose it, and a zoom that had begun arrives
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let transitionChoice = readSaved('animateTransitions');
+
+  const animatesTransitions = () => transitionChoice === 'on' || (transitionChoice !== 'off' && !reducedMotion.matches);
+  // the choice of the person and what the system asks for
+  const movesTransitions = () => animatesTransitions() && !reducedMotion.matches;
+
+  // a zoom that had begun has already arrived: a click or a key does that first (levels.js)
+  const setTransitions = on => {
+    transitionChoice = on ? 'on' : 'off';
+    save('animateTransitions', transitionChoice);
+  };
+
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches && state.arrive) stopAnimation();
+  });
+
   // An animation that arrives at once when something else comes in the middle, as a press or a new drawing. It is not
   // state.arrive, which means the way to another level
   const slideTo = (to, ms) => {
@@ -589,6 +609,9 @@
     animateTo,
     slideTo,
     stopAnimation,
+    animatesTransitions,
+    movesTransitions,
+    setTransitions,
     smoothly,
     updateCanvasClass,
     frameView,

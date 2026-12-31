@@ -110,9 +110,18 @@
   // the tool answered to the key of the menu: Windows still asks for the one of the browser when the key is let go
   const takeMenuKey = () => (menuPress = 'drawing');
 
+  // the last press: the level it found, and whether it was still part of the click that opened a box
+  let pressed = {};
+  addEventListener('pointerdown', () => (pressed = { level: state.level, again: !!state.press?.again }));
+
   // neither the autoscroll of the middle button, nor the focus going away from where it is
   drawing.addEventListener('mousedown', e => {
-    if (e.button === 1 || e.button === 2 || isCtrlClick(e)) e.preventDefault();
+    if (e.button === 1 || e.button === 2 || isCtrlClick(e)) return e.preventDefault();
+    // With no animation, another level is already there at the second press of a double click and, with the finger, whose
+    // mousedown comes after the tap, at the first one too. What is under it now was not pressed, and does not get the focus
+    if (!pressed.again && pressed.level === state.level) return;
+    e.preventDefault();
+    document.activeElement.blur();
   });
   drawing.addEventListener('auxclick', e => e.preventDefault());
 

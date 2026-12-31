@@ -256,6 +256,7 @@
 
   const showPreferences = () => {
     $('menu-animate').setAttribute('aria-checked', editor.animatesArrows());
+    $('menu-transitions').setAttribute('aria-checked', editor.animatesTransitions());
     for (const choice of CURVE_CHOICES) $('menu-' + choice.id).setAttribute('aria-checked', editor.curvesArrows(choice));
     $('preferences')
       .querySelectorAll('[data-language]')
@@ -350,6 +351,11 @@
   // the Menu stays open, to show the choice
   $('menu-animate').onclick = () => {
     editor.setAnimateArrows(!editor.animatesArrows());
+    showPreferences();
+  };
+
+  $('menu-transitions').onclick = () => {
+    editor.setTransitions(!editor.animatesTransitions());
     showPreferences();
   };
 

@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 98
+
+- **Menu > Preferences > Transition animations** turns the zoom between levels on or off. Arc23 remembers the choice, and with reduced motion in the system nothing moves
+
 ## 97
 
 - Inside a system, a connection between two people or systems outside its frame shows when both are already there. Its arrow goes around the elements and, when possible, around the frame

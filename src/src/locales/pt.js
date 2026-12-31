@@ -20,6 +20,7 @@
     'menu.drawio': 'Copiar para o draw.io',
     'menu.copy': 'Copiar código do modelo',
     'menu.animate': 'Animar setas',
+    'menu.transitions': 'Animações de transição',
     'menu.language': 'Idioma',
     'menu.back': 'Voltar',
     'menu.manual': 'Manual da linguagem',

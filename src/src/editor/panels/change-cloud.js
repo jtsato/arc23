@@ -324,10 +324,13 @@
   const goToBox = id => {
     clearSelection();
     hushFocus();
-    const move = (ms = 240, ease) =>
-      // the path of levels may take a line more and make the drawing smaller, which fits the level again (start.js): two
-      // frames later that is done
-      requestAnimationFrame(() => requestAnimationFrame(() => showFree(id, ms, ease)));
+    // the path of levels may take a line more and make the drawing smaller, which fits the level again (start.js): two
+    // frames later that is done. With no animation it is done now, so that no other view shows before the last one
+    const move = (ms = 240, ease) => {
+      if (ms) return requestAnimationFrame(() => requestAnimationFrame(() => showFree(id, ms, ease)));
+      editor.prepareVisibleDrawing();
+      showFree(id, 0);
+    };
     goTo(parentId(id), true, { move });
   };
 
