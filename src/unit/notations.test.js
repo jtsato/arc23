@@ -257,8 +257,8 @@ test('a level with nothing inside shows the box as it is from outside, once', ()
       assert.equal(svg, svgOutside, `${style} ${theme}`);
       assert.equal(svg.match(/>Shop</g).length, 1, style);
       assert.match(svg, /Sells to people/, style);
-      // in Sketch a description of two lines takes the place of the technology, as from outside
-      if (style === 'sketch') assert.doesNotMatch(svg, />Java</);
+      // in Sketch the technology is there with a description of two lines too, as from outside
+      if (style === 'sketch') assert.match(svg, />Java</);
       else assert.match(svg, /\[Software System: Java\]/, style);
     }
 });

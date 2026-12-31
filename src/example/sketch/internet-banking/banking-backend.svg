@@ -5,52 +5,52 @@
 <rect class="hit" x="400" y="24.513903031856486" width="204" height="158" rx="26" fill="#fafafa" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M494.5 53.5L486.3 62.5L494.5 71.5"/><path d="M509.5 53.5L517.8 62.5L509.5 71.5"/><path d="M505.0 49.8L499.0 75.3"/></g>
 <text x="502" y="108.51390303185649" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Statement API</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="131.5139030318565">API endpoint for access</tspan><tspan x="502" y="148.5139030318565">to PDF statements.</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="131.5139030318565">Spring MVC</tspan><tspan x="502" y="148.5139030318565">API endpoint for access</tspan><tspan x="502" y="165.5139030318565">to PDF statements.</tspan></text>
 </g><g class="n" data-id="banking.backend.signInApi" >
 <rect class="hit" x="400" y="242.5139030318565" width="204" height="158" rx="26" fill="#fafafa" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M494.5 271.5L486.3 280.5L494.5 289.5"/><path d="M509.5 271.5L517.8 280.5L509.5 289.5"/><path d="M505.0 267.8L499.0 293.3"/></g>
 <text x="502" y="326.5139030318565" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Sign In API</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="349.5139030318565">API endpoint for customer</tspan><tspan x="502" y="366.5139030318565">sign in.</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="349.5139030318565">Spring MVC</tspan><tspan x="502" y="366.5139030318565">API endpoint for customer</tspan><tspan x="502" y="383.5139030318565">sign in.</tspan></text>
 </g><g class="n" data-id="banking.backend.accountsApi" >
 <rect class="hit" x="400" y="460.51390303185644" width="204" height="158" rx="26" fill="#fafafa" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M494.5 485.5L486.3 494.5L494.5 503.5"/><path d="M509.5 485.5L517.8 494.5L509.5 503.5"/><path d="M505.0 481.8L499.0 507.3"/></g>
 <text x="502" y="539.5139030318564" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="502">Accounts Summary</tspan><tspan x="502" dy="24">API</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="584.5139030318564">API endpoint for bank</tspan><tspan x="502" y="601.5139030318564">accounts summary…</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="584.5139030318564">Spring MVC</tspan><tspan x="502" y="601.5139030318564">API endpoint for bank…</tspan></text>
 </g><g class="n" data-id="banking.backend.statement" >
 <rect class="hit" x="800" y="-58.53791428816464" width="204" height="158" rx="26" fill="#fafafa" stroke="#6612bd" stroke-width="2.2"/>
 <g fill="none" stroke="#6612bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="887.75" y="-38.78791428816464" width="12" height="12" rx="3"/><rect x="887.75" y="-22.287914288164643" width="12" height="12" rx="3"/><rect x="904.25" y="-22.287914288164643" width="12" height="12" rx="3"/><path d="M910.3 -40.7L918.2 -32.8L910.3 -24.8L902.3 -32.8L910.3 -40.7"/></g>
 <text x="902" y="20.462085711835357" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="902">Statement</tspan><tspan x="902" dy="24">Component</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="65.46208571183536">Provides access to PDF</tspan><tspan x="902" y="82.46208571183536">statements.</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="65.46208571183536">Spring Bean</tspan><tspan x="902" y="82.46208571183536">Provides access to PDF…</tspan></text>
 </g><g class="n" data-id="banking.backend.security" >
 <rect class="hit" x="800" y="266.69823997137314" width="204" height="158" rx="26" fill="#fafafa" stroke="#6612bd" stroke-width="2.2"/>
 <g fill="none" stroke="#6612bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="887.75" y="286.44823997137314" width="12" height="12" rx="3"/><rect x="887.75" y="302.94823997137314" width="12" height="12" rx="3"/><rect x="904.25" y="302.94823997137314" width="12" height="12" rx="3"/><path d="M910.3 284.5L918.2 292.4L910.3 300.4L902.3 292.4L910.3 284.5"/></g>
 <text x="902" y="345.69823997137314" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="902">Security</tspan><tspan x="902" dy="24">Component</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="390.69823997137314">Provides functionality</tspan><tspan x="902" y="407.69823997137314">related to signing in…</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="390.69823997137314">Spring Bean</tspan><tspan x="902" y="407.69823997137314">Provides functionality…</tspan></text>
 </g><g class="n" data-id="banking.backend.mail" >
 <rect class="hit" x="1200" y="95.82559765451722" width="204" height="158" rx="26" fill="#fafafa" stroke="#6612bd" stroke-width="2.2"/>
 <g fill="none" stroke="#6612bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1287.75" y="119.57559765451722" width="12" height="12" rx="3"/><rect x="1287.75" y="136.07559765451722" width="12" height="12" rx="3"/><rect x="1304.25" y="136.07559765451722" width="12" height="12" rx="3"/><path d="M1310.3 117.6L1318.2 125.6L1310.3 133.5L1302.3 125.6L1310.3 117.6"/></g>
 <text x="1302" y="179.82559765451722" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Email Component</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="202.82559765451722">Sends e-mails to users.</tspan><tspan x="1302" y="219.82559765451722">Spring Bean</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="202.82559765451722">Spring Bean</tspan><tspan x="1302" y="219.82559765451722">Sends e-mails to users.</tspan></text>
 </g><g class="n" data-id="banking.backend.coreAdapter" >
 <rect class="hit" x="1200" y="313.8255976545172" width="204" height="158" rx="26" fill="#fafafa" stroke="#6612bd" stroke-width="2.2"/>
 <g fill="none" stroke="#6612bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1287.75" y="333.5755976545172" width="12" height="12" rx="3"/><rect x="1287.75" y="350.0755976545172" width="12" height="12" rx="3"/><rect x="1304.25" y="350.0755976545172" width="12" height="12" rx="3"/><path d="M1310.3 331.6L1318.2 339.6L1310.3 347.5L1302.3 339.6L1310.3 331.6"/></g>
 <text x="1302" y="392.8255976545172" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="1302">Core Banking</tspan><tspan x="1302" dy="24">System Adapter</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="437.8255976545172">A Java wrapper around the</tspan><tspan x="1302" y="454.8255976545172">API provided by the Core…</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="437.8255976545172">Spring Bean</tspan><tspan x="1302" y="454.8255976545172">A Java wrapper around the…</tspan></text>
 </g><g class="n" data-id="banking.ui" >
 <rect class="hit" x="0" y="242.5139030318565" width="204" height="158" rx="26" fill="#ffffff" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="87" y="268.5139030318565" width="30" height="24" rx="3"/><path d="M87.0 276.0L117.0 276.0"/><ellipse cx="91.5" cy="272.2639030318565" rx="0.75" ry="0.75"/><ellipse cx="96" cy="272.2639030318565" rx="0.75" ry="0.75"/></g>
 <text x="102" y="326.5139030318565" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">UI</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="102" y="349.5139030318565">Single-page app that</tspan><tspan x="102" y="366.5139030318565">provides Internet banking</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="102" y="349.5139030318565">JavaScript and Angular</tspan><tspan x="102" y="366.5139030318565">Single-page app that</tspan><tspan x="102" y="383.5139030318565">provides Internet banking</tspan></text>
 </g><g class="n" data-id="banking.store" >
 <rect class="hit" x="1600" y="-126.0120056281541" width="204" height="158" rx="26" fill="#ffffff" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1687.0 -100.0L1687.0 -76.0L1717.0 -76.0L1717.0 -95.5L1702.0 -95.5L1697.5 -100.0L1687.0 -100.0"/><path d="M1687.0 -89.5L1717.0 -89.5"/></g>
 <text x="1702" y="-42.0120056281541" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Statement Store</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="-19.0120056281541">Bank account statements</tspan><tspan x="1702" y="-2.0120056281540997">rendered as PDF files.</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="-19.0120056281541">Amazon Web Services S3…</tspan><tspan x="1702" y="-2.0120056281540997">Bank account statements</tspan><tspan x="1702" y="14.9879943718459">rendered as PDF files.</tspan></text>
 </g><g class="n" data-id="banking.database" >
 <rect class="hit" x="1600" y="309.9879943718459" width="204" height="158" rx="26" fill="#ffffff" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1702" cy="337.4879943718459" rx="12" ry="4.5"/><path d="M1690.0 337.5L1690.0 358.5"/><path d="M1714.0 337.5L1714.0 358.5"/><path d="M1714.0 358.5L1713.7 359.5L1712.8 360.4L1711.4 361.3L1709.5 362.0L1707.2 362.5L1704.7 362.9L1702.0 363.0L1699.3 362.9L1696.8 362.5L1694.5 362.0L1692.6 361.3L1691.2 360.4L1690.3 359.5L1690.0 358.5"/><path d="M1714.0 348.0L1713.7 349.0L1712.8 349.9L1711.4 350.8L1709.5 351.5L1707.2 352.0L1704.7 352.4L1702.0 352.5L1699.3 352.4L1696.8 352.0L1694.5 351.5L1692.6 350.8L1691.2 349.9L1690.3 349.0L1690.0 348.0"/></g>
 <text x="1702" y="393.9879943718459" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Database</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="416.9879943718459">User account information,</tspan><tspan x="1702" y="433.9879943718459">access logs, etc.</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="416.9879943718459">MySQL Database Schema</tspan><tspan x="1702" y="433.9879943718459">User account information,</tspan><tspan x="1702" y="450.9879943718459">access logs, etc.</tspan></text>
 </g><g class="n" data-id="ses" >
 <rect class="hit" x="1600" y="91.9879943718459" width="204" height="158" rx="26" fill="#ffffff" stroke="#a80001" stroke-width="2.2"/>
 <g fill="none" stroke="#a80001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1699.0 114.0L1688.5 114.0L1688.5 139.5L1714.0 139.5L1714.0 129.0"/><path d="M1705.0 112.5L1715.5 112.5L1715.5 123.0"/><path d="M1715.5 112.5L1700.5 127.5"/></g>

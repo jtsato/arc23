@@ -111,38 +111,50 @@
     TEXT_LINE = 17,
     LAST_BASE = { box: 146, open: 124 };
 
-  // Under the title, a description of up to two lines and then the technology. A long title leaves at most
-  // `most` lines, with an ellipsis when the text does not fit.
-  function textLines({ description, tech }, most = Infinity) {
-    const some = (text, width, count) => {
-        const all = wrap(text, width),
-          seen = all.slice(0, count);
-        if (most < Infinity && seen.length && seen.length < all.length) seen.push(ellipsis(seen.pop()));
-        return seen;
-      },
-      lines = some(description, 25, Math.min(2, most));
-    if (tech && lines.length < 2) lines.push(...some(tech, 28, Math.min(1, most - lines.length)));
-    return lines;
+  // A box with a title of three lines, a technology and parts inside only has room for all of them with a smaller icon
+  const TIGHT = { iconTop: 8, iconScale: 1, titleBase: 55 };
+
+  // the technology in one line, and whether it is cut: then it ends in an ellipsis, inside the width too
+  const TEXT_SIZE = 14,
+    textWidth = text => (titleWidth(text) * TEXT_SIZE) / TITLE.size;
+  function techRow(tech) {
+    const lines = wrapWhole(tech, TITLE.width, textWidth);
+    if (lines.length < 2) return { rows: lines, cut: false };
+    const [first] = wrapWhole(lines[0], TITLE.width - textWidth('\u2026'), textWidth);
+    return { rows: [ellipsis(first)], cut: true };
+  }
+
+  // Under the title, the technology in a line of its own and then up to two lines of description, of the ones that fit.
+  // Where the technology or a long title takes the place of a line of it, the description says so with an ellipsis
+  function textLines(description, tech, fit, isLong) {
+    const all = wrap(description, 25),
+      room = fit - tech.length,
+      seen = all.slice(0, Math.min(2, room));
+    if ((isLong || room < 2) && seen.length && seen.length < all.length) seen.push(ellipsis(seen.pop()));
+    return [...tech, ...seen];
   }
 
   // the texts of a box: the lines of its title and the ones under it, with the baseline of the first of each, and the
-  // top of its icon. place is a key of LAST_BASE
+  // top and the scale of its icon. place is a key of LAST_BASE
   function sketchTexts(n, place = 'box') {
     const { title } = titleRows(n.title),
+      { rows: tech, cut: cutsTech } = techRow(n.tech),
       extra = title.length - 1,
-      titleBase = FIRST_BASE[extra],
-      base = titleBase + extra * TITLE.line + UNDER[extra],
-      most = extra ? Math.max(0, Math.floor((LAST_BASE[place] - base) / TEXT_LINE) + 1) : undefined;
-    return { iconTop: ICON_TOP[extra], title, titleBase, base, lines: textLines(n, most) };
+      spots = { iconTop: ICON_TOP[extra], iconScale: 1.5, titleBase: FIRST_BASE[extra] };
+    if (place === 'open' && title.length === TITLE.most && tech.length) Object.assign(spots, TIGHT);
+    const base = spots.titleBase + extra * TITLE.line + UNDER[extra],
+      fit = Math.max(tech.length, Math.floor((LAST_BASE[place] - base) / TEXT_LINE) + 1);
+    return { ...spots, title, base, lines: textLines(n.description, tech, fit, extra > 0), cutsTech };
   }
 
   // what is inside a box: icon, title and lines
-  const sketchContent = (n, color, theme, { iconTop, title, titleBase, base, lines }) => {
+  const sketchContent = (n, color, theme, { iconTop, iconScale, title, titleBase, base, lines, cutsTech }, interactive) => {
+    const whole = interactive && cutsTech ? ` data-whole="${escapeXml(n.tech)}"` : '';
     const cx = n.x + BOX_WIDTH / 2,
       titleLines = title.length > 1 && title;
-    return `<g fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSvg(n.kind, cx - 18, n.y + iconTop, 1.5)}</g>
+    return `<g fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSvg(n.kind, cx - 12 * iconScale, n.y + iconTop, iconScale)}</g>
 <text x="${cx}" y="${n.y + titleBase}" text-anchor="middle" font-size="${TITLE.size}" font-weight="500" fill="${theme.text}">${titleSpans({ titleLines, titleAt: cx }, n.title, TITLE.line)}</text>
-<text text-anchor="middle" font-size="14" fill="${theme.muted}">${lines.map((t, j) => `<tspan x="${cx}" y="${n.y + base + j * TEXT_LINE}">${escapeXml(t)}</tspan>`).join('')}</text>`;
+<text text-anchor="middle" font-size="${TEXT_SIZE}" fill="${theme.muted}">${lines.map((t, j) => `<tspan x="${cx}" y="${n.y + base + j * TEXT_LINE}"${j === 0 ? whole : ''}>${escapeXml(t)}</tspan>`).join('')}</text>`;
   };
 
   // returns the inside of the SVG; interactive is for the page only: the boxes are clickable, and its open(n) gives
@@ -179,7 +191,7 @@
         boxAttrs = d => `x="${n.x + d}" y="${n.y + d}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="26"`;
       o.push(`<g class="n${n.kids ? ' in' : ''}" data-id="${n.id}" ${interactive ? `tabindex="0" role="button" aria-label="${escapeXml(n.title)}"` : ''}>${n.kids ? `<rect ${boxAttrs(7)} fill="${theme.background}" stroke="${c}" stroke-opacity=".55" stroke-width="1.6"/>` : ''}
 <rect class="hit" ${boxAttrs(0)} fill="${n.ext ? theme.background : theme.box}" stroke="${c}" stroke-width="2.2"/>
-${sketchContent(n, c, theme, sketchTexts(n, n.kids ? 'open' : 'box'))}
+${sketchContent(n, c, theme, sketchTexts(n, n.kids ? 'open' : 'box'), interactive)}
 ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13" fill="${c}">${interactive ? escapeXml(interactive.open(n.kids)) : `${n.kids} ${n.kids > 1 ? 'parts' : 'part'} inside`}</text>${interactive ? `<rect class="opener" x="${cx - 62}" y="${n.y + 124}" width="124" height="29" fill="transparent"/>` : ''}` : ''}</g>`);
     }
     return o.join('');
@@ -252,7 +264,13 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       minWidth: 0,
       title: (model, level) => (level ? model.nodes.get(level).title : model.title || 'Overview'),
     },
-    box: { inset: () => [0, 0], sideDrop: () => 0, behind: 6, cutsTitle: title => titleRows(title).cut },
+    box: {
+      inset: () => [0, 0],
+      sideDrop: () => 0,
+      behind: 6,
+      cutsTitle: title => titleRows(title).cut,
+      cutsTech: tech => techRow(tech).cut,
+    },
     frame: {
       preferOuterAlignment: true,
       margins: [36, TITLE_BAND, 36, 36],

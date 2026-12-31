@@ -155,9 +155,9 @@ for (const style of ['Sketch', 'C4 Model', 'C4 Model Classic'])
           hasText: text,
         }),
       technology = style === 'Sketch' ? 'Java' : '[Software System: Java]';
-    // in Sketch, a description of two lines takes the place of the technology, as from outside
-    if (style === 'Sketch') await expect(written(technology)).toHaveCount(0);
-    for (const text of ['Shop', 'Sells to people', ...(style === 'Sketch' ? [] : [technology])]) {
+    // in Sketch, the technology is the first line under the title, as from outside
+    if (style === 'Sketch') await expect(frame.locator('text[font-size="14"] tspan').first()).toHaveText(technology);
+    for (const text of ['Shop', 'Sells to people', technology]) {
       await expect(written(text)).toHaveCount(1);
       const t = await written(text).boundingBox(),
         f = await frame.boundingBox();

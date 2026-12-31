@@ -25,22 +25,22 @@
 <rect class="hit" x="0" y="272.2920504164456" width="204" height="158" rx="26" fill="#ffffff" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="99" cy="310.2920504164456" rx="4.5" ry="4.5"/><path d="M85.5 310.3L94.5 310.3"/><path d="M103.5 310.3L117.0 310.3"/><path d="M102.0 307.3L112.5 296.8"/><path d="M102.0 313.3L112.5 323.8"/><path d="M106.5 296.8L112.5 296.8L112.5 302.8"/><path d="M106.5 323.8L112.5 323.8L112.5 317.8"/><path d="M113.3 306.5L117.0 310.3L113.3 314.0"/></g>
 <text x="102" y="356.2920504164456" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Public API</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="102" y="379.2920504164456">Routes and usage limits</tspan><tspan x="102" y="396.2920504164456">Apigee</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="102" y="379.2920504164456">Apigee</tspan><tspan x="102" y="396.2920504164456">Routes and usage limits</tspan></text>
 </g><g class="n" data-id="store.cache" >
 <rect class="hit" x="1600" y="-153.21225497392487" width="204" height="158" rx="26" fill="#ffffff" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1702.0 -130.2L1717.0 -122.7L1702.0 -115.2L1687.0 -122.7L1702.0 -130.2"/><path d="M1687.0 -115.2L1702.0 -107.7L1717.0 -115.2"/><path d="M1687.0 -107.7L1702.0 -100.2L1717.0 -107.7"/></g>
 <text x="1702" y="-69.21225497392487" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Cache</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="-46.21225497392487">Most used data</tspan><tspan x="1702" y="-29.21225497392487">Memorystore</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="-46.21225497392487">Memorystore</tspan><tspan x="1702" y="-29.21225497392487">Most used data</tspan></text>
 </g><g class="n" data-id="store.db" >
 <rect class="hit" x="1600" y="64.78774502607513" width="204" height="158" rx="26" fill="#ffffff" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1702" cy="92.28774502607513" rx="12" ry="4.5"/><path d="M1690.0 92.3L1690.0 113.3"/><path d="M1714.0 92.3L1714.0 113.3"/><path d="M1714.0 113.3L1713.7 114.3L1712.8 115.2L1711.4 116.1L1709.5 116.8L1707.2 117.3L1704.7 117.7L1702.0 117.8L1699.3 117.7L1696.8 117.3L1694.5 116.8L1692.6 116.1L1691.2 115.2L1690.3 114.3L1690.0 113.3"/><path d="M1714.0 102.8L1713.7 103.8L1712.8 104.7L1711.4 105.6L1709.5 106.3L1707.2 106.8L1704.7 107.2L1702.0 107.3L1699.3 107.2L1696.8 106.8L1694.5 106.3L1692.6 105.6L1691.2 104.7L1690.3 103.8L1690.0 102.8"/></g>
 <text x="1702" y="148.78774502607513" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order database</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="171.78774502607513">Orders and customers</tspan><tspan x="1702" y="188.78774502607513">Cloud SQL, PostgreSQL</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="171.78774502607513">Cloud SQL, PostgreSQL</tspan><tspan x="1702" y="188.78774502607513">Orders and customers</tspan></text>
 </g><g class="n" data-id="store.topic" >
 <rect class="hit" x="1600" y="282.78774502607513" width="204" height="158" rx="26" fill="#ffffff" stroke="#ac5c10" stroke-width="2.2"/>
 <g fill="none" stroke="#ac5c10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1702" cy="320.78774502607513" rx="5.25" ry="5.25"/><ellipse cx="1690" cy="308.78774502607513" rx="3" ry="3"/><ellipse cx="1714" cy="308.78774502607513" rx="3" ry="3"/><ellipse cx="1702" cy="335.78774502607513" rx="3" ry="3"/><path d="M1698.4 317.0L1692.3 311.0"/><path d="M1705.6 317.0L1711.8 311.0"/><path d="M1702.0 326.0L1702.0 332.8"/></g>
 <text x="1702" y="366.78774502607513" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order topic</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="389.78774502607513">Changes in orders</tspan><tspan x="1702" y="406.78774502607513">Pub/Sub</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="389.78774502607513">Pub/Sub</tspan><tspan x="1702" y="406.78774502607513">Changes in orders</tspan></text>
 </g><g class="n" data-id="payment" >
 <rect class="hit" x="1600" y="500.7877450260751" width="204" height="158" rx="26" fill="#ffffff" stroke="#a80001" stroke-width="2.2"/>
 <g fill="none" stroke="#a80001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1699.0 526.8L1688.5 526.8L1688.5 552.3L1714.0 552.3L1714.0 541.8"/><path d="M1705.0 525.3L1715.5 525.3L1715.5 535.8"/><path d="M1715.5 525.3L1700.5 540.3"/></g>

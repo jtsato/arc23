@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const TEXT = 'Takes the payments of every store and answers each one',
+  STACK = 'Java, Spring Boot, Kafka, PostgreSQL and Redis',
   CUT = 'International Payment Processing Platform for the Stores of South America',
   TITLES = [
     'Payments',
@@ -42,6 +43,7 @@ const TEXT = 'Takes the payments of every store and answers each one',
         `a${i} = service "${t}"`,
         `b${i} = service "${t}" "${TEXT}" "Java"`,
         `c${i} = system "${t}" "Short" "Java" {\n x = service "X"\n}`,
+        `d${i} = system "${t}" "${TEXT}" "${STACK}" {\n x = service "X"\n}`,
       ])
       .join('\n');
 
@@ -130,6 +132,11 @@ const wrongIn = (page, root, titles) =>
       const b = title.getBBox();
       if (b.x < box.x + edge || b.x + b.width > box.x + box.width - edge) say(`${b.width.toFixed()} wide`);
       if (lines.filter(l => l.isTitle).length > 3) say('more than three lines');
+      // the technology is right under the title, in its line, whole or with an ellipsis
+      const under = lines.filter(l => !l.isTitle),
+        tech = { b: /^Java$/, c: /^Java$/, d: /^Java, .*…$/ }[n.dataset.id[0]];
+      if (tech && !tech.test(under[0]?.words)) say(`no technology, but ${under[0]?.words}`);
+      if (tech && (under[0].left < box.x + 4 || under[0].right > box.x + box.width - 4)) say('technology out of the sides');
       if (lines[0].top < icon.y + icon.height) say('over the icon');
       lines.forEach((l, i) => {
         if (l.bottom > box.y + box.height - 5) say(`${l.words} out of the box`);
@@ -191,9 +198,17 @@ const linesOnScreen = editor =>
     }),
   );
 
+// the first line under the title of each box: the technology, when it has one
+const techOnScreen = async editor => {
+  const all = await editor.drawing.locator('.n').evaluateAll(l => l.map(n => n.querySelector('text[font-size="14"] tspan')?.textContent));
+  expect(new Set(all)).toEqual(new Set([undefined, 'Java', 'Java, Spring Boot, Kafka…']));
+  return all;
+};
+
 test('the copy to Excalidraw has the same lines at a normal size, all inside the box', async ({ editor }) => {
   await editor.open(modelOf(TITLES));
-  const screen = await linesOnScreen(editor);
+  const screen = await linesOnScreen(editor),
+    tech = await techOnScreen(editor);
   await editor.menu('Export', 'Copy to Excalidraw');
   const { elements } = JSON.parse(await editor.copied()),
     boxes = elements.filter(e => e.type === 'rectangle' && e.width === 204 && e.height === 158);
@@ -202,6 +217,7 @@ test('the copy to Excalidraw has the same lines at a normal size, all inside the
     const texts = elements.filter(e => e.type === 'text' && e.groupIds[0] === box.groupIds[0]);
     expect(texts[0].text.split('\n')).toEqual(screen[i]);
     expect(texts[0].fontSize).toBe(20);
+    expect(texts[1]?.text.split('\n')[0]).toBe(tech[i]);
     // the icon ends 54 below the top
     expect(texts[0].y).toBeGreaterThanOrEqual(box.y + 54);
     if (texts[1]) expect(texts[1].y).toBeGreaterThanOrEqual(texts[0].y + texts[0].height);
@@ -213,7 +229,8 @@ test('the copy to Excalidraw has the same lines at a normal size, all inside the
 // and from the height that the style of the box leaves
 test('the copy to draw.io has the same lines at a normal size, all inside the box', async ({ editor }) => {
   await editor.open(modelOf(TITLES));
-  const screen = await linesOnScreen(editor);
+  const screen = await linesOnScreen(editor),
+    tech = await techOnScreen(editor);
   await editor.menu('Export', 'Copy to draw.io');
   const text = await editor.copied(),
     found = await editor.page.evaluate(text => {
@@ -233,10 +250,12 @@ test('the copy to draw.io has the same lines at a normal size, all inside the bo
             bottom = n('spacing') + n('spacingTop') + label.offsetHeight,
             title = [...label.querySelectorAll('b font')];
           label.remove();
-          return { title: title.map(f => f.textContent), sizes: title.map(f => f.style.fontSize), again, bottom };
+          const under = fonts.filter(f => !title.includes(f)).map(f => f.textContent);
+          return { title: title.map(f => f.textContent), tech: under[0], sizes: title.map(f => f.style.fontSize), again, bottom };
         });
     }, text);
   expect(found.map(f => f.title)).toEqual(screen);
+  expect(found.map(f => f.tech)).toEqual(tech);
   for (const { title, sizes, again, bottom } of found) {
     expect(new Set(sizes), title[0]).toEqual(new Set(['20px']));
     expect(again).toEqual([]);

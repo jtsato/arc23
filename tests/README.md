@@ -72,7 +72,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `center` | The drawing in the middle after each change, Clear positions and what it says, and the zoom menu |
 | `organize` | Auto-arrange, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |
 | `accessible-names` | The name of each box and of the zoom has the text seen in them |
-| `box-label` | The label with the texts of a box below 50% of zoom, and at any zoom for a title that is cut in Sketch: its place, `Esc`, the pointer over it, and when it does not show |
+| `box-label` | The label with the texts of a box below 50% of zoom, and at any zoom for a title or a technology that is cut in Sketch: its place, `Esc`, the pointer over it, and when it does not show |
 | `empty-level` | How an empty level shows its box without a frame or instructions, with both themes and every style |
 | `pinch` | Two fingers with each tool, on the background and on a box. Only in Chromium, which can send real touches |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
@@ -142,7 +142,7 @@ The styles, with their legends and options.
 
 | File | What it checks |
 | --- | --- |
-| `box-titles` | The long titles of the boxes of Sketch, in lines of the normal size, on the screen, in the images and in the copies |
+| `box-titles` | The long titles of the boxes of Sketch, in lines of the normal size, and the technology under them, on the screen, in the images and in the copies |
 | `classic-legend` | The five bands of the legend of C4 Classic, at the right in the images, and the six rows in draw.io |
 | `classic` | The colors of C4 Classic, and the hexagon of a service |
 | `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |

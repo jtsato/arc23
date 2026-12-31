@@ -1,6 +1,6 @@
 // The label of a box: its texts in a size that can be read, when the zoom makes the ones of the drawing too small, and at
-// any zoom when the style cuts the title of the box. It comes with the focus on a box (selection.js), of the mouse or of
-// the keyboard, and leaves with it.
+// any zoom when the style cuts the title or the technology of the box. It comes with the focus on a box (selection.js),
+// of the mouse or of the keyboard, and leaves with it.
 (Arc23 => {
   const { editor, escapeXml } = Arc23;
   const { state, $, drawing, boxElement, freePart, dropMouseFocus } = editor;
@@ -19,8 +19,12 @@
 
   // the percentage that the zoom button shows
   const isSmall = () => Math.round((drawing.clientWidth / state.view[2]) * 100) < READABLE;
-  // whether the drawing does not show the whole title of a box
-  const isTitleCut = id => !!state.scene.style.box.cutsTitle?.(state.model.nodes.get(id).title);
+  // whether the drawing does not show the whole title of a box, or its whole technology
+  const isTextCut = id => {
+    const { title, tech } = state.model.nodes.get(id),
+      { cutsTitle, cutsTech } = state.scene.style.box;
+    return !!(cutsTitle?.(title) || cutsTech?.(tech));
+  };
   // Of a menu, of the types or of the clouds. The marked row of the connected boxes shows in the drawing, which stays clear
   const hasListOpen = () =>
     !!state.linked || [...document.querySelectorAll('[aria-expanded="true"]')].some(e => e.checkVisibility());
@@ -84,7 +88,7 @@
   // the screen moved or changed size, or the drawing was made again
   const placeLabel = () => {
     const box = labeled && !closed && !hasListOpen() && boxElement(labeled);
-    label.hidden = !box || !(isSmall() || isTitleCut(labeled));
+    label.hidden = !box || !(isSmall() || isTextCut(labeled));
     if (label.hidden) return;
     write(state.model.nodes.get(labeled));
     place(box);

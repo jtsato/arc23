@@ -5,17 +5,17 @@
 <rect class="hit" x="400" y="-79" width="204" height="158" rx="26" fill="#fafafa" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="499" cy="-45" rx="4.5" ry="4.5"/><path d="M485.5 -45.0L494.5 -45.0"/><path d="M503.5 -45.0L517.0 -45.0"/><path d="M502.0 -48.0L512.5 -58.5"/><path d="M502.0 -42.0L512.5 -31.5"/><path d="M506.5 -58.5L512.5 -58.5L512.5 -52.5"/><path d="M506.5 -31.5L512.5 -31.5L512.5 -37.5"/><path d="M513.3 -48.8L517.0 -45.0L513.3 -41.3"/></g>
 <text x="502" y="0" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="502">Entry Gateway for</tspan><tspan x="502" dy="24">Approved Partners</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="45">Validates credentials,</tspan><tspan x="502" y="62">usage limits and the…</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="45">Apigee, Policies in XML and…</tspan><tspan x="502" y="62">Validates credentials…</tspan></text>
 </g><g class="n" data-id="core.engine" >
 <rect class="hit" x="800" y="-79" width="204" height="158" rx="26" fill="#fafafa" stroke="#890078" stroke-width="2.2"/>
 <g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M902.0 -60.8L916.3 -52.8L916.3 -37.2L902.0 -29.3L887.8 -37.2L887.8 -52.8L902.0 -60.8"/><path d="M887.8 -52.8L902.0 -44.7L916.3 -52.8"/><path d="M902.0 -44.7L902.0 -29.3"/></g>
 <text x="902" y="-2" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="902">RulesEngineWithN</tspan><tspan x="902" dy="24">oSpacesInItsNam</tspan><tspan x="902" dy="24">e</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="67">Applies the rules of each…</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="67">Cloud Run, Java 21…</tspan></text>
 </g><g class="n" data-id="core.store" >
 <rect class="hit" x="1200" y="-79" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1302" cy="-45" rx="15" ry="15"/><ellipse cx="1302" cy="-45" rx="6" ry="15"/><path d="M1289.0 -52.5L1315.0 -52.5"/><path d="M1289.0 -37.5L1315.0 -37.5"/><path d="M1287.0 -45.0L1317.0 -45.0"/></g>
 <text x="1302" y="0" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="1302">Transaction</tspan><tspan x="1302" dy="24">Database</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="45">Keeps everything for ten</tspan><tspan x="1302" y="62">years, as regulation…</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="45">Spanner, Partitioned by…</tspan><tspan x="1302" y="62">Keeps everything for ten…</tspan></text>
 </g><g class="n" data-id="partner" >
 <rect class="hit" x="0" y="-79" width="204" height="158" rx="26" fill="#ffffff" stroke="#a80001" stroke-width="2.2"/>
 <g fill="none" stroke="#a80001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M99.0 -57.0L88.5 -57.0L88.5 -31.5L114.0 -31.5L114.0 -42.0"/><path d="M105.0 -58.5L115.5 -58.5L115.5 -48.0"/><path d="M115.5 -58.5L100.5 -43.5"/></g>

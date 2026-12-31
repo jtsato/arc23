@@ -196,3 +196,29 @@ test('in the copy to Excalidraw of C4 Classic, a service is a hexagon with its a
   assert.ok(components.some(e => e.backgroundColor === '#85bbf0'));
   assert.ok(components.every(e => e.type === 'text' || e.strokeColor !== '#10263d'));
 });
+
+test('in the copy of Sketch to Excalidraw, the technology is right under the title, and the description after it', () => {
+  const long = 'International Payment Processing Platform for the Stores of South America',
+    about = 'Takes the orders of every store of the country',
+    cases = [
+      [`a = service "Bank" "${about}" "Java"`, ['Bank'], ['Java', 'Takes the orders of every', 'store of the country']],
+      [`a = service "Core Banking System" "${about}" "Java"`, ['Core Banking', 'System'], ['Java', 'Takes the orders of every…']],
+      [`a = service "${long}" "${about}" "Java, Spring Boot, Kafka and PostgreSQL"`, ['International', 'Payment', 'Processing…'], ['Java, Spring Boot, Kafka…']],
+      [`a = service "Bank" "" "Java"`, ['Bank'], ['Java']],
+      [`a = service "Bank" "${about}"`, ['Bank'], ['Takes the orders of every', 'store of the country']],
+      [`a = service "Bank"`, ['Bank'], []],
+    ],
+    { copy } = loadExports().find(x => x.id === 'excalidraw');
+  for (const [text, title, lines] of cases)
+    // the overview, and the level of the box, with nothing inside
+    for (const level of ['', 'a']) {
+      const model = Arc23.parse(text),
+        scene = Arc23.compose(model, level, 1200, 750, 'auto', 'sketch');
+      scene.content = scene.bounds;
+      const { elements } = JSON.parse(copy({ scene, model, level })),
+        box = elements.find(e => e.type === 'rectangle' && e.width === 204 && e.height === 158),
+        texts = elements.filter(e => e.type === 'text' && e.groupIds[0] === box.groupIds[0]);
+      assert.deepEqual(texts.map(t => t.text.split('\n')), lines.length ? [title, lines] : [title]);
+      assert.ok(texts.at(-1).y + texts.at(-1).height < box.y + box.height - 4, text);
+    }
+});

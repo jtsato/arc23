@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 83
+
+- **Sketch** always shows the technology of a box, right below its title. The description takes the lines that are left
+- A technology too long for its line ends in an ellipsis, and the label of the box shows it whole at any zoom
+- Boxes stay where they were. The images and the copies to Excalidraw and draw.io show the same order
+
 ## 82
 
 - In **Properties**, `Enter` confirms and closes the panel from any field, and `Esc` cancels what was being typed in that field and closes

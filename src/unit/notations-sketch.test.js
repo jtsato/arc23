@@ -197,8 +197,8 @@ test('in an empty level of Sketch, the lines under the title are the ones of the
     return [...Arc23.renderSvg(model, level).matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)">([^<]*)</g)].map(m => [+m[1], m[2]]);
   };
   for (const [description, lines] of [
-    ['Sells to people all over the country', ['Sells to people all over', 'the country']],
-    ['Sells', ['Sells', 'Java']],
+    ['Sells to people all over the country', ['Java', 'Sells to people all over', 'the country']],
+    ['Sells', ['Java', 'Sells']],
   ]) {
     const inside = under(description, 'x');
     assert.deepEqual(inside.map(l => l[1]), lines);
@@ -323,27 +323,67 @@ test('in Sketch, only a word that does not fit alone is broken, and only a title
     assert.ok(isCut ? lines.length === 3 && shown.length < all.length && all.startsWith(shown) : shown === all, title);
     // a word of up to seven letters, even of the widest, is whole in a line
     if (!isCut) for (const w of words) if (w.length < 8) assert.ok(lines.some(l => l.split(' ').includes(w)), `${w} in ${lines}`);
-    // from under the icon to over the line that says what is inside, or to the border, with every line apart
-    assert.ok(bases[0] >= 77 && [...under, ...bases].every(y => y <= (kids ? 125 : 146)), title);
+    // from under the icon to over the line that says what is inside, or to the border, with every line apart. Three lines,
+    // the technology and that line only fit together under a smaller icon
+    if (kids && lines.length === 3) assert.deepEqual([bases[0], under[0]], [55, 124], title);
+    else assert.ok(bases[0] >= 77, title);
+    assert.ok([...under, ...bases].every(y => y <= (kids ? 124 : 146)), title);
     bases.slice(1).forEach((y, j) => assert.equal(y - bases[j], 24));
-    if (under.length) assert.ok(under[0] - bases.at(-1) >= 21, title);
-    if (lines.length > 1 && texts.length) assert.ok(texts.at(-1).endsWith('…'), texts.at(-1));
+    assert.ok(under[0] - bases.at(-1) >= 21, title);
+    // the technology always, and the description in what is left, with an ellipsis
+    assert.equal(texts[0], 'Java', title);
+    if (texts.length > 1) assert.equal(texts.at(-1).endsWith('…'), !!kids || lines.length > 1, texts.at(-1));
+    assert.equal(texts.length, [kids ? 2 : 3, kids ? 1 : 2, 1][lines.length - 1], title);
     assert.equal(Arc23.STYLE_LIST.find(s => s.id === 'sketch').box.cutsTitle(title), isCut, title);
     isCut ? cut++ : whole++;
   }
   assert.ok(cut > 50 && whole > 50, `${cut} cut and ${whole} whole`);
 });
 
-test('in Sketch, a long title leaves to the description and the technology the lines that fit, in their order', () => {
+test('in Sketch, the technology is right under a title of any size, and the description takes the lines that are left', () => {
   const lines = (title, rest) => boxTexts(`a = system "${title}" ${rest}`).lines,
     two = 'Core Banking System',
     inside = '{\n b = service "B"\n}';
-  assert.deepEqual(lines(two, '"Keeps it" "Java"'), ['Keeps it', 'Java']);
+  assert.deepEqual(lines(two, '"Keeps it" "Java"'), ['Java', 'Keeps it']);
   assert.deepEqual(lines(two, '"Takes the orders of every store"'), ['Takes the orders of every', 'store']);
-  assert.deepEqual(lines(two, `"Takes the orders of every store" "Java" ${inside}`), ['Takes the orders of every…']);
-  assert.deepEqual(lines(LONG, '"Keeps it" "Java"'), ['Keeps it']);
+  assert.deepEqual(lines(two, `"Takes the orders of every store" "Java" ${inside}`), ['Java']);
+  assert.deepEqual(lines(two, '"Takes the orders of every store" "Java"'), ['Java', 'Takes the orders of every…']);
+  assert.deepEqual(lines('Bank', '"Takes the orders of every store" "Java"'), ['Java', 'Takes the orders of every', 'store']);
+  assert.deepEqual(lines('Bank', `"Takes the orders of every store" "Java" ${inside}`), ['Java', 'Takes the orders of every…']);
+  assert.deepEqual(lines(LONG, '"Keeps it" "Java"'), ['Java']);
   assert.deepEqual(lines(LONG, '"" "Java"'), ['Java']);
-  assert.deepEqual(lines(LONG, `"Keeps it" "Java" ${inside}`), []);
+  assert.deepEqual(lines(LONG, `"Keeps it" "Java" ${inside}`), ['Java']);
+  // an empty text leaves no line for it
+  assert.deepEqual(boxTexts('a = service "Bank" "Keeps it" ""').under, [107]);
+  assert.deepEqual(boxTexts('a = service "Bank" "" "Java"').under, [107]);
+  assert.deepEqual(boxTexts('a = service "Bank"').lines, []);
+});
+
+test('in Sketch, a technology that does not fit in its line ends in an ellipsis, inside the box', () => {
+  const { cutsTech } = Arc23.STYLE_LIST.find(s => s.id === 'sketch').box,
+    long = 'Java, Spring Boot, Kafka and PostgreSQL';
+  for (const title of ['Bank', 'Core Banking System', LONG])
+    for (const inside of ['', ' {\n b = service "B"\n}'])
+      assert.equal(boxTexts(`a = system "${title}" "Keeps it" "${long}"${inside}`).lines[0], 'Java, Spring Boot, Kafka…');
+  for (const tech of [long, 'W'.repeat(40), 'spring-boot-starter-data-jpa-and-more']) {
+    const [line] = boxTexts(`a = service "Bank" "" "${tech}"`).lines;
+    assert.ok(line.endsWith('…') && tech.startsWith(line.slice(0, -1)), line);
+    // the letters under the title are of 14, and titleWidth counts the ones of 21
+    assert.ok((Arc23.titleWidth(line) * 14) / 21 <= 188, line);
+    assert.equal(cutsTech(tech), true);
+  }
+  for (const tech of ['', 'Java', 'Java, Spring Boot']) assert.equal(cutsTech(tech), false);
+});
+
+test('in Sketch, the technology shows with every cloud, in both themes and in an empty level', () => {
+  for (const kind of ['service', 'lambda', 'azurefunctions', 'cloudrun'])
+    for (const theme of ['light', 'dark'])
+      for (const level of ['', 'a']) {
+        const model = Arc23.parse(`a = ${kind} "${LONG}" "Takes the orders of every store" "Go"`),
+          svg = Arc23.renderSvg(model, level, 'auto', 'sketch', theme),
+          [, line] = svg.match(/font-size="14"[^>]*><tspan[^>]*>([^<]*)</);
+        assert.equal(line, model.nodes.get('a').tech, `${kind} ${theme} ${level}`);
+      }
 });
 
 test('in Sketch, an empty level shows its long title in the same lines, inside its box', () => {

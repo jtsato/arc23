@@ -498,6 +498,39 @@ for (const theme of ['light', 'dark'])
     await expect(label(editor)).toBeHidden();
   });
 
+const STACK = 'Java, Spring Boot, Kafka, PostgreSQL and Redis';
+for (const theme of ['light', 'dark'])
+  test(`in Sketch, a technology that is cut shows whole in the label at any zoom, also in its empty level, in ${theme}`, { tag: '@browsers' }, async ({
+    editor,
+  }) => {
+    await editor.open(`a = service "Bank" "Keeps it" "${STACK}"\nb = service "Shop" "Sells" "Java"\na -> b "Asks"\n`);
+    await editor.page.emulateMedia({ colorScheme: theme });
+    await editor.page.keyboard.press('Control+0');
+    const parts = label(editor).locator('b, small, span'),
+      texts = ['Bank', STACK, 'Keeps it'];
+    await expect(boxOf(editor, 'a').locator('text[font-size="14"] tspan').first()).toHaveText(/^Java, Spring Boot.*…$/);
+    await expect(boxOf(editor, 'a')).toHaveAccessibleName(`Bank, ${STACK} Keeps it`);
+    await boxOf(editor, 'a').hover();
+    await editor.waitFocus();
+    await expect(parts).toHaveText(texts);
+    await isWhole(editor, 'a');
+    await boxOf(editor, 'b').hover();
+    await editor.waitFocus();
+    await expect(label(editor)).toBeHidden();
+    await editor.page.mouse.move(0, 0);
+    await editor.page.keyboard.press('Tab');
+    await boxOf(editor, 'a').focus();
+    await editor.waitFocus();
+    await expect(parts).toHaveText(texts);
+    await editor.page.keyboard.press('Enter');
+    await expect(editor.page.locator('#drawing .level-box')).toHaveCount(1);
+    await editor.page.keyboard.press('Control+0');
+    await editor.page.mouse.move(0, 0);
+    await boxOf(editor, 'a').hover();
+    await editor.waitFocus();
+    await expect(parts).toHaveText(texts);
+  });
+
 test('in C4, a long title brings no label at a zoom that can be read', async ({ editor }) => {
   await openThree(editor, 'c4');
   await boxOf(editor, 'a').hover();

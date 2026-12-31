@@ -326,7 +326,8 @@
 
   // The style names each box by its title. Its name gets the other texts seen in it too, in their order: whoever uses the
   // voice says what is on the screen. Read from the drawing, they are right in every style and in every language. A title
-  // broken in lines, or that ends in an ellipsis for lack of room, is still said whole, and once
+  // broken in lines, or that ends in an ellipsis for lack of room, is still said whole, and once. The style supplies
+  // the whole technology on its line when it too ends in an ellipsis
   function nameBoxes() {
     const joined = text => text.replace(/\s+/g, '');
     for (const box of drawing.querySelectorAll('.n')) {
@@ -337,7 +338,7 @@
         between = ', ';
       for (const text of box.querySelectorAll('text'))
         for (const line of text.childElementCount ? text.children : [text]) {
-          const words = line.textContent.trim();
+          const words = (line.dataset.whole ?? line.textContent).trim();
           if (!words) continue;
           if (seen !== whole) {
             const start = seen + joined(words);

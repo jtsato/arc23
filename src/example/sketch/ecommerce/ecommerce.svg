@@ -5,47 +5,47 @@
 <rect class="hit" x="400" y="955.6345985070079" width="204" height="158" rx="26" fill="#fafafa" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="487" y="981.6345985070079" width="30" height="24" rx="3"/><path d="M487.0 989.1L517.0 989.1"/><ellipse cx="491.5" cy="985.3845985070079" rx="0.75" ry="0.75"/><ellipse cx="496" cy="985.3845985070079" rx="0.75" ry="0.75"/></g>
 <text x="502" y="1039.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Storefront</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="1062.634598507008">Online store</tspan><tspan x="502" y="1079.634598507008">React, Next.js</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="502" y="1062.634598507008">React, Next.js</tspan><tspan x="502" y="1079.634598507008">Online store</tspan></text>
 </g><g class="n" data-id="ecommerce.gateway" >
 <rect class="hit" x="800" y="955.6345985070079" width="204" height="158" rx="26" fill="#fafafa" stroke="#0e67f6" stroke-width="2.2"/>
 <g fill="none" stroke="#0e67f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="899" cy="993.6345985070079" rx="4.5" ry="4.5"/><path d="M885.5 993.6L894.5 993.6"/><path d="M903.5 993.6L917.0 993.6"/><path d="M902.0 990.6L912.5 980.1"/><path d="M902.0 996.6L912.5 1007.1"/><path d="M906.5 980.1L912.5 980.1L912.5 986.1"/><path d="M906.5 1007.1L912.5 1007.1L912.5 1001.1"/><path d="M913.3 989.9L917.0 993.6L913.3 997.4"/></g>
 <text x="902" y="1039.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">API Gateway</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="1062.634598507008">Routing and rate limits</tspan><tspan x="902" y="1079.634598507008">Apigee</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="1062.634598507008">Apigee</tspan><tspan x="902" y="1079.634598507008">Routing and rate limits</tspan></text>
 </g><g class="n" data-id="ecommerce.iam" >
 <rect class="hit" x="800" y="1245.634598507008" width="204" height="158" rx="26" fill="#fafafa" stroke="#363e4b" stroke-width="2.2"/>
 <g fill="none" stroke="#363e4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="890" y="1282.134598507008" width="24" height="16.5" rx="3"/><path d="M894.5 1277.6L894.7 1275.6L895.2 1273.7L896.1 1272.0L897.3 1270.6L898.7 1269.5L900.3 1268.9L902.0 1268.6L903.7 1268.9L905.3 1269.5L906.7 1270.6L907.9 1272.0L908.8 1273.7L909.3 1275.6L909.5 1277.6"/><path d="M894.5 1277.6L894.5 1282.1"/><path d="M909.5 1277.6L909.5 1282.1"/><path d="M902.0 1288.1L902.0 1292.6"/></g>
 <text x="902" y="1329.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">IAM</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="1352.634598507008">Identity and access</tspan><tspan x="902" y="1369.634598507008">Keycloak</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="902" y="1352.634598507008">Keycloak</tspan><tspan x="902" y="1369.634598507008">Identity and access</tspan></text>
 </g><g class="n in" data-id="ecommerce.orders" ><rect x="1207" y="962.6345985070079" width="204" height="158" rx="26" fill="#ffffff" stroke="#890078" stroke-opacity=".55" stroke-width="1.6"/>
 <rect class="hit" x="1200" y="955.6345985070079" width="204" height="158" rx="26" fill="#fafafa" stroke="#890078" stroke-width="2.2"/>
 <g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1302.0 977.9L1316.3 985.8L1316.3 1001.4L1302.0 1009.4L1287.8 1001.4L1287.8 985.8L1302.0 977.9"/><path d="M1287.8 985.8L1302.0 993.9L1316.3 985.8"/><path d="M1302.0 993.9L1302.0 1009.4"/></g>
 <text x="1302" y="1039.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order Service</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1062.634598507008">Manages the order</tspan><tspan x="1302" y="1079.634598507008">lifecycle</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1062.634598507008">Cloud Run, Java, Spring Boot</tspan><tspan x="1302" y="1079.634598507008">Manages the order…</tspan></text>
 <text x="1302" y="1098.634598507008" text-anchor="middle" font-size="13" fill="#890078">4 parts inside</text></g><g class="n" data-id="ecommerce.cache" >
 <rect class="hit" x="1200" y="665.6345985070079" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1302.0 688.6L1317.0 696.1L1302.0 703.6L1287.0 696.1L1302.0 688.6"/><path d="M1287.0 703.6L1302.0 711.1L1317.0 703.6"/><path d="M1287.0 711.1L1302.0 718.6L1317.0 711.1"/></g>
 <text x="1302" y="749.6345985070079" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order Cache</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="772.6345985070079">Recently viewed orders</tspan><tspan x="1302" y="789.6345985070079">Memorystore, Redis</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="772.6345985070079">Memorystore, Redis</tspan><tspan x="1302" y="789.6345985070079">Recently viewed orders</tspan></text>
 </g><g class="n" data-id="ecommerce.db" >
 <rect class="hit" x="1600" y="665.6345985070079" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1702" cy="693.1345985070079" rx="12" ry="4.5"/><path d="M1690.0 693.1L1690.0 714.1"/><path d="M1714.0 693.1L1714.0 714.1"/><path d="M1714.0 714.1L1713.7 715.1L1712.8 716.1L1711.4 716.9L1709.5 717.7L1707.2 718.2L1704.7 718.5L1702.0 718.6L1699.3 718.5L1696.8 718.2L1694.5 717.7L1692.6 716.9L1691.2 716.1L1690.3 715.1L1690.0 714.1"/><path d="M1714.0 703.6L1713.7 704.6L1712.8 705.6L1711.4 706.4L1709.5 707.2L1707.2 707.7L1704.7 708.0L1702.0 708.1L1699.3 708.0L1696.8 707.7L1694.5 707.2L1692.6 706.4L1691.2 705.6L1690.3 704.6L1690.0 703.6"/></g>
 <text x="1702" y="749.6345985070079" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order Database</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="772.6345985070079">Orders and payments</tspan><tspan x="1702" y="789.6345985070079">Cloud SQL, PostgreSQL</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="772.6345985070079">Cloud SQL, PostgreSQL</tspan><tspan x="1702" y="789.6345985070079">Orders and payments</tspan></text>
 </g><g class="n" data-id="ecommerce.topic" >
 <rect class="hit" x="1200" y="1245.634598507008" width="204" height="158" rx="26" fill="#fafafa" stroke="#ac5c10" stroke-width="2.2"/>
 <g fill="none" stroke="#ac5c10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1302" cy="1283.634598507008" rx="5.25" ry="5.25"/><ellipse cx="1290" cy="1271.634598507008" rx="3" ry="3"/><ellipse cx="1314" cy="1271.634598507008" rx="3" ry="3"/><ellipse cx="1302" cy="1298.634598507008" rx="3" ry="3"/><path d="M1298.4 1279.9L1292.3 1273.9"/><path d="M1305.6 1279.9L1311.8 1273.9"/><path d="M1302.0 1288.9L1302.0 1295.6"/></g>
 <text x="1302" y="1329.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Order Events</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1352.634598507008">Created, paid and shipped</tspan><tspan x="1302" y="1369.634598507008">Pub/Sub</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1352.634598507008">Pub/Sub</tspan><tspan x="1302" y="1369.634598507008">Created, paid and shipped</tspan></text>
 </g><g class="n" data-id="ecommerce.warehouse" >
 <rect class="hit" x="1600" y="1245.634598507008" width="204" height="158" rx="26" fill="#fafafa" stroke="#005b3b" stroke-width="2.2"/>
 <g fill="none" stroke="#005b3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1699" cy="1280.634598507008" rx="12" ry="12"/><path d="M1707.7 1289.3L1717.0 1298.6"/><path d="M1693.8 1280.6L1693.8 1285.1"/><path d="M1699.0 1274.6L1699.0 1286.6"/><path d="M1704.3 1278.4L1704.3 1285.1"/></g>
 <text x="1702" y="1329.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f">Data Warehouse</text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="1352.634598507008">Sales analytics</tspan><tspan x="1702" y="1369.634598507008">BigQuery</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1702" y="1352.634598507008">BigQuery</tspan><tspan x="1702" y="1369.634598507008">Sales analytics</tspan></text>
 </g><g class="n" data-id="ecommerce.notifications" >
 <rect class="hit" x="1200" y="1535.634598507008" width="204" height="158" rx="26" fill="#fafafa" stroke="#890078" stroke-width="2.2"/>
 <g fill="none" stroke="#890078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1302.0 1553.9L1316.3 1561.8L1316.3 1577.4L1302.0 1585.4L1287.8 1577.4L1287.8 1561.8L1302.0 1553.9"/><path d="M1287.8 1561.8L1302.0 1569.9L1316.3 1561.8"/><path d="M1302.0 1569.9L1302.0 1585.4"/></g>
 <text x="1302" y="1614.634598507008" text-anchor="middle" font-size="21" font-weight="500" fill="#1b1b1f"><tspan x="1302">Notification</tspan><tspan x="1302" dy="24">Service</tspan></text>
-<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1659.634598507008">Keeps customers informed</tspan><tspan x="1302" y="1676.634598507008">Cloud Run, Java, Spring Boot</tspan></text>
+<text text-anchor="middle" font-size="14" fill="#5d5d68"><tspan x="1302" y="1659.634598507008">Cloud Run, Java, Spring Boot</tspan><tspan x="1302" y="1676.634598507008">Keeps customers informed</tspan></text>
 </g><g class="n" data-id="customer" >
 <rect class="hit" x="10" y="955.6345985070079" width="204" height="158" rx="26" fill="#ffffff" stroke="#29777d" stroke-width="2.2"/>
 <g fill="none" stroke="#29777d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="112" cy="986.1345985070079" rx="6.75" ry="6.75"/><path d="M99.3 1007.1L99.6 1004.8L100.5 1002.6L102.0 1000.6L104.1 998.9L106.5 997.7L109.2 996.9L112.0 996.6L114.8 996.9L117.5 997.7L119.9 998.9L122.0 1000.6L123.5 1002.6L124.4 1004.8L124.8 1007.1"/></g>
