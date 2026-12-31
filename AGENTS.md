@@ -19,9 +19,19 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 11. Keep the user informed in Portuguese about status, blocks and decisions needed. Ask only for decisions that belong to the user.
 12. Before pushing, removing or changing anything from the request, relaxing, skipping or deleting an existing test to make it pass, or adding a dependency, stop and ask the user. When a test created for the same request contradicts that request, correct it without asking and note the decision in **O que decidi sozinho**.
 
+## Time and usage
+
+1. Finish and publish a release before starting the next one.
+2. No agent watches a test or a build. Start the full browser suite, the CI and the check of the site as a background command that ends by itself, and go on only when it ends. Do not ask for its progress in the meantime.
+3. Send the output of those commands to a file. If they pass, read only the summary. If they fail, read only the failures.
+4. Do not run the full suite again on a commit that already passed it.
+5. When the usage limit stops the work, leave the session open: it goes on by itself after the reset. Then check `git status`, the commits and the CI before going on, and repeat nothing that is done.
+6. Before a pause that needs the user, finish what does not depend on the answer.
+7. For each release, write down the time of: start, delivery to the review, each return, approval, end of the local suite, push, and published. Also how long it was stopped by the usage limit, and how long it waited for the user.
+
 ## Limits and decisions
 
-- At most two developers and one reviewer at the same time.
+- One developer and one reviewer at a time. A second developer only when the user asks.
 - The full browser suite is heavy: one at a time on the machine.
 - Every agent runs on Opus at low effort, the ones started to investigate too. The agents in `.claude/agents/` say so in their files; pass `model: opus` and `effort: low` when starting any other.
 - For technical uncertainty (cause, CSS, code structure, tests or work order), decide independently. If unsure, ask a new subagent on Opus that did not work on the item. Give it the request, relevant code and what has already been tried; follow the most sensible conclusion.
