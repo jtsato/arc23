@@ -110,7 +110,7 @@ const WIDE = 'MMMMMMM WWWWWWW',
 }`;
 
 for (const theme of ['light', 'dark'])
-  test(`in C4 Classic, a service is a hexagon with its texts inside, also when it is open and empty, ${theme}`, async ({ editor }) => {
+  test(`in C4 Classic, a service is a hexagon with its texts inside, and an empty one that is open is a frame, ${theme}`, async ({ editor }) => {
     await editor.open(SERVICES, { style: 'c4-classic' });
     if (theme === 'dark') await editor.page.locator('#theme').click();
     await editor.enter('Shop');
@@ -128,11 +128,10 @@ for (const theme of ['light', 'dark'])
       });
     for (const title of ['Order service', 'Personal Banking Customer Notifications', WIDE]) expect(await roomOf(title), title).toEqual({ pieces: 1, out: 0 });
     expect((await roomOf('Jobs')).pieces, 'a worker keeps its shape').toBe(3);
-    const outside = await editor.box(WIDE).locator('path').getAttribute('d');
     await editor.box(WIDE).focus();
     await editor.page.keyboard.press('Enter');
     await expect(editor.drawing.locator('.level-box')).toHaveCount(1);
-    expect(await roomOf(WIDE)).toEqual({ pieces: 1, out: 0 });
-    const inside = await editor.drawing.locator('.level-box path').first().getAttribute('d');
-    expect(inside.match(/[ML]/g).length, 'the same outline').toBe(outside.match(/[ML]/g).length);
+    await expect(editor.drawing.locator('.level-box path'), 'no hexagon').toHaveCount(0);
+    await expect(editor.drawing.locator(':scope > rect')).toHaveAttribute('fill', 'none');
+    expect((await editor.drawing.locator(':scope > text').first().locator('tspan').allTextContents()).join(' ')).toBe(WIDE);
   });

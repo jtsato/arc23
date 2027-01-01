@@ -66,7 +66,7 @@
   // Each option: its icon, its text, whether it applies and what it does. An error in the text turns off what would change it
   const levelOptions = () => {
     const canChange = !state.errorLine,
-      several = state.scene.nodes.length > 1,
+      several = editor.boxes().length > 1,
       visit = way => () => {
         setLevelByKeys(byKey);
         history[way]();
@@ -99,7 +99,7 @@
           goTo(id);
         },
       ],
-      ['connect', 'panel.connect', canChange && one && state.scene.nodes.length > 1, () => connectFrom(id)],
+      ['connect', 'panel.connect', canChange && one && editor.boxes().length > 1, () => connectFrom(id)],
       [
         'duplicate',
         'context.duplicate',

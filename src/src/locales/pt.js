@@ -378,6 +378,7 @@
     'msg.undoFinger': 'Use Desfazer para voltar.',
     'msg.restore': 'Ctrl+Z traz a sua de volta.',
     'msg.restoreFinger': 'Use Desfazer para trazer a sua de volta.',
+    'drawing.empty': 'Adicione o primeiro elemento',
     'drawing.open': ['Abrir: {n} parte', 'Abrir: {n} partes'],
     'msg.close': 'Fechar aviso',
     'msg.selectFirst': 'Selecione antes um elemento ou uma conexão.',

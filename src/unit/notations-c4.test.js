@@ -343,11 +343,11 @@ test('in C4, a title of up to two lines stays as it was', () => {
   ]);
 });
 
-test('in C4, a level with nothing inside shows its long title whole', () => {
+test('in C4, an open component shows its long title whole', () => {
   for (const style of ['c4', 'c4-classic'])
     for (const [shape, kind] of C4_KINDS.filter(([shape]) => shape !== 'person'))
       for (const title of LONG_TITLES) {
-        const svg = Arc23.renderSvg(Arc23.parse(`x = ${kind} "${title}"`), 'x', 'auto', style),
+        const svg = Arc23.renderSvg(Arc23.parse(`s = system "S" {\n  c = service "C" {\n    x = ${kind} "${title}"\n  }\n}`), 's.c.x', 'auto', style),
           texts = [...svg.matchAll(/<text [^>]*text-anchor="middle"[^>]*font-weight="700"[^>]*>([^<]*)/g)].map(m => m[1]);
         assert.ok(texts.join(' ').includes(title), `${title}, ${shape}, ${style}: ${texts}`);
       }
@@ -492,13 +492,12 @@ test('in C4 Classic, the texts of a service stay inside its slanted sides, and a
   assert.deepEqual(type.map(r => r[2]), [11.5, 11.5], 'two lines before smaller letters');
 });
 
-test('in C4 Classic, a service with nothing inside is the same hexagon when it is open', () => {
+test('in C4 Classic, a service with nothing inside is a hexagon from outside and, open, a frame that is not filled', () => {
   const text = 's = system "S" {\n  w = web "W"\n  a = service "A" "Does" "Java"\n  w -> a\n}',
-    relative = level => {
-      const { points } = drawnBox(text, 's.a', level, 'c4-classic', 'dark'),
-        [x, y] = [0, 1].map(k => Math.min(...points.map(p => p[k])));
-      return points.map(p => [Math.round(p[0] - x), Math.round(p[1] - y)]);
-    };
-  assert.ok(relative('s').length > 12);
-  assert.deepEqual(relative('s.a'), relative('s'));
+    { points } = drawnBox(text, 's.a', 's', 'c4-classic', 'dark'),
+    svg = Arc23.renderSvg(Arc23.parse(text), 's.a', 'horizontal', 'c4-classic', 'dark');
+  assert.ok(points.length > 12);
+  assert.doesNotMatch(svg, /data-id="s\.a"/);
+  assert.match(svg, /rx="14" fill="none"/);
+  assert.match(svg, />\[Container: Java\]</);
 });

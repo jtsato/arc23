@@ -89,6 +89,15 @@
 .n:focus {
   outline: none;
 }
+/* the frame of an empty level is a box all over (boxTheFrame, in selection.js): the clicks on what to do in it, and on the
+   name and the type of the frame, which are drawn over that box and outside it, go to the frame */
+.level-box > .hit {
+  pointer-events: all;
+}
+.empty-note,
+.level-box ~ text {
+  pointer-events: none;
+}
 /* the browser outlines a focused picture even after a click, around the whole drawing. Only the keyboard shows an outline
    there, the one of the tool, inside, where the edge of the canvas would not cut it. After a click (.clicked, pointer.js),
    not even a key pressed later shows it */

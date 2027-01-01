@@ -42,22 +42,21 @@ test('no arrow goes over the title of the frame, which stays inside it', () => {
   assert.equal(S.titleAt, (S.frame[0] + S.frame[2]) / 2);
 });
 
-test('a level with nothing inside has its box and no frame, and who connects to it stays outside', () => {
+test('a system with nothing inside has its frame, and who connects to it stays outside', () => {
   const M = Arc23.parse(
     'u = person "U"\ns = system "S"\ne = external "E"\nu -> s "Uses"\ns -> e "Calls"\nz = system "Alone"',
   );
   for (const style of Arc23.STYLES)
     for (const direction of ['horizontal', 'vertical']) {
       const S = Arc23.compose(M, 's', 1200, 750, direction, style),
-        s = S.nodes.find(n => n.id === 's');
-      assert.equal(S.frame, null);
-      assert.deepEqual(S.nodes.map(n => n.id).sort(), ['e', 's', 'u']);
+        [left, top, right, bottom] = S.frame;
+      assert.deepEqual(S.nodes.map(n => n.id).sort(), ['e', 'u']);
       assert.equal(S.edges.length, 2);
-      for (const n of S.nodes.filter(n => n !== s))
-        assert.ok(Math.abs(n.x - s.x) >= Arc23.BOX_WIDTH + 60 || Math.abs(n.y - s.y) >= Arc23.BOX_HEIGHT + 60);
+      for (const { x, y } of S.nodes)
+        assert.ok(Math.max(left - x - Arc23.BOX_WIDTH, x - right, top - y - Arc23.BOX_HEIGHT, y - bottom) >= 40);
       const alone = Arc23.compose(M, 'z', 1200, 750, direction, style);
-      assert.equal(alone.frame, null);
-      assert.deepEqual(alone.nodes.map(n => n.id), ['z']);
+      assert.equal(alone.frame.length, 4);
+      assert.deepEqual(alone.nodes, []);
       assert.ok(alone.bounds.every(Number.isFinite));
     }
   assert.deepEqual(Arc23.levelsOf(M), [''], 'and it does not become an image');
@@ -134,7 +133,7 @@ test('when a box with no connection makes the frame grow, the title goes to the 
   }
 });
 
-test('a level with nothing inside has no band, and the first box brings the frame with it', () => {
+test('a level with nothing inside has the frame and the title that it has with its first box', () => {
   const text = 'a = system "A" {\n}\nb = external "B"\nc = external "C"\nd = system "D" {\n}\nb -> a\na -> c',
     empty = Arc23.parse(text),
     filled = Arc23.parse(text.replaceAll('{\n}', '{\n x = service "X"\n}'));
@@ -146,7 +145,6 @@ test('a level with nothing inside has no band, and the first box brings the fram
     ]) {
       const { frame, titleAt } = Arc23.compose(empty, level, 1200, 750, direction, style),
         name = `${level} ${style} ${direction}`;
-      assert.deepEqual([frame, titleAt], [null, null], name);
       const scene = Arc23.compose(filled, level, 1200, 750, direction, style),
         [left, top, right, bottom] = Arc23.frameMargins(scene.style);
       assert.deepEqual(
@@ -154,7 +152,9 @@ test('a level with nothing inside has no band, and the first box brings the fram
         [Arc23.BOX_WIDTH + left + right, Arc23.BOX_HEIGHT + top + bottom],
         name,
       );
-      assert.ok(scene.titleAt !== null, name);
+      assert.ok(Number.isFinite(scene.titleAt), name);
+      assert.deepEqual(frame, scene.frame, name);
+      assert.equal(titleAt, scene.titleAt, name);
     }
 });
 

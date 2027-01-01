@@ -374,9 +374,9 @@
       )
         clearSelection();
       const v = state.view,
-        P = state.scene?.level === state.level && new Map(state.scene.nodes.map(n => [n.id, n]));
+        P = state.scene?.level === state.level && new Map(editor.boxes().map(n => [n.id, n]));
       build();
-      // the box of an empty level is a frame again with the first box inside: what was on it ends
+      // an empty level is no box of the screen with the first box inside: what was on it ends
       if (!state.scene.self) {
         if (state.linkFrom === state.level) state.linkFrom = null;
         if (selectedIds().includes(state.level)) clearSelection();
@@ -386,10 +386,10 @@
         state.selection &&
         join === true &&
         P &&
-        P.size === state.scene.nodes.length &&
-        state.scene.nodes.every(n => {
+        P.size === editor.boxes().length &&
+        editor.boxes().every(n => {
           const p = P.get(n.id);
-          return p && Math.abs(p.x - n.x) < 1 && Math.abs(p.y - n.y) < 1;
+          return p && ['x', 'y', 'w', 'h'].every(k => Math.abs((p[k] ?? 0) - (n[k] ?? 0)) < 1);
         });
       animateTo(same ? v : fitView(), 0);
     } else clearSelection();

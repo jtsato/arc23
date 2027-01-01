@@ -15,7 +15,7 @@
   // In the level of a box with nothing inside, where an outer box with a position goes without it: null when there is no
   // such place, or when the box is already there. The direction goes too, as with Automatic in the panel, but not when
   // that would turn the drawing: the box would not be where it was. The whole drawing may shift with the change, so the
-  // place is measured from the box of the level. It is the same during a whole drag
+  // place is measured from the box of the level or, in a frame, from where its first box would be. It is the same during a whole drag
   let found = {};
   function automaticSpot(box) {
     const { scene, model, level } = state;
@@ -39,9 +39,9 @@
       const keepDirection = model.directions.has(level) && after.horizontal !== scene.horizontal;
       if (keepDirection) after = sceneOf(true);
       const n = after.nodes.find(n => n.id === box.id),
-        self = after.nodes.find(n => n.id === level);
+        middle = s => s.vacant ?? s.nodes.find(n => n.id === level);
       if (n) {
-        const [x, y] = [n.x - self.x + scene.self.x, n.y - self.y + scene.self.y];
+        const [x, y] = ['x', 'y'].map(k => n[k] - middle(after)[k] + middle(scene)[k]);
         if (Math.hypot(x - box.x, y - box.y) >= 6) spot = { x, y, automatic: true, keepDirection };
       }
     }
@@ -49,7 +49,7 @@
     return spot;
   }
 
-  // the frame of the level or, with nothing inside, its box
+  // the frame of the level or, in a component with nothing inside, its box
   const levelArea = () => {
     const { frame, self } = state.scene;
     return frame || (self && [self.x, self.y, self.x + BOX_WIDTH, self.y + BOX_HEIGHT]);

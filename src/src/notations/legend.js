@@ -2,7 +2,7 @@
 (Arc23 => {
   const { escapeXml, iconSvg, themeColors, frameOwner, shapeParts, partSvg, titleEm, wrapWhole } = Arc23;
 
-  // The scene includes the box of the open level when it has no children.
+  // The scene includes the box of the open level when it is a component with nothing inside.
   const boxesOf = scene => scene.nodes;
 
   // This symbol belongs only to the legend, not to the catalog of kinds.

@@ -383,6 +383,7 @@
     'msg.restore': 'Ctrl+Z brings yours back.',
     'msg.restoreFinger': 'Use Undo to bring yours back.',
     // in the drawing: what invites to a click. The rest of it is notation, in English
+    'drawing.empty': 'Add the first element',
     'drawing.open': ['Open: {n} part', 'Open: {n} parts'],
     'msg.close': 'Close message',
     'msg.selectFirst': 'Select an element or an arrow first.',

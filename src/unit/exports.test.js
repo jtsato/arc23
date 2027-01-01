@@ -206,8 +206,8 @@ test('the legend of C4 Classic changes nothing in the copy to draw.io, which kee
       ),
       {
         empty: '5533e9bb8ee05c393c03c7f12622296e02d04e387b3ca0352e1ccf0cd06e56f8',
-        loose: '058346d0841eb16a51d9f9ff83e8af90d646028527c05bf86cbf2c87639e9cfa',
-        levels: '565309c17cda2fc49a7566478778d67b450846ed692618460205a574584cf10f',
+        loose: '7e79d3398f3d3849c365f6f08b536821005d83653b42f6edd2e0edce8bf9f1fc',
+        levels: 'cb6684f5886b3b9b4d2138d2e9ac075d765a87d5d78031ad41aebcae1b9a978e',
       },
       theme,
     );
@@ -266,9 +266,9 @@ test('in the copy of Sketch to Excalidraw, the technology is right under the tit
     ],
     { copy } = loadExports().find(x => x.id === 'excalidraw');
   for (const [text, title, tech, lines] of cases)
-    // the overview, and the level of the box, with nothing inside
-    for (const level of ['', 'a']) {
-      const model = Arc23.parse(text),
+    // the overview, and the level of a component
+    for (const level of ['', 's.c.a']) {
+      const model = Arc23.parse(level ? `s = system "S" {\n  c = service "C" {\n    ${text}\n  }\n}` : text),
         scene = Arc23.compose(model, level, 1200, 750, 'auto', 'sketch');
       scene.content = scene.bounds;
       const { elements } = JSON.parse(copy({ scene, model, level })),

@@ -203,7 +203,7 @@ One decision per item: the context, what was decided and what it brings. When a 
 ## 34. Each part of the screen has its own CSS file
 
 **Context:** the look of the whole screen was one file of 1,800 lines, and the rules of a part for a narrow screen or high contrast were far from the others of the same part.
-**Decision:** a `base.css` with what is common, and one file for each part of the screen, beside its code. The page links the eight, with no step that joins them. The limit of the time to open rises from 15 to 30 ms over version 48, only because of this.
+**Decision:** a `base.css` with what is common, and one file for each part of the screen, beside its code. The page links the eight, with no step that joins them. The limit of the time to open rises from 15 to 30 ms over version 48, only because of this. Version 106 divided the larger files of the editor by subject, 14 files more, and the limit went to 40 ms: opened from a folder, it takes about 32 ms more than version 48. The site is one file, and did not change.
 **Consequence:** each part is found and changed in its own file. The order of the files matters: it is in CONTRIBUTING, and a test checks it. The page opens later, as below, and 40 boxes are drawn in the same time.
 
 Medians over version 48, in ms, in Chromium on one Windows machine, with the versions opened in turns. Version 48 loads in about 190 and shows the first box at about 168.

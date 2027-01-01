@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 107
+
+- Entering a system or a container with nothing inside shows its frame and its name, with **Add the first element** in the middle, instead of looking the same as outside. The sentence leaves with the first element. Images and the copies to draw.io and Excalidraw have the frame, and not the sentence
+
 ## 106
 
 - **Create domain**, in the menu of the right button, draws an outline around the selected systems, with its name ready to write. A click on the name or on the line selects the domain, a double click on the name renames it, and `Delete` takes only the domain away: its elements and connections stay. Each is one undo, and all of it works with the keyboard

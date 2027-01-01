@@ -36,7 +36,7 @@
     drawOverlay(
       `<path d="M${o[0]} ${o[1]}L${a} ${b}" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" fill="none"/><circle cx="${a}" cy="${b}" r="7" fill="${c}"/>` +
         (n
-          ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${sizeOf(n)[0] + 16}" height="${sizeOf(n)[1] + 16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
+          ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${sizeOf(n)[0] + 16}" height="${sizeOf(n)[1] + 16}" rx="${n.r ? n.r + 8 : 22}" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
           : ''),
     );
     const key = !n ? 'drop.dragEnd' : state.press.end === 'a' ? 'drop.arrowStarts' : 'drop.arrowPoints';

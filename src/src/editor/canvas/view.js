@@ -121,7 +121,8 @@
       room = 4,
       right = button.offsetLeft + button.offsetWidth + room,
       under = button.offsetTop + button.offsetHeight + room,
-      areas = scene.nodes.map(n => [n.x, n.y, BOX_WIDTH, BOX_HEIGHT]),
+      // in an empty level, also where its first box would be
+      areas = [...scene.nodes, ...(scene.vacant ? [scene.vacant] : [])].map(n => [n.x, n.y, BOX_WIDTH, BOX_HEIGHT]),
       fitted = withPanel => frameView(scene.fitArea, withPanel);
     const covers = [false, true].some(withPanel => {
       const [x, y, w] = fitted(withPanel),
@@ -211,7 +212,7 @@
       $('status').textContent = message;
     }
     $('auto-arrange').disabled = !editor.hasHints(state.level);
-    $('direction').disabled = state.scene.nodes.length < 2;
+    $('direction').disabled = editor.boxes().length < 2;
     $('direction').innerHTML = DIRECTION_ICONS[+state.scene.horizontal];
     $('direction').title = t(state.scene.horizontal ? 'dir.toVertical' : 'dir.toHorizontal');
     $('direction').ariaLabel = $('direction').title;

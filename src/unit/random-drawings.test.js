@@ -186,9 +186,10 @@ function faultsOf(scene, model, level) {
   });
   // the same room around it as in the tests of the frame
   if (title && !(title[0] >= frame[0] + 8 && title[2] <= frame[2] - 8 && title[1] >= frame[1] + 8 && title[3] <= frame[3] - 6)) wrong('title of the frame cut');
-  // a system or a container with nothing inside is drawn as an element, with no frame
-  if (!frame && !level && Arc23.isLandscape(model)) wrong('frame or its title left out');
-  if (owner && !nodes.some(n => n.id === level)) {
+  if (!frame && (level || Arc23.isLandscape(model))) wrong('frame or its title left out');
+  // the open level is its frame, also with nothing inside, and not one more element
+  if (level && nodes.some(n => n.id === level)) wrong('open level drawn as an element');
+  if (owner) {
     // with no titleAt, no style writes it
     if (!title || scene.titleAt == null) wrong('frame or its title left out');
     else if (unspaced((scene.titleLines ?? [owner]).join('')) !== unspaced(owner)) wrong('title of the frame cut', scene.titleLines.join(' | '));
@@ -226,7 +227,7 @@ const NEVER = [
   'stranger in a domain', 'element over the title of the frame', 'title of the frame cut', 'element left out with no message',
   'connection left out with no message', 'words left out with no message',
   'frame or its title left out', 'joined connections with no number', 'connection between outer elements left out', 'domain left out',
-  'error',
+  'open level drawn as an element', 'error',
 ];
 
 // Old defects, one by one, as seed, style, direction, level and what it is: none may come, and the ones that are fixed leave the list
@@ -268,6 +269,8 @@ const COUNTED = {
     200: 6, 206: 1, 208: 2, 211: 1, 217: 1, 220: 1, 227: 3, 228: 1, 231: 2, 233: 1, 234: 1, 236: 1, 237: 1, 242: 1, 244: 1, 249: 1,
     253: 2, 256: 3, 258: 1, 259: 1, 261: 1, 262: 1, 271: 5, 274: 1, 276: 2, 278: 1, 288: 1, 295: 2, 296: 1, 298: 1, 300: 1,
   },
+  // the same in the levels with nothing inside, which have a frame since version 107. A system with a single element has them too
+  'text cut by the frame with nothing inside': { 27: 1, 276: 1 },
   // not in the SPEC
   'text cut by a domain': {
     6: 3, 12: 3, 16: 1, 20: 1, 21: 1, 30: 2, 37: 2, 41: 1, 44: 2, 48: 1, 50: 2, 52: 1, 67: 1, 69: 2, 80: 1, 87: 2, 89: 1, 93: 2,
@@ -281,6 +284,9 @@ const COUNTED = {
     242: 1,
   },
 };
+
+const emptyLevelsOf = model =>
+  [...model.nodes.values()].filter(n => !n.kids && Arc23.takesBoxes(n.id) && !['person', 'staff', 'external'].includes(n.kind)).map(n => n.id);
 
 const found = Array.from({ length: DRAWINGS }, (_, i) => {
   const seed = i + 1,
@@ -296,11 +302,13 @@ const found = Array.from({ length: DRAWINGS }, (_, i) => {
       }
     },
     model = attempt('', () => Arc23.parse(text)),
-    levels = (model && attempt('', () => Arc23.levelsOf(model))) || [];
+    // and the ones with nothing inside that the editor opens with a frame
+    levels = (model && attempt('', () => [...Arc23.levelsOf(model), ...emptyLevelsOf(model)])) || [];
   for (const level of levels)
     attempt(level, () => {
       const scene = Arc23.compose(model, level, 1200, 750, way.direction, way.style, undefined, false, way.curved);
-      for (const [what, where] of faultsOf(scene, model, level)) faults.push({ what, where, level });
+      for (const [what, where] of faultsOf(scene, model, level))
+        faults.push({ what: what === 'text cut by the frame' && level && !model.nodes.get(level).kids ? what + ' with nothing inside' : what, where, level });
     });
   return { seed, text, model, faults, way: `${way.style} ${way.direction}${way.curved ? ' curved' : ''}` };
 });
@@ -316,6 +324,8 @@ test('the random drawings have all that a drawing may have', () => {
   has('domains', model => model.domains.length);
   has('positions', model => model.hints.length);
   has('three levels', model => nodes(model).some(n => n.id.split('.').length === 3));
+  has('a system with nothing inside', model => emptyLevelsOf(model).some(id => model.nodes.get(id).kind === 'system'));
+  has('a container with nothing inside', model => emptyLevelsOf(model).some(id => id.includes('.')));
   has('a connection with no text', model => model.rels.some(r => !r.label && !r.tech));
   has('a connection with its own part', model => model.rels.some(r => r.a.startsWith(r.b + '.') || r.b.startsWith(r.a + '.')));
 });

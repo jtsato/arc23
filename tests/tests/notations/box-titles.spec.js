@@ -169,9 +169,11 @@ for (const [what, titles] of [['chosen', TITLES], ['random', randomTitles(65)]])
   });
 }
 
-test('the box of an empty level has the same lines, inside its border', async ({ editor }) => {
-  await editor.open(`a = system "${CUT}" "${TEXT}" "Java"\nu = person "U"\nu -> a "Uses"\na -> u "Answers"\n`);
-  const lines = () => editor.drawing.locator('text[font-weight="500"][font-size="21"]').first().locator('tspan').allTextContents();
+test('the box of an open component has the same lines, inside its border', async ({ editor }) => {
+  await editor.open(`s = system "S" {\n  c = service "C" {\n    a = service "${CUT}" "${TEXT}" "Java"\n    u = web "U"\n    u -> a "Uses"\n    a -> u "Answers"\n  }\n}\n`);
+  await editor.enter('S');
+  await editor.enter('C');
+  const lines = () => editor.drawing.locator('.level-box text[font-weight="500"][font-size="21"]').locator('tspan').allTextContents();
   const outside = await editor.box(CUT).locator('text[font-weight="500"] tspan').allTextContents();
   expect(outside).toEqual(['International', 'Payment', 'Processing…']);
   await editor.enter(CUT);

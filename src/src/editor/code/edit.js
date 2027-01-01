@@ -128,7 +128,8 @@
       } catch {}
     }
     const path = (parent ? parent + '.' : '') + id;
-    if (!changes && state.scene.nodes.length > 1)
+    // the frame of an empty level counts as a box: see boxes(), in selection.js
+    if (!changes && state.scene.nodes.length + (state.scene.vacant ? 1 : 0) > 1)
       state.keptDirection = { level: state.level, d: state.scene.horizontal ? 'horizontal' : 'vertical' };
     state.selection = null;
     putText(lines.join('\n'));

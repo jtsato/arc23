@@ -299,7 +299,8 @@
     const c = ownerColors(model, tone),
       owner = n => model.nodes.get(n.id.split('.')[0]),
       m = new Map();
-    for (const n of boxesOf(scene)) {
+    // the frame of a level with nothing inside has the color of its system too
+    for (const n of [...(scene.vacant ? [scene.vacant] : []), ...boxesOf(scene)]) {
       const t = owner(n);
       m.set(isPerson(t.kind) ? 'People' : t.title, c(n.id));
     }
@@ -399,7 +400,6 @@
     },
     paint: paintC4,
     paints: c4Paints,
-    fillsEmpty: false,
     legend: { look: 'swatches', items: c4Items, parts: c4Parts, textWidth: t => t.length * 7.4 },
     // the warnings about its options in colors.js
     texts: {

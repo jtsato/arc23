@@ -29,10 +29,14 @@
     const view = buildView(model, level);
     view.level = level;
     view.style = styleOf(style);
+    // The frame with nothing inside is the one around a single box, which layout() takes away at the end: the first box
+    // that the person adds goes there, and the frame stays as it is. No element can have its id: the parser refuses a name
+    // that starts with _
+    if (view.empty) view.nodes.unshift({ id: level + '._', ext: 0, kind: 'service', title: '', description: '', tech: '', kids: 0 });
     const owner = frameOwner(model, level);
-    // the box of a level with nothing inside has its title in it
     // domains are only for the level where their boxes are
     if (!level && model.domains.length) view.domains = model.domains;
+    // an open component is a box alone, with its title in it
     view.title = view.alone ? '' : (owner?.title ?? '');
     // how wide the title of the frame is, so that the arrows and it stay apart
     if (owner) {
@@ -63,7 +67,8 @@
       finished = new Map(),
       finish = scene => {
         scene.lost = view.lost;
-        scene.wholeOnly = view.wholeOnly;
+        // with nothing inside, there is no box for these to be connected to
+        scene.wholeOnly = view.empty ? [] : view.wholeOnly;
         scene.style = view.style;
         scene.curved = curved;
         scene.theme = themesOf(style).includes(theme) ? theme : themesOf(style)[0];
@@ -132,7 +137,7 @@
         }),
       );
     return [
-      `${level && inner.length && !scene.nodes.some(n => n.id === level) ? titleOf(level) + ' contains' : 'Shows'}: ${inner.join(', ') || 'nothing yet'}.`,
+      `${level && !scene.nodes.some(n => n.id === level) ? titleOf(level) + ' contains' : 'Shows'}: ${inner.join(', ') || 'nothing yet'}.`,
       ...(scene.domains ?? []).map(d => `Domain ${d.name}: ${d.ids.map(titleOf).join(', ')}.`),
       ...new Set(sentences),
     ].join(' ');

@@ -106,6 +106,8 @@
       scene.titleBox = [x - w, y - h, x + w, y + h];
     }
     if (scene.edges && view.outerEdges?.length) routeOuterArrows(scene, view);
+    // where the first box would be: what the style draws is only the frame around it
+    if (view.empty) scene.vacant = scene.nodes.splice(scene.nodes.findIndex(n => !n.ext), 1)[0];
     return scene;
   }
 
@@ -174,7 +176,7 @@
       frame = null;
     const inner = nodes.filter(n => !n.ext),
       empty = !inner.length,
-      // The box of an empty level has no frame. For the positions, the room that the arrows need around it counts as one
+      // The box of an empty component has no frame. For the positions, the room that the arrows need around it counts as one
       room = view.alone && [46, verticalGap - 96, 46, verticalGap - 96],
       frameAround = a => {
         const b = boundsOf(a),

@@ -76,7 +76,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `organize` | Auto-arrange, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |
 | `accessible-names` | The name of each box and of the zoom has the text seen in them |
 | `box-label` | The label with the texts of a box below 50% of zoom, and at any zoom for a title or a technology that is cut in Sketch: its place, `Esc`, the pointer over it, and when it does not show |
-| `empty-level` | How an empty level shows its box without a frame or instructions, with both themes and every style |
+| `empty-level` | How an empty system or container shows its frame, its name and what to do, and an open component only its box, with both themes and every style |
 | `pinch` | Two fingers with each tool, on the background and on a box. Only in Chromium, which can send real touches |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `details` | Opening the inside of a box that has nothing yet |
@@ -158,7 +158,7 @@ The styles, with their legends and options.
 | `classic-legend` | The five squares of the legend of C4 Classic, at the right in the images, and the six rows in draw.io, and the height of the code beside it |
 | `classic` | The colors of C4 Classic, and the hexagon of a service |
 | `curved` | Curved arrows in C4, by `colors.js` and by the Preferences |
-| `level-legend` | The box of an empty level in the legend |
+| `level-legend` | The legend of an empty level |
 | `new-style` | An invented style, added to a copy of the tool with its own file and its line, appears in every place it should |
 | `sketch-legend-png` | The same icons, in the PNG |
 | `sketch-legend` | The legend of Sketch, on screen and in the image: its icons, the role of the systems and the color of the asynchronous sample; and the frame and the systems in the copies |

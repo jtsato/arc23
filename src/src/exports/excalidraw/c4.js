@@ -7,16 +7,9 @@
       font: { fontFamily: 2 },
       frame({ scene, model, node, paintOf }, { el, text, radius }) {
         const f = scene.frame,
-          paint = paintOf(node.id),
-          // the box of a level with nothing inside may be filled, as it is from outside
-          filled = scene.style.fillsEmpty && scene.nodes.every(q => q.ext),
-          c = filled ? paint.text : paint.frame,
+          c = paintOf(node.id).frame,
           lines = scene.titleLines ?? [node.title];
-        const border = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], filled ? paint.stroke : c, 0, {
-            ...radius(14),
-            roughness: 0,
-            ...(filled ? { backgroundColor: paint.fill } : {}),
-          });
+        const border = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...radius(14), roughness: 0 });
         if (scene.titleAt === null) return [border, []];
         return [
           border,

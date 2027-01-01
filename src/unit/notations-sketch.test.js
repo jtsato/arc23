@@ -29,9 +29,12 @@ test('in Sketch, a system has a role and a color of its own, apart from what is 
   assert.deepEqual(Object.keys(Arc23.KIND_ROLES).filter(k => Arc23.KIND_ROLES[k] === 'system'), ['system']);
 });
 
-test('in Sketch, the frame is dashed and neutral at every level, and an empty one has only its box', () => {
-  const M = Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8') + '\nempty = system "Empty"\nbase = database "Base"'),
-    levels = Arc23.levelsOf(M).filter(Boolean);
+// a box inside a container: the one that, open, shows itself and not a frame
+const component = text => `s = system "S" {\n  c = service "C" {\n    ${text}\n  }\n}`;
+
+test('in Sketch, the frame is dashed and neutral at every level, also an empty one, and a component has only its box', () => {
+  const M = Arc23.parse(fs.readFileSync(EXAMPLE, 'utf8') + '\nempty = system "Empty"\nbase = database "Base"\n' + component('x = service "X"\n    y = database "Y"')),
+    levels = [...Arc23.levelsOf(M).filter(Boolean), 'empty', 'base'];
   assert.ok(levels.length > 1);
   const [left, , right] = Arc23.styleOf('sketch').frame.margins;
   assert.deepEqual([left, right], [36, 36]);
@@ -40,7 +43,7 @@ test('in Sketch, the frame is dashed and neutral at every level, and an empty on
       const [frame] = Arc23.renderSvg(M, level, 'auto', 'sketch', theme).match(/<rect [^>]*rx="34"[^>]*>/);
       assert.match(frame, new RegExp(`stroke="#777777" stroke-width="1.8" stroke-dasharray="12 7"/>$`), `${level} in ${theme}`);
     }
-    for (const level of ['empty', 'base']) {
+    for (const level of ['s.c.x', 's.c.y']) {
       const svg = Arc23.renderSvg(M, level, 'auto', 'sketch', theme),
         color = Arc23.KIND_COLORS[M.nodes.get(level).kind][theme === 'dark' ? 0 : 2];
       assert.doesNotMatch(svg, /rx="34"|stroke-dasharray="12 7"/, `${level} in ${theme}`);
@@ -205,19 +208,19 @@ test('the Sketch legend does not go out of the image', () => {
   }
 });
 
-test('in an empty level of Sketch, the lines under the title are the ones of the box from outside', () => {
+test('in an open component of Sketch, the lines under the title are the ones of the box from outside', () => {
   const under = (description, level) => {
-    const model = Arc23.parse(`x = system "X" "${description}" "Java"`);
+    const model = Arc23.parse(component(`x = service "X" "${description}" "Java"`));
     return [...Arc23.renderSvg(model, level).matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)">([^<]*)</g)].map(m => [+m[1], m[2]]);
   };
   for (const [description, lines] of [
     ['Sells to people all over the country', ['Java', 'Sells to people all over', 'the country']],
     ['Sells', ['Java', 'Sells']],
   ]) {
-    const inside = under(description, 'x');
+    const inside = under(description, 's.c.x');
     assert.deepEqual(inside.map(l => l[1]), lines);
     assert.equal(Math.round(inside[1][0] - inside[0][0]), 17);
-    assert.deepEqual(inside, under(description, ''));
+    assert.deepEqual(inside, under(description, 's.c'));
   }
 });
 
@@ -389,14 +392,14 @@ test('in Sketch, a technology that does not fit in its line ends in an ellipsis,
   for (const tech of ['', 'Java', 'Java, Spring Boot']) assert.equal(cutsTech(tech), false);
 });
 
-test('in Sketch, the technology shows with every cloud, in both themes and in an empty level', () => {
+test('in Sketch, the technology shows with every cloud, in both themes and in an open component', () => {
   for (const kind of ['service', 'lambda', 'azurefunctions', 'cloudrun'])
     for (const theme of ['light', 'dark'])
-      for (const level of ['', 'a']) {
-        const model = Arc23.parse(`a = ${kind} "${LONG}" "Takes the orders of every store" "Go"`),
+      for (const level of ['s.c', 's.c.a']) {
+        const model = Arc23.parse(component(`a = ${kind} "${LONG}" "Takes the orders of every store" "Go"`)),
           svg = Arc23.renderSvg(model, level, 'auto', 'sketch', theme),
           [, line] = svg.match(/font-size="14"[^>]*><tspan[^>]*>([^<]*)</);
-        assert.equal(line, model.nodes.get('a').tech, `${kind} ${theme} ${level}`);
+        assert.equal(line, model.nodes.get('s.c.a').tech, `${kind} ${theme} ${level}`);
       }
 });
 
@@ -407,9 +410,10 @@ test('in Sketch, the technology has the color of the border, and the description
   assert.equal(kindOf.size, Object.keys(Arc23.ROLE_COLORS).length);
   for (const theme of ['light', 'dark'])
     for (const kind of kindOf.values())
-      for (const level of kind === 'component' ? [''] : ['', 'a']) {
+      // people and external systems are never inside another
+      for (const level of ['component', kindOf.get('people'), kindOf.get('external')].includes(kind) ? [''] : ['', 's.c.a']) {
         const drawn = (about, tech) => {
-            const svg = Arc23.renderSvg(Arc23.parse(`a = ${kind} "Bank" "${about}" "${tech}"`), level, 'auto', 'sketch', theme);
+            const svg = Arc23.renderSvg(Arc23.parse((level ? component : String)(`a = ${kind} "Bank" "${about}" "${tech}"`)), level, 'auto', 'sketch', theme);
             return {
               border: svg.match(/class="hit"[^>]* stroke="(#\w+)"/)[1],
               texts: [...svg.matchAll(/font-size="14" fill="([^"]*)">(.*?)<\/text>/g)]
@@ -426,9 +430,9 @@ test('in Sketch, the technology has the color of the border, and the description
       }
 });
 
-test('in Sketch, an empty level shows its long title in the same lines, inside its box', () => {
+test('in Sketch, an open component shows its long title in the same lines, inside its box', () => {
   for (const [title, count] of [['Core Banking System', 2], [LONG, 3]]) {
-    const svg = Arc23.renderSvg(Arc23.parse(`x = system "${title}" "${LONG}" "Java, Spring Boot and many other things of the platform"`), 'x'),
+    const svg = Arc23.renderSvg(Arc23.parse(component(`x = service "${title}" "${LONG}" "Java, Spring Boot and many other things of the platform"`)), 's.c.x'),
       [, y, h] = svg.match(/<rect class="hit" x="[\d.-]+" y="([\d.-]+)" width="[\d.]+" height="([\d.]+)" rx="26"/).map(Number),
       [, first, inside] = svg.match(/<text x="[\d.-]+" y="([\d.-]+)" text-anchor="middle" font-size="21"[^>]*>(.*?)<\/text>/),
       under = [...svg.matchAll(/<tspan x="[\d.-]+" y="([\d.-]+)">([^<]*)</g)];

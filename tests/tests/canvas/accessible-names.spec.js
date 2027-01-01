@@ -32,7 +32,8 @@ const boxes = editor =>
     l.map(box => ({
       id: box.dataset.id,
       name: box.getAttribute('aria-label'),
-      lines: [...box.querySelectorAll('text')].flatMap(t => [...(t.children.length ? t.children : [t])].map(e => e.textContent)).filter(Boolean),
+      // the frame of an empty level has its name outside the box that the page puts over it
+      lines: [...(box.matches('.level-box') ? [document.querySelector('#drawing > text')] : []), ...box.querySelectorAll('text')].flatMap(t => [...(t.children.length ? t.children : [t])].map(e => e.textContent)).filter(Boolean),
     })),
   );
 

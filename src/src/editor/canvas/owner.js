@@ -122,7 +122,8 @@
       if (state.level === levelBefore) keepOrder(before);
       return { [moved.id]: id };
     });
-    const shows = i => state.scene.nodes.some(x => x.id === i),
+    // the open level may be the box that moved: with nothing inside, it is one of the boxes of the screen
+    const shows = i => state.scene.self?.id === i || state.scene.nodes.some(x => x.id === i),
       inside = !shows(moved.id),
       follows = inside && !shows(to);
     const gone =

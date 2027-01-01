@@ -30,7 +30,7 @@
           a = e && (k === 'a' ? e.a : e.b),
           o = e && state.scene.nodes.find(n => n.id === (k === 'a' ? e.b : e.a)),
           whole =
-            state.level && !state.scene.self && (a === state.level || o?.ext)
+            state.level && !state.scene.nodes.includes(state.scene.self) && (a === state.level || o?.ext)
               ? `<option value="${state.level}"${a === state.level ? ' selected' : ''}>${t('panel.whole', { title: T(state.level) })}</option>`
               : '';
         return e

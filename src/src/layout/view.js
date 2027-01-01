@@ -1,6 +1,6 @@
 // What a level shows: its boxes, the outer ones linked to them and the arrows between them.
 (Arc23 => {
-  const { isPerson } = Arc23;
+  const { isPerson, takesBoxes } = Arc23;
 
   // Two or more systems of ours: the Overview is a System Landscape, with a frame around what belongs to the company
   const isLandscape = model => [...model.nodes.values()].filter(n => n.kind === 'system' && !n.id.includes('.')).length > 1,
@@ -181,9 +181,10 @@
       toWhole = arrowsOf(wholeEdges),
       outer = arrowsOf(outerEdges),
       apart = { edges: apartOf(edges), wholeEdges: apartOf(wholeEdges) };
-    // Nothing inside: the box itself is in the middle, as it is from outside, and what is linked to it is linked to a box
-    // as any other. There is no frame before the first box inside
-    if (level && found.every(n => n.ext))
+    // Nothing inside. A component takes nothing (decision 5): the box itself is in the middle, as it is from outside, and
+    // what is linked to it is linked to a box as any other, with no frame. Any other has its frame, as with something inside
+    const empty = !!level && found.every(n => n.ext);
+    if (empty && !takesBoxes(level))
       return {
         alone: true,
         nodes: [{ ...model.nodes.get(level), ext: 0 }, ...found],
@@ -194,7 +195,7 @@
         lost,
         wholeOnly: [],
       };
-    return { landscape, nodes: found, edges: visible, wholeEdges: toWhole, outerEdges: outer, apart, lost, wholeOnly: [...wholeOnly.values()] };
+    return { empty, landscape, nodes: found, edges: visible, wholeEdges: toWhole, outerEdges: outer, apart, lost, wholeOnly: [...wholeOnly.values()] };
   }
 
   // Opposite directions share the available space on the same two boxes.

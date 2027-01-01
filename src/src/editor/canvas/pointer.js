@@ -180,7 +180,7 @@
   // when the whole window loses the focus, the drawing keeps it for the return
   drawing.addEventListener('blur', () => document.activeElement !== drawing && drawing.classList.remove('clicked'));
 
-  // The box of an empty level is not dragged: a drag that starts on it draws the rectangle, as on the background
+  // An empty level is not dragged, neither its box nor its frame: a drag that starts on it draws the rectangle, as on the background
   const drawsRectangle = press =>
     state.mode === 'select' && (!press.box || press.box === state.level) && press.arrow === undefined && !press.end;
 
@@ -329,7 +329,7 @@
             .map(sceneBox)
             .map(
               n =>
-                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${sizeOf(n)[0] + 18}" height="${sizeOf(n)[1] + 18}" rx="16" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
+                `<rect x="${n.x - 9}" y="${n.y - 9}" width="${sizeOf(n)[0] + 18}" height="${sizeOf(n)[1] + 18}" rx="${n.r ? n.r + 9 : 16}" fill="none" stroke="#4a9ae0" stroke-width="2.5"/>`,
             )
             .join(''),
       );

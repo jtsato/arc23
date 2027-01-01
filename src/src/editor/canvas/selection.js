@@ -1,11 +1,16 @@
 // What is selected, and the outlines drawn over the diagram.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT } = Arc23;
+  const { editor, BOX_WIDTH, BOX_HEIGHT, escapeXml, themeColors } = Arc23;
   const { state, $, drawing, animateTo, slideTo, headedTo, freePart, isNarrow, fitView, isFitted, t, readSaved, save } = editor;
 
-  // The box of an empty level is one of the boxes of the screen: scene.self is the same one
-  const boxes = () => state.scene.nodes;
-  const sizeOf = () => [BOX_WIDTH, BOX_HEIGHT];
+  // An empty level is one of the boxes of the screen, scene.self. In a component it is one of scene.nodes. In any other, it is
+  // the frame, which the layout and the copies do not have as a box
+  const boxes = () => {
+    const { self, nodes } = state.scene;
+    return self && !nodes.includes(self) ? [self, ...nodes] : nodes;
+  };
+  // the frame has its own size
+  const sizeOf = n => [n.w ?? BOX_WIDTH, n.h ?? BOX_HEIGHT];
 
   const sceneBox = id => boxes().find(n => n.id === id),
     boxElement = id => drawing.querySelector(`.n[data-id="${id}"]`);
@@ -55,10 +60,30 @@
     runPulses();
   };
 
-  // The box of an empty level, the first in the order of Tab, or null. Called with each new drawing
+  // The box or the frame of an empty level, the first in the order of Tab, or null. Called with each new drawing
   function markLevelBox() {
-    state.scene.self = (state.level && sceneBox(state.level)) || null;
-    if (state.scene.self) boxElement(state.level).classList.add('level-box');
+    const { scene, level } = state;
+    scene.self = (level && scene.nodes.find(n => n.id === level)) || null;
+    if (scene.vacant) boxTheFrame();
+    if (scene.self) boxElement(level).classList.add('level-box');
+  }
+
+  // Over the frame of an empty level, which the style draws as any other, a box that shows only what to do in it. The
+  // sentence is of the screen only, so the page writes it and not the styles. nameBoxes (view.js) puts it in the name of the
+  // box, for a screen reader
+  function boxTheFrame() {
+    const { scene, level } = state,
+      { frame, vacant } = scene,
+      [x, y, right, bottom] = frame,
+      [w, h] = [right - x, bottom - y],
+      border = drawing.querySelector(':scope > rect'),
+      r = +border.getAttribute('rx'),
+      node = state.model.nodes.get(level);
+    scene.self = { ...node, ext: 0, x, y, w, h, r };
+    border.insertAdjacentHTML(
+      'afterend',
+      `<g class="n" data-id="${level}" tabindex="0" role="button" aria-label="${escapeXml(node.title)}"><rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="none"/><text class="empty-note" x="${vacant.x + BOX_WIDTH / 2}" y="${vacant.y + BOX_HEIGHT / 2 + 5}" text-anchor="middle" font-size="15" fill="${themeColors(scene).label}">${escapeXml(t('drawing.empty'))}</text></g>`,
+    );
   }
 
   // how long, in ms, the mouse or the focus of the keyboard stays on a box before it gets the focus on screen
@@ -84,7 +109,7 @@
       return `x="${n.x - gap}" y="${n.y - gap}" width="${w + 2 * gap}" height="${h + 2 * gap}"`;
     };
     const ring = (n, mark, gap, c, width, dash = '') =>
-        `<rect class="${mark}" ${around(n, gap)} rx="${gap + 7}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
+        `<rect class="${mark}" ${around(n, gap)} rx="${gap + (n.r ?? 7)}" fill="none" stroke="${c}" stroke-width="${width}"${dash && ` stroke-dasharray="${dash}"`}/>`,
       outline = (id, draw) => {
         const n = sceneBox(id);
         return n ? draw(n) : '';
@@ -96,7 +121,7 @@
     if (state.found && state.found !== state.linkFrom && !selectedIds().includes(state.found))
       html += outline(state.found, n => ring(n, 'mark-found', 9, '#e8590c', 2.5) + ring(n, 'mark-found', 17, '#e8590c', 2.5));
     const ringed = ringedBox && sceneBox(ringedBox);
-    if (ringed) html += `<rect class="focus-ring" ${around(ringed, 15)} rx="20"/>`;
+    if (ringed) html += `<rect class="focus-ring" ${around(ringed, 15)} rx="${ringed.r ? ringed.r + 15 : 20}"/>`;
     html += editor.domainMarks();
     const arrow = selectedArrow();
     if (arrow)
@@ -407,7 +432,7 @@
       // what differs only by the rounding of the computer is equal. The values are rounded, instead of compared with a
       // tolerance, so that the order stays consistent
       round = v => Math.round(v * 100) / 100,
-      // from middle to middle
+      // from middle to middle: the frame of an empty level is larger than a box
       middle = n => {
         const [w, h] = sizeOf(n);
         return [n.x + w / 2, n.y + h / 2];

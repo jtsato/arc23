@@ -218,7 +218,7 @@ Copy the file of another style, or start from one of them with `{ ...C4_STYLE, i
 | `paints(model, scene)` | Gives, for the name of a box, its `fill`, `stroke`, `text` and `frame`. A copy with no translation for the style needs it |
 | `legend` | `look` on the screen: `icons` or `swatches`. `items(scene, model, tone)` and `parts(…)`, as `notations/legend` explains, and `textWidth(text, size)` in the font of the image. Optional: `keepsClear`, for a drawing that shrinks as much as it needs for the legend not to cover it, also in a low window. Optional: `beside(textWidth, theme)`, the legend without the title of the level, from (0, 0), for the right of the drawing in the image and in the copy to Excalidraw. It gives `parts`, `width` and `height` |
 | `shapeOf(model, box)` | The shape of a box, of `notations/shapes`, in a style that starts from C4 |
-| `texts`, `fillsEmpty`, `byRole` | Optional: other texts of the screen, by language; whether a level with nothing inside is filled, in C4; and whether the colors are the ones of the roles |
+| `texts`, `byRole` | Optional: other texts of the screen, by language; and whether the colors are the ones of the roles |
 
 Only these ask for another file, when they are wanted:
 

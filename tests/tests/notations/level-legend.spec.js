@@ -1,13 +1,13 @@
-// The box of a level with nothing inside is in the legend, as the other boxes: on the screen, in the PNG and in the
-// copies.
+// The legend of a level with nothing inside, on the screen, in the PNG and in the copies: in C4 it has the system of the frame,
+// whose color the frame has, and only what is drawn is in it.
 import { test, expect, TOOL } from '../../helpers.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// the empty box is the only one of its role, of its shape, of its system and of its C4 Classic level
+// the empty level is the only one of its role, of its shape, of its system and of its C4 Classic level
 const EMPTY =
   'a = system "Alpha" {\n  store = database "Store"\n}\nx = external "Outside"\nx -> a.store "Reads from the"\n';
-// with a box inside, the level is a frame again
+// with a box inside
 const FILLED =
   'a = system "Alpha" {\n  store = database "Store" {\n    w = service "Worker"\n  }\n}\nx = external "Outside"\nx -> a.store "Reads from the"\n';
 // the same level with nothing around it also has a legend
@@ -17,9 +17,9 @@ const CASES = [
   {
     style: 'Sketch',
     button: ['Sketch'],
-    empty: ['Data', 'External'],
+    empty: ['External'],
     filled: ['Compute', 'External'],
-    alone: ['Data'],
+    alone: [],
     // names of the images only: the shapes and the arrow of C4
     drawn: [],
   },
@@ -29,7 +29,7 @@ const CASES = [
     empty: ['Alpha', 'Outside'],
     filled: ['Alpha', 'Outside'],
     alone: ['Alpha'],
-    drawn: ['Database', 'Software system'],
+    drawn: ['Software system'],
   },
   {
     style: 'C4 Classic',
@@ -92,18 +92,18 @@ const pngTexts = async editor => {
 };
 
 for (const { style, button, empty, filled, alone, drawn } of CASES) {
-  test(`the box of an empty level is in the legend on the screen, in ${style}`, async ({ editor }) => {
+  test(`an empty level has its legend on the screen, in ${style}`, async ({ editor }) => {
     await open(editor, EMPTY, button, 'a.store');
     expect((await onScreen(editor)).sort()).toEqual([...empty].sort());
   });
 
-  test(`the box of an empty level is in the legend of the PNG, in ${style}`, async ({ editor }) => {
+  test(`an empty level has its legend in the PNG, in ${style}`, async ({ editor }) => {
     await open(editor, EMPTY, button, 'a.store');
     const texts = await pngTexts(editor);
     for (const name of [...empty, ...drawn]) expect(texts).toContain(name);
   });
 
-  test(`the box of an empty level is in the legend of both copies, in ${style}`, async ({ editor }) => {
+  test(`an empty level has its legend in both copies, in ${style}`, async ({ editor }) => {
     await open(editor, EMPTY, button, 'a.store');
     const { excalidraw, drawio } = await copied(editor);
     for (const names of [excalidraw, drawio])
@@ -112,11 +112,12 @@ for (const { style, button, empty, filled, alone, drawn } of CASES) {
         expect(names).toContain(names === drawio && style === 'C4 Classic' ? name.replace(/^External S/, 'External Software S') : name);
   });
 
-  test(`an empty level with nothing around has a legend, and with a box inside it is a frame again, in ${style}`, async ({
+  test(`an empty level with nothing around has in the legend only what it shows, and then the box inside, in ${style}`, async ({
     editor,
   }) => {
     await open(editor, ALONE, button, 'a.store');
-    await expect(editor.page.locator('#legend')).toBeVisible();
+    // as in a drawing with nothing in it, there is no legend without items
+    await expect(editor.page.locator('#legend')).toBeVisible({ visible: alone.length > 0 });
     expect(await onScreen(editor)).toEqual(alone);
     await editor.write(FILLED);
     await expect.poll(async () => (await onScreen(editor)).sort()).toEqual([...filled].sort());

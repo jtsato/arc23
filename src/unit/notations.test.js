@@ -241,33 +241,34 @@ test('colors that show side by side can be told apart, also with color blindness
     }
 });
 
-// what a model of a single box draws, open and from outside: the place is the same, so the drawing has to be too
-const openAndOutside = (text, id, style, theme) => {
-  const model = Arc23.parse(text),
-    [open, outside] = [id, ''].map(level => Arc23.compose(model, level, 1200, 750, 'horizontal', style, theme));
-  return { open, outside, svg: Arc23.paint(open, model, id, false), svgOutside: Arc23.paint(outside, model, '', false) };
+// what a single component draws, open and from outside: the place is the same, so the drawing of its box has to be too
+const openAndOutside = (component, style, theme) => {
+  const model = Arc23.parse(`s = system "S" {\n  c = service "C" {\n    ${component}\n  }\n}`),
+    id = [...model.nodes.keys()].at(-1),
+    [open, outside] = [id, 's.c'].map(level => Arc23.compose(model, level, 1200, 750, 'horizontal', style, theme));
+  return { open, svg: Arc23.paint(open, model, id, false), svgOutside: Arc23.paint(outside, model, 's.c', false).match(/<g class="n"[\s\S]*$/)[0] };
 };
 
-test('a level with nothing inside shows the box as it is from outside, once', () => {
-  const text = 'shop = system "Shop" "Sells to people all over the country and ships the orders" "Java"';
+test('an open component shows its box as it is from outside, once', () => {
+  const text = 'shop = service "Shop" "Sells to people all over the country and ships the orders" "Java"';
   for (const style of Arc23.STYLES)
     for (const theme of ['light', 'dark']) {
-      const { open, svg, svgOutside } = openAndOutside(text, 'shop', style, theme);
+      const { open, svg, svgOutside } = openAndOutside(text, style, theme);
       assert.equal(open.frame, null, style);
       assert.equal(svg, svgOutside, `${style} ${theme}`);
       assert.equal(svg.match(/>Shop</g).length, 1, style);
       assert.match(svg, /Sells to people/, style);
       // in Sketch the technology is there with a description of two lines too, as from outside
       if (style === 'sketch') assert.match(svg, />Java</);
-      else assert.match(svg, /\[Software System: Java\]/, style);
+      else assert.match(svg, /\[Component: Java\]/, style);
     }
 });
 
-test('the box of a level with nothing inside has the shape and the mark that it has from outside, for every type', () => {
+test('the box of an open component has the shape and the mark that it has from outside, for every type', () => {
   const marks = { service: /<path d="M/, web: /<ellipse [^>]*rx="4"/, mobile: /<ellipse [^>]*rx="4.5"/, component: /width="26" height="15"/ };
   for (const style of ['c4', 'c4-classic'])
     for (const kind of ['service', 'web', 'mobile', 'component', 'system', 'database', 'queue', 'files']) {
-      const { svg, svgOutside } = openAndOutside(`x = ${kind} "X"`, 'x', style);
+      const { svg, svgOutside } = openAndOutside(`x = ${kind} "X"`, style);
       assert.equal(svg, svgOutside, `${kind} in ${style}`);
       if (marks[kind]) assert.match(svg, marks[kind], `${kind} has its mark in ${style}`);
     }

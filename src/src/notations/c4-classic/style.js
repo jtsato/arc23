@@ -85,7 +85,6 @@
     paints: classicPaints,
     shapeOf: classicShape,
     box: { ...C4_STYLE.box, outlineAt: (model, n) => (classicShape(model, n) === 'hexagon' ? hexagonReach : null) },
-    fillsEmpty: true,
     legend: {
       ...C4_STYLE.legend,
       keepsClear: true,
