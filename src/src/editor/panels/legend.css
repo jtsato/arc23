@@ -100,7 +100,7 @@
     --before: 0px;
     --after: 0px;
   }
-  /* the side where there is more to see fades (fadeLegend, in canvas/view.js) */
+  /* the side where there is more to see fades (fadeLegend, in panels/legend.js) */
   #legend-items.more-before {
     --before: 32px;
   }
