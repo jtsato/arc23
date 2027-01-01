@@ -455,6 +455,27 @@
           },
         );
       },
+      // Exception: the library has no boundary of a domain. The one of a system takes the word, as for the company
+      domain({ name, rect: [x0, y0, x1, y1], at, box }, id, parent, { scene, lines }, { vertex, round }) {
+        const wide = Math.max(widthOf(name, 16, 'bold'), widthOf('[Domain]', 11)),
+          corner = [x0, y1 - 50 / SCALE, Math.min(x1, x0 + (20 + wide) / SCALE), y1],
+          // at the corner, as in the library, or where it is on the screen when an arrow goes over the corner
+          moved = at > x0 + scene.style.domain.margins[0] && lines.some(p => crossesRect(p, corner)),
+          start = moved ? box[0] : x0 + 10 / SCALE;
+        vertex(
+          id,
+          isTooWide(name, 16, (x1 - start) * SCALE - 10) ? breaking(BOUNDARY.label) : BOUNDARY.label,
+          changed(BOUNDARY.style, {
+            // Exception: moving the boundary takes its boxes along, and nothing folds it
+            container: 1,
+            collapsible: 0,
+            ...(moved && { spacingLeft: round((start - x0) * SCALE - 10) }),
+          }),
+          [x0, y0, x1 - x0, y1 - y0],
+          parent,
+          { c4Name: name, c4Type: 'SystemScopeBoundary', c4Application: 'Domain' },
+        );
+      },
       box(n, id, parent, { model }, { vertex }) {
         const template = templateOf(model, n),
           [w, h] = template.size.map(v => v / SCALE),

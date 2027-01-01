@@ -41,6 +41,20 @@
   // the letters of that title, and the height of a line of it. The bold of DejaVu Sans is the widest one
   const FRAME_TITLE = { size: 18, line: 24, stretch: BOLD_STRETCH };
 
+  // The outline of a domain: as the frame of the company, and smaller. first is from its bottom to the last line of its name,
+  // and under what goes below that line
+  const DOMAIN = {
+    margins: [22, 24, 22, 62],
+    side: 'bottom',
+    align: 'left',
+    size: 15,
+    line: 20,
+    stretch: BOLD_STRETCH,
+    first: 31,
+    under: 17,
+    underWidth: 62,
+  };
+
   // The font of C4 is the one of the computer. The one of Linux, DejaVu Sans, is about 1.125 times as wide as emWidth
   // counts at most: with this much more, the background reaches what the outline of the letters does not cover
   const C4_STRETCH = 1.08;
@@ -55,21 +69,19 @@
 
   // What the wider part of the background of a text never hides: the heads of the arrows and the border of the frame,
   // each as [left, top, right, bottom]
-  function inSight({ edges, frame }) {
+  function inSight({ edges, frame, domains = [] }) {
     const heads = edges.map(e => {
       const x = headOf(e.pts).map(p => p[0]),
         y = headOf(e.pts).map(p => p[1]);
       return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
     });
-    if (!frame) return heads;
-    const [l, t, r, b] = frame;
-    return [
-      ...heads,
+    const sides = [...(frame ? [frame] : []), ...domains.map(d => d.rect)].flatMap(([l, t, r, b]) => [
       [l - 1, t - 1, l + 1, b + 1],
       [r - 1, t - 1, r + 1, b + 1],
       [l - 1, t - 1, r + 1, t + 1],
       [l - 1, b - 1, r + 1, b + 1],
-    ];
+    ]);
+    return [...heads, ...sides];
   }
 
   // color by owner: people in green, the detailed system in blue, each other system with its own
@@ -248,6 +260,10 @@
           `<text x="${scene.titleAt}" y="${scene.titleBase - 30 - ((scene.titleLines?.length ?? 1) - 1) * FRAME_TITLE.line}" font-size="${FRAME_TITLE.size}" font-weight="700" fill="${c}">${titleSpans(scene, n.title, FRAME_TITLE.line)}</text><text x="${scene.titleAt}" y="${scene.titleBase - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
         );
     }
+    for (const { name, lines, rect: [l, t, r, b], at, base } of scene.domains ?? [])
+      o.push(
+        `<g class="domain" data-domain="${escapeXml(name)}"><rect x="${l}" y="${t}" width="${r - l}" height="${b - t}" rx="12" fill="none" stroke="${lineColor}" stroke-width="1.4" stroke-dasharray="6 5"/><text x="${at}" y="${base}" font-size="${DOMAIN.size}" font-weight="700" fill="${lineColor}">${titleSpans({ titleLines: lines.length > 1 && lines, titleAt: at }, name, DOMAIN.line)}</text><text x="${at}" y="${b - 14}" font-size="11.5" fill="${lineColor}">[Domain]</text></g>`,
+      );
     for (const [i, e] of scene.edges.entries()) {
       const p = e.pts,
         k = e.text.length,
@@ -367,6 +383,7 @@
           Math.max(n.title.length * 10, (c4Type(model, n).length + (n.tech ? n.tech.length + 4 : 2)) * 6.4),
       },
     },
+    domain: DOMAIN,
     arrows: {
       straight: true,
       // 'c4-arrows-v1' is in the browsers of who uses the tool: it never changes

@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 100
+
+- Domains: one line in the code, `domain "Payments": bank, cards`, draws a named outline around systems of the same subject on the Overview. Auto-arrange keeps them together. Drag a system in, out or to another domain, and the line changes with it. Images and the copies to draw.io and Excalidraw have the outline
+
 ## 99
 
 - On the Overview, drag a system out of the frame of the company with `Ctrl` (`Command` on a Mac), and it becomes external, with its contents and connections. The screen says so before the drop, and one undo brings it back

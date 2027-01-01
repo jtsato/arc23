@@ -154,7 +154,7 @@ test('C4 Classic has every box and frame where C4 Model has it, on the screen an
           const xml = drawio({ scene, model, level }),
             at = new Map([['1', [0, 0]]]);
           for (const [, id, parent, x, y, w, h] of xml.matchAll(
-            /id="(box-[^"]*)"[^>]*><mxCell [^>]*parent="([^"]*)"><mxGeometry x="([^"]*)" y="([^"]*)" width="([^"]*)" height="([^"]*)"/g,
+            /id="((?:box|domain)-[^"]*)"[^>]*><mxCell [^>]*parent="([^"]*)"><mxGeometry x="([^"]*)" y="([^"]*)" width="([^"]*)" height="([^"]*)"/g,
           ))
             at.set(id, [+x + at.get(parent)[0], +y + at.get(parent)[1], +w, +h]);
           for (const n of scene.nodes) {

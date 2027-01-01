@@ -51,6 +51,8 @@
   const TITLE_BAND = 80;
   // the letters of that title, and the height of a line of it
   const FRAME_TITLE = { size: 22, line: 28, stretch: 1.12 };
+  // the outline of a domain: as the frame of the company, and smaller. first is from its top to the first line of its name
+  const DOMAIN = { margins: [26, 54, 26, 26], side: 'top', align: 'middle', size: 18, line: 22, stretch: 1.12, first: 35 };
 
   // the title of a box: its letters, which are always of this size, the height of a line, the most lines it takes and how
   // wide one may be, in a box of 204
@@ -169,6 +171,10 @@ ${hasTech ? under(color, spans.splice(0, 1)) : ''}${hasTech && !spans.length ? '
       o.push(
         `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="34" fill="none" stroke="${theme.frame}" stroke-width="1.8" stroke-dasharray="12 7"/>`,
       );
+    for (const { name, lines, rect: [l, t, r, b], at, base } of scene.domains ?? [])
+      o.push(
+        `<g class="domain" data-domain="${escapeXml(name)}"><rect x="${l}" y="${t}" width="${r - l}" height="${b - t}" rx="26" fill="none" stroke="${theme.frame}" stroke-width="1.5" stroke-dasharray="4 6" stroke-linecap="round"/><text x="${at}" y="${base}" text-anchor="middle" font-size="${DOMAIN.size}" font-weight="500" fill="${theme.label}">${titleSpans({ titleLines: lines.length > 1 && lines, titleAt: at }, name, DOMAIN.line)}</text></g>`,
+      );
     scene.edges.forEach((e, i) => {
       const h = arrowHead(e.pts),
         c = e.dash ? MESSAGE_COLORS[theme.tone] : theme.line,
@@ -281,6 +287,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
         width: (model, n) => n.title.length * 12 + 12,
       },
     },
+    domain: DOMAIN,
     arrows: { straight: false, writesAsync: false, text: { size: 15, techSize: 12.5, seen: 1, slack: 0 } },
     paint: paintSketch,
     paints: sketchPaints,

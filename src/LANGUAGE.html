@@ -37,6 +37,7 @@ th { background: var(--soft); }
 <li><a href="#connections">Connections</a></li>
 <li><a href="#names-and-paths">Names and paths</a></li>
 <li><a href="#two-or-more-systems">Two or more systems</a></li>
+<li><a href="#domains">Domains</a></li>
 <li><a href="#positions">Positions</a></li>
 <li><a href="#direction">Direction</a></li>
 <li><a href="#metadata">Metadata</a></li>
@@ -117,6 +118,31 @@ reader -&gt; store &quot;Buys books in the&quot;
 agent -&gt; store &quot;Looks up orders in the&quot;
 store -&gt; stock &quot;Reserves books in the&quot;
 store -&gt; bank &quot;Charges through the&quot;</code></pre>
+<h2 id="domains">Domains</h2>
+<p>On the Overview, <code>domain &quot;Name&quot;: element, element</code> draws an outline with a name around elements of the same subject. It is optional, and it is not a level: nobody enters it, and the names of the elements stay the same.</p>
+<ul>
+<li>The line goes at the top, outside every <code>{ }</code>. After the colon come the names of the elements, separated by commas, and not their titles.</li>
+<li>An element is in one domain only, and each domain is one line. A <code>person</code>, a <code>staff</code> and an <code>external</code> stay out.</li>
+<li>The outlines never go over each other, nor around an element that is not in them. When a position asks for that, the outline wins and the element goes to the nearest place.</li>
+<li>Dragging an element into an outline puts it in that domain, and dragging it out takes it from there: the line follows by itself. A domain left with no element loses its line.</li>
+</ul>
+<pre><code>title &quot;Bookshop&quot;
+
+reader = person &quot;Reader&quot;
+store = system &quot;Online Store&quot;
+payments = system &quot;Payments&quot;
+cards = system &quot;Cards&quot;
+stock = system &quot;Stock&quot;
+delivery = system &quot;Delivery&quot;
+
+reader -&gt; store &quot;Buys books in the&quot;
+store -&gt; payments &quot;Charges through&quot;
+payments -&gt; cards &quot;Charges the&quot;
+store -&gt; stock &quot;Reserves books in the&quot;
+stock -&gt; delivery &quot;Sends books with&quot;
+
+domain &quot;Finance&quot;: payments, cards
+domain &quot;Logistics&quot;: stock, delivery</code></pre>
 <h2 id="positions">Positions</h2>
 <p>Elements arrange themselves. A position line changes where one element goes in relation to another: <code>element below other</code>, with <code>above</code>, <code>below</code>, <code>left-of</code> or <code>right-of</code>.</p>
 <ul>
@@ -181,6 +207,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>horizontal</code></td><td><code>direction horizontal</code></td><td>Elements follow from left to right</td></tr>
 <tr><td><code>vertical</code></td><td><code>direction vertical</code></td><td>Elements follow from top to bottom</td></tr>
 <tr><td><code>metadata</code></td><td><code>metadata {</code></td><td>Free information about an element; it does not change the drawing</td></tr>
+<tr><td><code>domain</code></td><td><code>domain &quot;Payments&quot;: bank, cards</code></td><td>An outline around elements of the same subject, on the Overview</td></tr>
 <tr><td><code>//</code></td><td><code>// a note</code></td><td>A comment, up to the end of the line</td></tr>
 </tbody>
 </table></div>
@@ -351,7 +378,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <div class="table"><table>
 <thead><tr><th>Message</th><th>Why, and what to do</th></tr></thead>
 <tbody>
-<tr><td><code>could not read this line. Write an element (name = type &quot;Title&quot;), a connection (a -&gt; b), a position (a below b), title, direction, metadata, } or a // comment</code></td><td>The line fits no form of the language. Compare it with the forms above.</td></tr>
+<tr><td><code>could not read this line. Write an element (name = type &quot;Title&quot;), a connection (a -&gt; b), a position (a below b), title, direction, domain, metadata, } or a // comment</code></td><td>The line fits no form of the language. Compare it with the forms above.</td></tr>
 <tr><td><code>write straight quotes, like &quot;text&quot;, and not curly ones</code></td><td>Text copied from a document often has curly quotes. Replace them with straight ones.</td></tr>
 <tr><td><code>write an element as name = type &quot;Title&quot; &quot;Description&quot; &quot;Technology&quot;, with { at the end if it has something inside</code></td><td>A line with = declares an element, and something in it is missing or out of place: a quote, the title, or a fourth text.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces</code></td><td>A name is how links reach an element. Write it without spaces, hyphens or accents; the title can have them.</td></tr>
@@ -375,6 +402,12 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;. Keep one, with its elements separated by commas</code></td><td>Each element takes one position line at each level. With the same side, one line takes several elements.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;, with another side. Keep only one of the two</code></td><td>Each element takes one position line at each level, with a single side.</td></tr>
 <tr><td><code>the hints on lines &lt;lines&gt; contradict each other. Change or remove one of them</code></td><td>The positions ask for places that cannot all be true.</td></tr>
+<tr><td><code>write a domain as domain &quot;Name&quot;: element, element, with its name in quotes and, after the &quot;:&quot;, the names of its elements</code></td><td>A domain takes a name in quotes, a colon and at least one element. The word is only a domain with the quotes: an element can still be called domain.</td></tr>
+<tr><td><code>a domain goes at the top level: write its line outside the { } of every element</code></td><td>A domain is an outline of the Overview, and not of what is inside a system.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is inside another element, and a domain takes only the elements of the Overview</code></td><td>Write the name of the system that has it inside, and not of the element.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is a person or an external system, and those stay outside the domains. Take it out of this line</code></td><td>A domain is a part of the company: its systems and what they share.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is already in the domain &quot;&lt;domain&gt;&quot;, on line &lt;line&gt;. Keep it in only one</code></td><td>An element is in one domain only.</td></tr>
+<tr><td><code>the domain &quot;&lt;name&gt;&quot; is already on line &lt;line&gt;. Write it once, with all its elements</code></td><td>Each domain is one line, with all its elements.</td></tr>
 <tr><td><code>metadata goes inside an element: write it between the { } of an element</code></td><td>Metadata belongs to an element.</td></tr>
 <tr><td><code>write metadata { in lower case and alone on its line, then one key: &quot;value&quot; per line, and } on its own line</code></td><td>The word metadata and its { stay alone on the line, in lower case.</td></tr>
 <tr><td><code>this element already has a metadata block, on line &lt;line&gt;. Keep all the keys in that one</code></td><td>An element has a single metadata block.</td></tr>

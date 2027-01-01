@@ -238,9 +238,32 @@
     }
   }
 
+  // whether a box is already on that side of another one, in its row or column
+  function isDrawnAt(box, side, to) {
+    const [a, b] = [box, to].map(id => state.scene.nodes.find(n => n.id === id)),
+      [vertical, sign] = AXIS[side],
+      d = [a.x - b.x, a.y - b.y];
+    return sign * d[vertical] > 0 && Math.abs(d[1 - vertical]) < 21;
+  }
+
+  // the last position that the domains did not allow, as its message says it
+  let refusal = null;
+
   function placeBeside(box, side, to, others, own) {
     if (!canEdit()) return;
-    const text = placedText(box, side, to, others, own);
+    const isInner = id => state.scene.nodes.some(n => n.id === id && !n.ext),
+      withDomains = side && state.scene.domains && isInner(box) && isInner(to),
+      text = withDomains ? editor.domainBeside(box, side, to) : placedText(box, side, to, others, own);
+    if (withDomains && text === null && !isDrawnAt(box, side, to)) {
+      const titleOf = id => state.model.nodes.get(id).title,
+        [title, title2] = [titleOf(box), titleOf(to)];
+      refusal = () => t('msg.domainsApart', { box: title, place: t('drop.' + side, { title: title2 }) });
+      toast('warning', refusal);
+    } else if (refusal) {
+      // another position was accepted: the message of the one before no longer holds
+      if ($('toast').textContent === refusal()) editor.hideToast();
+      refusal = null;
+    }
     if (text === null || text === source.value) return;
     if (state.selection?.type === 'arrow') state.selection = null;
     smoothly(() => {

@@ -1,6 +1,6 @@
 // Changes made in the diagram, written in the text of the model.
 (Arc23 => {
-  const { editor, isPerson, findName, shortestName, takesBoxes } = Arc23;
+  const { editor, parse, isPerson, findName, shortestName, takesBoxes, takesDomain, domainOf, leaveDomains, mapDomains } = Arc23;
 
   const {
     state,
@@ -168,16 +168,23 @@
             ? 'msg.boxesDeleted'
             : 'msg.boxDeleted',
       n = others || selectedIds().length;
+    if (state.selection.type !== 'arrow') {
+      const gone = selectedIds();
+      mapDomains(lines, state.model.domains, id => (gone.includes(id) ? null : id));
+    }
     clearSelection();
-    writeLines(lines.filter((_, i) => !removed.has(i)));
+    writeLines(lines.filter((l, i) => l !== null && !removed.has(i)));
     toast('done', () => t(message, { n }));
   }
 
+  const changedLine = (l, f) => {
+    const c = trailingComment(l);
+    return l.match(/^\s*/)[0] + f() + (c ? '  ' + c : '');
+  };
+
   const rewriteLine = (i, f) => {
-    const L = sourceLines(),
-      l = L[i],
-      c = trailingComment(l);
-    L[i] = l.match(/^\s*/)[0] + f() + (c ? '  ' + c : '');
+    const L = sourceLines();
+    L[i] = changedLine(L[i], f);
     writeLines(L, true);
   };
 
@@ -198,11 +205,27 @@
       if (ref === null) hidden = true;
       return ref ?? raw;
     });
+    mapDomains(lines, state.model.domains, moved);
     return hidden ? null : lines;
   }
 
-  const writeBox = (n, k, t, d, x) =>
-    rewriteLine(n.lineIndex, () => `${n.id.split('.').pop()} = ${k}${quoted(t, d, x) || ' ""'}${n.opens ? ' {' : ''}`);
+  // The box that left its domain because of its type, and the text before it. The arrow keys go through the types of the list
+  // one by one: when the next one may be in a domain, the box goes back to it
+  let left = null;
+
+  function writeBox(n, k, t, d, x) {
+    const write = () => `${n.id.split('.').pop()} = ${k}${quoted(t, d, x) || ' ""'}${n.opens ? ' {' : ''}`,
+      returns = left?.text === source.value && left.id === n.id,
+      leaves = !takesDomain(k) && domainOf(state.model, n.id);
+    if (!leaves && !returns) return rewriteLine(n.lineIndex, write);
+    const before = returns ? left.before : source.value,
+      text = takesDomain(k) ? before : leaveDomains(before, [n.id]),
+      lines = text.split('\n'),
+      at = parse(text).nodes.get(n.id).lineIndex;
+    lines[at] = changedLine(lines[at], write);
+    writeLines(lines, true);
+    left = takesDomain(k) ? null : { id: n.id, before, text: source.value };
+  }
 
   const writeLink = (r, a, op, b, l, t) => rewriteLine(r.line - 1, () => `${a} ${op} ${b}${quoted(l, t)}`);
 

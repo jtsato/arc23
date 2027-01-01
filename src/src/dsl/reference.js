@@ -21,6 +21,7 @@
     ['horizontal', 'direction horizontal', 'direction'],
     ['vertical', 'direction vertical', 'direction'],
     ['metadata', 'metadata {', 'start'],
+    ['domain', 'domain "Payments": bank, cards', 'start'],
     ['//', '// a note', 'start'],
   ].map(([word, write, where]) => ({ word, write, where }));
 

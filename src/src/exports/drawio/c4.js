@@ -139,6 +139,17 @@
           },
         );
       },
+      // Exception: the library has no boundary of a domain. The one of a system takes the word, as for the company
+      domain({ name, rect: [x0, y0, x1, y1], at }, id, parent, { theme }, { vertex, round }) {
+        vertex(
+          id,
+          boundaryLabel('', isTooWide(name, 16, x1 - at - 10)),
+          `rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=${theme.line};strokeWidth=1;fontColor=${theme.line};fontSize=11;labelBackgroundColor=none;align=left;verticalAlign=bottom;spacing=10;spacingLeft=${Math.max(0, round(at - x0 - 10))};metaEdit=1;rotatable=0;expand=0;recursiveResize=0;container=1;collapsible=0;pointerEvents=0`,
+          [x0, y0, x1 - x0, y1 - y0],
+          parent,
+          { c4Name: name, c4Type: 'SystemScopeBoundary', c4Application: 'Domain' },
+        );
+      },
       box(n, id, parent, { model, paintOf }, { vertex }) {
         const colors = paintOf(n.id),
           kind = shapeOf(n.kind),

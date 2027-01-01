@@ -1,6 +1,6 @@
 // The language of the .arc files: reads the text and returns the model.
 (Arc23 => {
-  const { KINDS, PRODUCTS, KIND_ALIASES } = Arc23;
+  const { KINDS, PRODUCTS, KIND_ALIASES, isPerson } = Arc23;
 
   // sides: the word in the model and the one used in the code
   const SIDES = { above: 'above', below: 'below', 'right-of': 'right', 'left-of': 'left' },
@@ -14,6 +14,9 @@
     if (bare.includes('}')) fail('error.braceClose', 'write the } that closes an element alone on its line');
     if (/^metadata$/i.test(s))
       fail('error.metadataOpen', 'write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line');
+    const domainLine = () =>
+      fail('error.domainLine', 'write a domain as domain "Name": element, element, with its name in quotes and, after the ":", the names of its elements');
+    if (/^domain\s*"/i.test(s)) domainLine();
     if (/->|<-|--|=>|[←→⇒]/.test(bare))
       fail('error.linkLine', 'write a connection as from -> to "Sentence" "Protocol", or --> for a message. One on each line, texts in quotes');
     const name = s.match(/^([^="]*?)\s*=/)?.[1];
@@ -25,9 +28,10 @@
     if (/^direction(\s|$)/i.test(s)) fail('error.directionLine', 'write direction horizontal or direction vertical');
     if (/(^|\s)(above|below|right-of|left-of|own-column|own-row)(\s|$)/i.test(bare))
       fail('error.hintLine', 'write a position as element below other, with above, below, right-of or left-of, then own-column or own-row if needed');
+    if (/^domain\s*([^"]*:|\s[\w.]+\s*(,|$)|$)/i.test(s)) domainLine();
     fail(
       'error.unreadable',
-      'could not read this line. Write an element (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, metadata, } or a // comment',
+      'could not read this line. Write an element (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, domain, metadata, } or a // comment',
     );
   }
 
@@ -66,6 +70,7 @@
       raw = [],
       stack = [],
       rawHints = [],
+      rawDomains = [],
       directions = new Map();
     let title = '';
     // the box whose metadata block is being read
@@ -195,6 +200,12 @@
         raw.push({ a: m[1], b: m[3], dash: m[2] === '-->', label: m[4] || '', tech: m[5] || '', scope, line: i + 1 });
         return;
       }
+      // only a name in quotes makes it a domain: a box may be called "domain"
+      if ((m = s.match(/^domain\s*"([^"]*)"\s*:\s*([\w.]+(?:\s*,\s*[\w.]+)*)$/i)) && m[1].trim()) {
+        if (scope) fail('error.domainInside', 'a domain goes at the top level: write its line outside the { } of every element');
+        rawDomains.push({ name: m[1].trim(), refs: m[2].split(/\s*,\s*/), line: i + 1 });
+        return;
+      }
       unreadable(s, fail);
     });
     if (metadataOf || stack.length) {
@@ -286,6 +297,41 @@
         };
       walkBack(c, []);
     }
+    // domains: outlines around boxes of the top level, with no level of their own
+    const domains = [],
+      domainOf = new Map();
+    const readDomains = () => {
+      for (const { name, refs, line } of rawDomains) {
+        const fail = (key, m, values) => {
+          throw { line, m, key, values };
+        };
+        const same = domains.find(d => d.name === name);
+        if (same)
+          fail('error.domainName', `the domain "${name}" is already on line ${same.line}. Write it once, with all its elements`, { name, line: same.line });
+        const ids = [...new Set(refs)];
+        for (const id of ids) {
+          const n = nodes.get(id);
+          if (!n || parentId(id)) {
+            if ([...nodes.keys()].some(k => k === id || k.endsWith('.' + id)))
+              fail('error.domainLevel', `"${id}" is inside another element, and a domain takes only the elements of the Overview`, { name: id });
+            find(id, '', line);
+          }
+          if (isPerson(n.kind) || n.kind === 'external')
+            fail('error.domainOutside', `"${id}" is a person or an external system, and those stay outside the domains. Take it out of this line`, { name: id });
+          const other = domainOf.get(id);
+          if (other)
+            fail('error.domainTwice', `"${id}" is already in the domain "${other.name}", on line ${other.line}. Keep it in only one`, {
+              name: id,
+              domain: other.name,
+              line: other.line,
+            });
+        }
+        const domain = { name, ids, line };
+        domains.push(domain);
+        for (const id of ids) domainOf.set(id, domain);
+      }
+      return domains;
+    };
     // the shortest name that reaches a box from a level, or null when none does
     const shortName = (id, scope) => shortestName(nodes, id, scope);
     return {
@@ -295,6 +341,7 @@
       directions,
       shortName,
       rels: raw.map(r => ({ ...r, ra: r.a, rb: r.b, a: find(r.a, r.scope, r.line), b: find(r.b, r.scope, r.line) })),
+      domains: readDomains(),
     };
   }
 

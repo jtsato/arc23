@@ -49,9 +49,10 @@ const cli = (...a) => spawnSync('node', [path.join(TOOL, 'cli.js'), ...a], { enc
 const loadExports = () => {
   const core = { ...Arc23 },
     // the pen that measures texts, which a translation makes when it loads
-    document = { createElement: () => ({ getContext: () => ({}) }) };
+    pen = { measureText: t => ({ width: Arc23.emWidth(t) * parseFloat(/[\d.]+(?=px)/.exec(pen.font)) }) },
+    document = { createElement: () => ({ getContext: () => pen }) };
   delete core.editor;
-  for (const f of PAGE_FILES.filter(f => f.startsWith('src/exports/'))) vm.runInNewContext(read(f), { Arc23: core, document });
+  for (const f of PAGE_FILES.filter(f => f.startsWith('src/exports/'))) vm.runInNewContext(read(f), { Arc23: core, document, btoa });
   return core.EXPORT_LIST;
 };
 
@@ -142,7 +143,117 @@ function denseDrawing(n) {
   return [...rows, '  s1 right-of s0 // manual', '}', ''].join('\n');
 }
 
+// The part of the editor that drops a box or changes its owner, with the screen left out. complete counts the drawings
+// made with arrows for the attempts, and texts keeps the text of each composition
+function editorInNode() {
+  const made = { complete: 0, texts: [] },
+    textOf = new WeakMap(),
+    parse = t => {
+      const model = Arc23.parse(t);
+      textOf.set(model, t);
+      return model;
+    },
+    compose = (...a) => {
+      made.texts.push(textOf.get(a[0]));
+      const scene = Arc23.compose(...a);
+      if (scene.edges) made.complete++;
+      return scene;
+    },
+    saved = globalThis.Arc23;
+  globalThis.Arc23 = { ...Arc23, compose, parse };
+  const load = f => {
+    delete require.cache[require.resolve(`../src/editor/${f}.js`)];
+    require(`../src/editor/${f}.js`);
+  };
+  load('state');
+  const { editor } = globalThis.Arc23,
+    { state } = editor,
+    source = { value: '' },
+    buttons = {},
+    // what the screen does: reads the text and draws the level
+    update = () => {
+      state.model = Arc23.parse(source.value);
+      state.scene = Arc23.compose(state.model, state.level, 1200, 750, 'vertical');
+    };
+  Object.assign(editor, {
+    source,
+    update,
+    undoStack: [],
+    $: id => (buttons[id] ??= {}),
+    t: key => key,
+    DIRECTIONS: ['vertical', 'horizontal'],
+    canOpen: () => false,
+    toast: () => {},
+    smoothly: change => change(),
+    settleDrawing: () => true,
+    parentId: id => id.split('.').slice(0, -1).join('.'),
+    levelName: id => id,
+    plural: (n, one, more) => `${n} ${n === 1 ? one : more}`,
+    clearSelection: () => {},
+  });
+  load('code/edit');
+  load('canvas/positions');
+  load('canvas/drop');
+  load('canvas/domain-drop');
+  globalThis.Arc23 = saved;
+  const act = (text, level, change) => {
+    source.value = text;
+    state.level = level;
+    update();
+    made.complete = 0;
+    made.texts = [];
+    return change() === false ? null : { ...made, text: source.value };
+  };
+  return {
+    // drops the box on a point of a level of the text, and gives the text after it
+    drop: (text, level, id, x, y) =>
+      act(text, level, () => {
+        const box = state.scene.nodes.find(n => n.id === id),
+          slot = editor.findSlot(box, x, y);
+        if (!slot) return false;
+        editor.dropInto(box, slot);
+      }),
+    // the same, and with what the help of the drag said, and the scene of after
+    dropSaying: (text, level, id, dx, dy) => {
+      let slot;
+      const after = act(text, level, () => {
+        const box = state.scene.nodes.find(n => n.id === id);
+        slot = editor.findSlot(box, box.x + dx, box.y + dy);
+        if (!slot) return false;
+        editor.dropInto(box, slot);
+      });
+      return after && { ...after, slot, scene: state.scene, model: state.model };
+    },
+    // the same with the key held: gives also the place, in the frame of before, and the scene of after
+    leave: (text, id, x, y) => {
+      let owner, slot;
+      const after = act(text, '', () => {
+        const box = state.scene.nodes.find(n => n.id === id);
+        owner = editor.findOwner(box, x, y, x, y, true);
+        if (!owner?.external) return false;
+        slot = editor.findSlot({ ...box, ext: 1 }, x, y, true);
+        editor.leaveCompany(box, slot);
+      });
+      return after && { ...after, slot, scene: state.scene, model: state.model };
+    },
+    // what a change of the editor leaves in the text, such as a box deleted
+    act: (text, level, change) => act(text, level, () => change(editor, state)).text,
+    changeOwner: (text, level, id, to) => act(text, level, () => editor.changeOwner(id, to)),
+    place: (text, level, ...position) => act(text, level, () => editor.placeBeside(...position)).text,
+    flip: (text, level) => act(text, level, buttons.direction.onclick).text,
+    organize: (text, level) => act(text, level, buttons.organize.onclick).text,
+    arrange: async (text, level) => {
+      source.value = text;
+      state.level = level;
+      update();
+      await editor.autoArrange();
+      return source.value;
+    },
+  };
+}
+
 module.exports = {
+  editorInNode,
   Arc23,
   TOOL,
   EXAMPLE,

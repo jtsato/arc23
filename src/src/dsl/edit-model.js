@@ -1,6 +1,6 @@
 // Changes to the text of a model: moving, copying and pasting boxes.
 (Arc23 => {
-  const { parse, isPerson, findName, shortestName } = Arc23;
+  const { parse, isPerson, findName, shortestName, takesDomain, domainOf, leaveDomains, joinDomain } = Arc23;
 
   const indentOf = l => l.match(/^\s*/)[0],
     // the line up to its comment, and the comment
@@ -142,8 +142,10 @@
       n => depthOf(pasteTarget(model, n, parentOf(n.id))) + deepestIn(model.nodes, n.id) - depthOf(n.id) + 1 > DEEPEST,
     );
 
-  // another type for a box, and nothing else: its texts, its comment and what is inside stay as they were written
+  // another type for a box: its texts, its comment and what is inside stay as they were written. A person or an external
+  // system leaves its domain
   function setKind(src, id, kind) {
+    if (!takesDomain(kind)) src = leaveDomains(src, [id]);
     const lines = src.split('\n'),
       at = parse(src).nodes.get(id).lineIndex;
     lines[at] = lines[at].replace(/^(\s*\w+\s*=\s*)[^\s"]+/, (_, name) => name + kind);
@@ -152,6 +154,8 @@
 
   // how many connections reach it and how many position hints were dropped. The kind does not change.
   function moveBox(src, id, to) {
+    // inside another box it is not in a domain any more
+    if (to && id !== to && domainOf(parse(src), id)) src = leaveDomains(src, [id]);
     const model = parse(src),
       n = model.nodes.get(id),
       parentId = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : ''),
@@ -572,14 +576,22 @@
       result.hints.length !== model.hints.length + pasted.hints.filter(to => renamed(to.scope)).length
     )
       fail('error.pasteHere', 'could not paste these elements here');
+    // boxes that came in a text with domains go on in them
+    for (const d of pasted.domains) text = joinDomain(text, d.ids.map(renamed).filter(id => !parentOf(id)), d.name);
     return { src: text, ids: tops.map(n => renamed(n.id)) };
   }
 
-  // a copy of each box beside it, with the same owner, and the connections between them; returns {src, ids}
+  // a copy of each box beside it, with the same owner and in the same domain, and the connections between them; returns
+  // {src, ids}
   function duplicateBoxes(src, ids) {
-    const owners = topBoxes(parse(src), ids).map(n => parentOf(n.id)),
-      inside = [...new Set(owners.filter(Boolean))];
-    return pasteBoxes(src, copyBoxes(src, ids), inside.length === 1 ? inside[0] : '', owners);
+    const model = parse(src),
+      tops = topBoxes(model, ids),
+      owners = tops.map(n => parentOf(n.id)),
+      inside = [...new Set(owners.filter(Boolean))],
+      copied = pasteBoxes(src, copyBoxes(src, ids), inside.length === 1 ? inside[0] : '', owners);
+    for (const d of model.domains)
+      copied.src = joinDomain(copied.src, copied.ids.filter((_, i) => d.ids.includes(tops[i].id)), d.name);
+    return copied;
   }
 
   Object.assign(Arc23, { takesBoxes, movesTooDeep, pastesTooDeep, duplicatesTooDeep, setKind, moveBox, copyBoxes, pasteBoxes, duplicateBoxes, addBlock, removeEmptyBlock, addMetadata: inEach(addMetadata), setMetadata: inEach(setMetadata), putMetadata: inEach(putMetadata), renameMetadata: inEach(renameMetadata), moveMetadata: inEach(moveMetadata) });

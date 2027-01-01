@@ -186,7 +186,7 @@
       pending = [...target.values()].filter(n => n.id !== root),
       nearest = nearestSpots(pending),
       hints = [],
-      { hints: written, lines } = positions();
+      { lines } = positions();
     nearest.add(target.get(root));
     while (pending.length) {
       const k = nearest.next();
@@ -196,9 +196,15 @@
       pending.splice(pending.indexOf(k.z), 1);
       nearest.add(k.z);
     }
-    const n = state.model.nodes.get(state.level),
+    return withHints(hints, target);
+  }
+
+  // The text with these positions in the place of the ones that these boxes have
+  function withHints(hints, boxes) {
+    const { hints: written, lines } = positions(),
+      n = state.model.nodes.get(state.level),
       levelHints = written.filter(d => d.scope === state.level),
-      drop = new Set(levelHints.filter(d => target.has(d.x)).map(d => d.line - 1)),
+      drop = new Set(levelHints.filter(d => boxes.has(d.x)).map(d => d.line - 1)),
       indent = n ? lines[n.lineIndex].match(/^\s*/)[0] + '  ' : '',
       direction = state.model.directions.has(state.level)
         ? []
@@ -298,9 +304,13 @@
 
   function writeSlot(box, slot) {
     if (!canEdit()) return;
-    const text = slot.automatic ? unplacedText(box.id, slot.keepDirection) : textFor(box, slot);
+    const text = slot.cell ? editor.domainText(box, slot) : slot.automatic ? unplacedText(box.id, slot.keepDirection) : textFor(box, slot);
+    // the same text would leave the action before as the one to undo
+    if (slot.cell && (text === null || text === source.value)) return toast('tip', () => t('drop.stays'));
     if (text === null) return toast('error', () => t('msg.cannotPlace'));
     if (state.selection?.type === 'arrow') state.selection = null;
+    // a box may only change domain, with no position to keep the direction
+    if (slot.cell) state.keptDirection = { level: state.level, d: state.scene.horizontal ? 'horizontal' : 'vertical' };
     smoothly(() => {
       putText(text);
       update();
@@ -559,6 +569,7 @@
   // leaving: the box does not go back to where it was, so there is always a slot, however far, and one over another outer
   // box, which would only push it aside, is the last choice
   function findSlot(box, px, py, leaving = false) {
+    if (state.scene.domains && !box.ext) return editor.domainSlot(box, px, py);
     const all = [];
     let best = null,
       bestDistance = leaving ? Infinity : Math.hypot(px - box.x, py - box.y) * 1.05;
@@ -701,6 +712,13 @@
   }
 
   const describeSlot = slot => {
+    const place = placeOfSlot(slot);
+    if (!slot.changes) return place;
+    return slot.to
+      ? t('drop.entersDomain', { place, domain: slot.to.name })
+      : t('drop.leavesDomain', { place, domain: slot.from.name });
+  };
+  const placeOfSlot = slot => {
     if (slot.automatic) return t('drop.automatic');
     const vertical = AXIS[slot.side][0],
       { title } = slot.reference;
@@ -749,5 +767,5 @@
       : null;
   }
 
-  Object.assign(editor, { dropInto, changeOwner, leaveCompany, destinationsOf, findSlot, describeSlot, findOwner });
+  Object.assign(editor, { dropInto, changeOwner, leaveCompany, destinationsOf, withHints, dropExtraHints, findSlot, describeSlot, findOwner });
 })(globalThis.Arc23);

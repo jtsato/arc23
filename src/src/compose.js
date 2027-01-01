@@ -18,7 +18,7 @@
     scene.style.paint(scene, model, level, interactive);
 
   // the number, and when the version received it, in the time of Brasília
-  const VERSION = 'v99 · 2026-12-31 20:56 (GMT-3)';
+  const VERSION = 'v100 · 2027-01-01 00:40 (GMT-3)';
 
   // the styles, by name, in the order of the menu and of the command line, and the one that a new drawing has
   STYLE_LIST.sort((a, b) => a.place - b.place);
@@ -34,6 +34,8 @@
     view.style = styleOf(style);
     const owner = frameOwner(model, level);
     // the box of a level with nothing inside has its title in it
+    // domains are only for the level where their boxes are
+    if (!level && model.domains.length) view.domains = model.domains;
     view.title = view.alone ? '' : (owner?.title ?? '');
     // how wide the title of the frame is, so that the arrows and it stay apart
     if (owner) {
@@ -134,6 +136,7 @@
       );
     return [
       `${level && inner.length && !scene.nodes.some(n => n.id === level) ? titleOf(level) + ' contains' : 'Shows'}: ${inner.join(', ') || 'nothing yet'}.`,
+      ...(scene.domains ?? []).map(d => `Domain ${d.name}: ${d.ids.map(titleOf).join(', ')}.`),
       ...new Set(sentences),
     ].join(' ');
   }

@@ -256,6 +256,7 @@
       inside = r => r[0] > left + 2 && r[2] < right - 2 && r[1] > top + 2 && r[3] < bottom - 2,
       blocked = nodes.map(n => [n.x - 7, n.y - 7, n.x + BOX_WIDTH + 13, n.y + BOX_HEIGHT + 13]);
     if (scene.titleAt !== null) blocked.push(rect(...titleSpot(view.style, scene)));
+    blocked.push(...(scene.domains ?? []).map(d => d.box));
     blocked.push(...edges.map(e => headOf(e.pts)));
     const written = edges.filter(e => e.text.length),
       // the room a text needs: the one kept for it, or more when its letters are wide
@@ -337,11 +338,11 @@
   }
 
   // Move a label covering another arrow, a head or a box to the nearest clearer spot on its own line.
-  function clearParallel(view, { nodes, edges, frame, titleBase }, labels, firstLabel, pairs) {
+  function clearParallel(view, { nodes, edges, frame, titleBase, hasTitle, names }, labels, firstLabel, pairs) {
     const parallel = edges.map(e => pairs.get(e).length > 1);
     if (!parallel.includes(true)) return;
     const { text } = view.style.arrows,
-      title = firstLabel && view.style.frame.title,
+      title = hasTitle && view.style.frame.title,
       heads = edges.map(e => headOf(e.pts)),
       // around each line: most of the spots are far from most of the lines
       paths = edges.map(e => e.pts),
@@ -349,7 +350,7 @@
       // half the width of each text: of its letters, and the room for it, which is more when they are wide
       ink = edges.map(e => inkOf(e, text)),
       wide = edges.map((e, i) => Math.max(labels[firstLabel + i][2], ink[i] + 2)),
-      boxes = nodes.map(n => [n.x - 3, n.y - 3, n.x + BOX_WIDTH + 3, n.y + BOX_HEIGHT + 3]),
+      boxes = [...nodes.map(n => [n.x - 3, n.y - 3, n.x + BOX_WIDTH + 3, n.y + BOX_HEIGHT + 3]), ...names],
       rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
       meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
       covers = (r, i) => heads.some((head, j) => (parallel[i] || parallel[j]) && meet(r, head));
@@ -453,12 +454,13 @@
   }
 
   // The spot of the text of each arrow. It writes the lines of the text in each edge, and gives the rectangles: the one
-  // of the title of the frame, if any, and from firstLabel on one for each edge
-  function placeLabels(view, horizontal, { nodes, edges, frame, title, bends }) {
+  // of the title of the frame, if any, the ones of the names of the domains, and from firstLabel on one for each edge
+  function placeLabels(view, horizontal, { nodes, edges, frame, title, bends, names = [] }) {
     const labels = [],
       { titleAt, titleBase } = title;
     // the texts of the arrows avoid the title of the frame
     if (titleAt !== null) labels.push(titleSpot(view.style, title));
+    for (const [x0, y0, x1, y1] of names) labels.push([(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2]);
     const firstLabel = labels.length;
     // label: the most central point of the line that hits no box, label or other line.
     // When the line is crowded, or there is another arrow between the same boxes, it may sit beside the line
@@ -592,7 +594,7 @@
       });
     }
     const before = labels[0]?.[0];
-    clearParallel(view, { nodes, edges, frame, titleBase }, labels, firstLabel, pairs);
+    clearParallel(view, { nodes, edges, frame, titleBase, hasTitle: titleAt !== null, names }, labels, firstLabel, pairs);
     return { labels, firstLabel, titleAt: titleAt === null ? null : titleAt + (labels[0][0] - before) };
   }
 

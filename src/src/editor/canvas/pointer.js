@@ -396,6 +396,10 @@
   const slotRect = m =>
     `<rect x="${m.x}" y="${m.y}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>`;
 
+  // what the box enters, or leaves
+  const areaRect = ([l, t, r, b], enters) =>
+    `<rect x="${l - 6}" y="${t - 6}" width="${r - l + 12}" height="${b - t + 12}" rx="24" fill="${enters ? '#e8590c' : 'none'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`;
+
   // the box in the air goes with the pointer, and the screen says what dropping it there does
   function moveDrag() {
     const [a, b] = toScene(...state.drag.at),
@@ -441,7 +445,7 @@
       drawOverlay(
         (d.refused
           ? ''
-          : `<rect x="${f[0] - 6}" y="${f[1] - 6}" width="${f[2] - f[0] + 12}" height="${f[3] - f[1] + 12}" rx="24" fill="${d.leaves ? 'none' : '#e8590c'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`) +
+          : areaRect(f, !d.leaves)) +
           (m ? slotRect(m) : '') +
           originRect(),
       );
@@ -467,13 +471,16 @@
     }
     drawOverlay(
       (m
-        ? slotRect(m) +
+        ? (m.changes && m.to ? areaRect(m.to.rect, true) : '') +
+            slotRect(m) +
             (m.own || m.automatic
               ? ''
               : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
         : '') + originRect(),
     );
-    toast('tip', () => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), 'drag');
+    const says = () => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')),
+      apart = editor.domainRefusing(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy);
+    toast('tip', () => (apart ? t('drop.peopleApart', { message: says() }) : says()), 'drag');
   }
 
   // pressed or released with the pointer still, the key changes what the screen says at once. The browser does not tell

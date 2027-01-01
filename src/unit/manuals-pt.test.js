@@ -65,7 +65,7 @@ test('a change in only one of the two manuals is noticed, with the name of its s
       '`//` starts a comment, which goes to the end of the line. Inside quotes, `//` is text.',
       'comments: block 1: not translated',
     ],
-    ['translation', /\n## Comentários[\s\S]*?(?=\n## Palavras)/, '', '14 sections, and not 15'],
+    ['translation', /\n## Comentários[\s\S]*?(?=\n## Palavras)/, '', '15 sections, and not 16'],
     ['translation', /<!-- translated-from: words .*-->\n/, '', 'words: "Palavras" is in its place, translated from nothing'],
   ];
   for (const [side, from, to, problem] of changes) {

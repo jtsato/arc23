@@ -103,6 +103,37 @@ store -> stock "Reserves books in the"
 store -> bank "Charges through the"
 ```
 
+## Domínios
+
+<!-- translated-from: domains 6ebf3c704dcb -->
+
+Na Visão geral, `domain "Name": element, element` desenha um contorno com nome em volta de elementos do mesmo assunto. É opcional, e não é um nível: ninguém entra nele, e os nomes dos elementos continuam os mesmos.
+
+- A linha fica no topo, fora de qualquer `{ }`. Depois dos dois-pontos vêm os nomes dos elementos, separados por vírgulas, e não os títulos deles.
+- Um elemento fica em um domínio só, e cada domínio é uma linha. Um `person`, um `staff` e um `external` ficam fora.
+- Os contornos nunca passam uns sobre os outros, nem em volta de um elemento que não é deles. Quando uma dica de posição pede isso, vale o contorno, e o elemento vai para o lugar mais próximo.
+- Arrastar um elemento para dentro de um contorno o põe naquele domínio, e arrastá-lo para fora o tira de lá: a linha acompanha sozinha. Um domínio que fica sem elementos perde a linha.
+
+```arc
+title "Bookshop"
+
+reader = person "Reader"
+store = system "Online Store"
+payments = system "Payments"
+cards = system "Cards"
+stock = system "Stock"
+delivery = system "Delivery"
+
+reader -> store "Buys books in the"
+store -> payments "Charges through"
+payments -> cards "Charges the"
+store -> stock "Reserves books in the"
+stock -> delivery "Sends books with"
+
+domain "Finance": payments, cards
+domain "Logistics": stock, delivery
+```
+
 ## Posições
 
 <!-- translated-from: positions bf71ebf237bf -->
@@ -180,7 +211,7 @@ site = web "Store" "https://example.com"   // made-up address
 
 ## Palavras
 
-<!-- translated-from: words 250995c28520 -->
+<!-- translated-from: words 36250f6ab86f -->
 
 <!-- list:words -->
 
@@ -202,6 +233,7 @@ site = web "Store" "https://example.com"   // made-up address
 | `horizontal` | `direction horizontal` | Os elementos seguem da esquerda para a direita |
 | `vertical` | `direction vertical` | Os elementos seguem de cima para baixo |
 | `metadata` | `metadata {` | Informações livres de um elemento; não mudam o desenho |
+| `domain` | `domain "Payments": bank, cards` | Um contorno em volta de elementos do mesmo assunto, na Visão geral |
 | `//` | `// a note` | Um comentário, até o fim da linha |
 
 <!-- /list -->
@@ -378,7 +410,7 @@ O nome na tela é o que aparece nos menus do editor. O papel dá a cor no estilo
 
 ## Mensagens de erro
 
-<!-- translated-from: error-messages 8921b950ea31 -->
+<!-- translated-from: error-messages bd33ec5bc187 -->
 
 Um erro mostra o número da linha, e o editor mantém o último desenho válido. O editor mostra as mensagens no idioma escolhido, como nas tabelas abaixo; a linha de comando as escreve em inglês. Nelas, uma palavra entre `<` e `>` está no lugar de algo do seu modelo.
 
@@ -386,7 +418,7 @@ Um erro mostra o número da linha, e o editor mantém o último desenho válido.
 
 | Mensagem | Por que acontece e o que fazer |
 | --- | --- |
-| `não foi possível ler esta linha. Escreva um elemento (nome = tipo "Título"), uma conexão (a -> b), uma dica de posição (a below b), title, direction, metadata, } ou um comentário //` | A linha não segue nenhuma forma da linguagem. Compare-a com as formas acima. |
+| `não foi possível ler esta linha. Escreva um elemento (nome = tipo "Título"), uma conexão (a -> b), uma dica de posição (a below b), title, direction, domain, metadata, } ou um comentário //` | A linha não segue nenhuma forma da linguagem. Compare-a com as formas acima. |
 | `escreva aspas retas, como "texto", e não aspas curvas` | Um texto copiado de um documento muitas vezes vem com aspas curvas. Troque-as por aspas retas. |
 | `escreva um elemento como nome = tipo "Título" "Descrição" "Tecnologia", com { no fim se houver algo dentro` | Uma linha com = declara um elemento, e algo nela falta ou está fora do lugar: uma aspa, o título ou um quarto texto. |
 | `"<nome>" não pode ser um nome. Comece com uma letra e use só letras, números e _, sem acento nem espaço` | É pelo nome que as conexões chegam a um elemento. Escreva-o sem espaços, hifens ou acentos; o título pode ter tudo isso. |
@@ -410,6 +442,12 @@ Um erro mostra o número da linha, e o editor mantém o último desenho válido.
 | `"<nome>" já tem uma dica de posição na linha <linha>. Fique com uma só, com os elementos separados por vírgula` | Cada elemento recebe uma linha de posição em cada nível. Para o mesmo lado, uma só linha aceita vários elementos. |
 | `"<nome>" já tem uma dica de posição na linha <linha>, com outro lado. Fique com apenas uma das duas` | Cada elemento recebe uma linha de posição em cada nível, com um único lado. |
 | `as dicas de posição das linhas <linhas> se contradizem. Mude ou remova uma delas` | As dicas de posição pedem lugares que não podem valer todos ao mesmo tempo. |
+| `escreva um domínio como domain "Nome": elemento, elemento, com o nome entre aspas e, depois do ":", os nomes dos elementos` | Um domínio recebe um nome entre aspas, dois-pontos e pelo menos um elemento. A palavra só é um domínio com as aspas: um elemento ainda pode se chamar domain. |
+| `um domínio fica no nível de cima: escreva a linha dele fora do { } de qualquer elemento` | Um domínio é um contorno da Visão geral, e não do que está dentro de um sistema. |
+| `"<nome>" está dentro de outro elemento, e um domínio só recebe elementos da Visão geral` | Escreva o nome do sistema que o tem dentro, e não o do elemento. |
+| `"<nome>" é uma pessoa ou um sistema externo, e eles ficam fora dos domínios. Tire-o desta linha` | Um domínio é uma parte da empresa: os sistemas dela e o que eles compartilham. |
+| `"<nome>" já está no domínio "<domínio>", na linha <linha>. Deixe-o em apenas um` | Um elemento fica em um domínio só. |
+| `o domínio "<nome>" já está na linha <linha>. Escreva-o uma vez, com todos os elementos` | Cada domínio é uma linha, com todos os elementos dele. |
 | `metadata fica dentro de um elemento: escreva entre o { } de um elemento` | Os metadados pertencem a um elemento. |
 | `escreva metadata { em minúsculas e sozinho na linha, depois uma chave: "valor" por linha, e o } em uma linha própria` | A palavra metadata e o { dela ficam sozinhos na linha, em minúsculas. |
 | `este elemento já tem um bloco metadata, na linha <linha>. Deixe todas as chaves nele` | Um elemento tem um único bloco metadata. |

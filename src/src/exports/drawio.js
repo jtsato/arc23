@@ -182,6 +182,7 @@
   // The translation of a style, in drawio/ and with its name. It says:
   // - font: the one of every text
   // - frame(id, level, pen): draws the frame of a level and its title
+  // - domain(d, id, parent, level, pen): draws the outline of a domain and its name. Optional
   // - box(n, id, parent, level, pen): draws a box
   // - arrow(e, theme): the color, the width, the head and the size of the sentence of an arrow, and if it is dashed
   // - relationship(description, tech): the label and the data of an arrow. Optional
@@ -219,6 +220,27 @@
         html(lines.map(t => [t, 20, theme.label, true])),
         `text;align=${align === 'left' ? 'left' : 'center'};verticalAlign=middle;spacing=0`,
         [align === 'left' ? scene.titleAt : scene.titleAt - width / 2, scene.titleBase + middle - 17 - (side === 'top' ? 0 : extra), width, 34 + extra],
+        id,
+      );
+    },
+    // also for a style whose translation does not say
+    domain({ name, lines, rect: [x0, y0, x1, y1], at, base }, id, parent, { scene, theme }, { vertex }) {
+      const { align, size, line, under } = scene.style.domain,
+        height = (lines.length - 1) * line + size * 1.3 + (under ?? 0),
+        // as wide as the outline lets it be from there, as the letters of draw.io may be wider
+        width = align === 'left' ? x1 - at - 4 : 2 * Math.min(at - x0, x1 - at) - 8;
+      vertex(
+        id,
+        '',
+        `rounded=1;absoluteArcSize=1;arcSize=40;fillColor=none;dashed=1;dashPattern=4 4;strokeColor=${theme.frame ?? theme.line};strokeWidth=1;container=1;collapsible=0;pointerEvents=0`,
+        [x0, y0, x1 - x0, y1 - y0],
+        parent,
+      );
+      vertex(
+        id + '-name',
+        html([...(lines.length > 1 ? lines : [name]).map(t => [t, size, theme.label, !!under]), ...(under ? [['[Domain]', 11, theme.label]] : [])]),
+        `text;align=${align === 'left' ? 'left' : 'center'};verticalAlign=top;spacing=0`,
+        [align === 'left' ? at : at - width / 2, base - size, width, height],
         id,
       );
     },
@@ -354,7 +376,16 @@
       pen = { vertex, html, iconImage, round, add: cell => cells.push(cell) };
     if (scene.frame) copy.frame(frameId, drawn, pen);
 
-    for (const n of scene.nodes) copy.box(n, cellId(n.id), scene.frame && !n.ext ? frameId : '1', drawn, pen);
+    // a domain holds its boxes too, inside the frame
+    const holder = new Map(),
+      inFrame = scene.frame ? frameId : '1',
+      { domains = [] } = scene;
+    domains.forEach((d, i) => {
+      const id = 'domain-' + (i + 1);
+      (copy.domain ?? GENERIC.domain)(d, id, inFrame, drawn, pen);
+      for (const box of d.ids) holder.set(box, id);
+    });
+    for (const n of scene.nodes) copy.box(n, cellId(n.id), holder.get(n.id) ?? (n.ext ? '1' : inFrame), drawn, pen);
 
     const ways = scene.edges.map(e => {
       const around = (!straight || scene.curved) && goesAround(e),
@@ -437,7 +468,7 @@
       scene,
       texts,
       ways.map(({ passes }) => ({ line: passes, head: 13 })),
-      scene.titleBox ? [scene.titleBox] : [],
+      [...(scene.titleBox ? [scene.titleBox] : []), ...domains.map(d => d.box)],
     ).forEach((spot, i) => {
       if (spot) Object.assign(ways[texts[i].index], { at: spot.at, kept: spot.at });
     });

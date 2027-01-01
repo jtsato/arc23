@@ -42,12 +42,18 @@
     }
     // Landscape layout can reverse several independent hints. Each original subject is already positioned.
     const anchors = inside.filter(i => written.has(nodes[i].id) && !manual.has(i));
-    return { nodes, edges, inside, outside, degree, caller, front, guest, entry, incoming, outgoing, person, people, late, fan,
+    // the domain of each box, or -1, and null in a level without domains
+    const domains = (!level && model.domains) || [],
+      cluster = domains.length ? nodes.map(n => domains.findIndex(d => d.ids.includes(n.id))) : null;
+    return { cluster, nodes, edges, inside, outside, degree, caller, front, guest, entry, incoming, outgoing, person, people, late, fan,
       manual: ordered, anchors, level };
   }
 
+  // What a box in the outline of another domain takes from the score.
+  const MIXED = 120;
+
   function search(g) {
-    const { nodes, edges, inside, outside, degree, caller, front, guest, entry, incoming, outgoing, person, people, late, fan, manual } = g,
+    const { cluster, nodes, edges, inside, outside, degree, caller, front, guest, entry, incoming, outgoing, person, people, late, fan, manual } = g,
       n = nodes.length, m = edges.length, average = inside.reduce((s, i) => s + degree[i], 0) / inside.length,
       x = new Int32Array(n), y = new Int32Array(n), along = new Uint8Array(n), dirs = new Uint8Array(m),
       // Marks by turn instead of Sets: nothing to clear and nothing to allocate in each candidate.
@@ -177,6 +183,11 @@
       s += 32.366 * Math.max((r - l + 1) * .32, (h + (b - t + 1 - h) * .4) * .355);
       s += 10 * w + 4.246 * h + .1 * (r - l + b - t + 2 - w - h) + .055 * (w * h - inside.length);
       s += 30 * (w + h - usedColumns - usedRows);
+      // what the domains add is never less than nothing: a score that already lost does not need it
+      if (cluster) {
+        if (s + arrows[0] - straight >= limit + 1e-6) return Infinity;
+        s += mixed();
+      }
       // The score so far with all the arrows: what comes next only adds.
       let least = s + arrows[0] - straight;
       if (least >= limit + 1e-6) return Infinity;
@@ -204,6 +215,34 @@
       }
       if (s >= limit) return Infinity;
       return withCrossings(s, limit);
+    }
+
+    // With domains: a box inside the outline of a domain that is not its own, and two outlines one over the other, are worse
+    // than anything else. The cells that a domain leaves empty count a little, so that its outline is small.
+    const members = cluster ? Array.from({ length: Math.max(...cluster) + 1 }, (_, c) => inside.filter(i => cluster[i] === c)) : [],
+      groups = members.map(list => Int32Array.from(list)), most = groups.length,
+      firstColumn = new Int32Array(most), lastColumn = new Int32Array(most), firstRow = new Int32Array(most), lastRow = new Int32Array(most);
+    function mixed() {
+      let s = 0;
+      for (let c = 0; c < most; c++) {
+        const own = groups[c];
+        let l = x[own[0]], r = l, t = y[own[0]], b = t;
+        for (let k = 1; k < own.length; k++) {
+          const u = x[own[k]], v = y[own[k]];
+          if (u < l) l = u; else if (u > r) r = u;
+          if (v < t) t = v; else if (v > b) b = v;
+        }
+        firstColumn[c] = l; lastColumn[c] = r; firstRow[c] = t; lastRow[c] = b;
+        s += 3 * ((r - l + 1) * (b - t + 1) - own.length);
+        for (let q = 0; q < c; q++)
+          if (l <= lastColumn[q] && firstColumn[q] <= r && t <= lastRow[q] && firstRow[q] <= b) s += MIXED;
+      }
+      for (let k = 0; k < inside.length; k++) {
+        const i = inside[k], u = x[i], v = y[i];
+        for (let c = 0; c < most; c++)
+          if (u >= firstColumn[c] && u <= lastColumn[c] && v >= firstRow[c] && v <= lastRow[c] && cluster[i] !== c) s += MIXED;
+      }
+      return s;
     }
 
     // Most candidates lose by their size and by the length of their arrows alone. This adds only that and what could take
@@ -346,6 +385,97 @@
         for (let k = 0; k < n; k++) if (delta * (axis[k] - start) >= 0) axis[k] += delta;
       }
     }
+    // With domains, half of the moves are of a whole domain or stay inside one.
+    function domainMove() {
+      const z = random(), c = pick(members.length), own = members[c];
+      if (z < .35) {
+        const dx = pick(3) - 1, dy = pick(3) - 1;
+        for (const i of own) { x[i] += dx; y[i] += dy; }
+      } else if (z < .6) {
+        // two domains change places
+        const other = members[pick(members.length)], corner = (axis, list) => list.reduce((v, i) => Math.min(v, axis[i]), Infinity);
+        for (const axis of [x, y]) {
+          const d = corner(axis, other) - corner(axis, own);
+          for (const i of own) axis[i] += d;
+          if (other !== own) for (const i of other) axis[i] -= d;
+        }
+      } else {
+        const i = own[pick(own.length)], j = own[pick(own.length)];
+        if (z < .85) { swap(x, i, j); swap(y, i, j); }
+        else { x[i] = x[j] + pick(3) - 1; y[i] = y[j] + pick(3) - 1; }
+      }
+    }
+
+    // A start where each domain is a block, as square as it can be, and the boxes of none are another one. The blocks change
+    // places, and the boxes of each one among themselves, while their arrows get shorter: it only looks at the arrows of what
+    // moves, so it also serves a drawing too large for the other moves.
+    function inBlocks(shuffle) {
+      const loners = inside.filter(i => cluster[i] < 0),
+        blocks = [...members, ...(loners.length ? [loners] : [])].map(list => {
+          const w = Math.ceil(Math.sqrt(list.length)), h = Math.ceil(list.length / w);
+          // the cells that are left are also places to go to
+          return { w, h, cells: Array.from({ length: w * h }, (_, k) => list[k] ?? -1) };
+        }),
+        across = Math.ceil(Math.sqrt(blocks.length)), slots = blocks.map((_, k) => k),
+        incident = nodes.map(() => []);
+      edges.forEach(([a, b], k) => { incident[a].push(k); incident[b].push(k); });
+      const spread = () => {
+        const widths = [], heights = [];
+        blocks.forEach((b, k) => {
+          const u = slots[k] % across, v = Math.floor(slots[k] / across);
+          widths[u] = Math.max(widths[u] ?? 0, b.w); heights[v] = Math.max(heights[v] ?? 0, b.h);
+        });
+        blocks.forEach((b, k) => {
+          const u = slots[k] % across, v = Math.floor(slots[k] / across), sum = list => list.reduce((a, q) => a + q, 0);
+          b.x = sum(widths.slice(0, u)); b.y = sum(heights.slice(0, v));
+          b.cells.forEach((i, q) => { if (i >= 0) put(b, q); });
+        });
+      }, put = (b, q) => { const i = b.cells[q]; if (i >= 0) { x[i] = b.x + q % b.w; y[i] = b.y + Math.floor(q / b.w); } },
+        // an arrow in line with others goes over what is between its two boxes
+        arrowCost = k => {
+          const dx = x[to[k]] - x[from[k]], dy = y[to[k]] - y[from[k]], len = Math.abs(dx) + Math.abs(dy), d = directionOf(dx, dy);
+          return lengthCost(d, dy, len) + backCost(dx) + (d ? 14 * (len - 1) : 0);
+        },
+        total = list => { let s = 0; for (const k of list) if (!external[from[k]] && !external[to[k]]) s += arrowCost(k); return s; },
+        all = edges.map((_, k) => k);
+      if (shuffle) for (let k = slots.length - 1; k > 0; k--) { const j = pick(k + 1); [slots[k], slots[j]] = [slots[j], slots[k]]; }
+      spread();
+      const rounds = 3, blockMoves = Math.min(200, 12 * blocks.length), boxMoves = Math.min(60 * inside.length, 3600);
+      for (let r = 0; r < rounds; r++) {
+        let now = total(all);
+        for (let k = 0; k < blockMoves && blocks.length > 1; k++) {
+          const a = pick(blocks.length), b = pick(blocks.length);
+          if (a === b) continue;
+          [slots[a], slots[b]] = [slots[b], slots[a]];
+          spread();
+          const next = total(all);
+          if (next <= now) now = next;
+          else { [slots[a], slots[b]] = [slots[b], slots[a]]; spread(); }
+        }
+        for (let k = 0; k < boxMoves; k++) {
+          const b = blocks[pick(blocks.length)], p = pick(b.cells.length), q = pick(b.cells.length), i = b.cells[p], j = b.cells[q];
+          if (p === q || i + j === -2) continue;
+          const mine = [...(i >= 0 ? incident[i] : []), ...(j >= 0 ? incident[j].filter(e => i < 0 || !incident[i].includes(e)) : [])],
+            before = total(mine), change = () => { [b.cells[p], b.cells[q]] = [b.cells[q], b.cells[p]]; put(b, p); put(b, q); },
+            heat = 8 * (1 - (r * boxMoves + k) / (rounds * boxMoves));
+          change();
+          if (total(mine) - before > -heat * Math.log(random() + 1e-12)) change();
+        }
+      }
+    }
+    // The boxes of the domains apart, when a start or its moves left them mixed.
+    function apart(p) {
+      restore(p);
+      if (mixed() < MIXED) return p;
+      const u = inside.map(i => x[i]), v = inside.map(i => y[i]);
+      Arc23.separateDomains({ u, v, cluster: inside.map(i => cluster[i]), loose: inside.map(() => false) });
+      inside.forEach((i, k) => { x[i] = u[k]; y[i] = v[k]; });
+      const right = Math.max(...u) + 1;
+      for (const i of outside) x[i] = caller[i] ? -1 : right;
+      placeManual();
+      return save(cost());
+    }
+
     // Every free cell for each box, every swap of two, and every swap of two rows or columns, until nothing improves.
     function polish(p) {
       let best = p;
@@ -389,7 +519,8 @@
       keep();
       const cooling = Math.pow(cold / hot, 1 / steps);
       for (let k = 0; k < steps; k++) {
-        move(); placeManual(); heat *= cooling;
+        if (cluster && random() < .5) domainMove(); else move();
+        placeManual(); heat *= cooling;
         // An exchange of equal rows, a self-swap or a zero step leaves the score unchanged.
         // Still consume the draw and cool the walk, so later moves stay identical.
         const draw = random();
@@ -418,9 +549,11 @@
         const cell = k ? free.splice(pick(free.length), 1)[0] : j;
         x[i] = cell % size; y[i] = Math.floor(cell / size);
       });
+      if (cluster) inBlocks(k > 0);
+      const end = cluster ? Math.max(...inside.map(i => x[i])) + 1 : size;
       let west = 0, east = 0;
       for (const i of outside) {
-        x[i] = caller[i] ? -1 : size;
+        x[i] = caller[i] ? -1 : end;
         y[i] = caller[i] ? west++ : east++;
       }
       placeManual();
@@ -430,6 +563,7 @@
     pool = different(pool).slice(0, 6).flatMap(p =>
       [p, ...[0, 1].map(() => { restore(p); return walk(Math.ceil(5000 * effort), 5, 1.2); })]);
     pool = different(pool).slice(0, 4).map(p => (effort > .1 ? polish(p) : p));
+    if (cluster) pool = different([...pool, connected].map(apart));
     // The connected seed goes last: in a dense drawing, no finalist may have its boxes in line to be written as positions.
     return [...pool.sort(order), connected];
   }
@@ -505,10 +639,12 @@
     return { cross, over, score: 80 * cross + 30 * over + 16 * bent + Math.round(length) / 60 + 45 * Math.max(bounds[2] / 1250, bounds[3] / 760) };
   }
 
+  // A position between two domains, or between one and a box outside it, may have to give way to the outlines.
   function honors(g, scene) {
     const byId = new Map(scene.nodes.map(n => [n.id, n])), boxes = g.nodes.map(n => byId.get(n.id));
     for (const [i, { refs, row, sign, own }] of g.manual) {
       const axis = row ? 'x' : 'y', other = row ? 'y' : 'x';
+      if (g.cluster && refs.some(j => g.cluster[j] !== g.cluster[i])) continue;
       // Translating the composed boxes can leave aligned coordinates a few floating-point steps apart.
       if (!own && Math.abs(boxes[i][other] - boxes[refs[0]][other]) > 1e-9) return false;
       if (!refs.every(j => sign * (boxes[i][axis] - boxes[j][axis]) > 0)) return false;
@@ -520,6 +656,13 @@
     const g = graph(model, level);
     if (!g || g.inside.length < 2 || (g.inside.filter(i => !g.manual.has(i)).length < 2 && g.outside.every(i => g.manual.has(i)))) return null;
     const seen = new Set(), limit = g.edges.length + g.nodes.length > 24 ? 1 : 3;
+    // Routing the arrows of a large drawing only to compare takes a good part of the time. With domains, the blocks are much
+    // smaller than what the automatic layout draws, and the size is enough to tell
+    const bySize = g.cluster && g.nodes.length > 40,
+      sizeOf = ({ nodes }) => {
+        const [w, h] = ['x', 'y'].map(k => Math.max(...nodes.map(n => n[k])) - Math.min(...nodes.map(n => n[k])));
+        return Math.max(w / 1250, h / 760);
+      };
     let best = null;
     for (const grid of search(g)) {
       if (seen.size >= limit) break;
@@ -531,12 +674,16 @@
       seen.add(text);
       // With one finalist and manual hints there is no score to compare. Validate the same box positions
       // without routing every arrow here and then again when the editor draws the result.
-      const onlyBoxes = limit === 1 && g.manual.size > 0;
+      const onlyBoxes = limit === 1 && (g.manual.size > 0 || bySize);
       let scene;
       try { scene = Arc23.compose(Arc23.parse(text), level, 1200, 750, 'horizontal', style, undefined, onlyBoxes); }
       catch { continue; } // A landscape may already name the box on the opposite side of a hint.
       if (honors(g, scene)) {
-        if (onlyBoxes) return text;
+        if (g.manual.size && onlyBoxes) return text;
+        if (bySize) {
+          const before = ['horizontal', 'vertical'].map(d => sizeOf(Arc23.compose(model, level, 1200, 750, d, style, undefined, true)));
+          return sizeOf(scene) < Math.min(...before) ? text : null;
+        }
         const measured = measure(scene), total = grid.score + 28 * measured.cross + 10 * measured.over;
         if (!best || total < best.total) best = { total, score: measured.score, text };
       }

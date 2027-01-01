@@ -282,10 +282,10 @@ const MESSAGE_TYPES = {
   error: `msg.notSaved msg.blocked msg.noDownloads msg.downloadFailed msg.unreadableFile msg.imageFailed msg.cannotPaste
     msg.cannotPlace msg.cannotMove`,
   warning: `msg.errorNote msg.fixLine msg.otherTab msg.twoBoxes msg.stayInside msg.notShown msg.componentInside msg.noBoxesInClipboard
-    msg.positionNameConflict msg.declined msg.notFormatted drop.peopleOutside drop.outsideFrame drop.componentInside
+    msg.positionNameConflict msg.domainsApart msg.declined msg.notFormatted drop.peopleOutside drop.outsideFrame drop.componentInside
     msg.keyMissing msg.keyWaits`,
   tip: `msg.selectFirst msg.clickUsed msg.nowClickUsed msg.clickSource msg.nameBox msg.completeSentence msg.inOverview
-    drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.leavesCompany drop.enters drop.withLinks drop.place drop.stays`,
+    drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.leavesCompany drop.enters drop.withLinks drop.peopleApart drop.place drop.stays`,
   info: 'msg.noArrangement msg.alreadyArranged msg.alreadyInside msg.nothingInside msg.nothingToSave change.nothing linked.none',
   done: `msg.organized msg.levelCopiedExcalidraw msg.levelCopiedDrawio msg.codeCopied msg.newModel msg.opened msg.previousKept
     msg.downloadedTxt msg.downloaded msg.imageDownloaded msg.connectionDeleted msg.connectionDeletedOthers msg.boxesDeleted msg.boxDeleted msg.nowConnected
@@ -294,7 +294,7 @@ const MESSAGE_TYPES = {
   // a part of another message, or the name of something
   none: `msg.close msg.undo msg.restore msg.pasted msg.duplicated msg.pastedToOverview msg.removedPositions msg.removedDirection msg.removedBoth
     msg.nowIn msg.nowInOverview msg.movedLinks msg.gone msg.stayedExternal msg.renamed msg.hintsRemoved msg.nowExternal msg.hintsChanged drop.handle
-    drop.automatic drop.gapColumn drop.gapRow drop.newRow drop.newColumn drop.newRowInColumn drop.newColumnInRow drop.below
+    drop.automatic drop.gapColumn drop.gapRow drop.newRow drop.newColumn drop.newRowInColumn drop.newColumnInRow drop.entersDomain drop.leavesDomain drop.below
     drop.above drop.right drop.left`,
 };
 

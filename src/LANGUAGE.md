@@ -91,6 +91,35 @@ store -> stock "Reserves books in the"
 store -> bank "Charges through the"
 ```
 
+## Domains
+
+On the Overview, `domain "Name": element, element` draws an outline with a name around elements of the same subject. It is optional, and it is not a level: nobody enters it, and the names of the elements stay the same.
+
+- The line goes at the top, outside every `{ }`. After the colon come the names of the elements, separated by commas, and not their titles.
+- An element is in one domain only, and each domain is one line. A `person`, a `staff` and an `external` stay out.
+- The outlines never go over each other, nor around an element that is not in them. When a position asks for that, the outline wins and the element goes to the nearest place.
+- Dragging an element into an outline puts it in that domain, and dragging it out takes it from there: the line follows by itself. A domain left with no element loses its line.
+
+```arc
+title "Bookshop"
+
+reader = person "Reader"
+store = system "Online Store"
+payments = system "Payments"
+cards = system "Cards"
+stock = system "Stock"
+delivery = system "Delivery"
+
+reader -> store "Buys books in the"
+store -> payments "Charges through"
+payments -> cards "Charges the"
+store -> stock "Reserves books in the"
+stock -> delivery "Sends books with"
+
+domain "Finance": payments, cards
+domain "Logistics": stock, delivery
+```
+
 ## Positions
 
 Elements arrange themselves. A position line changes where one element goes in relation to another: `element below other`, with `above`, `below`, `left-of` or `right-of`.
@@ -180,6 +209,7 @@ site = web "Store" "https://example.com"   // made-up address
 | `horizontal` | `direction horizontal` | Elements follow from left to right |
 | `vertical` | `direction vertical` | Elements follow from top to bottom |
 | `metadata` | `metadata {` | Free information about an element; it does not change the drawing |
+| `domain` | `domain "Payments": bank, cards` | An outline around elements of the same subject, on the Overview |
 | `//` | `// a note` | A comment, up to the end of the line |
 
 <!-- /list -->
@@ -358,7 +388,7 @@ An error shows its line number, and the editor keeps the last valid drawing. A w
 
 | Message | Why, and what to do |
 | --- | --- |
-| `could not read this line. Write an element (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, metadata, } or a // comment` | The line fits no form of the language. Compare it with the forms above. |
+| `could not read this line. Write an element (name = type "Title"), a connection (a -> b), a position (a below b), title, direction, domain, metadata, } or a // comment` | The line fits no form of the language. Compare it with the forms above. |
 | `write straight quotes, like "text", and not curly ones` | Text copied from a document often has curly quotes. Replace them with straight ones. |
 | `write an element as name = type "Title" "Description" "Technology", with { at the end if it has something inside` | A line with = declares an element, and something in it is missing or out of place: a quote, the title, or a fourth text. |
 | `"<name>" cannot be a name. Start with a letter and use only letters, digits and _, without accents or spaces` | A name is how links reach an element. Write it without spaces, hyphens or accents; the title can have them. |
@@ -382,6 +412,12 @@ An error shows its line number, and the editor keeps the last valid drawing. A w
 | `"<name>" already has a hint on line <line>. Keep one, with its elements separated by commas` | Each element takes one position line at each level. With the same side, one line takes several elements. |
 | `"<name>" already has a hint on line <line>, with another side. Keep only one of the two` | Each element takes one position line at each level, with a single side. |
 | `the hints on lines <lines> contradict each other. Change or remove one of them` | The positions ask for places that cannot all be true. |
+| `write a domain as domain "Name": element, element, with its name in quotes and, after the ":", the names of its elements` | A domain takes a name in quotes, a colon and at least one element. The word is only a domain with the quotes: an element can still be called domain. |
+| `a domain goes at the top level: write its line outside the { } of every element` | A domain is an outline of the Overview, and not of what is inside a system. |
+| `"<name>" is inside another element, and a domain takes only the elements of the Overview` | Write the name of the system that has it inside, and not of the element. |
+| `"<name>" is a person or an external system, and those stay outside the domains. Take it out of this line` | A domain is a part of the company: its systems and what they share. |
+| `"<name>" is already in the domain "<domain>", on line <line>. Keep it in only one` | An element is in one domain only. |
+| `the domain "<name>" is already on line <line>. Write it once, with all its elements` | Each domain is one line, with all its elements. |
 | `metadata goes inside an element: write it between the { } of an element` | Metadata belongs to an element. |
 | `write metadata { in lower case and alone on its line, then one key: "value" per line, and } on its own line` | The word metadata and its { stay alone on the line, in lower case. |
 | `this element already has a metadata block, on line <line>. Keep all the keys in that one` | An element has a single metadata block. |

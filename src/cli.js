@@ -139,8 +139,9 @@ function toJson(model) {
         metadata: n.metadata,
       }),
     ),
-    links = model.rels.map(r => filled({ from: r.a, to: r.b, label: r.label, protocol: r.tech, async: r.dash }));
-  const whole = filled({ format: 2, title: model.title, boxes, links });
+    links = model.rels.map(r => filled({ from: r.a, to: r.b, label: r.label, protocol: r.tech, async: r.dash })),
+    domains = model.domains.length ? model.domains.map(d => ({ name: d.name, boxes: d.ids })) : undefined;
+  const whole = filled({ format: 2, title: model.title, boxes, links, domains });
   return JSON.stringify(whole, null, 2) + '\n';
 }
 

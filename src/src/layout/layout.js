@@ -21,6 +21,7 @@
     findFreeSpot,
     placeLayers,
     placeHints,
+    nameDomains,
     arrowTools,
     spreadLayerPorts,
     routeLayers,
@@ -159,13 +160,16 @@
       // around a single box, the outer ones are already in the middle of their side
       hasSides = hasFrame && !view.alone,
       // with hints, placeHints() is the one that places the groups
-      placedLayers = placeLayers(view, horizontal, view.hints.length ? new Map() : ways),
+      // and, with domains, the one that puts the boxes in them
+      isPlaced = view.hints.length > 0 || !!view.domains,
+      placedLayers = placeLayers(view, horizontal, isPlaced ? new Map() : ways),
       { layers, size, mainSize, offset, lastRank, rankStart, toPoint, verticalGap, nodes } = placedLayers;
     // without hints, the boxes do not move anymore
-    if (view.onlyBoxes && !view.hints.length) return [{ nodes, horizontal }, hasSides ? placedLayers.sides : []];
+    if (view.onlyBoxes && !isPlaced) return [{ nodes, horizontal }, hasSides ? placedLayers.sides : []];
     const tools = arrowTools(view, nodes),
       swappable = spreadLayerPorts(view, horizontal, placedLayers, tools);
     let edges,
+      domains = null,
       sides = hasSides ? placedLayers.sides : [],
       frame = null;
     const inner = nodes.filter(n => !n.ext),
@@ -178,7 +182,7 @@
         return [b[0] - left, b[1] - top, b[2] + right, b[3] + bottom];
       },
       boxRect = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT];
-    if (!view.hints.length) {
+    if (!isPlaced) {
       edges = routeLayers(view, horizontal, placedLayers, swappable, tools);
       if (hasFrame && !view.alone) {
         const a = inner.map(boxRect);
@@ -201,12 +205,13 @@
     } else {
       const hinted = placeHints(view, horizontal, placedLayers, ways, { inner, hasFrame, frameAround, boxRect });
       if (view.alone) Object.assign(hinted, { frame: null, sides: [] });
-      ({ frame, sides } = hinted);
-      if (view.onlyBoxes) return [{ nodes, horizontal }, sides];
+      ({ frame, sides, domains } = hinted);
+      if (view.onlyBoxes) return [{ nodes, horizontal, ...(domains && { domains }) }, sides];
       edges = routeSides(view, horizontal, placedLayers, hinted, tools);
     }
     const title = titleOf(view, frame, empty, edges, nodes);
     routeFrameArrows(view, { nodes, edges, frame }, tools);
+    if (domains) nameDomains(view, domains, edges);
     const { bends } = tools,
       { labels, firstLabel, titleAt } = placeLabels(view, horizontal, {
         nodes,
@@ -214,10 +219,12 @@
         frame,
         title,
         bends,
+        names: (domains ?? []).map(d => d.box),
       });
     const nb = nodes.map(boxRect);
     const all = [...nb, ...edges.flatMap(e => e.pts.map(p => [p[0], p[1], p[0], p[1]]))];
     if (frame) all.push(frame);
+    else if (domains) all.push(...domains.map(d => d.rect));
     edges.forEach((e, i) => {
       if (!e.text.length) return;
       const [x, y, w, h] = labels[firstLabel + i],
@@ -236,6 +243,7 @@
       verticalGap,
       labelBoxes: edges.map((e, i) => (e.text.length ? labels[firstLabel + i] : null)).filter(Boolean),
       hints: view.hints,
+      ...(domains && { domains }),
       bounds: [b[0] - 20, b[1] - 20, b[2] - b[0] + 40, b[3] - b[1] + 40],
     };
     return [scene, sides];

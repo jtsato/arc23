@@ -1,7 +1,7 @@
 // Autocomplete of the code panel: the list of what fits at the cursor, asked for with a key, and the templates of Tab.
 // The words, kinds and templates are those of the manual (dsl/reference.js), with their descriptions in the language of the screen.
 (Arc23 => {
-  const { editor, escapeXml, REFERENCE, KINDS, PRODUCTS, KIND_ALIASES, LANGUAGE_LIST, texts, translate, findName, shortestName, shownAt } = Arc23;
+  const { editor, escapeXml, REFERENCE, KINDS, PRODUCTS, KIND_ALIASES, LANGUAGE_LIST, texts, translate, findName, shortestName, shownAt, takesDomain } = Arc23;
 
   const { state, $, source, record, update, markedList, kindIcon, kindLabel, clearSelection, withoutAccents, t } = editor;
 
@@ -22,6 +22,7 @@
     const boxes = new Map(),
       withMetadata = new Set(),
       hints = [],
+      inDomains = [],
       stack = [];
     let inMetadata = false,
       at = { scope: '', inMetadata: false };
@@ -41,8 +42,9 @@
         boxes.set(id, { id, title: m[3], kind: KIND_ALIASES[kind] || kind });
         if (m[4]) stack.push(id);
       } else if (i !== cursorLine && (m = s.match(HINT))) hints.push({ scope, x: m[1], refs: m[3].split(/\s*,\s*/) });
+      else if (i !== cursorLine && (m = s.match(/^domain\s*"[^"]*"\s*:\s*(.*)$/i))) inDomains.push(...m[1].split(/\s*,\s*/));
     });
-    return { boxes, withMetadata, hints, ...at };
+    return { boxes, withMetadata, hints, inDomains, ...at };
   }
 
   // Use exactly the language's search, including first-segment shadowing.
@@ -93,6 +95,10 @@
     return boxItems(place, [x, ...others], new Set(accepted.map(([b]) => b)));
   }
 
+  // the boxes that a domain accepts: the ones of the top level, without people and external systems, that are in none
+  const domainItems = (place, others) =>
+    boxItems(place, others, new Set([...place.boxes.values()].filter(b => !b.id.includes('.') && KINDS[b.kind] && takesDomain(b.kind) && !place.inDomains.includes(b.id)).map(b => b.id)));
+
   // what the line up to the cursor asks for: the word being written and the options for that place
   function context(before, place) {
     const bare = before.replace(/"[^"]*"/g, '""');
@@ -105,6 +111,8 @@
     if ((m = before.match(/^\s*([\w.]+)\s*(?:-->|->)\s*([\w.]*)$/))) return found(m[2], 'target', boxItems(place, [m[1]]));
     if ((m = before.match(new RegExp(`^\\s*([\\w.]+)\\s+${POSITION}\\s+((?:[\\w.]+\\s*,\\s*)*)([\\w.]*)$`, 'i'))))
       return found(m[4], 'beside', besideItems(place, m[1], m[3].split(/\s*,\s*/).filter(Boolean)));
+    if (!place.scope && (m = before.match(/^\s*domain\s*"[^"]*"\s*:\s*((?:\w+\s*,\s*)*)(\w*)$/i)))
+      return found(m[2], 'domain', domainItems(place, m[1].split(/\s*,\s*/).filter(Boolean)));
     if ((m = before.match(/^\s*direction\s+(\w*)$/i)))
       return found(m[1], 'direction', wordItems(['horizontal', 'vertical']));
     if ((m = before.match(new RegExp(`^\\s*[\\w.]+\\s+${POSITION}\\s+[\\w.]+(?:\\s*,\\s*[\\w.]+)*\\s+([\\w-]*)$`, 'i'))))
@@ -124,6 +132,8 @@
         ...wordItems([
           ...(inside ? [] : ['title']),
           'direction',
+          // an outline is for two or more
+          ...(!inside && domainItems(place, []).length > 1 ? ['domain'] : []),
           ...(inside && !place.withMetadata.has(inside) ? ['metadata'] : []),
           ...(inside ? ['}'] : []),
           '//',

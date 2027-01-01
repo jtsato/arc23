@@ -1,4 +1,4 @@
-// Run alone, from tests/: node benchmark-organize.js
+// Run alone, from tests/: node benchmark-organize.js, or with the name of a graph (sparse, dense or domains) for only its sizes
 // Includes the first click, source edit, layout, DOM update and a paint opportunity. Undo is outside the sample.
 import { chromium } from 'playwright';
 import { Editor } from './helpers.js';
@@ -27,6 +27,23 @@ function drawing(n, dense) {
   return rows.join('\n');
 }
 
+// A company with its systems in domains of six to sixteen, most connections inside each one, and always the same ones
+function company(n, domains, links) {
+  const each = n / domains, made = new Set();
+  let seed = 1;
+  const pick = size => (seed = (seed * 48271) % 2147483647) % size;
+  while (made.size < links) {
+    const a = pick(n), b = pick(10) < 7 ? a - (a % each) + pick(each) : pick(n);
+    if (a !== b && !made.has(`s${b} -> s${a}`)) made.add(`s${a} -> s${b}`);
+  }
+  return [
+    ...Array.from({ length: n }, (_, i) => `s${i} = system "System ${i}"`),
+    ...[...made].map(l => `${l} "Calls"`),
+    ...Array.from({ length: domains }, (_, d) => `domain "Domain ${d}": ${Array.from({ length: each }, (_, i) => `s${d * each + i}`).join(', ')}`),
+    '',
+  ].join('\n');
+}
+
 // Count the actual DSL statements, including parallel connections that share their endpoints.
 function connections(text) {
   return [...text.matchAll(/^\s*(s\d+)\s+--?>\s+(s\d+)\s+"[^"\n]*"/gm)].map(([, a, b]) => `${a}:${b}`);
@@ -34,7 +51,9 @@ function connections(text) {
 
 const browser = await chromium.launch(), results = [],
   sizes = [['small', 4], ['medium', 12], ['large', 30]],
-  cases = ['sparse', 'dense'].flatMap(graph => sizes.map(([size, boxes]) => ({ graph, size, boxes }))),
+  cases = ['sparse', 'dense'].flatMap(graph => sizes.map(([size, boxes]) => ({ graph, size, boxes }))).concat(
+    [['medium', 18, 3, 24], ['large', 60, 6, 80], ['huge', 96, 6, 140]].map(([size, boxes, domains, links]) => ({ graph: 'domains', size, boxes, domains, links })),
+  ).filter(c => !process.argv[2] || c.graph === process.argv[2]),
   options = { locale: 'en-US', viewport: { width: 1440, height: 900 } };
 try {
   const cpus = os.cpus();
@@ -43,13 +62,14 @@ try {
     memoryGiB: (os.totalmem() / 2 ** 30).toFixed(1), node: process.version, chromium: browser.version(),
     headless: true, style: 'sketch', ...options,
   });
-  for (const { graph, size, boxes } of cases) {
+  for (const { graph, size, boxes, domains, links } of cases) {
     const page = await browser.newPage(options), editor = new Editor(page),
-      original = drawing(boxes, graph === 'dense'), pairs = connections(original),
+      original = domains ? company(boxes, domains, links) : drawing(boxes, graph === 'dense'), pairs = connections(original),
       edges = pairs.length, parallel = edges - new Set(pairs).size, samples = [];
     assert.equal(parallel > 0, graph === 'dense');
-    await editor.open(original);
-    await editor.enter('Application');
+    // the sizes of the blocks are larger in C4 Model
+    await editor.open(original, { style: domains ? 'c4' : 'sketch' });
+    if (!domains) await editor.enter('Application');
     await editor.painted();
     let expected;
     for (let i = 0; i < 30; i++) {
@@ -70,7 +90,7 @@ try {
       const text = await editor.text();
       assert.notEqual(text, original, `${scenario}: source did not change`);
       assert.deepEqual(connections(text), pairs, `${scenario}: connections changed`);
-      assert.ok(text.includes('s1 right-of s0 // manual'), `${scenario}: manual hint lost`);
+      assert.ok(domains || text.includes('s1 right-of s0 // manual'), `${scenario}: manual hint lost`);
       expected ??= text;
       assert.equal(text, expected, `${scenario}: non-deterministic result`);
       await page.keyboard.press('Control+z');
@@ -89,6 +109,7 @@ try {
 }
 console.table(results);
 for (const row of results) {
-  assert.ok(row.p95_ms <= 200, `${row.graph} ${row.size}, iteration ${row.p95_click}: P95 over 200 ms`);
+  // about a hundred systems is far from most drawings: for it, only the limit that no drawing passes
+  assert.ok(row.size === 'huge' || row.p95_ms <= 200, `${row.graph} ${row.size}, iteration ${row.p95_click}: P95 over 200 ms`);
   assert.ok(row.max_ms <= 500, `${row.graph} ${row.size}, iteration ${row.max_click}: maximum over 500 ms`);
 }

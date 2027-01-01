@@ -37,6 +37,19 @@
       if (scene.titleAt === null) return [frame, []];
       return [frame, [text(lines.join('\n'), scene.titleAt, scene.titleBase + middle - 12 - (side === 'top' ? 0 : (lines.length - 1) * 20 * 1.25), 20, theme.label, 0, align === 'left' ? 'left' : 'center')]];
     },
+    // the outline of a domain and its name, in every style: gives the texts
+    domain({ name, lines, rect: [x0, y0, x1, y1], at, base }, { scene, theme }, { el, text, radius }) {
+      const { align, size, line, under } = scene.style.domain,
+        place = align === 'left' ? 'left' : 'center',
+        // the lines of Excalidraw are 1.25 of its letters, and the last one stays above the type
+        more = under ? (lines.length - 1) * (size * 1.25 - line) : 0,
+        top = base - size * 1.05;
+      el('rectangle', x0, y0, x1 - x0, y1 - y0, theme.frame ?? theme.line, 0, { ...radius(14), roughness: 0, strokeWidth: 1, strokeStyle: 'dashed' });
+      return [
+        text(lines.length > 1 ? lines.join('\n') : name, at, top - more, size, theme.label, 0, place),
+        ...(under ? [text('[Domain]', at, base + (lines.length - 1) * line + under - 12, 12, theme.label, 0, place)] : []),
+      ];
+    },
     box(n, group, { paintOf }, { el, text, radius }) {
       const c = paintOf(n.id),
         cx = n.x + BOX_WIDTH / 2,
@@ -178,6 +191,7 @@
     const level = { scene, model, theme, paintOf, node: frameOwner(model, levelId) },
       pen = { el, text: styled, radius, drawIcon, drawShape };
     if (scene.frame) [box[levelId], titles] = copy.frame(level, pen);
+    for (const d of scene.domains ?? []) titles = [...titles, ...GENERIC.domain(d, level, pen)];
     scene.nodes.forEach((n, i) => (box[n.id] = copy.box(n, 'g' + i, level, pen)));
     // some points of a curve, about one in six: Excalidraw draws its own curve through them
     const some = p => {
