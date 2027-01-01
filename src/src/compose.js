@@ -60,7 +60,7 @@
   // Composes a level for any size of screen: gives (w, h) => scene. The size only counts to pick the direction and to place
   // a box with no connection outside the frame, so otherwise each layout is made once. curved says if the arrows are
   // curved, in a style that gives the choice; without it, the style does, from colors.js
-  function composer(model, level, direction = 'auto', style = DEFAULT_STYLE, theme, onlyBoxes = false, curved) {
+  function composer(model, level, direction = 'auto', style = DEFAULT_STYLE, theme, onlyBoxes = false, curved, quick = false) {
     const view = viewOf(model, level, style),
       { choice } = view.style.arrows,
       { outlineAt } = view.style.box,
@@ -97,6 +97,7 @@
     // to pick the direction it takes the bounds, which only the complete drawing has
     view.onlyBoxes = onlyBoxes && direction !== 'auto';
     view.curved = curved;
+    view.quick = quick;
     const made = new Map();
     return (w = 1200, h = 750) => {
       const make = horizontal => {
@@ -117,9 +118,11 @@
     };
   }
 
-  // onlyBoxes is for the attempts of the editor: the boxes are where the complete drawing puts them, and the rest may be missing
-  const compose = (model, level, w, h, direction, style, theme, onlyBoxes, curved) =>
-    composer(model, level, direction, style, theme, onlyBoxes, curved)(w, h);
+  // onlyBoxes is for the attempts of the editor: the boxes are where the complete drawing puts them, and the rest may be missing.
+  // quick, only with onlyBoxes, puts the outer boxes of each side in its middle without asking if the arrows get worse: for who
+  // compares many drawings, as the complete one may be different
+  const compose = (model, level, w, h, direction, style, theme, onlyBoxes, curved, quick) =>
+    composer(model, level, direction, style, theme, onlyBoxes, curved, quick)(w, h);
 
   const levelsOf = model => ['', ...[...model.nodes.values()].filter(n => n.kids).map(n => n.id)];
 

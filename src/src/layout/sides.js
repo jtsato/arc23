@@ -139,6 +139,8 @@
   function chooseSides(view, draw) {
     const [today, sides] = draw(view, new Map());
     if (!sides.length) return [today, false];
+    const all = new Map(sides.map(s => [s, WAYS[0]]));
+    if (view.quick) return [draw(view, all)[0], true];
     const { choice } = view.style.arrows,
       asked = choice && !!(view.curved ?? choice.curved),
       views = (choice ? [asked, !asked] : [view.curved]).map(curved => ({
@@ -168,7 +170,6 @@
         const [{ nodes }] = draw({ ...view, onlyBoxes: true }, ways);
         return nodes.some((n, i) => Math.hypot(n.x - today.nodes[i].x, n.y - today.nodes[i].y) > 0.01);
       };
-    const all = new Map(sides.map(s => [s, WAYS[0]]));
     if (!isMoved(all)) return [today, false];
     const middle = drawings(all);
     if (isNoWorse(middle)) return [middle.result(), true];

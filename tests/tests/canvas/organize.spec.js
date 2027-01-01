@@ -1,4 +1,6 @@
-import { test, expect } from '../../helpers.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test, expect, TOOL } from '../../helpers.js';
 
 const flow = `app = system "Application" {
   metadata {
@@ -151,4 +153,141 @@ test('a press on Clear positions right after typing is not lost', { tag: '@brows
     await editor.open(flow);
     await editor.enter('Application');
   }
+});
+
+// with fewer than two elements inside, the neighbors are what there is to arrange
+const AGENT = fs.readFileSync(path.join(TOOL, 'example/always-on-agent.arc'), 'utf8').replace(/\r\n/g, '\n'),
+  MAINFRAME = `web = system "Internet Banking" {
+  api = service "API"
+}
+staff = staff "Customer Service"
+mainframe = system "Mainframe"
+atm = system "ATM"
+office = staff "Back Office"
+web -> mainframe "Gets account information from"
+staff -> mainframe "Uses"
+atm -> mainframe "Uses"
+office -> mainframe "Uses"
+`,
+  // on how many sides of the middle there are neighbors, where one in a corner is before or after it in the direction. The
+  // middle is the frame of an empty system, or the open component
+  sidesUsed = (editor, level, direction) =>
+    editor.drawing.evaluate((s, [level, direction]) => {
+      const own = s.querySelector(`.n[data-id="${level}"]:not(.level-box)`),
+        rect = e => e.getBoundingClientRect(),
+        m = rect(own ?? s.querySelector('.level-box > rect, :scope > rect')),
+        sides = [...s.querySelectorAll('.n:not(.level-box)')].filter(n => n !== own).map(n => {
+          const b = rect(n),
+            across = [m.left - b.right, b.left - m.right],
+            down = [m.top - b.bottom, b.top - m.bottom],
+            gaps = direction === 'horizontal' ? [...across, ...down] : [...down, ...across];
+          return gaps.findIndex(gap => gap > 0);
+        });
+      return new Set(sides).size;
+    }, [level, direction]);
+
+for (const [name, text, level] of [['an empty system', MAINFRAME, 'mainframe'], ['an open component', AGENT, 'agent.run.loop']])
+  for (const [direction, size] of Object.entries({ horizontal: { width: 1440, height: 900 }, vertical: { width: 700, height: 1300 } }))
+    test(`Auto-arrange distributes the neighbors around ${name}, ${direction}, with one undo`, { tag: '@browsers' }, async ({ editor }) => {
+      const { page } = editor;
+      await page.setViewportSize(size);
+      for (const style of ['sketch', 'c4', 'c4-classic']) {
+        await editor.open(text, { style });
+        await editor.hideCode();
+        await page.evaluate(id => Arc23.editor.goTo(id), level);
+        await editor.painted();
+        // the direction that the screen has, with none in the text
+        if (!(await page.locator('#direction').getAttribute('title')).startsWith(`Direction: ${direction}`)) {
+          await page.locator('#direction').click();
+          await editor.painted();
+        }
+        const source = await editor.text(),
+          before = await sidesUsed(editor, level, direction);
+        await editor.button('Auto-arrange').click();
+        await expect(editor.toast).toContainText('Elements arranged');
+        const after = await editor.text();
+        expect(after).toContain(`direction ${direction}`);
+        await expect.poll(() => sidesUsed(editor, level, direction), style).toBeGreaterThanOrEqual(3);
+        expect(before).toBeLessThan(3);
+        // again: nothing to improve, and Clear positions is there to start over
+        await editor.button('Auto-arrange').click();
+        await expect(editor.toast).toHaveText('No better arrangement found. To start over, use Clear positions.');
+        await expect(editor.button('Clear positions')).toBeEnabled();
+        expect(await editor.text()).toBe(after);
+        await page.locator('#drawing').focus();
+        await page.keyboard.press('Control+z');
+        expect(await editor.text()).toBe(source);
+      }
+    });
+
+test('with no positions, the message does not suggest Clear positions, which is disabled', { tag: '@browsers' }, async ({ editor }) => {
+  const { page } = editor;
+  await editor.open('a = system "A"\nb = system "B"\na -> b "Calls"\n');
+  await page.evaluate(() => Arc23.editor.goTo('b'));
+  await expect(editor.button('Clear positions')).toBeDisabled();
+  await editor.button('Auto-arrange').click();
+  await expect(editor.toast).toHaveText('No better arrangement found.');
+});
+
+for (const [language, button, sentence] of [
+  ['en', 'Auto-arrange', 'This level has too many connections to arrange.'],
+  ['pt', 'Organizar', 'Este nível tem conexões demais para organizar.'],
+])
+  test(`with too many connections around a system, Auto-arrange says that it did not try, in ${language}`, { tag: '@browsers' }, async ({ editor }) => {
+    const { page } = editor,
+      text = `s = system "Hub"\n${Array.from({ length: 31 }, (_, i) => `x${i} = system "Neighbor ${i}"\ns -> x${i} "Reads"`).join('\n')}\n`;
+    await editor.open();
+    await page.evaluate(l => localStorage.setItem('language-v1', l), language);
+    await page.reload();
+    await page.locator('#screen-both').click();
+    await editor.code.fill(text);
+    await editor.waitDrawing();
+    await page.evaluate(() => Arc23.editor.goTo('s'));
+    await page.locator('#direction').click();
+    const turned = await editor.text();
+    expect(turned).not.toBe(text);
+    await editor.button(button).click();
+    await expect(editor.toast).toHaveText(sentence);
+    expect(await editor.text()).toBe(turned);
+    // no step of its own: one undo takes back the direction, which came before it
+    await page.locator('#undo').click();
+    expect(await editor.text()).toBe(text);
+  });
+
+test('in the vertical Overview, Auto-arrange leaves the direction and the position of the person as typed', { tag: '@browsers' }, async ({ editor }) => {
+  const text = `direction vertical
+${['a', 'b', 'c', 'd', 'e', 'f'].map(id => `${id} = system "${id.toUpperCase()}"`).join('\n')}
+a -> b "1"
+a -> c "2"
+a -> d "3"
+b -> e "4"
+c -> e "5"
+d -> f "6"
+e -> f "7"
+f -> a "8"
+d right-of a // mine
+`;
+  await editor.open(text);
+  await editor.button('Auto-arrange').click();
+  await expect(editor.toast).toContainText('Elements arranged');
+  const after = await editor.text();
+  expect(after.startsWith(text)).toBe(true);
+  expect(after.length).toBeGreaterThan(text.length);
+});
+
+test('on an empty drawing, Auto-arrange says that nothing is better', { tag: '@browsers' }, async ({ editor }) => {
+  const errors = [];
+  editor.page.on('pageerror', e => errors.push(e.message));
+  await editor.open();
+  for (const text of ['', 'title "Empty"\n']) {
+    await editor.code.fill(text);
+    await expect(editor.page.locator('#drawing [data-id]')).toHaveCount(0);
+    await expect(editor.button('Clear positions')).toBeDisabled();
+    await editor.button('Auto-arrange').click();
+    await expect(editor.toast).toHaveText('No better arrangement found.');
+    await editor.button('Close message').click();
+    await expect(editor.toast).toBeHidden();
+    expect(await editor.text()).toBe(text);
+  }
+  expect(errors).toEqual([]);
 });

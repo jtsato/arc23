@@ -63,7 +63,7 @@
       breaks = mayBreak(view, first.nodes.filter(n => !loose.some(l => l.id === n.id)));
     // a name that is not broken moves no box, but a text that leaves its way may move a loose one: with these, the drawing
     // is already complete
-    if (!first.edges && !breaks) return [view, first];
+    if (!first.edges && (!breaks || view.quick)) return [view, first];
     const whole = { ...view, onlyBoxes: false };
     if (!first.edges) first = arrange(whole, horizontal);
     // what a copy of the view learns of the size counts for the view: see composer()

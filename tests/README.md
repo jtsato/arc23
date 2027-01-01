@@ -73,7 +73,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `joined-arrows` | One arrow for the connections from inside a box, and its panel |
 | `box-names` | A new box whose title would take the name of another |
 | `center` | The drawing in the middle after each change, Clear positions and what it says, and the zoom menu |
-| `organize` | Auto-arrange, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |
+| `organize` | Auto-arrange, also around a level with fewer than two elements inside, its messages, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |
 | `accessible-names` | The name of each box and of the zoom has the text seen in them |
 | `box-label` | The label with the texts of a box below 50% of zoom, and at any zoom for a title or a technology that is cut in Sketch: its place, `Esc`, the pointer over it, and when it does not show |
 | `empty-level` | How an empty system or container shows its frame, its name and what to do, and an open component only its box, with both themes and every style |

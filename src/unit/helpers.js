@@ -147,6 +147,9 @@ function denseDrawing(n) {
 // made with arrows for the attempts, and texts keeps the text of each composition
 function editorInNode() {
   const made = { complete: 0, texts: [] },
+    // how the screen draws: direction, style and curved
+    look = {},
+    said = [],
     textOf = new WeakMap(),
     parse = t => {
       const model = Arc23.parse(t);
@@ -173,7 +176,7 @@ function editorInNode() {
     // what the screen does: reads the text and draws the level
     update = () => {
       state.model = Arc23.parse(source.value);
-      state.scene = Arc23.compose(state.model, state.level, 1200, 750, 'vertical');
+      state.scene = Arc23.compose(state.model, state.level, 1200, 750, look.direction ?? 'vertical', look.style, undefined, false, look.curved);
     };
   Object.assign(editor, {
     source,
@@ -182,8 +185,9 @@ function editorInNode() {
     $: id => (buttons[id] ??= {}),
     t: key => key,
     DIRECTIONS: ['vertical', 'horizontal'],
+    curvesArrows: () => !!look.curved,
     canOpen: () => false,
-    toast: () => {},
+    toast: (type, message) => said.push(message),
     smoothly: change => change(),
     settleDrawing: () => true,
     parentId: id => id.split('.').slice(0, -1).join('.'),
@@ -243,7 +247,20 @@ function editorInNode() {
     changeOwner: (text, level, id, to) => act(text, level, () => editor.changeOwner(id, to)),
     place: (text, level, ...position) => act(text, level, () => editor.placeBeside(...position)).text,
     flip: (text, level) => act(text, level, buttons.direction.onclick).text,
-    organize: (text, level) => act(text, level, buttons.organize.onclick).text,
+    // with the level drawn as asked, such as { direction: 'horizontal', style: 'c4' }. messages gets what the screen says
+    organize: (text, level, { messages = [], ...asked } = {}) => {
+      const { style } = state;
+      Object.assign(look, asked);
+      state.style = asked.style ?? style;
+      said.length = 0;
+      try {
+        return act(text, level, buttons.organize.onclick).text;
+      } finally {
+        for (const k of Object.keys(asked)) delete look[k];
+        state.style = style;
+        messages.push(...said.map(message => message()));
+      }
+    },
     arrange: async (text, level) => {
       source.value = text;
       state.level = level;

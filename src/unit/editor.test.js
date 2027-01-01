@@ -287,7 +287,7 @@ const MESSAGE_TYPES = {
     msg.keyMissing msg.keyWaits msg.domainNotCreated msg.domainNotRenamed msg.domainStays`,
   tip: `msg.selectFirst msg.clickUsed msg.nowClickUsed msg.clickSource msg.nameBox msg.completeSentence msg.inOverview
     drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.leavesCompany drop.enters drop.withLinks drop.peopleApart drop.place drop.stays`,
-  info: 'msg.noArrangement msg.alreadyArranged msg.alreadyInside msg.nothingInside msg.nothingToSave change.nothing linked.none',
+  info: 'msg.noArrangement msg.noArrangementClear msg.tooManyToArrange msg.alreadyArranged msg.alreadyInside msg.nothingInside msg.nothingToSave change.nothing linked.none',
   done: `msg.domainDeleted msg.organized msg.levelCopiedExcalidraw msg.levelCopiedDrawio msg.codeCopied msg.newModel msg.opened msg.previousKept
     msg.downloadedTxt msg.downloaded msg.imageDownloaded msg.connectionDeleted msg.connectionDeletedOthers msg.boxesDeleted msg.boxDeleted msg.nowConnected
     msg.nowConnectedIncomplete msg.nowStarts msg.nowPoints msg.nowDetailed msg.copied msg.undoIt msg.arranged

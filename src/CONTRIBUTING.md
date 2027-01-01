@@ -42,7 +42,7 @@ The test of a thing is in the file with the name of its folder in `src/`. When a
 | `manuals` | `manual.js` and the manuals it writes |
 | `manuals-pt` | Checks the translation against the English sections, generated tables and syntax, and parses the examples in both languages |
 | `picture-to-arc` | The skill of the repository: its frontmatter, and the files and commands it names |
-| `random-drawings` | 300 drawings made at random, always the same: no arrow over an element, nothing out of its frame, nothing left out with no message. See below |
+| `random-drawings` | 300 drawings made at random, always the same: no arrow over an element, nothing out of its frame, nothing left out with no message. In one of three, **Auto-arrange** in each level with fewer than two elements inside: never worse, and the middle stays in the center. See below |
 | `tool` | What is of the whole tool: the order of the files, what each folder may use, and the decisions cited |
 
 When `random-drawings` fails, it gives the seed, the style, the direction, the level and the whole `.arc`: paste the text in the editor, and choose the same style, direction and arrows to see it. Correct the product, and never the rule. Its lists `KNOWN` and `COUNTED` have only old defects: take off what you fixed, and add or raise nothing to make it pass. If the generator itself changes, every drawing is another one and the lists are made again: say so in the review.

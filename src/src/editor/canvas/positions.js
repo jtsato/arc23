@@ -355,16 +355,22 @@
     const model = turnManual ? parse(original.join('\n')) : state.model,
       owner = model.nodes.get(level),
       indent = owner ? original[owner.lineIndex].match(/^\s*/)[0] + '  ' : '';
-    let end = owner?.endIndex ?? original.length;
+    // an empty box may have no block yet: the lines go right after its own, in a new one
+    const isBare = !!owner && owner.endIndex === undefined;
+    let end = isBare ? owner.lineIndex + 1 : (owner?.endIndex ?? original.length);
     while (end > 0 && !original[end - 1].trim()) end--;
     const text = Arc23.organizeLevel(model, level, style, hints => {
       const lines = [...original], added = hints.map(h => indent + h);
       if (vertical && direction >= 0) lines[direction] = setDirection(lines[direction], 'horizontal');
       if (direction < 0) added.unshift(`${indent}direction horizontal`);
-      lines.splice(end, 0, ...added);
+      if (isBare) addBlock(lines, owner, added);
+      else lines.splice(end, 0, ...added);
       return lines.join('\n');
-    });
-    if (!text) return toast('info', () => t('msg.noArrangement'));
+    }, { vertical, curved: editor.curvesArrows() });
+    if (!text) {
+      const key = text === false ? 'msg.tooManyToArrange' : hasHints(level) ? 'msg.noArrangementClear' : 'msg.noArrangement';
+      return toast('info', () => t(key));
+    }
     // with nothing selected, writing the text is enough: the colored copy of the code is made only once
     if (state.selection || !$('panel').hidden) clearSelection();
     state.keptDirection = null;
@@ -372,7 +378,7 @@
     if (vertical) {
       // Everything before the added lines stays exactly as typed, including mixed-case manual hints.
       const source = sourceLines();
-      for (let i = 0; i < end; i++) lines[i] = source[i];
+      for (let i = 0; i < end - isBare; i++) lines[i] = source[i];
       turnPositions(lines, parse(text).hints.filter(h => h.line > end), level);
       if (direction < 0) lines[end] = setDirection(lines[end], 'vertical');
     }

@@ -1,7 +1,7 @@
 // Hundreds of drawings made at random, always the same ones, against what may never break. What to do when it fails is in CONTRIBUTING.md
 const test = require('node:test'),
   assert = require('node:assert'),
-  { Arc23 } = require('./helpers.js');
+  { Arc23, editorInNode } = require('./helpers.js');
 
 // With more of them, two old defects not in these: in the seeds 951 and 961, an arrow goes over an element, in Sketch
 const DRAWINGS = 300,
@@ -288,6 +288,41 @@ const COUNTED = {
 const emptyLevelsOf = model =>
   [...model.nodes.values()].filter(n => !n.kids && Arc23.takesBoxes(n.id) && !['person', 'staff', 'external'].includes(n.kind)).map(n => n.id);
 
+// how far the middle of a level, which is its frame or the open component, is from the center of all that is around it: 0 in the
+// center, up to 1 in each direction
+function awayFromCenter({ nodes, frame }, level) {
+  const middle = frame ?? rectOf(nodes.find(n => n.id === level)),
+    all = [middle, ...nodes.filter(n => n.ext).map(rectOf)];
+  return [0, 1].reduce((sum, k) => {
+    const [from, to] = [Math.min(...all.map(r => r[k])), Math.max(...all.map(r => r[k + 2]))];
+    return sum + Math.abs(from + to - middle[k] - middle[k + 2]) / (to - from);
+  }, 0);
+}
+
+// What is wrong after Auto-arrange in a level with fewer than two elements inside, and null when it finds nothing better
+const { organize } = editorInNode();
+function arrangedFaults(text, model, level, { direction, style, curved }) {
+  const look = { direction, style, curved },
+    after = organize(text, level, look);
+  if (after === text) return null;
+  const arranged = Arc23.parse(after),
+    [before, scene] = [model, arranged].map(m => Arc23.compose(m, level, 1200, 750, direction, style, undefined, false, curved)),
+    faults = [],
+    countsOf = list => list.reduce((counts, [what]) => counts.set(what, (counts.get(what) ?? 0) + 1), new Map()),
+    was = countsOf(faultsOf(before, model, level)),
+    now = countsOf(faultsOf(scene, arranged, level));
+  for (const [what, n] of now) if (n > (was.get(what) ?? 0)) faults.push(`${what}: ${n}, and it was ${was.get(what) ?? 0}`);
+  const away = awayFromCenter(scene, level);
+  if (away > Math.max(awayFromCenter(before, level), 0.3) + 0.001) faults.push(`away from the center: ${away.toFixed(2)}`);
+  const contentOf = m => JSON.stringify([[...m.nodes.keys()], m.rels.map(r => [r.a, r.b, r.label, r.tech, r.dash]), m.domains.map(d => [d.name, d.ids])]);
+  if (contentOf(arranged) !== contentOf(model)) faults.push('elements, connections or domains changed');
+  const positionsOf = m => m.hints.map(d => [d.scope, d.x, d.side, d.y, ...d.ys].join(' ')),
+    written = positionsOf(arranged);
+  if (positionsOf(model).some(p => !written.includes(p))) faults.push('a position of the person changed');
+  if (organize(after, level, look) !== after) faults.push('a second click changes it again');
+  return faults;
+}
+
 const found = Array.from({ length: DRAWINGS }, (_, i) => {
   const seed = i + 1,
     way = WAYS[i % WAYS.length],
@@ -310,7 +345,16 @@ const found = Array.from({ length: DRAWINGS }, (_, i) => {
       for (const [what, where] of faultsOf(scene, model, level))
         faults.push({ what: what === 'text cut by the frame' && level && !model.nodes.get(level).kids ? what + ' with nothing inside' : what, where, level });
     });
-  return { seed, text, model, faults, way: `${way.style} ${way.direction}${way.curved ? ' curved' : ''}` };
+  // every level where there are fewer than two elements inside, components too. In one of three drawings, since each click makes many
+  const arranged = [];
+  for (const { id, kind } of (seed % 3 === 2 && model?.nodes.values()) || []) {
+    if (['person', 'staff', 'external'].includes(kind)) continue;
+    const { nodes } = Arc23.buildView(model, id);
+    if (nodes.filter(n => n.ext).length < 2 || nodes.filter(n => !n.ext).length > 1) continue;
+    const wrong = attempt(id, () => arrangedFaults(text, model, id, way));
+    if (wrong) arranged.push({ level: id, wrong });
+  }
+  return { seed, text, model, faults, arranged, way: `${way.style} ${way.direction}${way.curved ? ' curved' : ''}` };
 });
 
 // all that it takes to see it again
@@ -328,6 +372,16 @@ test('the random drawings have all that a drawing may have', () => {
   has('a container with nothing inside', model => emptyLevelsOf(model).some(id => id.includes('.')));
   has('a connection with no text', model => model.rels.some(r => !r.label && !r.tech));
   has('a connection with its own part', model => model.rels.some(r => r.a.startsWith(r.b + '.') || r.b.startsWith(r.a + '.')));
+});
+
+test('Auto-arrange leaves no random level with fewer than two elements inside worse, and its middle stays in the center', () => {
+  const all = found.flatMap(d => d.arranged.map(a => ({ d, ...a }))),
+    wrong = all.filter(a => a.wrong.length);
+  assert.ok(all.length >= 100, `only ${all.length} levels arranged`);
+  assert.ok(
+    !wrong.length,
+    `${wrong.length} of ${all.length}. The first ones:\n${wrong.slice(0, 3).map(({ d, level, wrong }) => report(d, wrong.map(what => ({ what, where: '', level })))).join('\n')}`,
+  );
 });
 
 for (const what of NEVER)

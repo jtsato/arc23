@@ -1,7 +1,9 @@
 // An explicit edit, never part of automatic layout. Search a small grid first, then route only the finalists.
 (Arc23 => {
-  function graph(model, level) {
-    const view = Arc23.buildView(model, level), nodes = view.nodes, ids = new Map(nodes.map((n, i) => [n.id, i])),
+  const BOX_SIZE = [Arc23.BOX_WIDTH, Arc23.BOX_HEIGHT];
+
+  function graph(model, level, view) {
+    const nodes = view.nodes, ids = new Map(nodes.map((n, i) => [n.id, i])),
       // each connection counts, as when the boxes of a level are placed. The drawings of the finalists have the arrows that show
       links = view.apart.edges, edges = links.map(e => [ids.get(e.a), ids.get(e.b)]),
       incoming = nodes.map(() => []), outgoing = nodes.map(() => []),
@@ -652,9 +654,383 @@
     return true;
   }
 
-  function organizeLevel(model, level, style, withLines) {
-    const g = graph(model, level);
-    if (!g || g.inside.length < 2 || (g.inside.filter(i => !g.manual.has(i)).length < 2 && g.outside.every(i => g.manual.has(i)))) return null;
+  // ---------- a level with fewer than two boxes inside: its neighbors around the one in the middle, or around the frame
+
+  const TURNED = { below: 'right', right: 'below', above: 'left', left: 'above' },
+    SIDES = ['left', 'right', 'above', 'below'],
+    // How much better a drawing has to be to change the text
+    GAIN = 3,
+    // What two neighbors on the same side take from the score, and a drawing with the middle at the edge of its neighbors
+    TOGETHER = 12,
+    OFF_CENTER = 60,
+    // How far from the center, in the two directions, it may go
+    AWAY = .3,
+    // What an arrow takes when its text leaves less than SEEN of it to be seen, and a neighbor behind another one
+    HIDDEN = 30,
+    SEEN = 30,
+    BEHIND = 50,
+    // With more arrows than these, as they are drawn, a click could take more than half a second
+    MOST_ARROWS = 30;
+
+  // What a neighbor takes from the score by its side: the flow goes from left to right, as in the other levels
+  const sideCost = (person, caller, side) =>
+    side === (caller ? 'left' : 'right') ? 0 : side === 'above' || side === 'below' ? (person ? 18 : caller ? 6 : 2) : person ? 40 : 12;
+
+  // The side of the frame where a box is, as the search sees it, from left to right: one in a corner is before or after it
+  function sideOf(n, [l, t, r, b], vertical) {
+    const [w, h] = BOX_SIZE, beyond = { left: l - n.x - w, right: n.x - r, above: t - n.y - h, below: n.y - b },
+      gap = side => beyond[vertical ? TURNED[side] : side];
+    return SIDES.find((side, i) => i < 2 && gap(side) > 0) ?? (gap('above') > gap('below') ? 'above' : 'below');
+  }
+
+  // What may not grow in a drawing: crossings, texts over others, and arrows and texts over boxes, the title or the frame
+  function faultsAround(scene) {
+    const { nodes, frame, titleBox } = scene, { edges, labelBoxes } = scene.plain ?? scene, [w, h] = BOX_SIZE,
+      written = edges.filter(e => e.text.length), { cross, over } = measure(scene),
+      { size, techSize, seen } = scene.style.arrows.text,
+      // their letters, and not the room that is kept for them
+      texts = labelBoxes.map(([x, y, , b], i) => {
+        const a = Math.max(...written[i].text.map((t, j) => Arc23.emWidth(t) * (written[i].isTech[j] ? techSize : size))) / 2 * seen - 1;
+        return [x - a, y - b + 5, x + a, y + b - 5];
+      }),
+      meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3],
+      within = a => a[0] >= frame[0] && a[1] >= frame[1] && a[2] <= frame[2] && a[3] <= frame[3],
+      count = (list, f) => list.filter(f).length;
+    let arrows = 0, covered = 0;
+    for (const n of nodes) {
+      const box = [n.x + 3, n.y + 3, n.x + w - 3, n.y + h - 3];
+      arrows += count(edges, e => e.a !== n.id && e.b !== n.id && Arc23.crossesRect(e.pts, box));
+      covered += count(texts, t => meet(t, box));
+    }
+    return [
+      cross, over, arrows, covered,
+      titleBox ? count(edges, e => Arc23.crossesRect(e.pts, titleBox)) + count(texts, t => meet(t, titleBox)) : 0,
+      frame ? count(written, (e, i) => meet(texts[i], frame) && !within(texts[i])) : 0,
+    ];
+  }
+
+  // No position can name the open box: the neighbors hang from each other, and each drawing is made to see where they end.
+  // The ones that the person placed, and the ones that these hang from, stay
+  function organizeAround(model, level, style, withLines, { vertical = false, curved }, view) {
+    const outer = view.nodes.filter(n => n.ext), inner = view.nodes.find(n => !n.ext && n.id !== level),
+      shown = new Set(view.nodes.map(n => n.id)), name = id => model.shortName(id, level),
+      anchor = inner && name(inner.id) != null ? inner.id : null,
+      written = model.hints.filter(h => h.scope === level && shown.has(h.x) && shown.has(h.y)),
+      // also by something that the level does not show: a box takes one position, and that line stays
+      spoken = new Set(model.hints.filter(h => h.scope === level).map(h => h.x)),
+      links = [...view.apart.edges, ...view.outerEdges].filter(e => e.a !== e.b),
+      arrows = links.length + view.apart.wholeEdges.length,
+      caller = new Map(outer.map(n => {
+        const all = [...view.apart.edges, ...view.apart.wholeEdges];
+        return [n.id, all.filter(e => e.a === n.id).length >= all.filter(e => e.b === n.id).length];
+      })),
+      // what a text takes in the smallest gap there is: between two columns a long word is enough, and between two rows a second line
+      narrow = new Map(outer.map(n => {
+        const longest = Math.max(0, ...[...view.edges, ...view.wholeEdges].filter(e => e.a === n.id || e.b === n.id).map(e => [...e.labels, ...e.techs].join(' ').length));
+        return [n.id, longest > (vertical ? 10 : 18) ? 10 : 0];
+      })),
+      directions = new Map(model.directions).set(level, vertical ? 'vertical' : 'horizontal'),
+      draw = (hints, quick) => Arc23.compose(
+        { ...model, directions, hints: vertical ? hints.map(h => ({ ...h, side: TURNED[h.side] })) : hints },
+        level, 1200, 750, undefined, style, undefined, quick, curved, quick,
+      ),
+      [w, h] = BOX_SIZE,
+      // the frame, which a quick drawing does not have, or the box alone
+      middleOf = scene => {
+        if (scene.frame) return scene.frame;
+        const n = scene.vacant ?? scene.nodes.find(q => !q.ext), [l, t, r, b] = view.alone ? [0, 0, 0, 0] : Arc23.frameMargins(Arc23.styleOf(style));
+        return [n.x - l, n.y - t, n.x + w + r, n.y + h + b];
+      },
+      // whether the boxes of a position are on the sides that it says
+      holds = (scene, { x, y, ys, side }) => {
+        const at = id => scene.nodes.find(n => n.id === id), real = vertical ? TURNED[side] : side,
+          axis = real === 'left' || real === 'right' ? 'x' : 'y', sign = real === 'left' || real === 'above' ? -1 : 1;
+        return [y, ...ys].every(id => !shown.has(id) || sign * (at(x)[axis] - at(id)[axis]) > 0);
+      };
+
+    // no neighbors, as in the Overview or an empty drawing
+    if (!outer.length) return null;
+
+    // Each complete drawing of so many arrows may take more than 100 ms, and it needs at least two. Connections joined in one
+    // arrow count once: they take almost no time
+    if (view.edges.length + view.wholeEdges.length + view.outerEdges.length > MOST_ARROWS) return false;
+
+    // whether a position leads back to its own box, which the language does not accept
+    function hasLoop(hints) {
+      const refs = new Map(hints.map(q => [q.x, [q.y, ...q.ys]])), leads = (id, seen) => seen.includes(id) || (refs.get(id) ?? []).some(y => leads(y, [...seen, id]));
+      return hints.some(q => leads(q.x, []));
+    }
+
+    // the arrows as they are drawn
+    function drawnArrows(scene) {
+      let { score } = measure(scene);
+      const { edges, labelBoxes } = scene.plain ?? scene;
+      edges.filter(e => e.text.length).forEach(({ pts }, i) => {
+        const [x, y, a, b] = labelBoxes[i];
+        let seen = 0;
+        for (let k = 1; k < pts.length; k++) {
+          const [[u, v], [p, q]] = [pts[k - 1], pts[k]], parts = Math.ceil(Math.hypot(p - u, q - v) / 4);
+          for (let j = .5; j < parts; j++)
+            if (Math.abs(u + (p - u) * j / parts - x) > a - 6 || Math.abs(v + (q - v) * j / parts - y) > b - 3) seen += Math.hypot(p - u, q - v) / parts;
+        }
+        if (seen < SEEN) score += HIDDEN;
+      });
+      return score;
+    }
+
+    // The arrows of a quick drawing, as straight lines. room has how wide and how high the texts of each box are
+    function straightArrows(scene, room) {
+      const middle = middleOf(scene), at = new Map(scene.nodes.map(n => [n.id, n])), [l, t, r, b] = middle,
+        center = n => [n.x + w / 2, n.y + h / 2], outer = scene.nodes.filter(n => n.ext),
+        boxes = [[l, t, r, b], ...outer.map(n => [n.x, n.y, n.x + w, n.y + h])],
+        [left, top, right, bottom] = [0, 1, 2, 3].map(k => Math[k < 2 ? 'min' : 'max'](...boxes.map(q => q[k]))),
+        lines = [];
+      let score = 45 * Math.max((right - left) / 1250, (bottom - top) / 760);
+      for (const n of outer) if (n.ext === 1) {
+        const c = center(n), to = [Math.max(l + 20, Math.min(r - 20, c[0])), Math.max(t + 20, Math.min(b - 20, c[1]))],
+          [u, v] = [Math.max(l - n.x - w, n.x - r), Math.max(t - n.y - h, n.y - b)], text = room.get(n.id);
+        lines.push({ n, pts: [c, to] });
+        if (text && (u > v ? u - text[0] : v - text[1]) < SEEN) score += HIDDEN;
+      }
+      for (const e of links) if (at.get(e.a)?.ext && at.get(e.b)?.ext) lines.push({ n: at.get(e.a), other: at.get(e.b), pts: [center(at.get(e.a)), center(at.get(e.b))] });
+      lines.forEach(({ n, other, pts }, i) => {
+        score += Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) / 60;
+        for (let j = 0; j < i; j++) score += 80 * Arc23.countCrossings(pts, lines[j].pts);
+        for (const q of outer) if (q !== n && q !== other && Arc23.crossesRect(pts, [q.x, q.y, q.x + w, q.y + h])) score += BEHIND;
+        if (other && Arc23.crossesRect(pts, middle)) score += BEHIND;
+      });
+      return score;
+    }
+
+    function scoreOf(scene, arrows) {
+      const middle = middleOf(scene), counts = { left: 0, right: 0, above: 0, below: 0 }, around = [...middle], near = [];
+      let score = arrows;
+      for (const n of scene.nodes) {
+        if (!n.ext) continue;
+        const side = sideOf(n, middle, vertical), real = vertical ? TURNED[side] : side, across = real === 'left' || real === 'right' ? 'y' : 'x';
+        if (n.ext === 1) {
+          // one behind the other: the arrow of the farther one goes around
+          score += BEHIND * near.filter(q => q.side === side && Math.abs(q.n[across] - n[across]) < (across === 'y' ? h : w)).length;
+          near.push({ n, side });
+        }
+        score += TOGETHER * counts[side]++ + sideCost(n.kind === 'person', caller.get(n.id), side);
+        around[0] = Math.min(around[0], n.x); around[1] = Math.min(around[1], n.y);
+        around[2] = Math.max(around[2], n.x + w); around[3] = Math.max(around[3], n.y + h);
+      }
+      // how far the middle is from the center of its neighbors, from 0 to 1 in each direction
+      const off = [0, 1].map(k => Math.abs(around[k] + around[k + 2] - middle[k] - middle[k + 2]) / (around[k + 2] - around[k]));
+      return { score: score + OFF_CENTER * (off[0] + off[1]), off: off[0] + off[1] };
+    }
+
+    // The lists of each side, from the first to the last box, where the boxes of `still` keep their places among the others
+    function around(hints, today) {
+      const placed = new Set(hints.map(q => q.x)), middle = middleOf(today),
+        held = new Set([...model.hints.filter(q => q.scope === level), ...hints].flatMap(q => [q.y, ...q.ys])),
+        places = new Map(today.nodes.filter(n => n.ext).map(n => [n.id, sideOf(n, middle, vertical)])),
+        along = n => (vertical ? n.x : n.y),
+        loose = today.nodes.filter(n => n.ext && !placed.has(n.id)).sort((a, b) => along(a) - along(b)),
+        // further out than the ones linked to the middle: they go with the drawing
+        still = new Set(loose.filter(n => n.ext > 1 || held.has(n.id) || spoken.has(n.id) || name(n.id) == null).map(n => n.id)),
+        taken = { left: 0, right: 0, above: 0, below: 0 };
+      for (const id of placed) if (places.has(id)) taken[places.get(id)]++;
+      const start = { left: [], right: [], above: [], below: [] };
+      for (const n of loose) if (n.ext === 1) start[caller.get(n.id) ? 'left' : 'right'].push(n.id);
+      return { start, still, taken };
+    }
+
+    // How good the lists are, before any drawing: a cell for each box, and the one in the middle at (0, 0)
+    function guess(lists, taken) {
+      const cells = new Map(), people = id => model.nodes.get(id).kind === 'person';
+      let score = 0;
+      for (const side of SIDES) {
+        const list = lists[side], all = list.length + taken[side];
+        score += TOGETHER * all * (all - 1) / 2;
+        list.forEach((id, i) => {
+          const v = i - (list.length - 1) / 2;
+          cells.set(id, side === 'left' ? [-1, v] : side === 'right' ? [1, v] : side === 'above' ? [0, -1.2] : [0, 1.2]);
+          score += sideCost(people(id), caller.get(id), side);
+          // beside the one in the middle there is less room for a text
+          if (!anchor && (side === 'above' || side === 'below')) score += narrow.get(id);
+        });
+      }
+      // with no box of its own arrows there, a side is reached past another box, and its gap is what is left
+      if (!anchor) for (const side of ['left', 'right'])
+        if (lists[side].length && !lists[side].some(id => (caller.get(id) ? 'left' : 'right') === side))
+          score += lists.above.length + lists.below.length ? 15 : 1000;
+      const sizes = SIDES.map(side => lists[side].length + taken[side]),
+        off = (a, b) => (!a === !b ? 0 : OFF_CENTER / 5);
+      score += off(sizes[0], sizes[1]) + off(sizes[2], sizes[3]) + 6 * Math.max(sizes[0], sizes[1]);
+      const lines = links.map(e => [cells.get(e.a) ?? [0, 0], cells.get(e.b) ?? [0, 0]]).filter(([a, b]) => a[0] || a[1] || b[0] || b[1]),
+        turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      lines.forEach(([a, b], i) => {
+        score += 2 * (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]));
+        for (let j = 0; j < i; j++) {
+          const [c, d] = lines[j];
+          if (turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0) score += 28;
+        }
+        // over another box, or over the one in the middle
+        for (const p of [...cells.values(), [0, 0]]) {
+          if (p === a || p === b || (!p[0] && !p[1] && ((!a[0] && !a[1]) || (!b[0] && !b[1])))) continue;
+          const dx = b[0] - a[0], dy = b[1] - a[1], length = dx * dx + dy * dy;
+          if (!length) continue;
+          const k = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length));
+          if (k > 0 && k < 1 && Math.abs(a[0] + k * dx - p[0]) < .35 && Math.abs(a[1] + k * dy - p[1]) < .4) score += 28;
+        }
+      });
+      return score;
+    }
+
+    // The best lists found by moving one box at a time, and by changing two of them, until nothing improves. It counts its
+    // steps, and not the time: the same drawing always has the same answer
+    function search({ start, still, taken }) {
+      const found = new Map(), keyOf = lists => SIDES.map(side => lists[side].join()).join('|'),
+        size = SIDES.reduce((s, side) => s + start[side].length, 0);
+      let steps = Math.ceil(60000 / (size + links.length ** 2 / 4 + 4));
+      const look = lists => {
+          const key = keyOf(lists);
+          if (!found.has(key)) { steps--; found.set(key, { lists, score: guess(lists, taken) }); }
+          return found.get(key);
+        },
+        copy = lists => Object.fromEntries(SIDES.map(side => [side, [...lists[side]]])),
+        hasRoom = (lists, side) => side === 'left' || side === 'right' || lists[side].length + taken[side] < 1;
+      let best = look(start);
+      for (let before = null; before !== best && steps > 0; ) {
+        before = best;
+        const all = SIDES.flatMap(side => best.lists[side].map(id => [id, side])), from = best.lists;
+        for (const [id, side] of all) {
+          if (still.has(id)) continue;
+          for (const to of SIDES) {
+            const less = copy(from);
+            less[side].splice(less[side].indexOf(id), 1);
+            if (!hasRoom(less, to)) continue;
+            for (let i = 0; i <= less[to].length && steps > 0; i++) {
+              const next = copy(less);
+              next[to].splice(i, 0, id);
+              const seen = look(next);
+              if (seen.score < best.score - 1e-6) best = seen;
+            }
+          }
+        }
+        for (let i = 1; i < all.length; i++) for (let j = 0; j < i && steps > 0; j++) {
+          const [[a, from1], [b, from2]] = [all[i], all[j]];
+          if (from1 !== from2 && (still.has(a) || still.has(b))) continue;
+          const next = copy(from), p = next[from1].indexOf(a), q = next[from2].indexOf(b);
+          next[from1][p] = b; next[from2][q] = a;
+          const seen = look(next);
+          if (seen.score < best.score - 1e-6) best = seen;
+        }
+      }
+      // a few of each shape, so that the drawings are not all almost the same
+      const shapes = new Map();
+      return [...found.values()].sort((a, b) => a.score - b.score).filter(({ lists }) => {
+        const shape = SIDES.map(side => lists[side].length).join(), seen = shapes.get(shape) ?? 0;
+        shapes.set(shape, seen + 1);
+        return seen < 2;
+      });
+    }
+
+    // The positions that put the boxes in their lists. from says what the ones above and below hang from
+    function positionsOf(lists, still, from) {
+      const added = [], roots = {},
+        put = (x, side, y, ...ys) => added.push({ x, side, y, ys, own: false, scope: level }),
+        // without a position, a box goes to the side of its arrows
+        stays = (id, side) => still.has(id) || (caller.get(id) ? 'left' : 'right') === side;
+      for (const side of ['left', 'right']) {
+        const middle = (lists[side].length - 1) / 2;
+        roots[side] = lists[side].map((id, i) => i).filter(i => stays(lists[side][i], side)).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
+      }
+      const { left, right } = lists, [above] = lists.above, [below] = lists.below,
+        beside = (x, first) => {
+          const [base, where] = from.split(' '), [side, list] = base === 'right' ? ['left', right] : ['right', left], last = list.length - 1;
+          if (!list.length) return false;
+          // in the row of the one in the middle, the drawing itself finds the place above or below it
+          put(x, side, list[where === 'middle' ? (first ? last >> 1 : last + 1 >> 1) : first ? 0 : last]);
+          return true;
+        };
+      if (above && still.has(above) || below && still.has(below)) return null;
+      if (anchor) {
+        if (above) put(above, 'above', anchor);
+        if (below) put(below, 'below', anchor);
+      } else {
+        if (above && !beside(above, true)) return null;
+        if (below && !beside(below, false)) return null;
+      }
+      for (const side of ['left', 'right']) {
+        const list = lists[side];
+        if (!list.length) continue;
+        let root = roots[side];
+        if (root === undefined) {
+          root = (list.length - 1) >> 1;
+          const other = lists[side === 'left' ? 'right' : 'left'], past = above ?? below;
+          if (anchor) put(list[root], side, anchor);
+          // past the box above or below the middle, in the row of the other side
+          else if (past && other.length) put(list[root], side, other[(other.length - 1) >> 1], past);
+          else return null;
+        }
+        for (let i = root - 1; i >= 0; i--) if (!still.has(list[i])) put(list[i], 'above', list[i + 1]);
+        for (let i = root + 1; i < list.length; i++) if (!still.has(list[i])) put(list[i], 'below', list[i - 1]);
+      }
+      return added.some(q => [q.x, q.y, ...q.ys].some(id => name(id) == null)) ? null : added;
+    }
+
+    // The ways to hang the boxes above and below the middle, and how many drawings each round makes. These are
+    // quick ones, with no arrows, and only the best are then complete: in one with a frame, its title and the outer boxes of each
+    // side take many attempts
+    const ways = anchor ? ['left'] : ['left middle', 'right middle', 'left end', 'right end'],
+      drawings = Math.max(20, Math.round(90 * Math.min(1, 16 / arrows))),
+      complete = Math.max(1, Math.round((!view.alone ? 5 : view.outerEdges.length ? 10 : 30) * Math.min(1, 8 / arrows)));
+    let hints = written, today = draw(hints);
+    const room = new Map(), { edges: drawn, labelBoxes } = today.plain ?? today;
+    drawn.filter(e => e.text.length).forEach((e, i) => {
+      for (const id of [e.a, e.b]) {
+        const [a, b] = room.get(id) ?? [0, 0];
+        room.set(id, [Math.max(a, 2 * labelBoxes[i][2] - 12), Math.max(b, 2 * labelBoxes[i][3] - 6)]);
+      }
+    });
+    const added = [];
+    // Once more from what it found, until nothing improves: a second click then has nothing to do
+    for (let round = 0; round < 4; round++) {
+      const ready = around(hints, today);
+      if (SIDES.every(side => ready.start[side].every(id => ready.still.has(id)))) break;
+      const faults = faultsAround(today), { score: now, off: was } = scoreOf(today, drawnArrows(today)),
+        kept = hints.filter(q => holds(today, q)), tried = new Set(), candidates = [];
+      let best = null;
+      for (const { lists } of search(ready)) {
+        if (tried.size >= drawings) break;
+        for (const from of ways) {
+          const next = positionsOf(lists, ready.still, from), key = next && JSON.stringify(next);
+          if (!next?.length || tried.has(key) || tried.size >= drawings) continue;
+          tried.add(key);
+          const all = [...hints, ...next];
+          if (hasLoop([...model.hints.filter(q => q.scope === level), ...all])) continue;
+          const scene = draw(all, true);
+          candidates.push({ next, all, ...scoreOf(scene, straightArrows(scene, room)) });
+        }
+      }
+      candidates.sort((a, b) => a.score - b.score);
+      for (const { next, all } of candidates.slice(0, complete)) {
+        const scene = draw(all), { score, off } = scoreOf(scene, drawnArrows(scene));
+        // never with the middle away from the center, unless it already was
+        if (score >= (best?.score ?? now - GAIN) || off > Math.max(was, AWAY)) continue;
+        if (![...kept, ...next].every(q => holds(scene, q))) continue;
+        if (faultsAround(scene).some((v, i) => v > faults[i])) continue;
+        best = { score, scene, next, all };
+      }
+      if (!best) break;
+      added.push(...best.next);
+      [hints, today] = [best.all, best.scene];
+    }
+    return added.length ? withLines(added.map(({ x, side, y, ys }) => `${name(x)} ${Arc23.SIDE_KEYWORDS[side]} ${[y, ...ys].map(name).join(', ')}`)) : null;
+  }
+
+  // The new text, null when nothing is better, or false when there are too many arrows and it did not try.
+  // vertical and curved are how the level is drawn on the screen. They only count with fewer than two boxes inside: the other
+  // levels are arranged from left to right, and turned by who asks
+  function organizeLevel(model, level, style, withLines, look = {}) {
+    const view = Arc23.buildView(model, level);
+    if (view.nodes.filter(n => !n.ext).length < 2) return organizeAround(model, level, style, withLines, look, view);
+    const g = graph(model, level, view);
+    if (!g || (g.inside.filter(i => !g.manual.has(i)).length < 2 && g.outside.every(i => g.manual.has(i)))) return null;
     const seen = new Set(), limit = g.edges.length + g.nodes.length > 24 ? 1 : 3;
     // Routing the arrows of a large drawing only to compare takes a good part of the time. With domains, the blocks are much
     // smaller than what the automatic layout draws, and the size is enough to tell
