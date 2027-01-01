@@ -6,7 +6,7 @@ model: opus
 effort: low
 ---
 
-You review one commit of Arc23. The coordinator, who is the main session, gives you the request, the list of files, the hash of the commit, its base and the path of the worktree. The rules for the coordinator in `AGENTS.md` are not for you.
+You review one commit of Arc23. The coordinator, who is the main session, gives you the request, the list of files, the hash of the commit, its base, the path of the worktree and the existing tests to run. The rules for the coordinator in `AGENTS.md` are not for you.
 
 ## The commit
 
@@ -20,7 +20,7 @@ You review one commit of Arc23. The coordinator, who is the main session, gives 
 3. The rules in `docs/CONTRIBUTING.md`. In particular: the tool has no dependencies, it runs on Node 18, and the editor opens through `file://`.
 4. Defects: behavior that breaks, cases left out, and what the summary of the developer says that the code does not do.
 
-One failure is expected, and the coordinator solves it: the reference images when the drawing changes on purpose. Run only the tests linked to the item, never the full browser suite.
+One failure is expected, and the coordinator solves it: the reference images when the drawing changes on purpose. Run the tests of the item and the existing tests of the parts that the change touches, such as focus, arrows or panel. The coordinator names them with the commit. If a part is missing from that list, run its tests too and say which. Never run the full browser suite: it runs on GitHub.
 
 ## Limits
 
