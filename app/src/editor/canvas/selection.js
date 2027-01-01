@@ -30,6 +30,11 @@
     state.selection?.type === 'arrow'
       ? state.scene.edges.find(e => e.rels.some(r => r.line === state.selection.line))
       : null;
+  // the same, also when it goes to the whole level, which does not draw it because it would repeat another one: for what
+  // needs its ends and its connections, and not its place on the screen
+  const arrowInPanel = () =>
+    selectedArrow() ??
+    (state.selection?.type === 'arrow' ? state.scene.repeated?.find(e => e.rels.some(r => r.line === state.selection.line)) : null);
 
   // the origin of a connection that was last drawn: a new one, or a selection, ends the mark of the search
   let drawnLink = null,
@@ -151,7 +156,7 @@
   // the box that was in the panel: of several, the last one chosen; of an arrow, the box whose list of connections opened
   // the panel, or its source, or its other end when it leaves from the whole system
   const boxInPanel = () => {
-    const arrow = selectedArrow();
+    const arrow = arrowInPanel();
     return (arrow ? [state.panelFromKeyboard, arrow.a, arrow.b] : selectedIds().toReversed()).find(sceneBox);
   };
 
@@ -223,6 +228,8 @@
         near.add(g.dataset.b);
       }
     });
+    // the ones that the level does not repeat count too
+    if (id) for (const { a, b } of state.scene.repeated ?? []) if (a === id || b === id) near.add(a).add(b);
     // an arrow that stops at the frame is linked to the whole open box, with all that is inside it
     const inside = state.level && near.has(state.level) ? state.level + '.' : null,
       isNear = other => near.has(other) || (inside && other.startsWith(inside));
@@ -531,6 +538,7 @@
     selectedIds,
     selectIds,
     selectedArrow,
+    arrowInPanel,
     drawOverlay,
     followPanel,
     clearSelection,

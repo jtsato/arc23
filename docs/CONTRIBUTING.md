@@ -35,7 +35,7 @@ The test of a thing is in the file with the name of its folder in `src/`. When a
 | `dsl` | Reading a model: its words, its errors, and the names of the boxes in their blocks |
 | `domains` | The domains: the line in the text, the outlines, the exports, the drags and the names |
 | `dsl-edit-model`, `dsl-metadata`, `dsl-format` | Moving, copying and pasting in the text; metadata; and tidying the text |
-| `layout`, `layout-arrows`, `layout-joined`, `layout-frame`, `layout-landscape`, `layout-sides`, `layout-outer-arrows` | The place of the boxes, the paths of the arrows, the connections joined in one arrow, the frame with its title, the frame of the company, the outer boxes of one side, and the arrows between outer boxes |
+| `layout`, `layout-arrows`, `layout-joined`, `layout-repeated`, `layout-frame`, `layout-landscape`, `layout-sides`, `layout-outer-arrows` | The place of the boxes, the paths of the arrows, the connections joined in one arrow, the arrow to the whole of a level that repeats one in detail, the frame with its title, the frame of the company, the outer boxes of one side, and the arrows between outer boxes |
 | `layout-changes` | What changed between two texts, and the level where undo and redo show it |
 | `notations`, `notations-c4`, `notations-sketch` | What holds for every style, with `colors.js` and a new style; and each style, with its legend |
 | `clouds`, `clouds-equivalences` | The types of each cloud and a new cloud; and Change cloud, with `clouds.js` |

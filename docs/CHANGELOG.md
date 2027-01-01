@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 110
+
+- Inside a system or container, the general arrow of a neighbor is no longer drawn when that neighbor already has an arrow, in the same direction, with an element inside. The connection stays in the code and in the level above
+
 ## 109
 
 - **Undo** and **Redo** take the screen to what they change: the level where it happened, with the element in sight. If it already shows, the screen does not move

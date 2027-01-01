@@ -4,21 +4,21 @@ const test = require('node:test'),
 
 test('a connection to the whole system shows in the image, with the arrow outside the frame', () => {
   const b =
-      's = system "S" {\n  a = web "A"\n}\nx = ai "Model X"\nu = person "U"\ns -> x "Asks"\nu -> s.a "Uses"\nu -> s "Knows"',
+      's = system "S" {\n  a = web "A"\n}\nx = ai "Model X"\nu = person "U"\ns -> x "Asks"\nu -> s.a "Uses"\ns -> u "Warns"',
     M = Arc23.parse(b);
   for (const style of Arc23.STYLES)
     for (const direction of ['horizontal', 'vertical']) {
       const S = Arc23.compose(M, 's', 1200, 750, direction, style),
         [x0, y0, x1, y1] = S.frame;
       assert.deepEqual(S.nodes.map(n => n.id).sort(), ['s.a', 'u', 'x']);
-      assert.deepEqual(S.edges.map(e => `${e.a}>${e.b}`).sort(), ['s>x', 'u>s', 'u>s.a']);
+      assert.deepEqual(S.edges.map(e => `${e.a}>${e.b}`).sort(), ['s>u', 's>x', 'u>s.a']);
       for (const e of S.edges.filter(e => e.a === 's' || e.b === 's'))
         assert.ok(
           e.pts.every(([x, y]) => x < x0 || x > x1 || y < y0 || y > y1),
           `${e.a} > ${e.b} outside the frame`,
         );
       const v = Arc23.renderSvg(M, 's', direction, style);
-      assert.ok(v.includes('Model X') && v.includes('Asks') && v.includes('Knows'));
+      assert.ok(v.includes('Model X') && v.includes('Asks') && v.includes('Warns'));
     }
   assert.deepEqual(
     Arc23.compose(M, 's').wholeOnly.map(p => [p.id, p.rels.length]),

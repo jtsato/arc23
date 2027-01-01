@@ -206,7 +206,7 @@ test('the legend of C4 Classic changes nothing in the copy to draw.io, which kee
       ),
       {
         empty: '5533e9bb8ee05c393c03c7f12622296e02d04e387b3ca0352e1ccf0cd06e56f8',
-        loose: '7e79d3398f3d3849c365f6f08b536821005d83653b42f6edd2e0edce8bf9f1fc',
+        loose: '811b1bc2f0e5ec1a112e2411ac40e15401829ad4a9f10d52a12ccae0648eb901',
         levels: 'cb6684f5886b3b9b4d2138d2e9ac075d765a87d5d78031ad41aebcae1b9a978e',
       },
       theme,

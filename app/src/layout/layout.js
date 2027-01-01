@@ -105,10 +105,34 @@
       // for the copies, which keep their texts off the title
       scene.titleBox = [x - w, y - h, x + w, y + h];
     }
+    if (scene.edges && view.repeated?.size) hideRepeated(scene, view);
     if (scene.edges && view.outerEdges?.length) routeOuterArrows(scene, view);
     // where the first box would be: what the style draws is only the frame around it
     if (view.empty) scene.vacant = scene.nodes.splice(scene.nodes.findIndex(n => !n.ext), 1)[0];
     return scene;
+  }
+
+  // Takes away the arrows to the whole of the level that repeat one to something inside. Everything else stays where it is,
+  // and only the room of what was alone at the edge of the drawing goes
+  function hideRepeated(scene, { repeated }) {
+    const isShown = e => !e.whole || !repeated.has(e.a + '>' + e.b),
+      written = scene.edges.filter(e => e.text.length);
+    scene.labelBoxes = scene.labelBoxes.filter((_, i) => isShown(written[i]));
+    // who asks what a box is connected to needs them too
+    scene.repeated = scene.edges.filter(e => !isShown(e));
+    scene.edges = scene.edges.filter(isShown);
+    const { nodes, edges, labelBoxes, frame, titleBox } = scene,
+      // the direction of the level is still the one that it had with them
+      [x, y, w, h] = (scene.boxBounds = scene.bounds),
+      b = boundsOf([
+        ...nodes.map(n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT]),
+        ...edges.flatMap(e => e.pts.map(([x, y]) => [x, y, x, y])),
+        ...labelBoxes.map(([x, y, w, h]) => [x - w, y - h, x + w, y + h]),
+        frame,
+        ...(titleBox ? [titleBox] : []),
+      ]),
+      [left, top, right, bottom] = [Math.max(x, b[0] - 20), Math.max(y, b[1] - 20), Math.min(x + w, b[2] + 20), Math.min(y + h, b[3] + 20)];
+    scene.bounds = [left, top, right - left, bottom - top];
   }
 
   function arrange(view, horizontal) {

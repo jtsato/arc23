@@ -28,6 +28,8 @@
   function viewOf(model, level, style) {
     const view = buildView(model, level);
     view.level = level;
+    // layout() places everything with all of them, and then takes away the repeated ones
+    view.wholeEdges = view.allWhole;
     view.style = styleOf(style);
     // The frame with nothing inside is the one around a single box, which layout() takes away at the end: the first box
     // that the person adds goes there, and the frame stays as it is. No element can have its id: the parser refuses a name

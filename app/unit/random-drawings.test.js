@@ -145,6 +145,26 @@ function connectionsOf(model, level) {
   );
 }
 
+// Of those, the ones to the whole of the level that the drawing would only repeat, as decision 17 says: the same outer element
+// has another one, in the same direction, with something inside
+function repeatedIn(model, level) {
+  if (!level) return [];
+  const inside = id => id.startsWith(level + '.'),
+    // the element of the drawing that stands for one outside: the first part of its name that is not of the open one
+    around = id => {
+      const own = level.split('.'),
+        parts = id.split('.'),
+        k = parts.findIndex((p, i) => p !== own[i]);
+      return k < 0 ? null : parts.slice(0, k + 1).join('.');
+    },
+    has = is => model.rels.some(is);
+  return model.rels.filter(r =>
+    r.a === level && !inside(r.b) && around(r.b)
+      ? has(q => inside(q.a) && !inside(q.b) && around(q.b) === around(r.b))
+      : r.b === level && !inside(r.a) && around(r.a) && has(q => inside(q.b) && !inside(q.a) && around(q.a) === around(r.a)),
+  );
+}
+
 const unspaced = text => text.replace(/\s/g, '');
 
 // The connections between two elements around the open one, both on the level for another reason: two people or systems
@@ -214,7 +234,9 @@ function faultsOf(scene, model, level) {
   for (const n of model.nodes.values())
     if (parent(n.id) === level && !nodes.some(q => q.id === n.id)) wrong('element left out with no message', n.id);
   const drawn = new Set(edges.flatMap(e => e.rels.map(r => r.line))),
-    missing = connectionsOf(model, level).filter(r => !drawn.has(r.line));
+    repeated = repeatedIn(model, level),
+    missing = connectionsOf(model, level).filter(r => !drawn.has(r.line) && !repeated.includes(r));
+  for (const r of repeated) if (drawn.has(r.line)) wrong('arrow to the whole level repeated', nameOf(r));
   if (missing.length !== scene.lost) wrong('connection left out with no message', `${missing.map(nameOf).join(', ')}, and the message says ${scene.lost}`);
   for (const r of outerConnectionsOf(model, level, nodes)) if (!drawn.has(r.line)) wrong('connection between outer elements left out', nameOf(r));
   const domainsOf = list => list.map(d => `${d.name}: ${[...d.ids].sort().join(', ')}`).sort().join('; ');
@@ -227,7 +249,7 @@ const NEVER = [
   'stranger in a domain', 'element over the title of the frame', 'title of the frame cut', 'element left out with no message',
   'connection left out with no message', 'words left out with no message',
   'frame or its title left out', 'joined connections with no number', 'connection between outer elements left out', 'domain left out',
-  'open level drawn as an element', 'error',
+  'open level drawn as an element', 'arrow to the whole level repeated', 'error',
 ];
 
 // Old defects, one by one, as seed, style, direction, level and what it is: none may come, and the ones that are fixed leave the list
@@ -251,9 +273,7 @@ const KNOWN = [
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n3.n9.n12 > n2',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n0 > n3.n9.n12',
   '185 c4-classic horizontal curved, n7, text over an element: n7 > n14 over n14',
-  '220 c4-classic vertical curved, n12, text over an element: n1 > n20 over n1',
   '227 c4 vertical, n17, text over the title of the frame: n17.n18 > n0',
-  '234 c4-classic horizontal, n15.n23, text over an element: n15.n23 > n0 over n0',
   '241 sketch horizontal, n2, arrow over the title of the frame: n2.n4 > n7',
 ];
 
@@ -261,12 +281,12 @@ const KNOWN = [
 // smaller is written here
 const COUNTED = {
   'text cut by the frame': {
-    5: 1, 6: 2, 8: 3, 9: 2, 12: 1, 18: 2, 19: 1, 21: 1, 24: 1, 26: 1, 27: 3, 28: 4, 29: 2, 33: 1, 38: 2, 45: 1, 46: 3, 48: 3,
-    50: 3, 53: 1, 56: 1, 57: 1, 59: 4, 60: 1, 63: 1, 65: 3, 69: 2, 70: 1, 76: 1, 79: 2, 80: 2, 86: 1, 87: 2, 88: 2, 89: 2, 91: 3,
+    5: 1, 6: 2, 8: 3, 9: 2, 12: 1, 18: 2, 19: 1, 21: 1, 24: 1, 26: 1, 27: 3, 28: 4, 29: 2, 33: 1, 38: 1, 45: 1, 46: 3, 48: 3,
+    50: 3, 53: 1, 56: 1, 57: 1, 59: 4, 60: 1, 63: 1, 65: 3, 69: 2, 70: 1, 76: 1, 79: 2, 80: 2, 86: 1, 87: 2, 88: 2, 89: 2, 91: 2,
     92: 1, 93: 3, 96: 1, 99: 1, 100: 3, 106: 2, 108: 1, 109: 2, 110: 1, 113: 4, 116: 1, 117: 3, 119: 3, 120: 1, 127: 1, 128: 2,
     130: 1, 133: 1, 136: 1, 138: 1, 139: 4, 140: 2, 141: 2, 146: 3, 148: 1, 150: 1, 153: 1, 155: 1, 156: 5, 163: 1, 166: 1, 167: 6,
     168: 1, 169: 1, 170: 2, 171: 1, 173: 2, 176: 7, 178: 1, 179: 2, 180: 2, 183: 1, 185: 3, 193: 1, 196: 2, 197: 1, 198: 1, 199: 1,
-    200: 6, 206: 1, 208: 2, 211: 1, 217: 1, 220: 1, 227: 3, 228: 1, 231: 2, 233: 1, 234: 1, 236: 1, 237: 1, 242: 1, 244: 1, 249: 1,
+    200: 6, 206: 1, 208: 2, 211: 1, 217: 1, 220: 1, 227: 3, 228: 1, 231: 2, 233: 1, 236: 1, 237: 1, 242: 1, 244: 1, 249: 1,
     253: 2, 256: 3, 258: 1, 259: 1, 261: 1, 262: 1, 271: 5, 274: 1, 276: 2, 278: 1, 288: 1, 295: 2, 296: 1, 298: 1, 300: 1,
   },
   // the same in the levels with nothing inside, which have a frame since version 107. A system with a single element has them too
@@ -371,6 +391,7 @@ test('the random drawings have all that a drawing may have', () => {
   has('a system with nothing inside', model => emptyLevelsOf(model).some(id => model.nodes.get(id).kind === 'system'));
   has('a container with nothing inside', model => emptyLevelsOf(model).some(id => id.includes('.')));
   has('a connection with no text', model => model.rels.some(r => !r.label && !r.tech));
+  has('a connection to the whole level that repeats one to something inside', model => Arc23.levelsOf(model).some(level => repeatedIn(model, level).length));
   has('a connection with its own part', model => model.rels.some(r => r.a.startsWith(r.b + '.') || r.b.startsWith(r.a + '.')));
 });
 

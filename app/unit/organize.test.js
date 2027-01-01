@@ -286,6 +286,16 @@ test('around a level with more than 30 arrows, Auto-arrange does not try, and sa
   assert.deepEqual(click(30, 1), [['msg.organized'], false]);
   // it counts the arrows that the person sees: 60 connections in 30 arrows are not too many
   assert.deepEqual(click(30, 2), [['msg.organized'], false]);
+  // and also the ones to the whole level that it does not repeat, which take as long: two connections of each neighbor, one arrow
+  const detailed = n => `s = system "S" {\n  a = service "A"\n}\n${Array.from({ length: n }, (_, i) => `x${i} = system "Neighbor ${i}"\ns -> x${i} "Reads"\ns.a -> x${i} "Writes"`).join('\n')}\n`,
+    said = n => {
+      const messages = [];
+      around.organize(detailed(n), 's', { direction: 'vertical', messages });
+      return messages;
+    };
+  assert.equal(Arc23.compose(Arc23.parse(detailed(16)), 's').edges.length, 16);
+  assert.notDeepEqual(said(15), ['msg.tooManyToArrange']);
+  assert.deepEqual(said(16), ['msg.tooManyToArrange']);
   assert.equal(TEXTS.en['msg.tooManyToArrange'], 'This level has too many connections to arrange.');
   assert.equal(TEXTS.pt['msg.tooManyToArrange'], 'Este nível tem conexões demais para organizar.');
 });

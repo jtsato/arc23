@@ -101,8 +101,8 @@ One decision per item: the context, what was decided and what it brings. When a 
 ## 17. Linking to the whole system is a valid choice
 
 **Context:** often the person only wants to say that one system uses the other, without saying which part of it.
-**Decision:** the outer box shows as usual, with the arrow at the border of the frame, in the editor and in the images. Nothing asks for details.
-**Consequence:** the image shows the same as the editor.
+**Decision:** the outer box shows as usual, with the arrow at the border of the frame, in the editor and in the images. Nothing asks for details. When the same outer box already has an arrow with something inside, in the same direction, the one to the whole is not drawn in that level: whoever draws the general view first and the details later writes the relation twice, and there it would only be repeated. It is still in the text and in the level above. Taking away the last one in detail brings it back.
+**Consequence:** the image shows the same as the editor. Nothing moves when such an arrow goes or comes back: the level is placed with it, and it is taken away at the end. So the room that it had stays, and only an arrow between two outer boxes, which takes what is free, may go another way. It is no connection that the level cannot show, and no message counts it. To edit it, the person goes to the level above or to the text.
 
 ## 18. The editor opens with Select, and with the hand on touch
 

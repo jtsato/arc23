@@ -381,7 +381,8 @@
       reach[reach.length - 1] = boundsOf([reach.at(-1), texts.at(-1)]);
     }
     // the direction of the level is still the one that its boxes ask for
-    const [x, y, width, height] = (scene.boxBounds = scene.bounds),
+    scene.boxBounds ??= scene.bounds;
+    const [x, y, width, height] = scene.bounds,
       [x0, y0, x1, y1] = boundsOf([[x, y, x + width, y + height], ...reach.map(r => wider(r, 20))]);
     scene.bounds = [x0, y0, x1 - x0, y1 - y0];
   }

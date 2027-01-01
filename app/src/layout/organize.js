@@ -719,6 +719,8 @@
       // also by something that the level does not show: a box takes one position, and that line stays
       spoken = new Set(model.hints.filter(h => h.scope === level).map(h => h.x)),
       links = [...view.apart.edges, ...view.outerEdges].filter(e => e.a !== e.b),
+      // every connection, also the ones to the whole level that it does not repeat: the drawing is made with them, so they take
+      // time and choose the side of each neighbor. What is read or measured, below, has only the arrows that are drawn
       arrows = links.length + view.apart.wholeEdges.length,
       caller = new Map(outer.map(n => {
         const all = [...view.apart.edges, ...view.apart.wholeEdges];
@@ -752,8 +754,8 @@
     if (!outer.length) return null;
 
     // Each complete drawing of so many arrows may take more than 100 ms, and it needs at least two. Connections joined in one
-    // arrow count once: they take almost no time
-    if (view.edges.length + view.wholeEdges.length + view.outerEdges.length > MOST_ARROWS) return false;
+    // arrow count once: they take almost no time. The ones that the level does not repeat count too: the drawing is made with them
+    if (view.edges.length + view.allWhole.length + view.outerEdges.length > MOST_ARROWS) return false;
 
     // whether a position leads back to its own box, which the language does not accept
     function hasLoop(hints) {

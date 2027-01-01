@@ -71,6 +71,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `domain-names` | Creating, naming, renaming, selecting and deleting a domain on the screen, with the mouse, the keyboard and touch, each with one undo |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system, and arrows between two elements outside the frame |
 | `joined-arrows` | One arrow for the connections from inside a box, and its panel |
+| `repeated-arrows` | Inside a level, the arrow to the whole of it that does not repeat one in detail: when it goes and comes back, where it is edited, and the copies |
 | `box-names` | A new box whose title would take the name of another |
 | `center` | The drawing in the middle after each change, Clear positions and what it says, and the zoom menu |
 | `organize` | Auto-arrange, also around a level with fewer than two elements inside, its messages, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |

@@ -406,7 +406,7 @@ function scopeEditor(text, model, level = 's') {
   const source = { value: text }, notices = [], state = { model, level, scene: { nodes: [], edges: [], horizontal: true }, selection: null };
   const editor = {
     state, source, toast: (type, f) => notices.push(f()), smoothly: f => f(),
-    selectedArrow: () => state.model.rels.find(r => r.line === state.selection?.line),
+    arrowInPanel: () => state.model.rels.find(r => r.line === state.selection?.line),
     sceneBox: id => ({ id, title: id, ext: false }), drawOverlay() {}, update() {}, canEdit: () => true,
     sourceLines: () => source.value.split('\n'), writeLines: lines => { source.value = lines.join('\n'); },
     trailingComment: l => l.includes('//') ? l.slice(l.indexOf('//')) : '',

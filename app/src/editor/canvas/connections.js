@@ -7,7 +7,7 @@
     source,
     toast,
     smoothly,
-    selectedArrow,
+    arrowInPanel,
     sceneBox,
     drawOverlay,
     update,
@@ -82,7 +82,7 @@
   // moves one end of the chosen arrow; the sentence, the protocol and the other end stay
   // why the end cannot go there, with the type of the message, or null
   const endProblem = (end, id) => {
-    const arrow = selectedArrow(),
+    const arrow = arrowInPanel(),
       box = sceneBox(id);
     if (!arrow || !box) return null;
     const other = sceneBox(end === 'a' ? arrow.b : arrow.a);
@@ -97,7 +97,7 @@
   };
 
   function moveEnd(end, id) {
-    const e = selectedArrow();
+    const e = arrowInPanel();
     if (!e || (end === 'a' ? e.a : e.b) === id) return drawOverlay();
     const problem = endProblem(end, id);
     if (problem) {

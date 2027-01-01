@@ -114,6 +114,9 @@
     const nodes = new Map(),
       edges = new Map(),
       whole = [];
+    // the outer boxes with an arrow to something inside, and the ones with an arrow from it, each as the ends of the arrow
+    // between them and the whole of the level, which would only repeat it
+    const detailed = new Set();
     let lost = 0;
     const { isLoose, shows } = outsideOf(model, level),
       looseLinks = [],
@@ -144,6 +147,8 @@
         continue;
       }
       for (const x of [a, b]) if (!nodes.has(x[0])) nodes.set(x[0], { ...model.nodes.get(x[0]), ext: 1 });
+      if (a[1]) detailed.add(a[0] + '>' + level);
+      if (b[1]) detailed.add(level + '>' + b[0]);
       add(r, a, b, edges);
     }
     // linked to the whole block: the arrow stops at the border of the frame. wholeOnly has the boxes with no link to an inner one
@@ -179,6 +184,9 @@
     if (landscape) markOutside([...nodes.values()], visible);
     const found = [...nodes.values()],
       toWhole = arrowsOf(wholeEdges),
+      // Not in the drawing, and not lost either: the level above shows them. The boxes are placed with them, so that they
+      // move none (layout.js)
+      repeated = new Set(toWhole.map(e => e.a + '>' + e.b).filter(key => detailed.has(key))),
       outer = arrowsOf(outerEdges),
       apart = { edges: apartOf(edges), wholeEdges: apartOf(wholeEdges) };
     // Nothing inside. A component takes nothing (decision 5): the box itself is in the middle, as it is from outside, and
@@ -190,12 +198,26 @@
         nodes: [{ ...model.nodes.get(level), ext: 0 }, ...found],
         edges: [...toWhole, ...visible],
         wholeEdges: [],
+        allWhole: [],
+        repeated,
         outerEdges: outer,
         apart: { edges: [...apart.wholeEdges, ...apart.edges], wholeEdges: [] },
         lost,
         wholeOnly: [],
       };
-    return { empty, landscape, nodes: found, edges: visible, wholeEdges: toWhole, outerEdges: outer, apart, lost, wholeOnly: [...wholeOnly.values()] };
+    return {
+      empty,
+      landscape,
+      nodes: found,
+      edges: visible,
+      wholeEdges: toWhole.filter(e => !repeated.has(e.a + '>' + e.b)),
+      allWhole: toWhole,
+      repeated,
+      outerEdges: outer,
+      apart,
+      lost,
+      wholeOnly: [...wholeOnly.values()],
+    };
   }
 
   // Opposite directions share the available space on the same two boxes.

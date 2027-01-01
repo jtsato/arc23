@@ -53,17 +53,16 @@ test('inside a level, the connections of each part stay, and the ones from insid
   const text = two + 's.a -> t.x.k "One"\ns.a -> t.y "Two"\ns.b -> t "Three"\ns -> t.x "Four"\ns -> t.y "Five"';
   // in a landscape, where the frame is the company
   assert.deepEqual(arrows(text), [['s->t', 'One +4', '', '13,14,15,16,17']]);
-  // two go to the frame of the open system; b goes to the very box that shows
+  // b goes to the very box that shows. Two go from the frame of the open system: with an arrow from inside to T, they are not here
   assert.deepEqual(arrows(text, 's'), [
     ['s.a->t', 'One +1', '', '13,14'],
     ['s.b->t', 'Three', '', '15'],
-    ['s->t', 'Four +1', '', '16,17'],
   ]);
-  // from the frame of T, what is written to the whole of it
+  assert.deepEqual(arrows(text.replace(/s\.[ab] -> .*\n/g, ''), 's'), [['s->t', 'Four +1', '', '13,14']]);
+  // the same for what is written to the whole of T
   assert.deepEqual(arrows(text, 't'), [
     ['s->t.x', 'Four', '', '16,13'],
     ['s->t.y', 'Five', '', '17,14'],
-    ['s->t', 'Three', '', '15'],
   ]);
 });
 
@@ -178,11 +177,12 @@ test('no level has two arrows from inside for the same two boxes, nor loses a co
     texts = folders.flatMap(d => fs.readdirSync(d).filter(f => f.endsWith('.arc')).map(f => fs.readFileSync(path.join(d, f), 'utf8'))),
     next = pick(88);
   for (let i = 0; i < 300; i++) texts.push(randomModel(next));
-  let joined = 0;
+  let joined = 0,
+    hidden = 0;
   for (const text of texts) {
     const model = Arc23.parse(text);
     for (const level of Arc23.levelsOf(model)) {
-      const { edges, wholeEdges, apart } = Arc23.buildView(model, level),
+      const { edges, wholeEdges, apart, repeated } = Arc23.buildView(model, level),
         shown = [...edges, ...wholeEdges],
         linesOf = list => list.flatMap(e => e.rels.map(r => `${e.a}>${e.b} ${r.line}`)).sort(),
         pairs = new Map();
@@ -197,10 +197,14 @@ test('no level has two arrows from inside for the same two boxes, nor loses a co
         assert.ok(list.length === 1 || list.every(e => isWritten(e.rels[0])), `${key} in ${level || 'overview'}\n${text}`);
         assert.equal(list.length, Math.max(1, list.flatMap(e => e.rels).filter(isWritten).length), key);
       }
-      // the same connections as one by one, each in one arrow
-      assert.deepEqual(linesOf(shown), linesOf([...apart.edges, ...apart.wholeEdges]));
+      // the same connections as one by one, each in one arrow. The ones to the whole level that repeat another are not there
+      const isRepeated = e => repeated.has(e.a + '>' + e.b);
+      hidden += repeated.size;
+      assert.ok(!wholeEdges.some(isRepeated));
+      assert.deepEqual(linesOf(shown), linesOf([...apart.edges, ...apart.wholeEdges.filter(e => !isRepeated(e))]));
       assert.equal(new Set(linesOf(shown)).size, linesOf(shown).length);
     }
   }
   assert.ok(joined > 200, `${joined} joined arrows`);
+  assert.ok(hidden > 50, `${hidden} arrows not repeated`);
 });
