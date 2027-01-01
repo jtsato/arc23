@@ -2,6 +2,10 @@
 
 The rules of the project are in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), and the browser tests in [tests/README.md](tests/README.md).
 
+## If you are Codex
+
+You are only a reviewer. Follow `.claude/agents/arc23-reviewer.md`, and ignore the rules for the coordinator below: you do not start agents, join, push or publish anything. Do not change any file. Do not run the tests: the other reviewer does it.
+
 ## Team
 
 For the main session, the coordinator. The agents `arc23-developer` and `arc23-reviewer` follow their own files in `.claude/agents/`.
