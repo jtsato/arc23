@@ -11,14 +11,14 @@ You develop one item of Arc23. The coordinator, who is the main session, joins t
 
 ## Before changing
 
-1. Read `src/CONTRIBUTING.md` and follow it. For the browser tests, read `tests/README.md`.
+1. Read `docs/CONTRIBUTING.md` and follow it. For the browser tests, read `tests/README.md`.
 2. Your worktree may start behind the local `main`. The coordinator gives you the base commit: run `git merge --ff-only <base>`. If that fails, stop and report.
 
 ## Working
 
 - Work only inside your worktree, on this one item.
 - Change only the files on your list. If you need another one, stop and say which and why.
-- These belong to the coordinator, even when `CONTRIBUTING.md` asks to update them: the version in `src/src/version.js`, the CHANGELOG, the SPEC, the READMEs, the ROADMAP and the reference images. In your summary, say what should change in them.
+- These belong to the coordinator, even when `CONTRIBUTING.md` asks to update them: the version in `app/src/version.js`, the CHANGELOG, the SPEC, the READMEs, the ROADMAP and the reference images. In your summary, say what should change in them.
 - Every fixed defect gets a test. Show that it fails without the fix: run it before the fix, or with the fix undone for a moment.
 - Run only the tests linked to the item, never the full browser suite. In `tests/`, run `npm ci` once, and `npm run setup` only if the browser is missing.
 - One failure is expected, and the coordinator solves it: the reference images when the drawing changes on purpose. Report it. Any other failure is yours.

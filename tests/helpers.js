@@ -8,11 +8,13 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // where the tool is; by default, the folder next to this one
-// (src in this repository, arc23 where someone copied it)
+// (app in this repository, arc23 where someone copied it)
 export const TOOL = path.resolve(
   here,
-  process.env.ARC23 || (fs.existsSync(path.join(here, '../src/cli.js')) ? '../src' : '../arc23'),
+  process.env.ARC23 || (fs.existsSync(path.join(here, '../app/cli.js')) ? '../app' : '../arc23'),
 );
+// the examples are beside the tool
+export const EXAMPLES = path.join(TOOL, '../examples');
 export const STYLES = ['sketch', 'c4'];
 export const DIRECTIONS = ['horizontal', 'vertical'];
 export const MODELS = fs

@@ -2,11 +2,11 @@
 
 End-to-end tests, in a real browser. Arc23 does not know this folder and works the same without it. The dependency, Playwright, is only here.
 
-The rules for a change are in [CONTRIBUTING.md](../src/CONTRIBUTING.md).
+The rules for a change are in [CONTRIBUTING.md](../docs/CONTRIBUTING.md).
 
 ## Running
 
-Keep this folder next to the one of the tool, which is `src` in this repository:
+Keep this folder next to the one of the tool, which is `app` in this repository, and to `examples`, whose models some tests open:
 
 ```
 npm ci
@@ -38,11 +38,11 @@ npx playwright test --project=firefox --project=webkit     # only the tagged tes
 
 ## In the pipeline of the repository
 
-`node --test`, inside `src/`, runs every test file of the core in a job of its own. The browser tests run in Chromium in four machines, and Firefox and WebKit each in one more. The last job joins them all in one report, the file `report` of the run. A push to `main` does not repeat the tests that the same commit passed in its pull request.
+`node --test`, inside `app/`, runs every test file of the core in a job of its own. The browser tests run in Chromium in four machines, and Firefox and WebKit each in one more. The last job joins them all in one report, the file `report` of the run. A push to `main` does not repeat the tests that the same commit passed in its pull request.
 
 ## What is tested
 
-Each folder of `tests/` follows a folder of the code, in `src/src/`, or a part of the screen, which is in `editor/` there. `interface` is what is beside its folders, and `tool` is what belongs to none.
+Each folder of `browser/` follows a folder of the code, in `app/src/`, or a part of the screen, which is in `editor/` there. `interface` is what is beside its folders, and `tool` is what belongs to none.
 
 ### `code/`
 
@@ -243,7 +243,7 @@ The reference image test will fail. Run `npm run reference` and review the diffe
 
 ## Pipelines
 
-The pipeline of this repository is in `.github/workflows/`, in four files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the examples again, and `deploy-static-site.yml` builds the site and publishes it in GitHub Pages, if Pages is on. After that, it calls `smoke-test.yml`, which opens the published site. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`. None of them has run in a real repository.
+The pipeline of this repository is in `.github/workflows/`, in four files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the two images of the README again, and `deploy-static-site.yml` builds the site and publishes it in GitHub Pages, if Pages is on. After that, it calls `smoke-test.yml`, which opens the published site. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`, with `examples` beside them. None of them has run in a real repository.
 
 ### The site
 

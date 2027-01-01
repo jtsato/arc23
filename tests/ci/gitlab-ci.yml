@@ -1,6 +1,7 @@
 # Include it in the .gitlab-ci.yml at the root:
 #   include:
 #     - local: arc23-tests/ci/gitlab-ci.yml
+# The folder examples of Arc23 goes beside arc23 and arc23-tests.
 # To block merges, turn on "Pipelines must succeed" in the merge request settings.
 arc23:tests:
   stage: test
@@ -18,6 +19,6 @@ arc23:tests:
     expire_in: 1 week
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes: [arc23/**/*, arc23-tests/**/*]
+      changes: [arc23/**/*, arc23-tests/**/*, examples/**/*]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: [arc23/**/*, arc23-tests/**/*]
+      changes: [arc23/**/*, arc23-tests/**/*, examples/**/*]

@@ -1,12 +1,13 @@
 # Copy to .github/workflows/arc23-tests.yml
+# The folder examples of Arc23 goes beside arc23 and arc23-tests.
 # To block merges, mark "tests" as required in the rules of the main branch.
 name: Arc23 tests
 on:
   pull_request:
-    paths: ['arc23/**', 'arc23-tests/**']
+    paths: ['arc23/**', 'arc23-tests/**', 'examples/**']
   push:
     branches: [main]
-    paths: ['arc23/**', 'arc23-tests/**']
+    paths: ['arc23/**', 'arc23-tests/**', 'examples/**']
 jobs:
   tests:
     runs-on: ubuntu-latest

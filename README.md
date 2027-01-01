@@ -1,4 +1,4 @@
-# <img src="src/src/assets/logo.svg" width="32" height="32" alt=""> Arc23
+# <img src="app/src/assets/logo.svg" width="32" height="32" alt=""> Arc23
 
 **[Open the editor](https://jtsato.github.io/arc23/)**
 
@@ -6,7 +6,7 @@
 
 Architecture diagrams in levels, from a text file. Draw in the browser, keep the model in Git and generate the images for your documentation with one command.
 
-![Containers of an e-commerce platform in the C4 style](src/example/c4/ecommerce/ecommerce.svg)
+![Containers of an e-commerce platform in the C4 style](docs/ecommerce.svg)
 
 - **Text and diagram together.** Drag an element and the text changes. Change the text and the diagram follows.
 - **Levels, as in the [C4 model](https://c4model.com).** Context, containers and components come from the same model.
@@ -16,13 +16,13 @@ Architecture diagrams in levels, from a text file. Draw in the browser, keep the
 
 The same tool, in the Sketch style:
 
-![Containers of a digital bank in the Sketch style](src/example/sketch/digital-bank/bank.svg)
+![Containers of a digital bank in the Sketch style](docs/bank.svg)
 
 [Install](#install) · [First steps](#first-steps) · [The model](#the-model) · [The editor](#the-editor) · [Command line](#command-line) · [CI/CD](#cicd) · [Colors](#team-colors)
 
 ## Install
 
-1. Download the project and copy the `src` folder wherever you want, with the name `arc23`. To use it in a repository, put it at the root.
+1. Download the project and copy the `app` folder wherever you want, with the name `arc23`. To use it in a repository, put it at the root.
 2. To generate images from the command line, you need [Node](https://nodejs.org) 18 or newer. Check with `node --version`.
 
 There is no `npm install`, account or server. To update, replace the folder with the new version and keep your `colors.js` and your `clouds.js`.
@@ -66,7 +66,7 @@ customer -> store.api "Places orders using the" "JSON/HTTPS"
 
 Write the sentence to be read with the two elements: "API **reads and writes orders in the** Database".
 
-The complete language and the list of kinds are in the manual of the language, in [English](src/LANGUAGE.md) and in [Brazilian Portuguese](src/LANGUAGE-pt.md). To turn a picture of an architecture into a model, paste the [version for an AI](src/LANGUAGE-AI.md) and the picture into an AI.
+The complete language and the list of kinds are in the manual of the language, in [English](app/LANGUAGE.md) and in [Brazilian Portuguese](app/LANGUAGE-pt.md). To turn a picture of an architecture into a model, paste the [version for an AI](app/LANGUAGE-AI.md) and the picture into an AI.
 
 In Claude Code, the skill [picture-to-arc](.claude/skills/picture-to-arc/SKILL.md) does it and also checks the file and writes a report of what it was not sure of. Open this repository and ask for the picture in `.arc`. To use it elsewhere, copy its folder to your own skills folder, and say where the folder of Arc23 is.
 
@@ -83,7 +83,7 @@ In Claude Code, the skill [picture-to-arc](.claude/skills/picture-to-arc/SKILL.m
 | Write the model | Choose drawing, drawing and code, or code only in the top bar; `Ctrl+B` switches the code on or off, `Ctrl+Space` lists what fits at the cursor, `Tab` indents (`Esc`, then `Tab`, leaves the code) and `Shift+Alt+F` formats it |
 | Take the drawing elsewhere | **Menu > Export**: PNG image, Excalidraw or draw.io |
 
-The `?` key shows every shortcut, and the [SPEC](src/SPEC.md#editor) says all that the editor does. The interface is in English or in Portuguese. The drawings stay only in your browser: download the model to have a safe copy.
+The `?` key shows every shortcut, and the [SPEC](docs/SPEC.md#editor) says all that the editor does. The interface is in English or in Portuguese. The drawings stay only in your browser: download the model to have a safe copy.
 
 ## Command line
 
@@ -118,7 +118,7 @@ node arc23/cli.js docs/store.arc --json
 node arc23/cli.js docs/store.arc docs/diagrams --style c4 --check
 ```
 
-To have two styles, generate them in different folders. What comes out, and the format of the JSON, are in the [SPEC](src/SPEC.md#command-line).
+To have two styles, generate them in different folders. What comes out, and the format of the JSON, are in the [SPEC](docs/SPEC.md#command-line).
 
 ## CI/CD
 
@@ -151,17 +151,17 @@ The two ready-made pipelines have not been tested in a real repository.
 
 ## Team colors
 
-Change them in `arc23/colors.js`, which the editor, the images and the copies use. The same file chooses straight or curved arrows in the C4 styles. What it accepts is in the [SPEC](src/SPEC.md#colors).
+Change them in `arc23/colors.js`, which the editor, the images and the copies use. The same file chooses straight or curved arrows in the C4 styles. What it accepts is in the [SPEC](docs/SPEC.md#colors).
 
 ## More
 
-- [SPEC.md](src/SPEC.md): what the product does, in detail
-- [CHANGELOG.md](src/CHANGELOG.md): what changed in each version
-- [ROADMAP.md](src/ROADMAP.md): what comes next
-- [CONTRIBUTING.md](src/CONTRIBUTING.md): how to change Arc23
+- [SPEC.md](docs/SPEC.md): what the product does, in detail
+- [CHANGELOG.md](docs/CHANGELOG.md): what changed in each version
+- [ROADMAP.md](docs/ROADMAP.md): what comes next
+- [CONTRIBUTING.md](docs/CONTRIBUTING.md): how to change Arc23
 
 The browser tests run in full in Chromium. The main actions are also tested in Firefox and in WebKit, the engine of Safari. WebKit on Linux, where the pipeline runs, is close to Safari but not the same.
 
 ## License
 
-Comic Relief, the font of the Sketch style, has its own license, in [font-OFL.txt](src/src/assets/font-OFL.txt).
+Comic Relief, the font of the Sketch style, has its own license, in [font-OFL.txt](app/src/assets/font-OFL.txt).

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
-  SOURCE = path.join(HERE, '../src'),
+  SOURCE = path.join(HERE, '../app'),
   OUTPUT = path.join(HERE, 'dist'),
   // the team may delete it, and the editor works without it
   OPTIONAL = ['clouds.js'];

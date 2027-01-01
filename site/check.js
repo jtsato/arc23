@@ -62,7 +62,7 @@ try {
     const manual = await opened;
     await manual.waitForLoadState();
     check(manual.url() === url + file, `the manual in "${language}" opened ${manual.url()}`);
-    const title = fs.readFileSync(path.join(HERE, '../src', file), 'utf8').match(/<title>(.+?)<\/title>/)[1];
+    const title = fs.readFileSync(path.join(HERE, '../app', file), 'utf8').match(/<title>(.+?)<\/title>/)[1];
     check((await manual.title()) === title, `the page of the manual is "${await manual.title()}", and not "${title}"`);
     await manual.close();
     await page.locator('#menu-button').click();
@@ -70,8 +70,8 @@ try {
 
   for (const f of PUBLISHED) {
     const answer = await fetch(url + path.basename(f)),
-      equal = Buffer.from(await answer.arrayBuffer()).equals(fs.readFileSync(path.join(HERE, '../src', f)));
-    check(answer.ok && equal, `${path.basename(f)} is not served as it is in src/${f}`);
+      equal = Buffer.from(await answer.arrayBuffer()).equals(fs.readFileSync(path.join(HERE, '../app', f)));
+    check(answer.ok && equal, `${path.basename(f)} is not served as it is in app/${f}`);
   }
 } catch (e) {
   failures.push(e.message);

@@ -1,7 +1,7 @@
 import { defineConfig } from 'playwright/test';
 
 export default defineConfig({
-  testDir: 'tests',
+  testDir: 'browser',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0, // a test that only passes the second time is a defect

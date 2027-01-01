@@ -9,7 +9,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const { chromium } = createRequire(path.join(HERE, '../tests/package.json'))('playwright');
 
 // what the page has to show comes from the source, and not from the built file
-export const Arc23 = createRequire(import.meta.url)('../src/src/index.js');
+export const Arc23 = createRequire(import.meta.url)('../app/src/index.js');
 
 export const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
@@ -51,13 +51,13 @@ export const expectedDrawing = async browser => {
     context = await newVisitor(browser, failures);
   try {
     const page = await context.newPage();
-    await page.goto(pathToFileURL(path.join(HERE, '../src/editor.html')).href);
+    await page.goto(pathToFileURL(path.join(HERE, '../app/editor.html')).href);
     const boxes = await boxesOf(page),
       arrows = await arrowsOf(page);
     if (failures.length) throw new Error(failures.join('; '));
     return { boxes, arrows };
   } catch (e) {
-    throw new Error(`src/editor.html does not open: ${e.message}`);
+    throw new Error(`app/editor.html does not open: ${e.message}`);
   } finally {
     await context.close();
   }
