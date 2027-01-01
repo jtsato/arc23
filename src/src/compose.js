@@ -17,9 +17,6 @@
   const paint = (scene, model, level, interactive) =>
     scene.style.paint(scene, model, level, interactive);
 
-  // the number, and when the version received it, in the time of Brasília
-  const VERSION = 'v106 · 2027-01-01 05:19 (GMT-3)';
-
   // the styles, by name, in the order of the menu and of the command line, and the one that a new drawing has
   STYLE_LIST.sort((a, b) => a.place - b.place);
   const STYLES = STYLE_LIST.map(s => s.id),
@@ -158,5 +155,5 @@ ${paint(scene, model, level, false)}${legend}
 `;
   }
 
-  Object.assign(Arc23, { compose, composer, boxesMayBe, levelsOf, paint, renderSvg, STYLES, DEFAULT_STYLE, styleOf, themesOf, VERSION });
+  Object.assign(Arc23, { compose, composer, boxesMayBe, levelsOf, paint, renderSvg, STYLES, DEFAULT_STYLE, styleOf, themesOf });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

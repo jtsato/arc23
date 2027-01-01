@@ -43,6 +43,7 @@ const files = [
   'notations/sketch/style',
   'notations/c4/style',
   'notations/c4-classic/style',
+  'version',
   'compose',
 ];
 for (const file of files) require(`./${file}.js`);

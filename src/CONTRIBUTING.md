@@ -84,7 +84,7 @@ A new thing is a new file in its folder. The name of a file does not repeat the 
 | `editor/` | The screen, in `code/`, `canvas/` and `panels/`. Beside them, what is of the whole screen. The look of each part, a `.css`, is beside its code |
 | `assets/` | The logo, and the font of Sketch with its license |
 
-Beside the folders are only the files that serve several of them: `text` (escaping, line breaks and font size), `compose` (the way from the model to a complete image, and the version number), `index` (loads the core in Node) and `namespace` (the object where each file puts what it offers).
+Beside the folders are only the files that serve several of them: `text` (escaping, line breaks and font size), `compose` (the way from the model to a complete image), `version` (the version number), `index` (loads the core in Node) and `namespace` (the object where each file puts what it offers).
 
 In the names of the code, `dsl` is the language of the `.arc` files, and `language` is always the one of the screen.
 
@@ -126,7 +126,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/start` | Starts the editor. It is the last one to load |
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
 | `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `domain-drop` (the same in a drawing with domains), `domains` (creating, selecting, renaming and deleting a domain, and the field of its name), `positions`, `connections`, `clipboard`, `pulse` (the light on the arrows) and `label` (the texts of a box in a small drawing, or with its title or technology cut) |
-| `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked`, `context` (the menu of the right button), `shortcuts` and `tour` (the welcome and the steps of the first visit, which leave no trace). `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
+| `editor/panels/` | Each part of the interface: `panel` (opening and closing the properties, their focus, `Enter` and `Esc`), with `box-fields`, `connection-fields`, `metadata` (its rows, and what is done in them), `metadata-rows` (how they are written in the page) and `metadata-drafts` (the keys that the text cannot have yet, and the notes beside them); `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked`, `context` (the menu of the right button), `shortcuts` and `tour` (the welcome and the steps of the first visit, which leave no trace). `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
 | `editor/base.css` and the other `.css` | The look of the screen. See [The look of the screen](#the-look-of-the-screen) |
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
 | `locales/i18n` | The choice of the language, and the text of a key in it |

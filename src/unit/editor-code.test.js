@@ -16,7 +16,7 @@ function textEditor(text, id = null, level = '') {
     update: () => { state.model = Arc23.parse(source.value); }, settleDrawing: () => { editor.update(); return true; },
   };
   const context = { Arc23: { ...Arc23, editor }, clearTimeout, setTimeout };
-  for (const file of ['code/edit.js', 'canvas/connections.js', 'panels/panel.js']) vm.runInNewContext(read('src/editor/' + file), context);
+  for (const file of ['code/edit.js', 'canvas/connections.js', 'panels/metadata-rows.js', 'panels/metadata-drafts.js', 'panels/metadata.js', 'panels/box-fields.js', 'panels/connection-fields.js', 'panels/panel.js']) vm.runInNewContext(read('src/editor/' + file), context);
   return { editor, state, source, notices, change: () => events.change({ target: { id: 'box-title', matches: () => false } }) };
 }
 

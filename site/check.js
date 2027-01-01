@@ -47,7 +47,7 @@ try {
   check(same(asked, [BASE]) && same(requests, [url]), `it asked for more than the page: ${[...asked, ...requests].join(' ')}`);
 
   const version = await menuVersion(page);
-  check(version.includes(Arc23.VERSION), `the Menu shows "${version}", and compose.js has "${Arc23.VERSION}"`);
+  check(version.includes(Arc23.VERSION), `the Menu shows "${version}", and version.js has "${Arc23.VERSION}"`);
 
   // the Menu is open. The manual follows the language of the screen, and comes back with it
   for (const [language, file] of [
