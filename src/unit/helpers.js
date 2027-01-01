@@ -193,7 +193,9 @@ function editorInNode() {
   });
   load('code/edit');
   load('canvas/positions');
+  load('canvas/find-slot');
   load('canvas/drop');
+  load('canvas/owner');
   load('canvas/domain-drop');
   globalThis.Arc23 = saved;
   const act = (text, level, change) => {

@@ -225,7 +225,7 @@
           when: asksMenu,
           run: e => e.repeat || editor.openMenuByKey(),
         },
-        { keys: 'keys.shiftClick', does: 'keys.addRemove', by: 'canvas/pointer' },
+        { keys: 'keys.shiftClick', does: 'keys.addRemove', by: 'canvas/click' },
         { keys: 'keys.ctrlDrag', does: 'keys.toExternal', by: 'canvas/pointer' },
         { keys: 'Ctrl+C', does: 'keys.copy', by: 'canvas/clipboard' },
         { keys: 'Ctrl+V', does: 'keys.paste', by: 'canvas/clipboard' },
@@ -258,8 +258,8 @@
     [
       'keys.navigation',
       [
-        { keys: 'keys.click', does: 'keys.openHand', by: 'canvas/pointer' },
-        { keys: 'keys.doubleClick', does: 'keys.openSelect', by: 'canvas/pointer' },
+        { keys: 'keys.click', does: 'keys.openHand', by: 'canvas/click' },
+        { keys: 'keys.doubleClick', does: 'keys.openSelect', by: 'canvas/click' },
         // the space bar only gets here when the focus came with Tab: otherwise it gives the hand
         { keys: 'Enter', does: 'keys.enter', also: ['Space'], place: 'box', on: ['enter', ' '], run: (e, id) => openBox(e, id) },
         { keys: 'Tab', does: 'keys.tab', by: 'the browser' },

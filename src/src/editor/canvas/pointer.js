@@ -1,6 +1,6 @@
-// Mouse and touch: selecting, connecting, dragging and moving the screen.
+// Which gesture the mouse or the finger makes on the drawing.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT, frameMargins } = Arc23;
+  const { editor } = Arc23;
 
   const {
     state,
@@ -8,7 +8,6 @@
     drawing,
     setView,
     stopAnimation,
-    toast,
     hideToast,
     sceneBox,
     boxes,
@@ -17,29 +16,27 @@
     selectIds,
     selectedArrow,
     drawOverlay,
-    goTo,
-    canOpen,
-    boxElement,
     canEdit,
-    endProblem,
     moveEnd,
     connect,
-    dropInto,
-    t,
-    changeOwner,
-    leaveCompany,
-    clearSelection,
-    select,
-    toggleTypes,
     toScene,
     zoomBy,
-    findSlot,
-    describeSlot,
-    findOwner,
     focusBox,
     isMac,
     isPending,
     settleDrawing,
+    cancelDrag,
+    startDrag,
+    moveDrag,
+    holdFreeKey,
+    endDrag,
+    drawRubberBand,
+    dragEnd,
+    secondClick,
+    clickedBefore,
+    clickedAgain,
+    askForTarget,
+    tap,
   } = editor;
 
   const hitTest = el => ({
@@ -129,124 +126,6 @@
   });
   drawing.addEventListener('auxclick', e => e.preventDefault());
 
-  // After one click that opened a box, or two that opened one with nothing inside, the very next press is still part of
-  // it: this soon, this close to it, with the same tool and with the person still in that box or on the way to it. It does
-  // nothing, so only one level is entered, and it does not cut the animation short
-  const DOUBLE_MS = 500,
-    DOUBLE_PX = 30,
-    // two taps of a finger are never so close
-    DOUBLE_TOUCH_PX = 60,
-    // two clicks on the same box this close in time are a double click
-    TWICE_MS = 380;
-  // the last click of that run: when, where, which press, with which tool, and the box that it opened
-  let opened = null;
-
-  // how many times the pointer went down, anywhere on the page: a press on something else between two clicks on a box
-  // makes them separate, however fast
-  let presses = 0;
-  addEventListener('pointerdown', () => presses++, true);
-  // whether the press of now comes right after the last click on a box, and soon
-  const twiceInTime = () => presses === state.lastTap[6] + 1 && performance.now() - state.lastTap[0] < TWICE_MS;
-
-  const near = (e, at) =>
-    Math.hypot(e.clientX - at[0], e.clientY - at[1]) < (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
-
-  const secondClick = e =>
-    !!opened &&
-    presses === opened.press + 1 &&
-    state.mode === opened.mode &&
-    (state.arrive ? state.goingTo : state.level) === opened.box &&
-    e.button === 0 &&
-    performance.now() - opened.time < DOUBLE_MS &&
-    near(e, opened.at);
-
-  // whether the pointer is inside a place of the screen
-  const within = (place, e) =>
-    !!place &&
-    e.clientX >= place.left &&
-    e.clientX <= place.right &&
-    e.clientY >= place.top &&
-    e.clientY <= place.bottom;
-
-  // a box can be opened; the one of an empty level is open already
-  const opensFromHere = id => id !== state.level && canOpen(state.model.nodes.get(id));
-
-  // With Select, the first click of a double click opens the panel, which may move the drawing or come over the spot:
-  // the second one is still for the box of the first, if it is where that box was. Gives that box
-  const clickedBefore = e => {
-    const [, id, at, , box] = state.lastTap;
-    return state.mode === 'select' &&
-      e.button === 0 &&
-      !e.shiftKey &&
-      at &&
-      twiceInTime() &&
-      near(e, at) &&
-      within(box, e) &&
-      opensFromHere(id)
-      ? id
-      : undefined;
-  };
-
-  // the frame on screen follows the slot while the box is in the air
-  function growFrame(slot) {
-    const frame = state.scene.frame,
-      parts = [...drawing.querySelectorAll(':scope>rect,:scope>text')];
-    if (!frame || !parts.length) return;
-    const { style } = state.scene,
-      { side, align } = style.frame.title,
-      margins = frameMargins(style),
-      grown =
-        slot && !state.drag?.box.ext
-          ? [
-              Math.min(frame[0], slot.x - margins[0]),
-              Math.min(frame[1], slot.y - margins[1]),
-              Math.max(frame[2], slot.x + BOX_WIDTH + margins[2]),
-              Math.max(frame[3], slot.y + BOX_HEIGHT + margins[3]),
-            ]
-          : frame,
-      q = parts[0];
-    q.setAttribute('x', grown[0]);
-    q.setAttribute('y', grown[1]);
-    q.setAttribute('width', grown[2] - grown[0]);
-    q.setAttribute('height', grown[3] - grown[1]);
-    parts
-      .slice(1)
-      .forEach(t =>
-        t.setAttribute(
-          'transform',
-          `translate(${align === 'left' ? grown[0] - frame[0] : (grown[0] + grown[2] - frame[0] - frame[2]) / 2} ${side === 'bottom' ? grown[3] - frame[3] : grown[1] - frame[1]})`,
-        ),
-      );
-    return grown;
-  }
-
-  // The place that the dragged box left, marked while it is in the air
-  const originRect = () => {
-    const { x, y } = state.drag.box,
-      [w, h] = sizeOf(state.drag.box);
-    return `<rect class="origin" x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 12}" rx="24" fill="none" stroke="#777777" stroke-width="4" stroke-dasharray="14 10"/>`;
-  };
-
-  // With its middle still over the place that it left, the box goes back there and the text stays, even with a slot near.
-  // The slots of an outer box can be over that place: there one counts when the box is off the origin and clearly nearer
-  // to the slot
-  const backToOrigin = (slot, dx, dy) => {
-    const { box } = state.drag,
-      [w, h] = sizeOf(box),
-      away = Math.hypot(dx, dy);
-    if (Math.abs(dx) > w / 2 || Math.abs(dy) > h / 2) return false;
-    return !(box.ext && away > 30 && Math.hypot(slot.x - box.x - dx, slot.y - box.y - dy) < away * 0.75);
-  };
-
-  const cancelDrag = () => {
-    if (!state.drag) return;
-    state.drag.element?.removeAttribute('transform');
-    state.drag.element?.classList.remove('dragging');
-    growFrame(null);
-    state.drag = null;
-    drawOverlay();
-  };
-
   // Ends the drag or the connection of a button still held: the person typed, or the drawing is made again. The release
   // then does nothing
   const endGesture = () => {
@@ -294,16 +173,6 @@
       setView([view[0] + n.x - old.x, view[1] + n.y - old.y, view[2], view[3]]);
     }
     return hit;
-  };
-
-  const drawRubberBand = (x, y) => {
-    const n = sceneBox(state.linkFrom);
-    if (!n) return;
-    const [a, b] = toScene(x, y),
-      [w, h] = sizeOf(n);
-    drawOverlay(
-      `<path d="M${n.x + w / 2} ${n.y + h / 2}L${a} ${b}" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>`,
-    );
   };
 
   // a click gives the drawing the focus, and no outline, also after a key pressed with the focus still there
@@ -395,104 +264,8 @@
   // Control on a Mac, where Control and click is the right button
   const FREE_KEY = isMac ? { key: 'Meta', held: 'metaKey' } : { key: 'Control', held: 'ctrlKey' };
 
-  // where the box in the air goes
-  const slotRect = m =>
-    `<rect x="${m.x}" y="${m.y}" width="${BOX_WIDTH}" height="${BOX_HEIGHT}" rx="20" fill="#4a9ae0" fill-opacity=".16" stroke="#4a9ae0" stroke-width="2.5" stroke-dasharray="9 7"/>`;
-
-  // what the box enters, or leaves
-  const areaRect = ([l, t, r, b], enters) =>
-    `<rect x="${l - 6}" y="${t - 6}" width="${r - l + 12}" height="${b - t + 12}" rx="24" fill="${enters ? '#e8590c' : 'none'}" fill-opacity=".07" stroke="#e8590c" stroke-width="4" stroke-dasharray="14 10"/>`;
-
-  // the box in the air goes with the pointer, and the screen says what dropping it there does
-  function moveDrag() {
-    const [a, b] = toScene(...state.drag.at),
-      dx = a - state.drag.from[0],
-      dy = b - state.drag.from[1];
-    state.drag.element.setAttribute('transform', `translate(${dx} ${dy})`);
-    const d = (state.drag.owner = findOwner(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy, a, b, state.drag.freed)),
-      found = d?.external
-        ? findSlot({ ...state.drag.box, ext: 1 }, state.drag.box.x + dx, state.drag.box.y + dy, true)
-        : d
-          ? null
-          : findSlot(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy),
-      m = (state.drag.slot = found && !d && backToOrigin(found, dx, dy) ? null : found);
-    // the frame does not follow the box that leaves the company, but the screen has to show where it goes
-    let g = growFrame(d ? null : m);
-    if (d && m) g = [Math.min(g[0], m.x), Math.min(g[1], m.y), Math.max(g[2], m.x + BOX_WIDTH), Math.max(g[3], m.y + BOX_HEIGHT)];
-    // no room on screen for the new row, or for the place outside the frame: zooms out once for each, with the box still
-    // under the pointer
-    const zoom = d ? 'zoomedOutside' : 'zoomedEdge';
-    if (m && (d || m.onEdge) && !state.drag[zoom]) {
-      const pe = (70 * state.view[2]) / drawing.clientWidth,
-        k = Math.max(
-          (g[2] - a) / (state.view[0] + state.view[2] - a),
-          (a - g[0]) / (a - state.view[0]),
-          (g[3] + pe - b) / (state.view[1] + state.view[3] - b),
-          (b - g[1]) / (b - state.view[1]),
-        );
-      if (k > 1 && k < 3) {
-        state.drag[zoom] = true;
-        // how the screen was before the first one, for Undo
-        state.drag.zoomedOut ??= editor.screenNow();
-        zoomBy(k * 1.02, a, b);
-      }
-    }
-    if (d) {
-      const z = d.target,
-        f = z ? [z.x - 3, z.y - 3, z.x + BOX_WIDTH + 3, z.y + BOX_HEIGHT + 3] : d.area,
-        x = state.drag.box,
-        titleOf = id => state.model.nodes.get(id).title,
-        k = state.model.rels.filter(
-          r => [r.a, r.b].filter(i => i === x.id || i.startsWith(x.id + '.')).length === 1,
-        ).length;
-      drawOverlay(
-        (d.refused
-          ? ''
-          : areaRect(f, !d.leaves)) +
-          (m ? slotRect(m) : '') +
-          originRect(),
-      );
-      // it leaves the open level, or enters a box of it
-      const key = d.refused
-          ? d.refused
-          : d.external
-            ? 'drop.leavesCompany'
-            : !d.leaves
-              ? 'drop.enters'
-              : d.to
-                ? 'drop.leavesInto'
-                : 'drop.leaves',
-        values = d.refused
-          ? {}
-          : { box: x.title, from: d.leaves && !d.external && titleOf(state.level), to: d.to && titleOf(d.to) };
-      toast(
-        d.refused ? 'warning' : 'tip',
-        () => (k && !d.refused ? t('drop.withLinks', { message: t(key, values), n: k }) : t(key, values)),
-        'drag',
-      );
-      return;
-    }
-    drawOverlay(
-      (m
-        ? (m.changes && m.to ? areaRect(m.to.rect, true) : '') +
-            slotRect(m) +
-            (m.own || m.automatic
-              ? ''
-              : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
-        : '') + originRect(),
-    );
-    const says = () => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')),
-      apart = editor.domainRefusing(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy);
-    toast('tip', () => (apart ? t('drop.peopleApart', { message: says() }) : says()), 'drag');
-  }
-
   // pressed or released with the pointer still, the key changes what the screen says at once. The browser does not tell
   // the release when the window has lost the focus
-  const holdFreeKey = held => {
-    if (!state.drag || !!state.drag.freed === held) return;
-    state.drag.freed = held;
-    moveDrag();
-  };
   addEventListener('keydown', e => e.key === FREE_KEY.key && holdFreeKey(true), true);
   addEventListener('keyup', e => e.key === FREE_KEY.key && holdFreeKey(false), true);
   addEventListener('blur', () => holdFreeKey(false));
@@ -566,21 +339,7 @@
     if (state.press?.end) {
       const s = selectedArrow();
       if (!s) return;
-      const [a, b] = toScene(...q),
-        n = (state.press.over = boxes().find(
-          n => a > n.x - 8 && a < n.x + sizeOf(n)[0] + 8 && b > n.y - 8 && b < n.y + sizeOf(n)[1] + 8,
-        )),
-        o = state.press.end === 'a' ? s.pts[s.pts.length - 1] : s.pts[0],
-        m = n && endProblem(state.press.end, n.id),
-        c = m ? '#c1121f' : '#e8590c';
-      drawOverlay(
-        `<path d="M${o[0]} ${o[1]}L${a} ${b}" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" fill="none"/><circle cx="${a}" cy="${b}" r="7" fill="${c}"/>` +
-          (n
-            ? `<rect x="${n.x - 8}" y="${n.y - 8}" width="${sizeOf(n)[0] + 16}" height="${sizeOf(n)[1] + 16}" rx="22" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="3"/>`
-            : ''),
-      );
-      const key = !n ? 'drop.dragEnd' : state.press.end === 'a' ? 'drop.arrowStarts' : 'drop.arrowPoints';
-      toast(m ? m.type : 'tip', m ? m.text : () => t(key, { title: n?.title }), 'drag');
+      dragEnd(s, q);
       pointers.set(e.pointerId, q);
       return;
     }
@@ -589,14 +348,7 @@
         state.press.pan = true;
         return;
       }
-      const x = sceneBox(state.press.box);
-      state.drag = {
-        box: x,
-        element: drawing.querySelector(`.n[data-id="${x.id}"]`),
-        from: toScene(...(state.press.start || q)),
-      };
-      state.drag.element.classList.add('dragging');
-      state.drag.element.parentNode.insertBefore(state.drag.element, $('overlay'));
+      startDrag(q);
     }
     if (state.drag && pointers.size > 1) (cancelDrag(), (state.press.pan = true));
     if (state.drag) {
@@ -618,78 +370,6 @@
     pointers.set(e.pointerId, q);
   });
 
-  // while drawing a connection with clicks, the source is chosen and the target is next
-  const askForTarget = () => {
-    const { title } = state.model.nodes.get(state.linkFrom);
-    toast('tip', () => t('msg.nowClickUsed', { title }), 'stays');
-  };
-
-  const tap = (hit, direct) => {
-    focusBox();
-    toggleTypes(false);
-    if (state.mode === 'connect') {
-      if (!hit.box) {
-        state.linkFrom = null;
-        drawOverlay();
-        return;
-      }
-      if (!state.linkFrom) {
-        state.linkFrom = hit.box;
-        drawOverlay();
-      } else if (state.linkFrom !== hit.box) return connect(state.linkFrom, hit.box);
-      askForTarget();
-      return;
-    }
-    if (hit.shift && state.mode === 'select') {
-      if (!hit.box) return;
-      if (state.errorLine) return canEdit();
-      state.lastTap = [0, ''];
-      const l = selectedIds();
-      return selectIds(l.includes(hit.box) ? l.filter(i => i !== hit.box) : [...l, hit.box]);
-    }
-    if (hit.box) {
-      const now = performance.now(),
-        k = state.model.nodes.get(hit.box)?.kids;
-      // the left button, a finger or a pen; the other buttons still need "Open" or two clicks
-      const oneClick = state.mode === 'hand' && hit.button === 0,
-        twice = state.lastTap[1] === hit.box && twiceInTime();
-      // one click opens only what has something inside; two open any box that "Details" would
-      const opens = k ? oneClick || hit.opener || direct || twice : twice && opensFromHere(hit.box);
-      if (opens && !hit.held) {
-        if (!k) state.lastTap = [0, ''];
-        if (hit.start && (!k || oneClick || hit.opener))
-          opened = { time: now, at: hit.start, press: presses, mode: state.mode, box: hit.box };
-        return goTo(hit.box);
-      }
-      // with where the box and the panel are at this click, before the panel of Select moves or covers anything
-      state.lastTap = hit.held
-        ? [0, '']
-        : [
-            now,
-            hit.box,
-            hit.start,
-            state.view.join(),
-            boxElement(hit.box)?.getBoundingClientRect(),
-            $('panel').hidden ? null : $('panel').getBoundingClientRect(),
-            presses,
-          ];
-      if (state.mode === 'hand') return;
-      if (state.errorLine) return canEdit();
-      select({ type: 'box', id: hit.box });
-    } else if (hit.arrow !== undefined) {
-      if (state.mode === 'hand') return;
-      if (state.errorLine) return canEdit();
-      select({ type: 'arrow', line: state.scene.edges[hit.arrow].rels[0].line });
-    } else if (hit.domain !== undefined && state.mode === 'select') {
-      if (state.errorLine) return canEdit();
-      const key = 'domain ' + hit.domain,
-        twice = hit.named && state.lastTap[1] === key && twiceInTime();
-      state.lastTap = twice ? [0, ''] : [performance.now(), key, hit.start, '', null, null, presses];
-      if (twice) editor.renameDomain(hit.domain);
-      else editor.selectDomain(hit.domain);
-    } else clearSelection();
-  };
-
   const release = (e, type = e.type) => {
     const had = pointers.delete(e.pointerId),
       // a click of the right button, and not a drag of the screen, nor a click of the middle one
@@ -707,7 +387,7 @@
       if (moved < 6) {
         if (state.press.first) {
           askForTarget();
-        } else if (state.press.again) Object.assign(opened, { time: performance.now(), press: presses });
+        } else if (state.press.again) clickedAgain();
         // two fingers that did not move are not a click that opens, and nor are two buttons with any tool
         else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) {
           const box = state.press.twin;
@@ -722,17 +402,7 @@
         }
       }
     }
-    if (state.drag) {
-      const { box: x, slot: m, owner: d, zoomedOut: screen } = state.drag,
-        ok = type === 'pointerup' && m;
-      cancelDrag();
-      if (type === 'pointerup' && d?.external) leaveCompany(x, m, screen);
-      else if (type === 'pointerup' && d && !d.refused) changeOwner(x.id, d.to, { screen });
-      else if (ok) {
-        clearSelection();
-        if (dropInto(x, m, screen)) toast('done', () => t('msg.placed', { box: x.title, place: describeSlot(m) }));
-      } else hideToast();
-    }
+    if (state.drag) endDrag(type);
     if (!pointers.size) {
       $('notice').classList.remove('through');
       state.press = null;
@@ -741,24 +411,6 @@
     }
     if (asksMenu) editor.openMenuAt(e.clientX, e.clientY);
   };
-
-  // the panel that the first click opened may be where the second one falls: it still opens the box, and nothing of the
-  // panel is pressed. Not so where the panel already was at the first click
-  $('panel').addEventListener(
-    'pointerdown',
-    e => {
-      const box = clickedBefore(e);
-      if (!box || within(state.lastTap[5], e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      // the click that follows is then of the drawing: on the panel, it would cut the animation short (levels.js)
-      try {
-        drawing.setPointerCapture(e.pointerId);
-      } catch {}
-      tap({ box, start: [e.clientX, e.clientY], button: 0 });
-    },
-    true,
-  );
 
   addEventListener('pointerup', release);
 
@@ -773,5 +425,5 @@
     { passive: false },
   );
 
-  Object.assign(editor, { pointers, cancelDrag, endGesture, settleHit, tap, middlePressed, takeMenuKey });
+  Object.assign(editor, { pointers, endGesture, settleHit, middlePressed, takeMenuKey });
 })(globalThis.Arc23);

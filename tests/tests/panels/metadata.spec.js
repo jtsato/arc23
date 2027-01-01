@@ -1257,7 +1257,7 @@ test('a slow double click deletes one key, and on an arrow goes on with the same
   await expect(named('zone: a')).toBeFocused();
 });
 
-// up to 380 ms the second click still opens the box (canvas/pointer.js); after that it is of the panel
+// up to 380 ms the second click still opens the box (canvas/click.js); after that it is of the panel
 for (const width of [390, 1440])
   for (const [what, name, enter, left, wait] of [
     ['a click on an arrow', 'Move squad down', false, 'tags squad zone', 450],
