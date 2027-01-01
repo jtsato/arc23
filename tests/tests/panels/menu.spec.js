@@ -316,6 +316,7 @@ const withRecent = async editor => {
 for (const width of [1440, 390])
   test(`each option has its icon, 40 px of height and the text at the same place, at ${width}`, async ({ editor }) => {
     await withRecent(editor);
+    if (width <= 860) await editor.hideCode();
     await editor.page.setViewportSize({ width, height: 800 });
     await editor.button('Menu').click();
     const all = await options(menu(editor, 'Menu'));

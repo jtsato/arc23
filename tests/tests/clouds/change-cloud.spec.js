@@ -302,6 +302,7 @@ for (const [width, height] of [
 ])
   test(`a line centres its box where the panel leaves it free, at ${width}x${height}`, async ({ editor: e }) => {
     await openEmpty(e, MIXED);
+    if (width <= 860) await e.hideCode();
     await e.page.setViewportSize({ width, height });
     await change(e, 'AWS');
     for (const title of ['Events', 'Ledger', 'Jobs']) {

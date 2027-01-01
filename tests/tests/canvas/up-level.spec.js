@@ -352,6 +352,7 @@ test('a message and the panels stay clear of it', async ({ editor }) => {
   const { page } = editor;
   await deep(editor);
   for (const [width, height] of [[1440, 900], [900, 700], [390, 844]]) {
+    if (width <= 860) await editor.hideCode();
     await page.setViewportSize({ width, height });
     await editor.painted();
     await editor.select('Core');
@@ -442,6 +443,7 @@ for (const [width, height] of [
   test(`its place in every cloud and theme, at ${width} x ${height}`, async ({ editor }) => {
     const { page } = editor;
     await deep(editor);
+    if (width <= 860) await editor.hideCode();
     await page.setViewportSize({ width, height });
     await editor.painted();
     for (const cloud of ['', 'aws', 'azure', 'gcp']) {

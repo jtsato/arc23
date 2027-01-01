@@ -17,14 +17,14 @@ test('editing hidden code then revealing rebuilds for the visible size @browsers
   expect(actual).toEqual(rebuilt);
 });
 
-test('first-load mode follows width until the user chooses a mode @browsers', async ({ page }) => {
+test('first-load mode is the drawing only at any width until the user chooses a mode @browsers', async ({ page }) => {
   const url = pathToFileURL(path.resolve(TOOL, 'editor.html')).href;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url);
   await expect(page.locator('#screen-diagram')).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => localStorage.getItem('screen-mode-v1'))).toBeNull();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator('#screen-both')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#screen-diagram')).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => localStorage.getItem('screen-mode-v1'))).toBeNull();
   await page.locator('#screen-code').click();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -44,6 +44,7 @@ test('the capped default tracks viewport changes without saving until a width ke
     storage = () => editor.page.evaluate(() => localStorage.getItem('largura-v1'));
   await editor.page.setViewportSize({ width: 2560, height: 1000 });
   await editor.page.goto(pathToFileURL(path.resolve(TOOL, 'editor.html')).href);
+  await mode('Side by side').click();
   await expect(mode('Side by side')).toHaveAttribute('aria-pressed', 'true');
   expect(await width(code)).toBeCloseTo(800, 0);
   await expect(divider).toHaveAttribute('aria-valuenow', '31');
@@ -99,8 +100,9 @@ test('screen modes fill their pane and preserve the real split width', async ({ 
 
   await editor.page.setViewportSize({ width: 1440, height: 900 });
   await editor.page.goto(pathToFileURL(path.resolve(TOOL, 'editor.html')).href);
-  await expect(mode('Side by side')).toHaveAttribute('aria-pressed', 'true');
   expect(await editor.page.evaluate(() => localStorage.getItem('screen-mode-v1'))).toBeNull();
+  await mode('Side by side').click();
+  await expect(mode('Side by side')).toHaveAttribute('aria-pressed', 'true');
   expect(await width(codePanel)).toBeGreaterThan(550);
   expect(await width(codePanel)).toBeLessThan(600);
   for (const viewport of [1200, 1440]) {

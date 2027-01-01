@@ -73,6 +73,7 @@ for (const scheme of ['light', 'dark']) {
       expect(await bar(more)).toBe(true);
       await more.click();
       expect(await bar(more)).toBe(false);
+      await editor.hideCode();
       await editor.page.setViewportSize({ width: 390, height: 780 });
       expect(await bar(connect, 'bottom')).toBe(true);
       expect(await bar(connect)).toBe(false);

@@ -1202,3 +1202,70 @@ test('an error keeps code-only but opens code from diagram-only', async ({ edito
   await expect(editor.button('Side by side')).toHaveAttribute('aria-pressed', 'true');
   await expect(editor.status).toContainText('Line 1: unknown type "robot"');
 });
+
+test.describe('with nothing saved in the browser', () => {
+  test.use({ tourSeen: false });
+  const pressed = page => page.locator('#screen-modes [aria-pressed=true]').getAttribute('id'),
+    saved = page => page.evaluate(() => localStorage.getItem('screen-mode-v1')),
+    WIDE = { width: 1280, height: 800 },
+    NARROW = { width: 390, height: 760 };
+
+  for (const [first, second] of [
+    [WIDE, NARROW],
+    [NARROW, WIDE],
+  ])
+    test(`it opens with the drawing only at ${first.width}, also at another width, and saves no screen mode @browsers`, async ({ editor }) => {
+      const { page } = editor;
+      await page.setViewportSize(first);
+      await page.goto(PAGE);
+      await page.keyboard.press('Escape');
+      for (const size of [first, second, first]) {
+        await page.setViewportSize(size);
+        await editor.painted();
+        expect(await pressed(page)).toBe('screen-diagram');
+        await expect(editor.code).toBeHidden();
+        await expect(editor.drawing).toBeVisible();
+      }
+      expect(await saved(page)).toBeNull();
+      await page.reload();
+      await expect(editor.box('User')).toBeVisible();
+      expect(await pressed(page)).toBe('screen-diagram');
+    });
+
+  for (const [name, id] of [
+    ['Code only', 'code'],
+    ['Side by side', 'both'],
+    ['Diagram only', 'diagram'],
+  ])
+    test(`${name}, once chosen, is how it opens again, at any width @browsers`, async ({ editor }) => {
+      const { page } = editor;
+      await page.goto(PAGE);
+      await page.keyboard.press('Escape');
+      await editor.button(name).click();
+      expect(await saved(page)).toBe(id);
+      await page.reload();
+      await expect(editor.button(name)).toHaveAttribute('aria-pressed', 'true');
+      for (const size of [NARROW, WIDE]) {
+        await page.setViewportSize(size);
+        await editor.painted();
+        expect(await pressed(page)).toBe('screen-' + id);
+      }
+      expect(await saved(page)).toBe(id);
+    });
+
+  test('the code that an error shows stays when the window changes its width, and is not a choice', async ({ editor }) => {
+    const { page } = editor;
+    await page.addInitScript(() => {
+      localStorage.setItem('desenhos-v1', JSON.stringify([{ i: 'mine', t: 'a = system "A"\na -> nobody "asks"', n: 'architecture.arc', q: 1 }]));
+    });
+    await page.goto(PAGE);
+    await expect(editor.status).toHaveClass('error');
+    for (const size of [NARROW, WIDE]) {
+      await page.setViewportSize(size);
+      await editor.painted();
+      await expect(editor.code).toBeVisible();
+      await expect(editor.status).toBeVisible();
+    }
+    expect(await saved(page)).toBeNull();
+  });
+});

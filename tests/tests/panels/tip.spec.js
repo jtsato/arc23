@@ -108,6 +108,8 @@ for (const [width, height] of [
   test(`by the arrows, every button shows its name, at ${width} x ${height}`, async ({ editor }) => {
     const { page } = editor;
     await editor.open('');
+    // on a phone, with the drawing only: with the code below it, Tab would stop in the code before the toolbar
+    if (width <= 860) await editor.hideCode();
     await page.setViewportSize({ width, height });
     await editor.painted();
     const names = await page
@@ -127,6 +129,7 @@ for (const [width, height] of [
 test('the tip goes with its button when the window changes size', async ({ editor }) => {
   const { page } = editor;
   await editor.open('');
+  await editor.hideCode();
   await button(editor, 'Select').focus();
   for (let i = 0; i < 20 && !(await button(editor, 'Person').evaluate(b => b === document.activeElement)); i++)
     await page.keyboard.press('ArrowDown');

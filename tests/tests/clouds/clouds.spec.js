@@ -1303,6 +1303,7 @@ for (const theme of THEMES)
       let chosen = 0;
       await openEmpty(editor);
       await setTheme(editor, theme);
+      if (width <= 860) await editor.hideCode();
       await page.setViewportSize({ width, height });
       await editor.painted();
       for (const [i, name] of CLOUD_NAMES.entries()) {
@@ -1373,6 +1374,7 @@ test.describe('with a finger', () => {
   test('the row opens and chooses with a tap, and a finger held on a cloud only shows its name', async ({ editor }) => {
     const { page } = editor;
     await openEmpty(editor);
+    await editor.hideCode();
     await page.setViewportSize({ width: 390, height: 844 });
     await selector(editor).tap();
     const aws = page.locator('#clouds [data-cloud=aws]');

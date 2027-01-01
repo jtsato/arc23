@@ -144,6 +144,8 @@ test('the focus of a type that has no more room goes to More types, and without 
     stop = bar(page).locator('[tabindex="0"]'),
     last = editor.button('NoSQL');
   await editor.open('');
+  // now, as the focus must stay where it is when the screen becomes narrow
+  await editor.hideCode();
   await editor.generic();
   await last.focus();
   await page.setViewportSize({ width: 1440, height: 600 });
@@ -186,6 +188,7 @@ test('Select comes first, then Hand and Connect, on the screen and with the arro
     [1440, 'y'],
     [390, 'x'],
   ]) {
+    if (width <= 860) await editor.hideCode();
     await page.setViewportSize({ width, height: 844 });
     const places = [];
     await editor.button('Select').focus();

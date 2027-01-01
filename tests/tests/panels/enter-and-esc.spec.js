@@ -317,6 +317,7 @@ test('the description fits its lines again when the panel changes width', { tag:
   await description.fill('Receives the orders of the shop and sends each one of them to the payments, to the stock and to the delivery, all at the same time');
   const heights = [];
   for (const width of [390, 1440, 800, 390]) {
+    await (width <= 860 ? editor.hideCode() : editor.showCode());
     await editor.page.setViewportSize({ width, height: 844 });
     await expect.poll(wrong).toEqual([0, 0]);
     heights.push(await description.evaluate(e => e.offsetHeight));

@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 105
+
+- The first visit opens with the drawing only, also on a computer. The tour shows the code only in its step, and then goes back to the drawing. Whoever has chosen a screen mode keeps it
+
 ## 101
 
 - A skill for Claude Code, `picture-to-arc`, turns a picture of an architecture into an `.arc` file checked by the parser, with a report of what was read, inferred and not readable. It is in `.claude/skills/` of the repository

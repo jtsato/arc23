@@ -116,6 +116,7 @@ test('recent drawings can be deleted after confirmation, keeping the menu open a
   await editor.write('title "Two"\n');
   await editor.menu('New');
   await editor.write('title "Three"\na = web "A"\n');
+  await editor.hideCode();
   await editor.useSelect();
   await editor.box('A').click();
   await editor.page.setViewportSize({ width: 390, height: 844 });
@@ -186,6 +187,7 @@ test('recent row opens its drawing, and touch users can reach delete controls', 
   await editor.page.getByRole('menuitem', { name: /^One/ }).click();
   expect(await editor.text()).toBe('title "One"\n');
 
+  await editor.hideCode();
   await editor.page.setViewportSize({ width: 390, height: 844 });
   await editor.menu('Open recent');
   await expect(editor.page.getByRole('menuitem', { name: 'Delete Two' })).toBeVisible();

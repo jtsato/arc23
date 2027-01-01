@@ -594,14 +594,8 @@
     else setScreen(screenMode() === 'both' ? 'diagram' : 'both', true);
   };
   for (const [mode, button] of Object.entries(screenButtons)) button.onclick = () => setScreen(mode, true);
-  const narrow = matchMedia('(max-width: 860px)');
-  // the one that the person chose, or nothing. Read again each time: another tab may have changed it
-  const savedScreen = () => ['code', 'both', 'diagram'].find(mode => mode === readSaved('screenMode'));
-  setScreen(savedScreen() || (narrow.matches ? 'diagram' : 'both'));
-  narrow.addEventListener('change', () => {
-    if (!savedScreen()) setScreen(narrow.matches ? 'diagram' : 'both');
-    else syncDefaultCodeWidth();
-  });
+  // the one that the person chose or, with none, the drawing only, at any width. Opening the page saves nothing
+  setScreen(['code', 'both', 'diagram'].find(mode => mode === readSaved('screenMode')) || 'diagram');
   addEventListener('resize', syncDefaultCodeWidth);
   onLanguage(() => {
     if (shown) showError();
@@ -616,7 +610,6 @@
     settleDrawing,
     toggleCode,
     setScreen,
-    savedScreen,
     ensureDiagram,
     syncDefaultCodeWidth,
     indent,

@@ -162,6 +162,7 @@ for (const forcedColors of ['none', 'active'])
     for (const theme of ['light', 'dark']) {
       if (theme === 'dark') await page.locator('#theme').click();
       for (const width of [1280, 390, 320]) {
+        await (width <= 860 ? editor.hideCode() : editor.showCode());
         await page.setViewportSize({ width, height: 700 });
         await editor.painted();
         const squares = await squaresOnScreen(page);

@@ -730,9 +730,73 @@ test('a phone that turns with it open keeps the card and the opening in their pl
       await expect(holes(page)).toHaveCount(step === 2 && size.width > 860 ? 3 : 1);
     }
   }
-  // the screen mode that nobody chose follows the width, as without the tour
+  // the screen mode that nobody chose is the drawing only, at any width, as without the tour
   await page.setViewportSize({ width: 960, height: 600 });
   await settled(page);
   await next(page).click();
+  expect(await pressed(page)).toBe('screen-diagram');
+});
+
+test('on a first visit there is only the drawing, and the code comes beside it just for its step', { tag: '@browsers' }, async ({ editor }) => {
+  const { page } = editor,
+    shows = async code => {
+      await expect(page.locator('#code-panel')).toBeVisible({ visible: code });
+      await expect(editor.drawing).toBeVisible();
+      await expect(page.locator('#highlight .lit')).toHaveCount(code ? 2 : 0);
+      expect(await pressed(page)).toBe(code ? 'screen-both' : 'screen-diagram');
+    };
+  await open(page);
+  await expect(tour(page)).toBeVisible();
+  await shows(false);
+  const before = await look(page);
+  for (const step of [0, 1, 2, 3]) {
+    await next(page).click();
+    await expect(title(page)).toHaveText(TITLES[step]);
+    await shows(step === 2);
+  }
+  for (const step of [2, 1, 2, 3]) {
+    await (step === 1 || (await title(page).innerText()) === TITLES[3] ? back(page) : next(page)).click();
+    await expect(title(page)).toHaveText(TITLES[step]);
+    await shows(step === 2);
+  }
+  await next(page).click();
+  await expect(tour(page)).toBeHidden();
+  await shows(false);
+  // with the drawing fitted as before, and no screen mode saved
+  expect(await look(page)).toEqual(before);
+  expect(before.local).toEqual({ 'tour-v1': 'seen' });
+});
+
+for (const [name, viewport] of [
+  ['a computer', undefined],
+  ['a phone', PHONE],
+])
+  test(`closing it at any step on ${name} leaves only the drawing`, async ({ editor }) => {
+    const { page } = editor;
+    if (viewport) await page.setViewportSize(viewport);
+    await open(page);
+    await page.keyboard.press('Escape');
+    await expect(tour(page)).toBeHidden();
+    const before = await look(page);
+    expect(await pressed(page)).toBe('screen-diagram');
+    for (const step of [0, 1, 2, 3]) {
+      await fromMenu(page);
+      await goTo(page, step);
+      await page.keyboard.press('Escape');
+      await expect(tour(page)).toBeHidden();
+      await expect(page.locator('#code-panel')).toBeHidden();
+      expect(await look(page), `step ${step + 1}`).toEqual(before);
+    }
+  });
+
+test('who chose the code beside the drawing has it in every step, and after', async ({ editor }) => {
+  const { page } = editor;
+  await open(page, { local: { 'screen-mode-v1': 'both' } });
+  await fromMenu(page);
+  for (let step = -1; step < 4; step++) {
+    expect(await pressed(page)).toBe('screen-both');
+    await next(page).click();
+  }
+  await expect(tour(page)).toBeHidden();
   expect(await pressed(page)).toBe('screen-both');
 });

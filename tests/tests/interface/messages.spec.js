@@ -100,6 +100,7 @@ test('a message never covers the toolbar, whatever the room', async ({ editor })
   await editor.useSelect();
   await editor.select('A');
   for (const [width, code] of [[1440, '75%'], [900, '75%'], [900, '20%'], [1024, '40%'], [720, '40%'], [390, '40%'], [320, '40%']]) {
+    if (width <= 860) await editor.hideCode();
     await editor.page.setViewportSize({ width, height: 800 });
     await editor.page.evaluate(w => document.querySelector('main').style.setProperty('--code-width', w), code);
     for (const text of ['Short', LONG]) {

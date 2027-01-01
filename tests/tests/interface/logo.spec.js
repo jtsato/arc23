@@ -185,6 +185,7 @@ for (const [name, text, level] of [
     await editor.page.evaluate(hash => (location.hash = hash), level);
     await expect(editor.page.locator('#levels button')).not.toHaveCount(0);
     for (const width of [1920, 1440, 900, 390, 1440]) {
+      await (width <= 860 ? editor.hideCode() : editor.showCode());
       await editor.page.setViewportSize({ width, height: 800 });
       await roomIsRight(editor);
       // with a short name there is room on any screen. Where the others have it depends on the fonts of the system, but on

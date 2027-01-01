@@ -3,7 +3,7 @@
 // history or in the storage, and what it changes on the screen, to show it, goes back when it closes.
 (Arc23 => {
   const { editor, escapeXml, STYLE_LIST } = Arc23;
-  const { state, $, source, drawing, isNarrow, t, onPointer, savedScreen, setScreen, build, screenNow, showScreen, boxElement } = editor;
+  const { state, $, source, drawing, isNarrow, t, onPointer, setScreen, build, screenNow, showScreen, boxElement } = editor;
 
   const tour = $('tour'),
     shade = tour.querySelector('.shade'),
@@ -440,12 +440,10 @@
     }
   });
 
-  // The window became narrow or wide, as when a phone turns. Until the person chooses a screen mode it follows the width
-  // (code.js), and so does the one to go back to
+  // The window became narrow or wide, as when a phone turns: the step of the code shows it alone or beside the drawing
   const narrow = matchMedia('(max-width: 860px)');
   narrow.addEventListener('change', () => {
     if (!home) return;
-    if (!savedScreen()) home.mode = narrow.matches ? 'diagram' : 'both';
     if (!isGone()) dress(modeFor(steps[at]), state.style);
     place();
   });
