@@ -696,3 +696,53 @@ test('the focus of the keyboard on the box of an empty level does the same', asy
   await run(editor, 500);
   expect((await seen(editor)).faded).toEqual(['bank.api']);
 });
+
+// The open box is a system or a container. Of the boxes around it, "To all" points at the frame, "From all" gets an arrow
+// from it, and "To one" and "Both" have an arrow with one box inside, which in "Both" comes with one at the frame
+const FRAMES = {
+  system: {
+    text: 's = system "S" {\n  one = api "One"\n  two = api "Two"\n}\ntoAll = system "To all"\nfromAll = system "From all"\ntoOne = system "To one"\nboth = system "Both"\ntoAll -> s "Uses"\ns -> fromAll "Calls"\ntoOne -> s.one "Asks"\nboth -> s "Reads"\nboth -> s.two "Writes"\n',
+    hash: '#n-s',
+    around: '',
+  },
+  container: {
+    text: 'x = system "X" {\n  s = service "S" {\n    one = component "One"\n    two = component "Two"\n  }\n  toAll = web "To all"\n  fromAll = web "From all"\n  toOne = web "To one"\n  both = web "Both"\n  toAll -> s "Uses"\n  s -> fromAll "Calls"\n  toOne -> s.one "Asks"\n  both -> s "Reads"\n  both -> s.two "Writes"\n}\n',
+    hash: '#n-x-s',
+    around: 'x.',
+  },
+};
+for (const [name, { text, hash, around }] of Object.entries(FRAMES))
+  for (const style of ['sketch', 'c4', 'c4-classic'])
+    test(`inside a ${name}, a box linked to the frame keeps all that is inside lit, in ${style}`, async ({ editor }) => {
+      const inside = ['one', 'two'].map(id => `${around}s.${id}`),
+        others = ['both', 'fromAll', 'toAll', 'toOne'].map(id => around + id),
+        // what fades with the focus on each box
+        fades = {
+          'To all': others.filter(id => id !== around + 'toAll'),
+          'From all': others.filter(id => id !== around + 'fromAll'),
+          Both: others.filter(id => id !== around + 'both'),
+          'To one': [...others.filter(id => id !== around + 'toOne'), inside[1]],
+          One: [...others.filter(id => id !== around + 'toOne'), inside[1]],
+        };
+      await open(editor, { text, motion: 'reduce' });
+      await editor.setStyle(style);
+      await editor.page.evaluate(h => (location.hash = h), hash);
+      await expect.poll(() => editor.level()).toMatch(/> S$/);
+      await run(editor, 1000);
+      for (const [title, faded] of Object.entries(fades)) {
+        await editor.page.mouse.move(...(await blank(editor)));
+        await run(editor, 100);
+        expect((await seen(editor)).faded, `before ${title}`).toEqual([]);
+        await moveTo(editor, title);
+        await run(editor, 500);
+        expect((await seen(editor)).faded, `with the mouse on ${title}`).toEqual(faded.sort());
+      }
+      await editor.page.mouse.move(...(await blank(editor)));
+      await run(editor, 100);
+      await editor.box('To all').focus();
+      await editor.page.keyboard.press('Shift+Tab');
+      await editor.page.keyboard.press('Tab');
+      await expect(editor.box('To all')).toBeFocused();
+      await run(editor, 500);
+      expect((await seen(editor)).faded, 'with the keyboard on To all').toEqual(fades['To all']);
+    });

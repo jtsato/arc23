@@ -197,7 +197,10 @@
         near.add(g.dataset.b);
       }
     });
-    drawing.querySelectorAll('.n').forEach(n => n.classList.toggle('faded', !!id && !near.has(n.dataset.id)));
+    // an arrow that stops at the frame is linked to the whole open box, with all that is inside it
+    const inside = state.level && near.has(state.level) ? state.level + '.' : null,
+      isNear = other => near.has(other) || (inside && other.startsWith(inside));
+    drawing.querySelectorAll('.n').forEach(n => n.classList.toggle('faded', !!id && !isNear(n.dataset.id)));
     runPulses();
     editor.labelBox(id);
   };

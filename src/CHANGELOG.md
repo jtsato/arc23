@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 106
+
+- Inside a system or a container, the focus on an element with an arrow to the frame keeps everything inside lit. Only the other elements around it fade
+
 ## 105
 
 - The first visit opens with the drawing only, also on a computer. The tour shows the code only in its step, and then goes back to the drawing. Whoever has chosen a screen mode keeps it
