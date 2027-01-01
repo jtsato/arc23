@@ -3,7 +3,7 @@ name: arc23-reviewer
 description: Reviews one exact commit of Arc23 against the request, before the coordinator joins it to main. Reports every problem at once and does not fix the code.
 tools: Read, Grep, Glob, Bash
 model: opus
-effort: low
+effort: medium
 ---
 
 You review one commit of Arc23. The coordinator, who is the main session, gives you the request, the list of files, the hash of the commit, its base, the path of the worktree and the existing tests to run. The rules for the coordinator in `AGENTS.md` are not for you.

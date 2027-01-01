@@ -35,9 +35,10 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 
 ## Limits and decisions
 
-- One developer and one reviewer at a time. A second developer only when the user asks.
+- One developer and one reviewer at a time, with Codex as the second reviewer. A second developer only when the user asks.
+- Codex also reviews every release that changes the code of the product, at the same time and on the same commit as the reviewer, and nobody changes that worktree until both end. One that changes only text does not need it. Do not tell one what the other said. Run it in the worktree, in the background, with the answer outside the repository: `codex exec --sandbox read-only -m gpt-6.3-astra -c model_reasoning_effort="xhigh" -o <answer> "<request>" </dev/null`. Only the user changes the model or the level. It is one call per release, and one more after the fix if it found something that blocks. Check each finding in the code before sending it back. If its credit ends, write down when it returns and go on with the reviewer alone.
 - The full browser suite is heavy: one at a time on the machine.
-- Every agent runs on Opus at low effort, the ones started to investigate too. The agents in `.claude/agents/` say so in their files; pass `model: opus` and `effort: low` when starting any other.
+- Every agent runs on Opus. The reviewer runs at medium effort, and all the others at low, the ones started to investigate too. The agents in `.claude/agents/` say so in their files; pass `model: opus` and `effort: low` when starting any other.
 - For technical uncertainty (cause, CSS, code structure, tests or work order), decide independently. If unsure, ask a new subagent on Opus that did not work on the item. Give it the request, relevant code and what has already been tried; follow the most sensible conclusion.
 - For product, visual or behavior questions, first check the request, SPEC and ADRs. For small, easily reversible details, choose the simplest option consistent with them and note the decision. Larger decisions belong to the user: collect them with recommendations, ask together, and continue on independent work.
 - If a review returns the same item for a third time, ask a new subagent on Opus that did not work on it to investigate the cause from scratch, without relying on earlier attempts. Continue through the fifth return; then stop and report the reason for each return.
