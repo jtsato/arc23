@@ -98,6 +98,7 @@ On the Overview, `domain "Name": element, element` draws an outline with a name 
 - The line goes at the top, outside every `{ }`. After the colon come the names of the elements, separated by commas, and not their titles.
 - An element is in one domain only, and each domain is one line. A `person`, a `staff` and an `external` stay out.
 - The outlines never go over each other, nor around an element that is not in them. When a position asks for that, the outline wins and the element goes to the nearest place.
+- On the screen, select one or more systems and choose **Create domain** in the menu of the right button: the line writes itself. A double click on the name of the outline changes it, and `Delete`, with the outline selected by a click on its name or line, takes the domain away and leaves its elements.
 - Dragging an element into an outline puts it in that domain, and dragging it out takes it from there: the line follows by itself. A domain left with no element loses its line.
 
 ```arc

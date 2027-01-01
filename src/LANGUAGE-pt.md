@@ -105,13 +105,14 @@ store -> bank "Charges through the"
 
 ## Domínios
 
-<!-- translated-from: domains 6ebf3c704dcb -->
+<!-- translated-from: domains c30b1f48d799 -->
 
 Na Visão geral, `domain "Name": element, element` desenha um contorno com nome em volta de elementos do mesmo assunto. É opcional, e não é um nível: ninguém entra nele, e os nomes dos elementos continuam os mesmos.
 
 - A linha fica no topo, fora de qualquer `{ }`. Depois dos dois-pontos vêm os nomes dos elementos, separados por vírgulas, e não os títulos deles.
 - Um elemento fica em um domínio só, e cada domínio é uma linha. Um `person`, um `staff` e um `external` ficam fora.
 - Os contornos nunca passam uns sobre os outros, nem em volta de um elemento que não é deles. Quando uma dica de posição pede isso, vale o contorno, e o elemento vai para o lugar mais próximo.
+- Na tela, selecione um ou mais sistemas e escolha **Criar domínio** no menu do botão direito: a linha se escreve sozinha. Dois cliques no nome do contorno trocam o nome, e `Delete`, com o contorno selecionado por um clique no nome ou na linha, tira o domínio e deixa os elementos.
 - Arrastar um elemento para dentro de um contorno o põe naquele domínio, e arrastá-lo para fora o tira de lá: a linha acompanha sozinha. Um domínio que fica sem elementos perde a linha.
 
 ```arc

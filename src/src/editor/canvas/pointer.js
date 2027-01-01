@@ -46,6 +46,9 @@
     box: el?.closest?.('.n')?.dataset.id,
     arrow: el?.closest?.('.g')?.dataset.i,
     opener: !!el?.closest?.('.opener'),
+    domain: el?.closest?.('.domain')?.dataset.domain,
+    // on its name, and not on its line
+    named: !!el?.closest?.('.domain text, .domain-name'),
   });
 
   const pointers = new Map();
@@ -677,6 +680,13 @@
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();
       select({ type: 'arrow', line: state.scene.edges[hit.arrow].rels[0].line });
+    } else if (hit.domain !== undefined && state.mode === 'select') {
+      if (state.errorLine) return canEdit();
+      const key = 'domain ' + hit.domain,
+        twice = hit.named && state.lastTap[1] === key && twiceInTime();
+      state.lastTap = twice ? [0, ''] : [performance.now(), key, hit.start, '', null, null, presses];
+      if (twice) editor.renameDomain(hit.domain);
+      else editor.selectDomain(hit.domain);
     } else clearSelection();
   };
 

@@ -32,7 +32,7 @@ u -> bank.api "Uses"
 bank.api -> mail "Sends"
 `;
 const LEVEL = ['Back', 'Forward', 'Go up one level', 'Auto-arrange', 'Switch', 'Fit to screen'];
-const BOX = ['Open', 'Connect', 'Duplicate', 'Delete', 'Properties', 'Move to…'];
+const BOX = ['Open', 'Connect', 'Duplicate', 'Delete', 'Properties', 'Create domain', 'Move to…'];
 
 const menuOf = editor => editor.page.locator('#context');
 const item = (editor, name) => menuOf(editor).getByRole('menuitem', { name });
@@ -196,7 +196,7 @@ test('a person moves to nowhere, and an external system or an empty person does 
   // a single box has nothing to be connected to
   await editor.write('a = web "A"\n');
   await openMenu(editor, 'A');
-  expect(await on(editor)).toEqual(['Open', 'Duplicate', 'Delete', 'Properties']);
+  expect(await on(editor)).toEqual(['Open', 'Duplicate', 'Delete', 'Properties', 'Create domain']);
 });
 
 test('open, connect and properties do what they do elsewhere @browsers', async ({ editor }) => {
@@ -766,7 +766,7 @@ test('in Portuguese, in the three styles and in the dark theme @browsers', async
     await editor.page.locator('#zoom-level').click();
     await editor.page.locator('[data-zoom="2"]').click();
     await openMenu(editor, 'Bank');
-    await expect(menuOf(editor).getByRole('menuitem')).toHaveText(['Entrar', 'Conectar', 'Duplicar', 'Excluir', 'Propriedades', 'Mover para…']);
+    await expect(menuOf(editor).getByRole('menuitem')).toHaveText(['Entrar', 'Conectar', 'Duplicar', 'Excluir', 'Propriedades', 'Criar domínio', 'Mover para…']);
     const colors = await menuOf(editor).evaluate(e => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
     expect(colors).toEqual(['rgb(28, 28, 31)', 'rgb(237, 237, 240)']);
     await press(editor, 'Escape');

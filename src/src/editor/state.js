@@ -19,7 +19,7 @@
       view: [0, 0, 100, 100],
       // line with an error in the text as it is now, or 0, also before the error shows. Only code.js writes it
       errorLine: 0,
-      // null, { type: box, id }, { type: boxes, ids } or { type: arrow, line }
+      // null, { type: box, id }, { type: boxes, ids }, { type: arrow, line } or { type: domain, name }
       selection: null,
       // code, both or diagram; the initial choice is made for the screen width
       screenMode: null,

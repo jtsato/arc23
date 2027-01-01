@@ -139,6 +139,8 @@
   //   with 0, it is there before it returns, or the whole level would show for a moment
   function goTo(target, push = true, { arrived, move } = {}) {
     if (state.arrive && target === state.goingTo) return;
+    // the name of a domain is accepted or given up in its own level, before the way starts
+    if (target !== state.level) editor.endDomainField();
     stopAnimation();
     editor.settleDrawing();
     if (target === state.level || (target && !canOpen(state.model.nodes.get(target)))) {

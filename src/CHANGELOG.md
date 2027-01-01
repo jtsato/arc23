@@ -4,6 +4,7 @@ What changed for whoever uses it, from the newest version to the oldest.
 
 ## 106
 
+- **Create domain**, in the menu of the right button, draws an outline around the selected systems, with its name ready to write. A click on the name or on the line selects the domain, a double click on the name renames it, and `Delete` takes only the domain away: its elements and connections stay. Each is one undo, and all of it works with the keyboard
 - Inside a system or a container, the focus on an element with an arrow to the frame keeps everything inside lit. Only the other elements around it fade
 
 ## 105

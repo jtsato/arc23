@@ -87,16 +87,20 @@
 
   const hot = window.claude?.hot;
 
-  hot?.snapshot?.(() => ({
-    t: source.value,
-    s: editor.storedText(),
-    v: state.validText,
-    level: state.level,
-    style: editor.ownStyle(),
-    theme: state.theme,
-    i: state.currentId,
-    n: state.fileName,
-  }));
+  hot?.snapshot?.(() => {
+    // no domain goes along half made
+    editor.endDomainField();
+    return {
+      t: source.value,
+      s: editor.storedText(),
+      v: state.validText,
+      level: state.level,
+      style: editor.ownStyle(),
+      theme: state.theme,
+      i: state.currentId,
+      n: state.fileName,
+    };
+  });
 
   hot?.ready ? hot.ready(start) : start(hot?.data);
 

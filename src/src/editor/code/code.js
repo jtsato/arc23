@@ -236,7 +236,9 @@
     const current = new Set(
       state.selection?.type === 'arrow'
         ? [state.selection.line]
-        : selectedIds().map(i => state.model?.nodes.get(i)?.lineIndex + 1),
+        : state.selection?.type === 'domain'
+          ? state.model.domains.filter(d => d.name === state.selection.name).map(d => d.line)
+          : selectedIds().map(i => state.model?.nodes.get(i)?.lineIndex + 1),
     );
     $('highlight').innerHTML = source.value
       .split('\n')
@@ -367,7 +369,8 @@
         } catch {}
       if (
         selectedIds().some(i => !state.model.nodes.has(i)) ||
-        (state.selection?.type === 'arrow' && !state.model.rels.some(r => r.line === state.selection.line))
+        (state.selection?.type === 'arrow' && !state.model.rels.some(r => r.line === state.selection.line)) ||
+        (state.selection?.type === 'domain' && !state.model.domains.some(d => d.name === state.selection.name))
       )
         clearSelection();
       const v = state.view,

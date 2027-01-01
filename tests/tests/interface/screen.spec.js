@@ -782,6 +782,13 @@ const PROOFS = {
     await e.page.keyboard.press('?');
     await expect(d).toBeHidden();
   },
+  // on the name of a domain
+  'Editing Enter': async e => {
+    await e.write(S + '\ndomain "Sales": s\n');
+    await e.drawing.locator('.domain').focus();
+    await e.page.keyboard.press('Enter');
+    await expect(e.page.getByLabel('Name of the domain')).toHaveValue('Sales');
+  },
   Enter: async e => {
     await e.box('Shop').focus();
     await e.page.keyboard.press('Enter');
@@ -1110,6 +1117,18 @@ const UNSHOWN = {
     await e.panel.getByLabel('Description').press('Enter');
     await expect(e.panel).toBeHidden();
     await expect(e.box('Shop')).toBeFocused();
+  },
+  'canvas/domains Enter': async e => {
+    await PROOFS['Editing Enter'](e);
+    await e.page.keyboard.type('Trade');
+    await e.page.keyboard.press('Enter');
+    expect(await e.lines(/^domain/)).toEqual(['domain "Trade": s']);
+  },
+  'canvas/domains Esc': async e => {
+    await PROOFS['Editing Enter'](e);
+    await e.page.keyboard.type('Trade');
+    await e.page.keyboard.press('Escape');
+    expect(await e.lines(/^domain/)).toEqual(['domain "Sales": s']);
   },
   'panels/linked Ctrl+Enter': async e => {
     await e.box('Customer').focus();

@@ -97,6 +97,7 @@
       html += outline(state.found, n => ring(n, 'mark-found', 9, '#e8590c', 2.5) + ring(n, 'mark-found', 17, '#e8590c', 2.5));
     const ringed = ringedBox && sceneBox(ringedBox);
     if (ringed) html += `<rect class="focus-ring" ${around(ringed, 15)} rx="20"/>`;
+    html += editor.domainMarks();
     const arrow = selectedArrow();
     if (arrow)
       html +=
@@ -299,11 +300,12 @@
     ];
   };
 
-  // moves the screen just enough for the whole box to show, away from the toolbar, the legend and the panel
-  const showBox = (id, ms = 160) => {
-    const view = viewShowing(boxArea(sceneBox(id)), state.view);
+  // moves the screen just enough for the whole area, or the whole box, to show, away from the toolbar, the legend and the panel
+  const showArea = (area, ms = 160) => {
+    const view = viewShowing(area, state.view);
     if (!sameView(view, state.view, 0)) animateTo(view, ms);
   };
+  const showBox = (id, ms) => showArea(boxArea(sceneBox(id)), ms);
 
   const sameView = (a, b, tolerance = 0.01) => a.every((v, i) => Math.abs(v - b[i]) <= tolerance);
 
@@ -514,6 +516,7 @@
     hushFocus,
     focusQuietly,
     unhushFocus,
+    showArea,
     showBox,
     holdBox,
     leaveBox,

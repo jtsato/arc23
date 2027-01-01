@@ -180,7 +180,7 @@
   //   keys that write something else on a Mac or with another layout
   // - when(event): the other keys held, and where the focus is. Between two lines that answer, the first one does
   // - run(event, box)
-  // - place: 'page' if it does not say; 'box', with the focus on one; 'dialog', with one open, when the page does not
+  // - place: 'page' if it does not say; 'box' or 'domain', with the focus on one; 'dialog', with one open, when the page does not
   //   answer; or 'hold', until the key is released
   // - native: the browser goes on and does its part too
   // - by: in the place of all these, the file that answers to it, or the browser
@@ -235,9 +235,13 @@
           does: 'keys.delete',
           also: ['Backspace'],
           on: ['delete', 'backspace'],
-          when: e => letter(e) && state.selection && $('menu').hidden,
-          run: () => deleteSelection(),
+          when: e => letter(e) && (state.selection || editor.domainInHand()) && $('menu').hidden,
+          run: () => (editor.domainInHand() ? editor.deleteDomain() : deleteSelection()),
         },
+        // the space bar too, as on a box: a key that a button always takes
+        { keys: 'Enter', does: 'keys.renameDomain', place: 'domain', on: ['enter', ' '], run: (e, name) => e.repeat || editor.renameDomain(name) },
+        { keys: 'Enter', hidden: 'in the field of the name of a domain, confirms it, as Tab does, as in any form', by: 'canvas/domains' },
+        { keys: 'Esc', hidden: 'in the field of the name of a domain, gives up, as the line of Esc says', by: 'canvas/domains' },
         { keys: 'Ctrl+Z', does: 'keys.undo', on: ['z'], when: e => command(e) && !e.shiftKey, run: () => undo(-1) },
         { keys: 'Ctrl+Shift+Z', does: 'keys.redo', also: ['Ctrl+Y'], on: ['z', 'y'], when: command, run: () => undo(1) },
         { keys: 'keys.ctrlSpace', does: 'keys.complete', asWritten: true, by: 'code/complete' },
@@ -327,7 +331,9 @@
       // a key on the way to another level arrives first (levels.js): its box has left the drawing, and the key is for
       // the box that has the focus now, if any has it
       n = pressed && !pressed.isConnected ? document.activeElement.closest('#drawing .n') : pressed;
-    if (n) answer(lineOf(e, 'box'), e, n.dataset.id);
+    if (n) return answer(lineOf(e, 'box'), e, n.dataset.id);
+    const domain = e.target.closest?.('.domain');
+    if (domain) answer(lineOf(e, 'domain'), e, domain.dataset.domain);
   });
 
   // the button of the panel that opens a box, pressed with the keyboard: a click that no pointer made

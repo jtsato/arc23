@@ -31,7 +31,7 @@ The test of a thing is in the file with the name of its folder in `src/`. When a
 | File in `unit/` | What it checks |
 | --- | --- |
 | `dsl` | Reading a model: its words, its errors, and the names of the boxes in their blocks |
-| `domains` | The domains: the line in the text, the outlines, the exports and the drags |
+| `domains` | The domains: the line in the text, the outlines, the exports, the drags and the names |
 | `dsl-edit-model`, `dsl-metadata`, `dsl-format` | Moving, copying and pasting in the text; metadata; and tidying the text |
 | `layout`, `layout-arrows`, `layout-joined`, `layout-frame`, `layout-landscape`, `layout-sides`, `layout-outer-arrows` | The place of the boxes, the paths of the arrows, the connections joined in one arrow, the frame with its title, the frame of the company, the outer boxes of one side, and the arrows between outer boxes |
 | `notations`, `notations-c4`, `notations-sketch` | What holds for every style, with `colors.js` and a new style; and each style, with its legend |
@@ -93,7 +93,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | File | What it does |
 | --- | --- |
 | `dsl/parse` | Reads the text of a model |
-| `dsl/domains` | Keeps the lines of the domains right when a box changes name, kind or place |
+| `dsl/domains` | Keeps the lines of the domains right when a box changes name, kind or place, and writes, renames and takes off a domain |
 | `dsl/edit-model` | Moves, copies and pastes boxes in the text, and writes their metadata and other properties |
 | `dsl/format` | Tidies the spaces and blank lines of the text of a model |
 | `dsl/reference` | The words, kinds and templates, for the manual and the autocomplete. Their descriptions are in the languages |
@@ -125,7 +125,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/icons` | The icons of the buttons, menus and lists. In `editor.html`, `<ui-icon name="…">` is replaced by its drawing as the page is read. It is the first one to load |
 | `editor/start` | Starts the editor. It is the last one to load |
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
-| `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `domain-drop` (the same in a drawing with domains), `positions`, `connections`, `clipboard`, `pulse` (the light on the arrows) and `label` (the texts of a box in a small drawing, or with its title or technology cut) |
+| `editor/canvas/` | The drawing: `view`, `zoom`, `levels`, `selection`, `pointer`, `drop`, `domain-drop` (the same in a drawing with domains), `domains` (creating, selecting, renaming and deleting a domain, and the field of its name), `positions`, `connections`, `clipboard`, `pulse` (the light on the arrows) and `label` (the texts of a box in a small drawing, or with its title or technology cut) |
 | `editor/panels/` | Each part of the interface: `panel`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked`, `context` (the menu of the right button), `shortcuts` and `tour` (the welcome and the steps of the first visit, which leave no trace). `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
 | `editor/base.css` and the other `.css` | The look of the screen. See [The look of the screen](#the-look-of-the-screen) |
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |

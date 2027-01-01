@@ -49,13 +49,13 @@ function keyboardInNode() {
       metaKey: held('Meta'),
       shiftKey: held('Shift'),
       altKey: held('Alt'),
-      target: { tagName: 'g', closest: at => (place === 'box' && at !== '[role="menu"]' ? box : null) },
+      target: { tagName: 'g', closest: at => (place === 'box' && at !== '[role="menu"]' ? box : place === 'domain' && at === '.domain' ? { dataset: { domain: 'D' } } : null) },
       preventDefault: () => (told.prevented = true),
       stopPropagation: () => (told.stopped = true),
     };
     for (const on of ['capture', 'drawing', 'page'])
       for (const { target, type, run, capture } of listeners)
-        if (type === 'keydown' && !told.stopped && (capture ? 'capture' : target) === on && (on !== 'drawing' || place === 'box')) run(event);
+        if (type === 'keydown' && !told.stopped && (capture ? 'capture' : target) === on && (on !== 'drawing' || ['box', 'domain'].includes(place))) run(event);
     return { ran: [...ran], ...told };
   };
   return { state: known.state, groups: known.SHORTCUTS, lines, help: $('shortcuts-list').innerHTML, press };
@@ -67,7 +67,7 @@ test('the help shows every shortcut of the table, in its order, but the ones tha
     [...help.matchAll(/<h3>([^<]*)<\/h3>|<p>([^<]*)<span>(.*?)<\/span><\/p>/g)].map(m => m[1] ?? [m[2], m[3].replace(/<\/kbd><kbd>/g, '+').replace(/<\/?kbd>/g, '')]),
     groups.flatMap(([group, list]) => [group, ...list.filter(l => !l.hidden).map(l => [l.does, l.keys])]),
   );
-  assert.equal(lines.filter(l => !l.hidden).length, 42);
+  assert.equal(lines.filter(l => !l.hidden).length, 43);
   for (const line of lines) {
     const { keys, does, hidden, by, run, on, code } = line;
     // it is in the help, or it says why not
@@ -121,6 +121,7 @@ test('with only the code on the screen, the zoom keys are of the browser, and th
 // others, why it does not. A new listener makes the test below fail: its key goes in the table, and the number changes here
 const KEY_LISTENERS = {
   keyboard: [4, 'the table itself'],
+  'canvas/domains': [1],
   'canvas/label': [1],
   'canvas/levels': [1, 'any key ends the way to another level, and then does what the table says'],
   'canvas/pointer': [3],
@@ -283,16 +284,16 @@ const MESSAGE_TYPES = {
     msg.cannotPlace msg.cannotMove`,
   warning: `msg.errorNote msg.fixLine msg.otherTab msg.twoBoxes msg.stayInside msg.notShown msg.componentInside msg.noBoxesInClipboard
     msg.positionNameConflict msg.domainsApart msg.declined msg.notFormatted drop.peopleOutside drop.outsideFrame drop.componentInside
-    msg.keyMissing msg.keyWaits`,
+    msg.keyMissing msg.keyWaits msg.domainNotCreated msg.domainNotRenamed msg.domainStays`,
   tip: `msg.selectFirst msg.clickUsed msg.nowClickUsed msg.clickSource msg.nameBox msg.completeSentence msg.inOverview
     drop.arrowStarts drop.arrowPoints drop.dragEnd drop.leaves drop.leavesInto drop.leavesCompany drop.enters drop.withLinks drop.peopleApart drop.place drop.stays`,
   info: 'msg.noArrangement msg.alreadyArranged msg.alreadyInside msg.nothingInside msg.nothingToSave change.nothing linked.none',
-  done: `msg.organized msg.levelCopiedExcalidraw msg.levelCopiedDrawio msg.codeCopied msg.newModel msg.opened msg.previousKept
+  done: `msg.domainDeleted msg.organized msg.levelCopiedExcalidraw msg.levelCopiedDrawio msg.codeCopied msg.newModel msg.opened msg.previousKept
     msg.downloadedTxt msg.downloaded msg.imageDownloaded msg.connectionDeleted msg.connectionDeletedOthers msg.boxesDeleted msg.boxDeleted msg.nowConnected
     msg.nowConnectedIncomplete msg.nowStarts msg.nowPoints msg.nowDetailed msg.copied msg.undoIt msg.arranged
     msg.arrangedOverview msg.nowVertical msg.nowHorizontal msg.overviewVertical msg.overviewHorizontal msg.placed change.notice`,
   // a part of another message, or the name of something
-  none: `msg.close msg.undo msg.restore msg.pasted msg.duplicated msg.pastedToOverview msg.removedPositions msg.removedDirection msg.removedBoth
+  none: `msg.domainCreated msg.domainLeftOut msg.domainMoved msg.domainEmptied msg.close msg.undo msg.restore msg.pasted msg.duplicated msg.pastedToOverview msg.removedPositions msg.removedDirection msg.removedBoth
     msg.nowIn msg.nowInOverview msg.movedLinks msg.gone msg.stayedExternal msg.renamed msg.hintsRemoved msg.nowExternal msg.hintsChanged drop.handle
     drop.automatic drop.gapColumn drop.gapRow drop.newRow drop.newColumn drop.newRowInColumn drop.newColumnInRow drop.entersDomain drop.leavesDomain drop.below
     drop.above drop.right drop.left`,

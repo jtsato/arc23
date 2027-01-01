@@ -68,6 +68,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `automatic-place` | Dragging a neighbor of an empty box back to its automatic place, with the text and the drawing as before |
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
 | `domains` | Dragging in, out and between domains, each with one undo, the line in the code, and the copies |
+| `domain-names` | Creating, naming, renaming, selecting and deleting a domain on the screen, with the mouse, the keyboard and touch, each with one undo |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system, and arrows between two elements outside the frame |
 | `joined-arrows` | One arrow for the connections from inside a box, and its panel |
 | `box-names` | A new box whose title would take the name of another |

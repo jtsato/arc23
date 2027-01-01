@@ -1,7 +1,7 @@
 // The menu of the right button, of the menu key and of Shift+F10: over a box, what is done with it; over anything else,
 // what is done with the level. Each option calls what already does it somewhere else on the screen.
 (Arc23 => {
-  const { editor, escapeXml, interfaceIcon } = Arc23;
+  const { editor, escapeXml, interfaceIcon, takesDomain } = Arc23;
 
   const {
     state,
@@ -51,6 +51,7 @@
     duplicate: 'two-squares',
     delete: 'bin',
     properties: 'sliders',
+    domain: 'corners',
     move: 'arrow-from-line',
   };
 
@@ -82,7 +83,8 @@
     ];
   };
 
-  // with several boxes, only what is done with all of them at once
+  // With several boxes, only what is done with all of them at once. A domain takes the ones that it can, and its message
+  // says which stay out
   const boxOptions = () => {
     const [id] = ids,
       canChange = !state.errorLine,
@@ -119,6 +121,12 @@
         },
       ],
       ['properties', 'panel.label', canChange && one, () => editor.openProperties(id, byKey)],
+      [
+        'domain',
+        'context.domain',
+        canChange && !state.level && ids.some(i => takesDomain(state.model.nodes.get(i).kind)),
+        () => editor.createDomain(ids, byKey),
+      ],
       ['move', 'context.move', canChange && one && destinationsOf(id).length > 0, () => chooseOwner(id)],
     ];
   };

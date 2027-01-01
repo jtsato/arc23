@@ -179,6 +179,21 @@ test('in the editor, a box renamed, or of another kind in the panel, takes the l
   assert.equal(passed, TEXT.replace('stock = system', 'stock = queue'));
 });
 
+test('a domain gets another name, and a new one a name that is free, and nothing else in the text changes', () => {
+  const { renameDomain, freeDomainName, joinDomain, parse } = Arc23,
+    text = 'a = system "A"\nb = system "B"\n  domain  "Old" : a  // note "x"\ndomain "Other": b\n';
+  assert.equal(renameDomain(text, 'Old', 'New $& // one'), 'a = system "A"\nb = system "B"\n  domain  "New $& // one" : a  // note "x"\ndomain "Other": b\n');
+  assert.deepEqual(parse(renameDomain(text, 'Old', 'New $& // one')).domains.map(d => d.name), ['New $& // one', 'Other']);
+  let src = 'a = system "A"\nb = system "B"\nc = system "C"\n';
+  const names = ['a', 'b', 'c'].map(id => {
+    const name = freeDomainName(parse(src), 'New domain');
+    src = joinDomain(src, [id], name);
+    return name;
+  });
+  assert.deepEqual(names, ['New domain', 'New domain 2', 'New domain 3']);
+  assert.deepEqual(parse(src).domains.map(d => d.name), names);
+});
+
 test('no outline goes over another one or around a box that is not its own, in every direction and style', () => {
   const texts = {
     bank: TEXT,

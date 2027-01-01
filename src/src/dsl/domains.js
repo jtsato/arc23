@@ -51,5 +51,22 @@
     return out.join('\n');
   }
 
-  Object.assign(Arc23, { takesDomain, domainOf, mapDomains, leaveDomains, joinDomain });
+  // the same domain with another name
+  function renameDomain(src, name, next) {
+    const lines = src.split('\n'),
+      at = parse(src).domains.find(d => d.name === name).line - 1;
+    lines[at] = lines[at].replace(/"[^"]*"/, () => `"${next}"`);
+    return lines.join('\n');
+  }
+
+  // this name or, if a domain has it already, the first one with a number: New domain 2
+  function freeDomainName({ domains }, name) {
+    const isTaken = n => domains.some(d => d.name === n);
+    if (!isTaken(name)) return name;
+    let i = 2;
+    while (isTaken(`${name} ${i}`)) i++;
+    return `${name} ${i}`;
+  }
+
+  Object.assign(Arc23, { takesDomain, domainOf, mapDomains, leaveDomains, joinDomain, renameDomain, freeDomainName });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));
