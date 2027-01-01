@@ -97,6 +97,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `start-tool` | The tool that the editor opens with and goes back to, with the mouse and with the finger, and the keys `H` and `V` |
 | `trail` | The trail of levels in the bar: its icon, and the menu of the levels beside the open one, which open fitted to the screen |
 | `transitions` | Transition animations, in the Preferences: every way to another level, and the follow of a box, with the zoom and without it, reduced motion, and its independence from Animate arrows |
+| `undo-shows` | Undo and redo take the screen to what they change, for each kind of change: the level, the zoom and the place, what shows already, an error in the text, only the code on the screen, fast undos and a narrow screen |
 | `up-level` | The button that goes up one level: its place, focus, keyboard, what is being typed, and what it does not cover |
 
 ### `panels/`

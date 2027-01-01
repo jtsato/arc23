@@ -541,6 +541,8 @@
     hushFocus,
     focusQuietly,
     unhushFocus,
+    boxArea,
+    viewShowing,
     showArea,
     showBox,
     holdBox,

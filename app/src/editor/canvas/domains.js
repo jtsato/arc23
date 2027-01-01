@@ -15,7 +15,6 @@
     animateTo,
     screenNow,
     showScreen,
-    keepScreens,
     sceneBox,
     selectedIds,
     selectIds,
@@ -146,11 +145,9 @@
     if (!canEdit()) return;
     const domain = placed(name);
     if (!domain) return;
-    const byKeys = ringed === name,
-      screen = screenNow();
+    const byKeys = ringed === name;
     clearSelection();
     write(leaveDomains(source.value, domain.ids));
-    keepScreens(screen);
     if (byKeys) focusQuietly(domain.ids[0], { still: true, ring: true });
     toast('done', () => t('msg.domainDeleted'));
   }
@@ -275,10 +272,8 @@
       taken: state.model.domains.map(d => d.name).filter(n => n !== name),
       accept(next) {
         if (next === name) return;
-        const screen = screenNow();
         clearSelection();
         write(renamed(source.value, name, next), { still: true });
-        keepScreens(screen);
         selectDomain(next);
       },
       giveUp() {},
@@ -317,7 +312,6 @@
       taken,
       accept(next) {
         write(joinDomain(before, mine, next), { still: true });
-        keepScreens(screen);
         toast('done', () =>
           t('msg.undoIt', {
             message: [

@@ -642,6 +642,10 @@ for (const [width, height] of [
     await overview(e);
     await e.page.keyboard.press('Control+z');
     await expect(rows(e)).toHaveCount(5);
+    // the elements of this step are inside the bank, and undo goes there
+    await expect(e.page).toHaveURL(/#n-bank$/);
+    await e.page.goBack();
+    await overview(e);
     // Enter held down
     await all(e).focus();
     await e.page.keyboard.down('Enter');

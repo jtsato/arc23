@@ -193,7 +193,7 @@ test('a box that still shows changes neither level nor marks, and undo brings th
   expect(await marked(editor)).toEqual([]);
   await undo(editor);
   expect(await screenOf(editor)).toEqual(before);
-  // only the position changes. Undo of another action still fits the drawing
+  // only the position changes. Undo of another action that shows already leaves the screen where the person has it now
   await editor.page.keyboard.press('Shift+Digit1');
   expect(await viewOf(editor)).toBe(fitted);
   await zoomIn(editor, 'Pay', 1);
@@ -208,7 +208,7 @@ test('a box that still shows changes neither level nor marks, and undo brings th
   await zoomIn(editor, 'Pay', 1);
   const manual = await viewOf(editor);
   await undo(editor);
-  expect(await viewOf(editor)).not.toBe(manual);
+  expect(await viewOf(editor)).toBe(manual);
 });
 
 test('a drag that zoomed out by itself, for the new row, comes back to the zoom of before it', async ({ editor }) => {

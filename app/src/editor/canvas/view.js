@@ -146,6 +146,9 @@
     scene.margins = (aside.width <= below.width ? aside : below).margins;
   };
 
+  // the direction for a level that has none written: the one it had on the screen before the last action, or any
+  const directionOf = level => (state.keptDirection?.level === level ? state.keptDirection.d : 'auto');
+
   function build() {
     // a slide ends here: whoever draws again keeps state.view, which would be a point of the way
     endSlide();
@@ -155,8 +158,7 @@
     // Measure the drawing as it would be in the split, even while code-only hides the canvas.
     const hiddenCanvas = document.querySelector('main').classList.contains('screen-code-only');
     if (hiddenCanvas) document.querySelector('main').classList.remove('screen-code-only');
-    const direction = state.keptDirection?.level === state.level ? state.keptDirection.d : 'auto';
-    const sceneFor = composer(state.model, state.level, direction, state.style, state.theme, false, curvesArrows());
+    const sceneFor = composer(state.model, state.level, directionOf(state.level), state.style, state.theme, false, curvesArrows());
     state.scene = sceneFor(600, 500);
     updateLegend(); // the height of the legend counts in the free space
     const width = drawing.clientWidth || 600,
@@ -223,5 +225,5 @@
     if (state.scene) build();
   });
 
-  Object.assign(editor, { curvesArrows, setCurvedArrows, smoothly, updateCanvasClass, build });
+  Object.assign(editor, { curvesArrows, setCurvedArrows, smoothly, updateCanvasClass, directionOf, build });
 })(globalThis.Arc23);

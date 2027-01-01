@@ -23,6 +23,7 @@ const files = [
   'dsl/edit-model',
   'clouds/equivalences',
   'layout/view',
+  'layout/changes',
   'layout/geometry',
   'notations/shapes',
   'layout/lines',

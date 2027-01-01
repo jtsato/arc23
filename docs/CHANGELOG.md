@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 109
+
+- **Undo** and **Redo** take the screen to what they change: the level where it happened, with the element in sight. If it already shows, the screen does not move
+
 ## 108
 
 - **Auto-arrange** now also works inside a system, container or component with fewer than two elements: it distributes the neighbors around it. When there is nothing to improve, the message only suggests **Clear positions** if that button is enabled. With more than 30 arrows around it, it says that the level has too many connections to arrange

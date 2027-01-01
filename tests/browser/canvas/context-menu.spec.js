@@ -248,6 +248,9 @@ test('the copy of a box out of the frame has the owner of the original, and undo
   expect(await editor.level()).toBe('Overview > Bank');
   await editor.undo();
   expect(await editor.text()).toBe(text);
+  // the copy was only in the Overview, and undo goes there
+  expect(await editor.level()).toBe('Overview');
+  await editor.enter('Bank');
   await openMenu(editor, 'Customer');
   await item(editor, 'Duplicate').click();
   await expect(editor.toast).toHaveText('1 element duplicated. 1 person or external system went to the Overview. Ctrl+Z undoes it.');

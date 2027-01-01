@@ -344,7 +344,8 @@
     return !state.errorLine;
   };
 
-  function update(join) {
+  // viewFor(), with the new drawing ready, gives the view for it, in the place of the one that fits it
+  function update(join, viewFor) {
     clearTimeout(pending);
     pending = 0;
     editor.endGesture?.();
@@ -391,7 +392,7 @@
           const p = P.get(n.id);
           return p && ['x', 'y', 'w', 'h'].every(k => Math.abs((p[k] ?? 0) - (n[k] ?? 0)) < 1);
         });
-      animateTo(same ? v : fitView(), 0);
+      animateTo(viewFor ? viewFor() : same ? v : fitView(), 0);
     } else clearSelection();
     highlight();
     editor.checkChangeCloud?.();
@@ -608,6 +609,7 @@
     highlight,
     scrollToSelection,
     replaceSource,
+    readText,
     update,
     isPending,
     settleDrawing,

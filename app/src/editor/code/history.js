@@ -45,15 +45,22 @@
     endNotice();
     const text = undoStack[state.undoIndex],
       side = step < 0 ? 'before' : 'after',
-      kept = screens[Math.max(state.undoIndex, state.undoIndex + step)];
+      kept = screens[Math.max(state.undoIndex, state.undoIndex + step)],
+      showChange = !kept && editor.watchChange();
     state.undoIndex += step;
     editor.replaceSource(undoStack[state.undoIndex]);
     followLevel(text, source.value);
     state.undoTime = -1e9;
     state.newBox = '';
     editor.clearSelection();
+    if (!kept) showChange.keepLevel();
     if (kept) updateTo(kept[side], kept.boxes?.[side]);
-    else editor.update(false);
+    else {
+      let to;
+      editor.update(false, () => (to = showChange.look()).view);
+      // without a drawing of the text, as with an error in it, there is nowhere to go
+      if (to && to.level !== state.level) editor.goTo(to.level);
+    }
     updateUndoButtons();
   };
 

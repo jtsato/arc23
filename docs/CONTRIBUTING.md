@@ -36,6 +36,7 @@ The test of a thing is in the file with the name of its folder in `src/`. When a
 | `domains` | The domains: the line in the text, the outlines, the exports, the drags and the names |
 | `dsl-edit-model`, `dsl-metadata`, `dsl-format` | Moving, copying and pasting in the text; metadata; and tidying the text |
 | `layout`, `layout-arrows`, `layout-joined`, `layout-frame`, `layout-landscape`, `layout-sides`, `layout-outer-arrows` | The place of the boxes, the paths of the arrows, the connections joined in one arrow, the frame with its title, the frame of the company, the outer boxes of one side, and the arrows between outer boxes |
+| `layout-changes` | What changed between two texts, and the level where undo and redo show it |
 | `notations`, `notations-c4`, `notations-sketch` | What holds for every style, with `colors.js` and a new style; and each style, with its legend |
 | `clouds`, `clouds-equivalences` | The types of each cloud and a new cloud; and Change cloud, with `clouds.js` |
 | `icons`, `exports`, `locales`, `examples` | Each one, its folder |
@@ -102,6 +103,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `dsl/reference` | The words, kinds and templates, for the manual and the autocomplete. Their descriptions are in the languages |
 | `dsl/kinds` | The generic types, and the list of all of them with the ones of each cloud |
 | `layout/view` | Decides what a level shows |
+| `layout/changes` | What changed between two models, and the level that shows it, for undo and redo |
 | `layout/geometry`, `layout/lines` | Sizes, spots, paths and questions about lines |
 | `layout/layout` | Places the boxes and routes the arrows: the entry points and the order of the steps |
 | `layout/order`, `layout/hints`, `layout/loose` | Layers and order of the boxes, position hints and the boxes with no connection |
@@ -128,7 +130,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `editor/icons` | The icons of the buttons, menus and lists. In `editor.html`, `<ui-icon name="…">` is replaced by its drawing as the page is read. It is the first one to load |
 | `editor/start` | Starts the editor. It is the last one to load |
 | `editor/code/` | The text: `code`, `complete`, `edit` (writes in the text what is done in the diagram) and `history` (undo) |
-| `editor/canvas/` | The drawing: `view` (draws the open level), `camera` (where the screen is over it, and the way to another view), `zoom`, `levels`, `selection`, `pointer` (which gesture it is), `click` (what a click does), `drag` (the box in the air), `drag-link` (the end of a connection in the air), `find-slot` (the place for a box), `drop` (its position in the text), `owner` (who may take it inside, and the change), `domain-drop` (the place and the text in a drawing with domains), `domains` (creating, selecting, renaming and deleting a domain, and the field of its name), `positions`, `connections`, `clipboard`, `pulse` (the light on the arrows) and `label` (the texts of a box in a small drawing, or with its title or technology cut) |
+| `editor/canvas/` | The drawing: `view` (draws the open level), `camera` (where the screen is over it, and the way to another view), `zoom`, `levels`, `selection`, `show-change` (where the screen goes for undo and redo to show what they change), `pointer` (which gesture it is), `click` (what a click does), `drag` (the box in the air), `drag-link` (the end of a connection in the air), `find-slot` (the place for a box), `drop` (its position in the text), `owner` (who may take it inside, and the change), `domain-drop` (the place and the text in a drawing with domains), `domains` (creating, selecting, renaming and deleting a domain, and the field of its name), `positions`, `connections`, `clipboard`, `pulse` (the light on the arrows) and `label` (the texts of a box in a small drawing, or with its title or technology cut) |
 | `editor/panels/` | Each part of the interface: `panel` (opening and closing the properties, their focus, `Enter` and `Esc`), with `box-fields`, `connection-fields`, `metadata` (its rows, and what is done in them), `metadata-rows` (how they are written in the page) and `metadata-drafts` (the keys that the text cannot have yet, and the notes beside them); `top-bar` (the title, the path of the levels and the buttons of the top), `legend`, `toolbar`, `clouds`, `change-cloud`, `menu`, `recent`, `search`, `linked`, `context` (the menu of the right button), `shortcuts` and `tour` (the welcome and the steps of the first visit, which leave no trace). `list` is the list with a marked option, used by the searches, by the connected boxes and by the autocomplete |
 | `editor/base.css` and the other `.css` | The look of the screen. See [The look of the screen](#the-look-of-the-screen) |
 | `locales/en`, `locales/pt` | Each language of the screen: its names and all its texts. The fields are in [A language](#a-language) |
