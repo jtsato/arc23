@@ -290,8 +290,17 @@
         if (n.ext) place(n.id);
       });
     }
-    if (frame) settleOuter();
-    else separate(nodes);
+    if (frame) {
+      settleOuter();
+      // all that is beyond a side of the frame goes as far, so that none meets another: see layout()
+      const [left, top, right, bottom] = view.outward ?? [0, 0, 0, 0];
+      for (const n of nodes.filter(n => n.ext)) {
+        if (n.x >= frame[2]) n.x += right;
+        else if (n.x + BOX_WIDTH <= frame[0]) n.x -= left;
+        if (n.y >= frame[3]) n.y += bottom;
+        else if (n.y + BOX_HEIGHT <= frame[1]) n.y -= top;
+      }
+    } else separate(nodes);
     nodes.forEach(n => (n.y -= lift(n)));
     return { frame, byId, domains, sides: groups.map(g => g.key) };
   }

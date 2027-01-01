@@ -48,8 +48,11 @@
     }
     {
       const visible = i => view.nodes.some(n => n.id === i);
-      view.hints = (view.landscape ? landscapeHints(model) : model.hints)
-        .filter(d => d.scope === level && visible(d.x) && visible(d.y))
+      const written = (view.landscape ? landscapeHints(model) : model.hints).filter(d => d.scope === level);
+      // who has a position in this level, or gives one, even when the other box of it is not here
+      view.placed = new Set(written.flatMap(d => [d.x, d.y, ...d.ys]));
+      view.hints = written
+        .filter(d => visible(d.x) && visible(d.y))
         .map(d => ({ ...d, ys: d.ys.filter(visible) }));
     }
     return view;
@@ -121,6 +124,7 @@
   }
 
   // onlyBoxes is for the attempts of the editor: the boxes are where the complete drawing puts them, and the rest may be missing.
+  // But the outer ones may go a little further from the frame there, for the texts that the other arrows leave with no place
   // quick, only with onlyBoxes, puts the outer boxes of each side in its middle without asking if the arrows get worse: for who
   // compares many drawings, as the complete one may be different
   const compose = (model, level, w, h, direction, style, theme, onlyBoxes, curved, quick) =>

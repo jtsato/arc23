@@ -5,11 +5,14 @@
     BOX_HEIGHT,
     frameMargins,
     boundsOf,
+    crossesRect,
     offFrame,
+    clearBorder,
     titleSpot,
     MOST_GROWTH,
     titleOf,
     isNameInside,
+    lettersOf,
     nameCrossings,
     mayBreak,
     mostLines,
@@ -30,6 +33,10 @@
     routeOuterArrows,
     placeLabels,
     chooseSides,
+    freeSides,
+    roomForWords,
+    roomForTexts,
+    AWAY,
   } = Arc23;
 
   const without = (view, loose) => ({ ...view, nodes: view.nodes.filter(n => !loose.includes(n)) });
@@ -50,7 +57,7 @@
       found = both(bare);
     // the boxes also depend on how many lines the title of the frame has, which only the complete drawing knows
     if (mayBreak(view, found[0])) for (let k = mostLines(view); k > 1; k--) found.push(...both(withRows(bare, k)));
-    return found;
+    return found.map(nodes => further({ nodes }, roomForWords(view, { nodes })).nodes);
   }
 
   // The drawing with the title of the frame where it always was, in one line, if its letters are inside the frame there.
@@ -93,9 +100,75 @@
     return best ?? [whole, first];
   }
 
+  // What was decided for each scene: the way of each group and, with loose boxes, which they are and the spots they took
+  const decidedOf = new WeakMap();
+
+  // The same drawing with the outer boxes further from the sides of the frame. Nothing is decided again, not even the lines
+  // of the title, which are in the view: a box only goes away from the frame, and the inner ones stay
+  function drawFurther([drawn, scene], horizontal, outward) {
+    const { ways, loose, spots } = decidedOf.get(scene),
+      view = { ...drawn, outward: [...outward] },
+      draw = (v, h) => drawLayers(v, h, ways);
+    return [view, (spots ? arrangeLoose(view, horizontal, loose, draw, spots) : draw(view, horizontal))[0]];
+  }
+
   // With view.onlyBoxes, the scene may come without the arrows, the frame and the bounds: only the boxes, in the same places
+  // but for giveRoom().
+  // outward says how much further from each side of the frame the outer boxes go for the texts that have no place clear of
+  // its border, as little as it takes
   function layout(asked, horizontal) {
-    const [view, scene] = fitTitle(asked, horizontal);
+    const drawn = fitTitle(asked, horizontal),
+      outward = roomForWords(...drawn),
+      redraw = () => finish(drawFurther(drawn, horizontal, outward)),
+      isApart = outward.some(Boolean);
+    if (isApart && !drawn[1].edges) further(drawn[1], outward);
+    const { bounds } = drawn[1],
+      made = isApart && drawn[1].edges ? redraw() : finish(drawn),
+      { scene } = made.sides.length && !asked.onlyBoxes && !asked.quick ? giveRoom(made, drawn[0], outward, redraw) : made;
+    // the direction of the level is still the one that its boxes ask for, with no distance and no text that left its place
+    scene.boxBounds = bounds;
+    return scene;
+  }
+
+  // For the texts that other ones and the arrows leave with no place. An attempt of a drag does without it: it would take
+  // the arrows, and the side of the box that is dragged, which has a position, does not move. The distance comes from the
+  // drawing that there is, and the arrows may take a little another way in the new one: a second try goes a step further if
+  // that one is not enough, or a step less if it was a long one
+  const LONG_ROOM = 44;
+  function giveRoom(made, view, outward, redraw) {
+    const free = freeSides(view, made.scene.nodes),
+      before = [...outward],
+      sides = made.sides.filter(side => free[side]),
+      rooms = new Map(sides.map(side => [side, roomForTexts(made.scene, view, side)]).filter(([, room]) => room)),
+      attempt = step => {
+        for (const [side, room] of rooms) outward[side] = before[side] + (AWAY.texts[AWAY.texts.indexOf(room) + step] ?? room);
+        const next = redraw();
+        // no other arrow goes over the name of the frame for this
+        return ![...rooms.keys()].some(side => next.sides.includes(side)) && next.overName().every(e => made.overName().includes(e)) ? next : null;
+      };
+    if (!rooms.size) return made;
+    const next = attempt(0);
+    if (!next) return attempt(1) ?? made;
+    return (Math.min(...rooms.values()) >= LONG_ROOM && attempt(-1)) || next;
+  }
+
+  // the same for only the boxes, which are in the same places without drawing them again
+  function further(scene, outward) {
+    const inner = scene.nodes.filter(n => !n.ext).map(n => n.x),
+      [left, right] = [Math.min(...inner), Math.max(...inner) + BOX_WIDTH];
+    for (const n of scene.nodes)
+      if (n.ext) n.x += n.x >= right ? outward[2] : n.x + BOX_WIDTH <= left ? -outward[0] : 0;
+    return scene;
+  }
+
+  // Gives the scene, the sides of its frame where a text is still over the border and the arrows over the name of the frame
+  function finish([view, scene]) {
+    const overName = () => {
+      if (!scene.titleBox) return [];
+      const [left, right] = lettersOf(view, scene, 1),
+        [, top, , bottom] = scene.titleBox;
+      return scene.edges.filter(e => crossesRect(e.pts, [left, top, right, bottom])).map(e => e.a + '>' + e.b);
+    };
     // with one line, a style and the copies write the title of the model
     if (scene.titleLines?.length === 1) delete scene.titleLines;
     // the last thing, when nothing else will change the frame
@@ -105,11 +178,19 @@
       // for the copies, which keep their texts off the title
       scene.titleBox = [x - w, y - h, x + w, y + h];
     }
-    if (scene.edges && view.repeated?.size) hideRepeated(scene, view);
-    if (scene.edges && view.outerEdges?.length) routeOuterArrows(scene, view);
+    let sides = scene.edges && scene.frame ? clearBorder(scene, view) : [];
+    if (scene.edges && view.repeated?.size) {
+      hideRepeated(scene, view);
+      // a text that only the ones that do not show leave with no place has one now
+      if (sides.length) sides = clearBorder(scene, view);
+    }
+    if (scene.edges && view.outerEdges?.length) {
+      routeOuterArrows(scene, view);
+      if (scene.frame) sides = clearBorder(scene, view);
+    }
     // where the first box would be: what the style draws is only the frame around it
     if (view.empty) scene.vacant = scene.nodes.splice(scene.nodes.findIndex(n => !n.ext), 1)[0];
-    return scene;
+    return { scene, sides, overName };
   }
 
   // Takes away the arrows to the whole of the level that repeat one to something inside. Everything else stays where it is,
@@ -122,8 +203,7 @@
     scene.repeated = scene.edges.filter(e => !isShown(e));
     scene.edges = scene.edges.filter(isShown);
     const { nodes, edges, labelBoxes, frame, titleBox } = scene,
-      // the direction of the level is still the one that it had with them
-      [x, y, w, h] = (scene.boxBounds = scene.bounds),
+      [x, y, w, h] = scene.bounds,
       b = boundsOf([
         ...nodes.map(n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT]),
         ...edges.flatMap(e => e.pts.map(([x, y]) => [x, y, x, y])),
@@ -146,20 +226,23 @@
     return isSame ? scene : apart;
   }
 
-  // Places the loose boxes in the drawing of the others, which layers() makes. Gives what layers() does
-  function arrangeLoose(view, horizontal, loose, layers) {
+  // Places the loose boxes in the drawing of the others, which layers() makes, in the free spots or in the ones given.
+  // Gives what layers() does
+  function arrangeLoose(view, horizontal, loose, layers, given) {
     // the free spot of a loose box depends on where the arrows and their texts are: here the drawing is complete
     const whole = { ...view, onlyBoxes: false };
     const [scene, isGrouped] = layers(without(whole, loose), horizontal),
       margin = frameMargins(view.style),
       before = scene.frame,
-      order = new Map(view.nodes.map((n, i) => [n.id, i]));
+      order = new Map(view.nodes.map((n, i) => [n.id, i])),
+      spots = new Map(given);
     for (const n of loose) {
-      const v = findFreeSpot(scene, horizontal, margin, view);
+      const v = given ? given.get(n.id) : findFreeSpot(scene, horizontal, margin, view);
       if (!v) {
         const [all, isAllGrouped] = layers(whole, horizontal);
         return [all, isGrouped || isAllGrouped];
       }
+      spots.set(n.id, v);
       const [x, y, frame] = v;
       scene.nodes.push({ ...n, x, y });
       if (frame) scene.frame = frame;
@@ -175,6 +258,7 @@
       scene.bounds = cover(scene.bounds, scene.frame);
     }
     scene.nodes.sort((a, b) => order.get(a.id) - order.get(b.id));
+    Object.assign(decidedOf.get(scene), { loose, spots });
     return [scene, isGrouped];
   }
 
@@ -272,6 +356,7 @@
       ...(domains && { domains }),
       bounds: [b[0] - 20, b[1] - 20, b[2] - b[0] + 40, b[3] - b[1] + 40],
     };
+    decidedOf.set(scene, { ways });
     return [scene, sides];
   }
 

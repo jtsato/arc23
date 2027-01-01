@@ -10,6 +10,7 @@
     crossesRect,
     boundsOf,
     awayFrom,
+    gapTo,
     belongsTo,
   } = Arc23;
 
@@ -69,6 +70,12 @@
       ...e.text.map((t, j) => emWidth(t) * (e.isTech[j] ? techSize : size)),
     ) / 2;
 
+  // The same for the border of the frame, never less than the letters take on the screen: inkOf() counts every capital the
+  // same, and a word of capitals may be wider. A style says with widthOf how wide a line is, in ems: as its own font has it or,
+  // with isWidest, in the widest font of a computer, and with "seen" in the usual ones
+  const halfWidth = (e, { widthOf = emWidth, size, techSize }, stretch) => Math.max(0, ...e.text.map((t, j) => widthOf(t, stretch) * (e.isTech[j] ? techSize : size))) / 2,
+    lettersOfText = (e, sizes) => Math.max(inkOf(e, sizes) * sizes.seen, halfWidth(e, sizes));
+
   // the rectangle that the texts of the arrows leave for the title of the frame, as its middle and half its size
   const titleSpot = (style, { titleWidth, titleAt, titleBase }) => {
     const { align, middle, halfHeight } = style.frame.title,
@@ -116,9 +123,9 @@
   // lines has, for each arrow, its line in the copy and the length of its head. written has, for each text, its arrow e,
   // the index of that arrow in lines, its middle (at), half its size, [w, h], half of a smaller one if it can take less
   // room (tight), and how much of the line around it the copy leaves out (gap). titles are rectangles. Gives the new
-  // middle and size of each text, or null for the ones that stay
+  // middle and size of each text, or null for the ones that stay. isTrial is for who only compares drawings
   const COVERS = { box: 600, text: 400, head: 300, away: 200, frame: 100, ownHead: 60, line: 30, beside: 10 };
-  function copySpots(scene, written, lines, titles) {
+  function copySpots(scene, written, lines, titles, isTrial) {
     const { frame, nodes } = scene,
       meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
       rect = ([x, y], [w, h]) => [x - w, y - h, x + w, y + h],
@@ -238,6 +245,21 @@
       spots[i] = null;
       now[i] = rect(text.at, text.size);
     });
+    if (!frame || isTrial) return spots;
+    // the ones still over the border, or over another one, which the screen may have put closer than their size here
+    const texts = written.map((t, i) => {
+        const { at, size } = spots[i] ?? t;
+        return { index: t.index, at, size: size === t.size && t.tight ? t.tight : size, room: size };
+      }),
+      isAcross = i => {
+        const q = wider(now[i], -1);
+        return (
+          (meet(q, frame) && !(q[0] > frame[0] && q[1] > frame[1] && q[2] < frame[2] && q[3] < frame[3])) ||
+          now.some((o, j) => j !== i && meet(q, o))
+        );
+      },
+      walls = [...boxes.map(b => wider(b, 1)), ...heads.map(({ box }) => box)];
+    for (const i of offBorder({ frame, texts, lines: paths, walls }, isAcross).moved) spots[i] = texts[i];
     return spots;
   }
 
@@ -335,6 +357,311 @@
       e.moved = true;
       SPOTS.set(e, (line, lines, size, liked) => search(line, lines, size, e.labelAt, true, liked));
     });
+  }
+
+  // Takes texts off the border of the frame when no spot is free of everything. A text may also sit beside its arrow, or over
+  // it but not in its middle; over the line of another arrow, which can still be read; and, with no spot, another text
+  // leaves its place for it or, at last, it breaks into lines of other lengths, with the same words. It never covers a box, a
+  // title, another text or a head, nor goes where it would be read as the text of another arrow.
+  // texts has, for each one, the index of its line in lines, its middle (at), half the size of its letters, [w, h], and half
+  // of the larger room it would rather have. walls are the rectangles that no text covers, outlines the ones that it does
+  // not go across, and alone the lines that it does not go over. isAcross says if a text is over the border, and inLines,
+  // if given, breaks one into other lines: it calls attempt() after each change, and undoes the last one if none is enough.
+  // It changes at, and gives the indexes of the texts that moved and of the ones still over the border
+  const MOST_AWAY = 16,
+    // what each thing costs, in px away from where the text was
+    ASIDE = 20,
+    OFF_MIDDLE = 60,
+    OVER_LINE = 100,
+    CROWDED = 150;
+  function offBorder({ frame, texts, lines, walls, outlines = [], alone = [] }, isAcross, inLines = () => null) {
+    let across = texts.map((_, i) => i).filter(isAcross);
+    if (!across.length) return { moved: [], across };
+    const meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
+      rect = ([x, y], [w, h]) => [x - w, y - h, x + w, y + h],
+      wider = (r, d) => [r[0] - d, r[1] - d, r[2] + d, r[3] + d],
+      isInside = (a, b) => a[0] > b[0] && a[1] > b[1] && a[2] < b[2] && a[3] < b[3],
+      [around, within] = [wider(frame, 2), wider(frame, -2)],
+      reaches = lines.map(pts => boundsOf(pts.map(([x, y]) => [x, y, x, y]))),
+      now = texts.map(t => rect(t.at, t.size)),
+      moved = new Set(),
+      // for the text that looks for a spot, where each of the other ones may go with it out of the way
+      leaves = new Map();
+    // The spots for a text: the best one that is clear, as a list of [text, x, y], or null, and swap(), which gives the best
+    // one that another text leaves for it, with the spot of that one in the list too. isFine looks at every spot around the
+    // line, and not only on it and beside it. With all, it gives instead how to ask for the best clear one that is
+    // not over a rectangle
+    const spotsOf = (i, isFine, all) => {
+      const { index, at: [x, y], size, room } = texts[i],
+        [w, h] = size,
+        own = lines[index],
+        area = wider(reaches[index], 2 * (w + h) + 30),
+        near = walls.filter(r => meet(r, area)),
+        others = now.map((_, j) => j).filter(j => j !== i && meet(now[j], area)),
+        crossed = lines.map((_, j) => j).filter(j => j !== index && meet(wider(reaches[j], 1), area));
+      // the spots over nothing, and the ones over a single text, each with what it costs at the least
+      const open = [],
+        taken = [];
+      // most is how far from its line the middle of the text may be
+      const attempt = (px, py, extra, isBeside, most) => {
+        const x0 = px - w,
+          y0 = py - h,
+          x1 = px + w,
+          y1 = py + h;
+        // most spots end here, and this runs many times: with no list for the rectangle yet
+        if (x0 < around[2] && x1 > around[0] && y0 < around[3] && y1 > around[1] && !(x0 > within[0] && y0 > within[1] && x1 < within[2] && y1 < within[3])) return;
+        for (let k = 0; k < near.length; k++) if (x0 < near[k][2] && x1 > near[k][0] && y0 < near[k][3] && y1 > near[k][1]) return;
+        const r = [x0, y0, x1, y1],
+          under = others.filter(j => meet(r, now[j]));
+        if (under.length > (all ? 0 : 1) || outlines.some(q => meet(r, q) && !isInside(r, q))) return;
+        (under.length ? taken : open).push({ cost: Math.hypot(px - x, py - y) + extra, at: [px, py], r, other: under[0], isBeside, most });
+      };
+      const costOf = ({ cost, at, r, other }, least) => {
+          const wide = rect(at, room);
+          for (const j of others) if (j !== other && meet(wide, rect(texts[j].at, texts[j].room))) cost += CROWDED;
+          for (const j of crossed)
+            if (cost < least && meet(wider(reaches[j], 1), r) && crossesRect(lines[j], r)) cost += alone.includes(j) ? Infinity : OVER_LINE;
+          return cost;
+        },
+        // whether it is beside its line, and not over it if it says so, and would be read as the text of its arrow: these are
+        // slow to know, and only asked of a spot that may be the best one
+        isFit = ({ at, r, isBeside, most }) =>
+          crossesRect(own, wider(r, MOST_AWAY)) &&
+          !(isBeside && crossesRect(own, r)) &&
+          !(most && awayFrom(own, ...at) >= most) &&
+          belongsTo(index, lines, reaches, r),
+        // the one that costs the least of those that isGood() takes too
+        bestOf = (spots, isGood = () => true) => {
+          let least = Infinity,
+            best = null;
+          for (const spot of spots.sort((a, b) => a.cost - b.cost)) {
+            if (spot.cost >= least) break;
+            // one asked of many times, which is quick to answer here, keeps what each spot costs
+            if (all && !isGood(spot)) continue;
+            const cost = (spot.whole ??= costOf(spot, all ? Infinity : least));
+            if (cost < least && (all || isGood(spot)) && (spot.isFit ??= isFit(spot))) [least, best] = [cost, spot];
+          }
+          return best;
+        };
+      if (!isFine)
+        along(own, 4, (px, py, move, side) => {
+          attempt(px, py, 0, false);
+          for (const gap of [3, 8, 14]) for (const s of [-1, 1]) attempt(...move(s * (side(size) + gap)), ASIDE, true);
+        });
+      else {
+        // where it would touch the border or something else, on each axis, and no farther than any spot of its line
+        const touching = k => {
+            const half = size[k] + 0.1,
+              all = [around, ...near, ...others.map(j => now[j])].flatMap(q => [q[k] - half, q[k + 2] + half]);
+            return [...new Set([...all, within[k] + half, within[k + 2] - half])].filter(v => v > area[k] && v < area[k + 2]);
+          },
+          [X, Y] = [touching(0), touching(1)];
+        along(own, 8, (px, py) => {
+          for (const u of X) if (Math.abs(u - px) < w + 12) attempt(u, py, OFF_MIDDLE, false);
+          for (const v of Y) if (Math.abs(v - py) < h + 12) attempt(px, v, OFF_MIDDLE, false);
+        });
+        for (const u of X) for (const v of Y) attempt(u, v, OFF_MIDDLE, false, w + 12);
+      }
+      // where another text may go with this one out of the way, and not over the spot that it leaves
+      const leave = (j, r) => {
+        if (!leaves.has(j)) {
+          const was = now[i];
+          now[i] = [Infinity, Infinity, -Infinity, -Infinity];
+          leaves.set(j, spotsOf(j, false, true));
+          now[i] = was;
+        }
+        return leaves.get(j)(r);
+      };
+      if (all) return r => bestOf(open, q => !meet(q.r, r));
+      const clear = bestOf(open);
+      return {
+        clear: clear && [[i, ...clear.at]],
+        swap() {
+          const spot = bestOf(taken, t => leave(t.other, t.r));
+          return spot && [[i, ...spot.at], [spot.other, ...leave(spot.other, spot.r).at]];
+        },
+      };
+    };
+    const look = i => {
+      const coarse = spotsOf(i, false);
+      if (coarse.clear) return coarse.clear;
+      const fine = spotsOf(i, true);
+      return fine.clear ?? coarse.swap() ?? fine.swap();
+    };
+    // one that finds no spot tries again when the others have moved
+    for (let count = Infinity; across.length && across.length < count; ) {
+      count = across.length;
+      across = across.filter(i => {
+        leaves.clear();
+        const moves = look(i) ?? inLines(i, () => look(i));
+        for (const [j, ...at] of moves ?? []) {
+          texts[j].at = at;
+          now[j] = rect(at, texts[j].size);
+          moved.add(j);
+        }
+        return !moves;
+      });
+    }
+    return { moved: [...moved], across };
+  }
+
+  // What offFrame() leaves over the border of the frame, as offBorder() says. Here a text takes the room of its letters, and
+  // not the larger one kept for it, and the bounds grow if it goes out of them. Gives the sides of the frame, from 0 to 3,
+  // where a text is still over the border
+  const LENGTHS = [28, 40, 15, 12],
+    // the same words in lines of that length, or null if they are as they were
+    inLength = ({ text, isTech }, length) => {
+      const all = [false, true].flatMap(tech => wrapEven(text.filter((_, j) => isTech[j] === tech).join(' '), length).map(t => [t, tech]));
+      return all.length === text.length ? null : { text: all.map(l => l[0]), isTech: all.map(l => l[1]), shift: all.map(() => 0) };
+    },
+    // the lines that a text may have
+    shapesOf = lines => [lines, ...LENGTHS.map(length => inLength(lines, length)).filter(Boolean)],
+    // how far from a box a text stays
+    WALL = 4,
+    // half of the width that it takes when it leaves the border
+    roomOfLetters = (e, sizes) => Math.max(inkOf(e, sizes) * 1.1 + 2, lettersOfText(e, sizes) + 2),
+    // and the least that it may take, with no other place, by its letters in any font
+    seenWidth = (e, sizes) => (sizes.isWidest ? halfWidth(e, sizes, sizes.seen) : lettersOfText(e, sizes)),
+    leastOfLetters = (e, sizes) => seenWidth(e, sizes) + 2;
+  // how far from the spot of the screen a copy may put a text, the nearest ones first
+  const NUDGES = [-8, -4, 0, 4, 8].flatMap((x, _, all) => all.map(y => [x, y])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  function clearBorder(scene, view, side) {
+    const { frame, edges, labelBoxes } = scene,
+      { text: sizes } = view.style.arrows,
+      written = edges.filter(e => e.text.length),
+      rect = ([x, y], [w, h]) => [x - w, y - h, x + w, y + h],
+      // what shows of a text, but for the 3 px over something that nobody sees
+      seenOf = (i, widthOf = lettersOfText, slack = 3) => rect(labelBoxes[i], [widthOf(written[i], sizes) - slack, labelBoxes[i][3] - 7]),
+      isOver = r => r[0] < frame[2] && r[2] > frame[0] && r[1] < frame[3] && r[3] > frame[1] && [0, 1, 2, 3].some(k => isOut(r, k)),
+      // one that will not show: see hideRepeated()
+      isRepeated = e => e.whole && view.repeated?.has(e.a + '>' + e.b),
+      isOut = (r, k) => (k < 2 ? r[k] <= frame[k] : r[k] >= frame[k]),
+      touches = ([x0, y0, x1, y1], t) => !!t && x0 < t[2] && x1 > t[0] && y0 < t[3] && y1 > t[1],
+      isWithin = (a, b) => a[0] > b[0] && a[1] > b[1] && a[2] < b[2] && a[3] < b[3],
+      isAcross = (i, widthOf, slack) => {
+        const r = seenOf(i, widthOf, slack);
+        // the name of the frame is as near to its border
+        return !isRepeated(written[i]) && (side === undefined ? isOver(r) || touches(r, scene.titleBox) : isOver(r) && isOut(r, side));
+      };
+    // A text over another one, or over a box, leaves its place too and, where any text does, also one over the border of a
+    // domain. No box goes away for these
+    const shown = side === undefined ? written.map((_, i) => i).filter(i => !isRepeated(written[i])) : [],
+      boxes = scene.nodes.map(n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT]),
+      isOnBox = i => boxes.some(q => touches(q, seenOf(i, seenWidth))),
+      onOthers = withDomains => {
+        const seen = shown.map(i => seenOf(i, seenWidth)),
+          isCovered = (r, k) =>
+            seen.some((q, n) => n !== k && touches(q, r)) ||
+            boxes.some(q => touches(q, r)) ||
+            (withDomains && (scene.domains ?? []).some(({ rect: d }) => touches(r, d) && !isWithin(r, d)));
+        return shown.filter((_, k) => isCovered(seen[k], k));
+      };
+    // over the border, those 3 px count too where the letters have one font: a browser may draw them a little wider than the
+    // drawing counts them. The widest font of a computer already has that room. Such a touch alone does not
+    // move the texts over the border of a domain
+    const mostOver = view.outward ? 0 : 3,
+      mostTouch = sizes.isWidest ? mostOver : 0,
+      isClearlyOver = written.some((_, i) => isAcross(i, lettersOfText, mostOver)) || onOthers(false).length > 0;
+    if (!isClearlyOver && !written.some((_, i) => isAcross(i, lettersOfText, mostTouch))) return [];
+    // two texts may touch in the room kept for them
+    let roomOf = roomOfLetters;
+    const roomsOf = i => ({
+        size: [roomOf(written[i], sizes), labelBoxes[i][3] - 3],
+        room: [labelBoxes[i][2] - 1.5, labelBoxes[i][3] - 1.5],
+      }),
+      texts = written.map((e, i) => ({ index: edges.indexOf(e), at: labelBoxes[i].slice(0, 2), ...roomsOf(i) })),
+      resize = (i, lines, half = textRoom({ ...written[i], ...lines })) => {
+        Object.assign(written[i], lines);
+        labelBoxes[i].splice(2, 2, ...half);
+        Object.assign(texts[i], roomsOf(i));
+      },
+      inLines = (i, attempt) => {
+        const { text, isTech, shift } = written[i],
+          half = labelBoxes[i].slice(2),
+          tried = new Set();
+        for (const length of LENGTHS) {
+          const lines = inLength({ text, isTech }, length),
+            key = lines?.text.join('\n');
+          if (!lines || tried.has(key)) continue;
+          tried.add(key);
+          resize(i, lines);
+          const moves = attempt();
+          if (moves) return moves;
+        }
+        resize(i, { text, isTech, shift }, half);
+        return null;
+      },
+      walls = [
+        ...scene.nodes.map(n => [n.x - WALL, n.y - WALL, n.x + BOX_WIDTH + WALL, n.y + BOX_HEIGHT + WALL]),
+        ...(scene.domains ?? []).map(d => d.box),
+        ...(scene.titleBox ? [scene.titleBox] : []),
+        ...edges.map(e => headOf(e.pts)),
+      ],
+      around = {
+        frame,
+        texts,
+        walls,
+        lines: edges.map(e => e.pts),
+        outlines: (scene.domains ?? []).map(d => d.rect),
+        alone: edges.flatMap((e, j) => (e.outer ? [j] : [])),
+      };
+    // The ones over it in any font go first, and the ones that only the widest one of a computer takes there do not take their
+    // place. With no other, a text takes the least room that it may
+    const moved = new Set(),
+      // the ones that only left another text: a copy, where the letters have another size, places them as any other
+      loose = new Set(),
+      take = (isOne, room) => {
+        roomOf = room;
+        texts.forEach((t, i) => Object.assign(t, roomsOf(i)));
+        const found = offBorder(around, isOne, inLines);
+        for (const i of found.moved) {
+          moved.add(i);
+          labelBoxes[i].splice(0, 2, ...texts[i].at);
+        }
+        return found.across;
+      },
+      wanted = written.map((_, i) => i).filter(i => isAcross(i, seenWidth, mostTouch)),
+      asTheyWere = written.map((e, i) => [{ text: e.text, isTech: e.isTech, shift: e.shift }, labelBoxes[i].slice()]);
+    // what has no place in the least room has none in a larger one, and the slow search is only made once for it
+    const across = take(i => wanted.includes(i), leastOfLetters);
+    if (side === undefined) {
+      if (moved.size) {
+        moved.clear();
+        asTheyWere.forEach(([lines, box], i) => {
+          Object.assign(written[i], lines);
+          labelBoxes[i].splice(0, 4, ...box);
+          texts[i].at = box.slice(0, 2);
+        });
+        const left = take(i => wanted.includes(i) && !across.includes(i), roomOfLetters);
+        across.push(...take(i => left.includes(i), leastOfLetters));
+      }
+      const others = onOthers(isClearlyOver).filter(i => !across.includes(i)),
+        before = [...moved, ...others.filter(isOnBox)],
+        last = take(i => others.includes(i), roomOfLetters);
+      take(i => last.includes(i), leastOfLetters);
+      for (const i of moved) if (!before.includes(i)) loose.add(i);
+      if (sizes.isWidest) take(i => !wanted.includes(i) && isAcross(i), roomOfLetters);
+    }
+    for (const i of moved) {
+      const e = written[i];
+      // as the ones that offFrame() moves
+      Object.assign(e, { labelAt: texts[i].at, beside: true, moved: true });
+      // a copy keeps the spot of the screen, if it is beside its line too and clear in its size. Or else copySpots() finds one
+      if (!loose.has(i)) SPOTS.set(e, (line, lines, size) => {
+        const isClear = at => {
+          const r = rect(at, size);
+          return !isOver(r) && !walls.some(q => touches(r, q)) && gapTo(line, r) <= MOST_AWAY;
+        };
+        const [x, y] = e.labelAt;
+        return [[0, 0], ...NUDGES].map(([dx, dy]) => [x + dx, y + dy]).find(isClear) ?? null;
+      });
+    }
+    if (moved.size) {
+      const [x, y, width, height] = scene.bounds,
+        [x0, y0, x1, y1] = boundsOf([[x, y, x + width, y + height], ...[...moved].map(i => rect(labelBoxes[i], labelBoxes[i].slice(2).map(v => v + 20)))]);
+      scene.bounds = [x0, y0, x1 - x0, y1 - y0];
+    }
+    return [0, 1, 2, 3].filter(k => across.some(i => isOver(seenOf(i)) && isOut(seenOf(i), k)));
   }
 
   // Move a label covering another arrow, a head or a box to the nearest clearer spot on its own line.
@@ -598,5 +925,5 @@
     return { labels, firstLabel, titleAt: titleAt === null ? null : titleAt + (labels[0][0] - before) };
   }
 
-  Object.assign(Arc23, { along, textBlocks, textLines, writtenLines, textRoom, textHeight, headRoom, textSpot, copySpots, titleSpot, offFrame, inkOf, placeLabels });
+  Object.assign(Arc23, { along, textBlocks, textLines, writtenLines, textRoom, textHeight, headRoom, textSpot, copySpots, titleSpot, offFrame, offBorder, clearBorder, shapesOf, leastOfLetters, WALL, inkOf, placeLabels });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

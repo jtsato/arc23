@@ -1,6 +1,26 @@
 // The outer boxes that share a side of a frame: together in the middle of that side, unless the drawing gets worse.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, countCrossings, offFrame, inkOf, titleSpot, crossesRect, copySpots, gapTo } = Arc23;
+  const {
+    BOX_WIDTH,
+    BOX_HEIGHT,
+    countCrossings,
+    offFrame,
+    inkOf,
+    titleSpot,
+    crossesRect,
+    copySpots,
+    gapTo,
+    boundsOf,
+    frameMargins,
+    looseBoxes,
+    textBlocks,
+    writtenLines,
+    offBorder,
+    clearBorder,
+    shapesOf,
+    leastOfLetters,
+    WALL,
+  } = Arc23;
 
   // The outer boxes on the same side and as far from the frame as each other make a group, and this is its name.
   // The ways to place one: in the middle of the side, in the middle of what its boxes are linked to or, with no way, each
@@ -79,9 +99,99 @@
         written,
         edges.map(e => ({ line: e.pts, head: 16 })),
         w ? [rect([x, y], [w, h])] : [],
+        true,
       );
     const places = written.map((t, i) => rect(spots[i]?.at ?? t.at, t.size));
     return [places.filter(isAcross).length, written.filter((t, i) => spots[i] && gapTo(t.e.pts, places[i]) > 5).length];
+  }
+
+  // How far the outer boxes may go from the frame to give room to a text: for its words alone, at most, and for a text that
+  // other ones and the arrows leave with no place, the distances to try, from the smallest
+  const AWAY = { words: 160, texts: [8, 16, 24, 32, 44, 56, 72, 88] };
+
+  // The outer boxes that go further from the frame to give room to a text go straight away from it, all that are beyond the
+  // same side together. One with a position that a person wrote, or that another one refers to, stays where it is, and so
+  // does its side. Gives whether each side, from 0 to 3, has boxes that may go
+  function freeSides({ hints, placed = new Set(hints.flatMap(d => [d.x, d.y, ...d.ys])) }, nodes) {
+    const inner = nodes.filter(n => !n.ext);
+    if (!inner.length) return [false, false, false, false];
+    const [left, top, right, bottom] = boundsOf(inner.map(n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT]));
+    return [n => n.x + BOX_WIDTH <= left, n => n.y + BOX_HEIGHT <= top, n => n.x >= right, n => n.y >= bottom].map(isBeyond => {
+      const beyond = nodes.filter(n => n.ext && isBeyond(n));
+      return beyond.length > 0 && !beyond.some(n => placed.has(n.id));
+    });
+  }
+
+  // How much further from the left and from the right of the frame the outer boxes go for the words that are wider than the
+  // room between the two, and that have no place on the other side of the border. It takes no arrow, only the places of the
+  // boxes: the attempts of a drag ask for it too. As outward in layout()
+  function roomForWords(view, { nodes, domains }) {
+    const outward = [0, 0, 0, 0];
+    // an open component has no frame
+    if (view.alone) return outward;
+    const { arrows } = view.style,
+      free = freeSides(view, nodes);
+    if (!free[0] && !free[2]) return outward;
+    const inner = nodes.filter(n => !n.ext),
+      byId = new Map(nodes.map(n => [n.id, n])),
+      boxOf = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
+      margins = frameMargins(view.style),
+      frame = boundsOf([...inner.map(boxOf), ...(domains ?? []).map(d => d.rect)]).map((v, k) => v + (k < 2 ? -margins[k] : margins[k])),
+      loose = new Set(looseBoxes(view).map(n => n.id)),
+      walls = nodes.filter(n => !loose.has(n.id)).map(n => boxOf(n).map((v, k) => v + (k < 2 ? -WALL : WALL)));
+    // an arrow to the whole of the level that will not show asks for no room: see hideRepeated()
+    for (const e of [...view.edges, ...view.wholeEdges.filter(e => !view.repeated?.has(e.a + '>' + e.b))]) {
+      const [outer, other] = byId.get(e.a)?.ext ? [byId.get(e.a), byId.get(e.b)] : [byId.get(e.b), byId.get(e.a)];
+      if (!outer?.ext || other?.ext) continue;
+      const side = outer.x + BOX_WIDTH <= frame[0] ? 0 : outer.x >= frame[2] ? 2 : null;
+      if (side === null || !free[side]) continue;
+      const room = side ? outer.x - frame[2] : frame[0] - outer.x - BOX_WIDTH,
+        written = writtenLines(textBlocks(e, arrows)),
+        needOf = lines => 2 * leastOfLetters(lines, arrows.text) + WALL + 2.5 - room;
+      if (!written.text.length || needOf(written) <= 0) continue;
+      const shapes = shapesOf(written),
+        need = Math.ceil(Math.min(...shapes.map(needOf)));
+      if (need <= 0 || need > AWAY.words) continue;
+      // along the straight line between the two, which is about where the arrow goes
+      const from = [side ? outer.x : outer.x + BOX_WIDTH, outer.y + BOX_HEIGHT / 2],
+        to = other
+          ? [side ? other.x + BOX_WIDTH : other.x, other.y + BOX_HEIGHT / 2]
+          : [frame[side], Math.max(frame[1], Math.min(frame[3], from[1]))],
+        middle = frame[side],
+        at = [middle, from[1] + ((to[1] - from[1]) * (middle - from[0])) / (to[0] - from[0] || 1)],
+        hasPlace = lines => {
+          const size = [leastOfLetters(lines, arrows.text), lines.text.length * 9];
+          return !offBorder({ frame, texts: [{ index: 0, at, size, room: size }], lines: [[from, to]], walls }, () => true).across.length;
+        };
+      if (!shapes.some(hasPlace)) outward[side] = Math.max(outward[side], need);
+    }
+    return outward;
+  }
+
+  // The smallest distance that the outer boxes beyond a side have to go for the texts still over it, or null if none is
+  // enough. No drawing is made for it: the lines and the texts of this one go along, as much as they are on the way
+  function roomForTexts(scene, view, side) {
+    const { frame, nodes, edges, labelBoxes } = scene,
+      axis = side % 2,
+      sign = side < 2 ? -1 : 1,
+      beyond = v => sign * (v - frame[side]),
+      nearOf = n => (side < 2 ? frame[side] - n[axis ? 'y' : 'x'] - (axis ? BOX_HEIGHT : BOX_WIDTH) : n[axis ? 'y' : 'x'] - frame[side]),
+      gap = Math.min(...nodes.filter(n => n.ext).map(nearOf).filter(v => v >= 0)),
+      isEnough = room => {
+        const go = p => {
+            const q = [...p];
+            q[axis] += sign * room * Math.max(0, Math.min(1, beyond(p[axis]) / gap));
+            return q;
+          },
+          further = {
+            ...scene,
+            nodes: nodes.map(n => (n.ext && nearOf(n) >= 0 ? { ...n, [axis ? 'y' : 'x']: n[axis ? 'y' : 'x'] + sign * room } : n)),
+            edges: edges.map(e => ({ ...e, pts: e.pts.map(go) })),
+            labelBoxes: labelBoxes.map(([x, y, ...half]) => [...go([x, y]), ...half]),
+          };
+        return !clearBorder(further, view, side).length;
+      };
+    return gap < Infinity && AWAY.texts.length && isEnough(AWAY.texts.at(-1)) ? AWAY.texts.find(isEnough) : null;
   }
 
   // What makes a drawing worse, each kind with how many there are. The texts are where layout() leaves them in the end
@@ -188,5 +298,5 @@
     return best ? [best.result(), true] : [today, false];
   }
 
-  Object.assign(Arc23, { sideKey, targetOf, byTarget, middleOf, nearestShift, chooseSides });
+  Object.assign(Arc23, { sideKey, targetOf, byTarget, middleOf, nearestShift, chooseSides, freeSides, roomForWords, roomForTexts, AWAY });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

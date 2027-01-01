@@ -1,5 +1,5 @@
 // The text of an arrow that crosses the frame is whole on one side of its border, outside if it can, on its own arrow
-// and over nothing else, no other arrow either. With no clean spot on either side, it stays.
+// and over nothing else, no other arrow either. With no clean spot on either side, it may sit beside its arrow.
 import { test, expect, render, measure, modelPath, model, newFolder, MODELS, STYLES, EXAMPLES } from '../../helpers.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -95,6 +95,21 @@ test('a text of wide letters over the border leaves it too', async ({ page }) =>
   );
   const svg = render(file, 'c4', 'vertical')['s.svg'];
   expect(await side(page, svg, 'e', 's.b')).toBe('outside');
+});
+
+// every capital counted the same is not enough for a word of wide ones: the element goes away from the frame for it
+test('a word of wide capitals, longer than the room, is over no border and no element', { tag: '@browsers' }, async ({ page }) => {
+  for (const word of ['O'.repeat(21), 'W'.repeat(16), 'M'.repeat(18), 'COMUNICADO_DO_GOOGLE'])
+    for (const style of ['sketch', 'c4', 'c4-classic']) {
+      const file = path.join(newFolder(), 's.arc');
+      fs.writeFileSync(file, `x = external "X"\ns = system "S" {\n  a = service "A"\n}\nx -> s.a "${word}"\n`);
+      expect(await side(page, render(file, style, 'horizontal')['s.svg'], 'x', 's.a'), `${word}, ${style}`).toBe('outside');
+      const [left, outline] = await page.evaluate(() => {
+        const box = document.querySelector('.n[data-id="x"]').getBBox();
+        return [document.querySelector('.g[data-a="x"] text').getBBox().x, box.x + box.width];
+      });
+      expect(left, `${word}, ${style}`).toBeGreaterThan(outline);
+    }
 });
 
 // the two arrows to the external system run side by side over the border: the clean spot is not on any of the three
@@ -290,9 +305,11 @@ test('the copy to Excalidraw puts no moved text over a box', async ({ editor }) 
   ).toEqual([]);
 });
 
-test('with no room on either side, the text stays across the border', async ({ page }) => {
+test('with no clean spot on its arrow, the text leaves the border too, over no box and no other text', async ({ page }) => {
   const svg = render(modelPath('ecommerce'), 'sketch', 'vertical')['ecommerce.svg'];
-  expect(await side(page, svg, 'customer', 'ecommerce.storefront')).toBe('across');
+  expect(await side(page, svg, 'customer', 'ecommerce.storefront')).not.toBe('across');
+  const m = await measure(page, svg);
+  expect([...m.textOverText, ...m.textOverBox].filter(x => x.includes('customer > ecommerce.storefront'))).toEqual([]);
 });
 
 test('the copy to Excalidraw puts a moved text where the screen has it', async ({ editor }) => {
@@ -468,8 +485,6 @@ const NO_ROOM = {
   'digital-bank': ['vertical bank.transfers bank.transfers.network > payments: frame'],
   'example digital-bank': ['vertical bank bank.gateway > bank.accounts: box'],
   'long-texts': ['horizontal core partner > core.gateway: frame'],
-  store: ['vertical store.orders store.orders.repo > store.db: frame'],
-  'whole-system': ['vertical library library > archive: frame'],
 };
 const ALL = [
   ...MODELS.map(name => [name, model(name)]),
@@ -487,3 +502,58 @@ for (const kind of ['excalidraw', 'drawio'])
         expect.soft(found.filter(x => !NO_ROOM[name]?.includes(x)), name).toEqual([]);
       }
     });
+
+// Chromium on Linux rounded the width of each letter to a whole pixel of the screen, and a text grew with the zoom
+test('in sketch, a text is as wide as the drawing counts it at any zoom, on the screen and in the image', { tag: '@browsers' }, async ({ editor }) => {
+  await editor.open(model('store'), { style: 'sketch' });
+  await editor.enter('Store on GCP');
+  const wrong = await editor.page.evaluate(async () => {
+    await document.fonts.ready;
+    const { size, techSize, widthOf } = Arc23.styleOf('sketch').arrows.text,
+      image = document.createElement('div'),
+      found = [];
+    image.innerHTML = Arc23.renderSvg(Arc23.parse(document.querySelector('#source').value), 'store', 'horizontal', 'sketch').replace(/<!--.*?-->/, '');
+    document.body.append(image);
+    for (const [name, svg] of [['screen', document.querySelector('#drawing')], ['image', image.firstElementChild]]) {
+      const lines = [...svg.querySelectorAll('.g text tspan')];
+      if (!lines.length) found.push(`${name}: no text`);
+      for (const zoom of [0.3, 0.5, 0.9, 1, 1.25, 2]) {
+        const [, , width, height] = svg.getAttribute('viewBox').split(' ');
+        Object.assign(svg.style, { width: width * zoom + 'px', height: height * zoom + 'px' });
+        for (const line of lines) {
+          const counted = widthOf(line.textContent) * (line.getAttribute('font-size') ? techSize : size),
+            drawn = line.getComputedTextLength();
+          if (getComputedStyle(line).textRendering.toLowerCase() !== 'geometricprecision' || Math.abs(drawn - counted) > 0.5)
+            found.push(`${name}, ${zoom}: ${line.textContent}, ${drawn.toFixed(1)} and not ${counted.toFixed(1)}`);
+        }
+      }
+    }
+    return found;
+  });
+  expect(wrong).toEqual([]);
+});
+
+// the texts on the screen, as the browser writes them, in the font of each style: the frame of a system and of the company
+for (const [name, level] of [['store', 'Store on GCP'], ['long-texts', 'International Payment Processing Platform'], ['whole-system', null]])
+  test(`on the screen, no text of ${name} is over the border of the frame, in any style`, { tag: '@browsers' }, async ({ editor }) => {
+    for (const style of [...STYLES, 'c4-classic'])
+      for (const direction of ['horizontal', 'vertical']) {
+        const line = `direction ${direction}\n`;
+        await editor.open(level ? model(name).replace(/( = system [^\n]*\{\n)/, `$1  ${line}`) : line + model(name), { style });
+        if (level) await editor.enter(level);
+        const over = await editor.drawing.evaluate(svg => {
+          // in the units of the drawing: on the screen, Firefox gives a text a larger box than its letters have
+          const f = svg.querySelector(':scope > rect[fill="none"]').getBBox();
+          return [...svg.querySelectorAll('.g')]
+            .filter(g => {
+              const t = g.querySelector('text')?.getBBox();
+              if (!t?.width) return false;
+              const isOut = t.x > f.x + f.width || t.x + t.width < f.x || t.y > f.y + f.height || t.y + t.height < f.y,
+                isIn = t.x > f.x && t.x + t.width < f.x + f.width && t.y > f.y && t.y + t.height < f.y + f.height;
+              return !isOut && !isIn;
+            })
+            .map(g => `${g.dataset.a} > ${g.dataset.b}`);
+        });
+        expect.soft(over, `${style}, ${direction}`).toEqual([]);
+      }
+  });

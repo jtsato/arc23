@@ -70,14 +70,14 @@
 
   // How wide the letters of a name are at most. The width that a style keeps for a title counts every letter the same: it
   // places the titles in one line, but only the letters say whether a name is inside its frame
-  const lettersWidth = ({ style }, text) => titleEm(text, style.frame.title.stretch) * style.frame.title.size,
+  const lettersWidth = ({ style }, text, stretch = style.frame.title.stretch) => titleEm(text, stretch) * style.frame.title.size,
     linesIn = (view, width) => wrapWhole(view.title, width, t => lettersWidth(view, t)),
-    widestOf = (view, lines) => Math.max(...lines.map(t => lettersWidth(view, t))),
+    widestOf = (view, lines, stretch) => Math.max(...lines.map(t => lettersWidth(view, t, stretch))),
     roomIn = ([left, , right]) => right - left - 2 * TITLE_MARGIN;
 
-  // from where to where the letters of the name go
-  function lettersOf(view, { titleLines = [view.title], titleAt }) {
-    const width = widestOf(view, titleLines),
+  // from where to where the letters of the name go, in the widest font or stretched as asked
+  function lettersOf(view, { titleLines = [view.title], titleAt }, stretch) {
+    const width = widestOf(view, titleLines, stretch),
       left = view.style.frame.title.align === 'left' ? titleAt : titleAt - width / 2;
     return [left, left + width];
   }
@@ -195,5 +195,5 @@
 
   const rowsIn = (view, frame) => linesIn(view, roomIn(frame)).length;
 
-  Object.assign(Arc23, { MOST_GROWTH, titleOf, isNameInside, nameCrossings, mayBreak, mostLines, withRows, rowsIn, widthAround });
+  Object.assign(Arc23, { MOST_GROWTH, titleOf, lettersOf, isNameInside, nameCrossings, mayBreak, mostLines, withRows, rowsIn, widthAround });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

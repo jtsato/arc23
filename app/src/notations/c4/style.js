@@ -56,8 +56,25 @@
   };
 
   // The font of C4 is the one of the computer. The one of Linux, DejaVu Sans, is about 1.125 times as wide as emWidth
-  // counts at most: with this much more, the background reaches what the outline of the letters does not cover
-  const C4_STRETCH = 1.08;
+  // counts at most: with C4_STRETCH, the background reaches what the outline of the letters does not cover
+  const C4_WIDEST = 1.125,
+    C4_STRETCH = 1.08;
+  // emWidth counts every capital the same, and a word of capitals may be much wider than that. Each one in ems, in the wider of
+  // the fonts of Windows and Linux, and the other letters as emWidth, stretched
+  const CAPITALS = Object.fromEntries(
+      [684, 686, 698, 770, 632, 575, 775, 752, 295, 357, 656, 557, 898, 748, 787, 603, 787, 695, 635, 611, 732, 684, 989, 685, 611, 685].map((w, i) => [
+        String.fromCharCode(65 + i),
+        w / 1000,
+      ]),
+    ),
+    lineWidth = (text, stretch = C4_WIDEST) => {
+      let width = 0,
+        rest = '';
+      for (const c of text.normalize('NFD'))
+        if (CAPITALS[c]) width += CAPITALS[c];
+        else rest += c;
+      return width + emWidth(rest) * stretch;
+    };
 
   // the three points of the head of an arrow
   const headOf = p => {
@@ -396,7 +413,7 @@
       },
       writesAsync: true,
       // its font is narrower than emWidth counts
-      text: { size: 13.5, techSize: 11.5, seen: 0.9, slack: 3 },
+      text: { size: 13.5, techSize: 11.5, seen: 0.9, slack: 3, widthOf: lineWidth, isWidest: true },
     },
     paint: paintC4,
     paints: c4Paints,

@@ -318,10 +318,13 @@
       extra[after] = Math.max(extra[after], (units - 1) * mainGap);
     }
     for (let i = 1; i < extra.length; i++) extra[i] += extra[i - 1];
+    // the outer boxes may go further from the frame, and the inner ones stay: see layout()
+    const [backward, forward] = [0, 2].map(k => view.outward?.[k + !horizontal] ?? 0);
     const rankStart = r =>
         r * (mainSize + mainGap) + (extra[r - 1] || 0) +
         (offset && r >= offset ? ex + (atTop ? titleRoom : 0) : 0) +
-        (r > offset + lastRank ? ex + (atTop ? 0 : titleRoom) : 0),
+        (r > offset + lastRank ? ex + forward + (atTop ? 0 : titleRoom) : 0) -
+        (r < offset ? backward : 0),
       toPoint = (m, c) => (horizontal ? [m, c] : [c, m]),
       nodes = view.nodes.map(n => {
         const o = cellOf.get(n.id),

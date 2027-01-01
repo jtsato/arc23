@@ -2,6 +2,12 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 110.1
+
+- The line of the frame of a company, system or container no longer cuts the text of an arrow. The text goes to one side, sits beside its arrow or breaks into other lines, always with all its words. Only when this is not enough do the elements outside the frame move a little away from it, and never the ones with a saved position. In the copies to draw.io and Excalidraw, where the letters are larger, a few texts can still touch the line
+- It is rarer for the text of an arrow to cover the text of another one
+- The letters of the drawing keep their real width at any zoom. Some browsers on Linux rounded them, and a text that fits could pass the line of the frame
+
 ## 110
 
 - Inside a system or container, the general arrow of a neighbor is no longer drawn when that neighbor already has an arrow, in the same direction, with an element inside. The connection stays in the code and in the level above

@@ -261,7 +261,8 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
     themes,
     image: {
       font: "'Comic Relief','Comic Sans MS',sans-serif",
-      css: FONT_CSS,
+      // the letters as wide as FONT_WIDTHS says, and not rounded for the size on the screen: see canvas.css
+      css: FONT_CSS + 'text{text-rendering:geometricPrecision}',
       minWidth: 0,
       title: (model, level) => (level ? model.nodes.get(level).title : model.title || 'Overview'),
     },
@@ -288,7 +289,7 @@ ${n.kids ? `<text x="${cx}" y="${n.y + 143}" text-anchor="middle" font-size="13"
       },
     },
     domain: DOMAIN,
-    arrows: { straight: false, writesAsync: false, text: { size: 15, techSize: 12.5, seen: 1, slack: 0 } },
+    arrows: { straight: false, writesAsync: false, text: { size: 15, techSize: 12.5, seen: 1, slack: 0, widthOf: text => titleWidth(text) / TITLE.size } },
     paint: paintSketch,
     paints: sketchPaints,
     legend: { look: 'icons', items: sketchItems, parts: sketchParts, textWidth: t => t.length * 8.6 },

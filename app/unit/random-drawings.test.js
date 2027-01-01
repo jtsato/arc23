@@ -229,6 +229,9 @@ function faultsOf(scene, model, level) {
     if (frame && cuts(frame, text)) wrong('text cut by the frame', nameOf(e));
     for (const d of domains) if (cuts(d.rect, text)) wrong('text cut by a domain', nameOf(e));
   }
+  [...texts].forEach(([e, text], i, all) => {
+    for (const [o, other] of all.slice(0, i)) if (meet(text, other, TOUCH)) wrong('text over another text', `${nameOf(e)} over ${nameOf(o)}`);
+  });
   // nothing is left out in silence: what the level does not show is in the number that the editor says
   const parent = id => id.split('.').slice(0, -1).join('.');
   for (const n of model.nodes.values())
@@ -249,7 +252,7 @@ const NEVER = [
   'stranger in a domain', 'element over the title of the frame', 'title of the frame cut', 'element left out with no message',
   'connection left out with no message', 'words left out with no message',
   'frame or its title left out', 'joined connections with no number', 'connection between outer elements left out', 'domain left out',
-  'open level drawn as an element', 'arrow to the whole level repeated', 'error',
+  'open level drawn as an element', 'arrow to the whole level repeated', 'text cut by the frame', 'error',
 ];
 
 // Old defects, one by one, as seed, style, direction, level and what it is: none may come, and the ones that are fixed leave the list
@@ -258,45 +261,25 @@ const KNOWN = [
   '21 sketch horizontal, n1, arrow over the title of the frame: n12 > n1.n5',
   '21 sketch horizontal, n1, arrow over the title of the frame: n0 > n1.n5',
   '34 c4-classic horizontal, n27, text over an element: n5 > n17 over n5',
-  '46 sketch vertical, n2.n9, text over the title of the frame: n0 > n2.n9.n12',
   '96 sketch vertical, n7, text over the title of the frame: n14 > n7.n13',
-  '113 c4 horizontal curved, n0, text over an element: n18 > n5 over n18',
   '113 c4 horizontal curved, n18, text over an element: n24 > n12 over n24',
-  '156 sketch vertical, n2.n3, arrow over the title of the frame: n1 > n2.n3.n4',
-  '156 sketch vertical, n2.n3, arrow over the title of the frame: n21 > n2.n3.n4',
-  '156 sketch vertical, n2.n3, arrow over the title of the frame: n2.n3.n4 > n2.n8',
-  '156 sketch vertical, n2.n3, arrow over the title of the frame: n2.n8 > n2.n3.n5',
-  '156 sketch vertical, n2.n3, arrow over the title of the frame: n2.n3.n5 > n21',
+  '117 c4 vertical, n2, text over another text: n2.n4 > n18 over n2.n4 > n11',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n3.n4 > n3.n9.n12',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n3.n9.n11 > n3.n4',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n3.n8 > n3.n9.n12',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n3.n9.n12 > n2',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n0 > n3.n9.n12',
-  '185 c4-classic horizontal curved, n7, text over an element: n7 > n14 over n14',
-  '227 c4 vertical, n17, text over the title of the frame: n17.n18 > n0',
   '241 sketch horizontal, n2, arrow over the title of the frame: n2.n4 > n7',
 ];
 
 // Old defects that are too many for a list: how many in each drawing, by its seed. No number may grow, and one that is
 // smaller is written here
 const COUNTED = {
-  'text cut by the frame': {
-    5: 1, 6: 2, 8: 3, 9: 2, 12: 1, 18: 2, 19: 1, 21: 1, 24: 1, 26: 1, 27: 3, 28: 4, 29: 2, 33: 1, 38: 1, 45: 1, 46: 3, 48: 3,
-    50: 3, 53: 1, 56: 1, 57: 1, 59: 4, 60: 1, 63: 1, 65: 3, 69: 2, 70: 1, 76: 1, 79: 2, 80: 2, 86: 1, 87: 2, 88: 2, 89: 2, 91: 2,
-    92: 1, 93: 3, 96: 1, 99: 1, 100: 3, 106: 2, 108: 1, 109: 2, 110: 1, 113: 4, 116: 1, 117: 3, 119: 3, 120: 1, 127: 1, 128: 2,
-    130: 1, 133: 1, 136: 1, 138: 1, 139: 4, 140: 2, 141: 2, 146: 3, 148: 1, 150: 1, 153: 1, 155: 1, 156: 5, 163: 1, 166: 1, 167: 6,
-    168: 1, 169: 1, 170: 2, 171: 1, 173: 2, 176: 7, 178: 1, 179: 2, 180: 2, 183: 1, 185: 3, 193: 1, 196: 2, 197: 1, 198: 1, 199: 1,
-    200: 6, 206: 1, 208: 2, 211: 1, 217: 1, 220: 1, 227: 3, 228: 1, 231: 2, 233: 1, 236: 1, 237: 1, 242: 1, 244: 1, 249: 1,
-    253: 2, 256: 3, 258: 1, 259: 1, 261: 1, 262: 1, 271: 5, 274: 1, 276: 2, 278: 1, 288: 1, 295: 2, 296: 1, 298: 1, 300: 1,
-  },
-  // the same in the levels with nothing inside, which have a frame since version 107. A system with a single element has them too
-  'text cut by the frame with nothing inside': { 27: 1, 276: 1 },
   // not in the SPEC
   'text cut by a domain': {
-    6: 3, 12: 3, 16: 1, 20: 1, 21: 1, 30: 2, 37: 2, 41: 1, 44: 2, 48: 1, 50: 2, 52: 1, 67: 1, 69: 2, 80: 1, 87: 2, 89: 1, 93: 2,
-    98: 1, 99: 1, 107: 1, 109: 1, 110: 1, 120: 1, 122: 1, 127: 2, 140: 5, 141: 1, 156: 1, 161: 1, 163: 1, 164: 1, 166: 3, 171: 1,
-    176: 3, 184: 2, 194: 1, 196: 5, 198: 1, 200: 1, 207: 3, 212: 4, 217: 2, 220: 2, 221: 2, 228: 1, 230: 1, 237: 3, 250: 3, 260: 1,
-    262: 2, 285: 2,
+    6: 3, 16: 1, 20: 1, 30: 2, 41: 1, 44: 2, 48: 1, 52: 1, 67: 1, 69: 2, 87: 2, 89: 1, 93: 2, 98: 1, 99: 1, 110: 1, 120: 1,
+    122: 1, 127: 2, 140: 5, 161: 1, 163: 1, 171: 1, 184: 2, 194: 1, 198: 1, 207: 3, 212: 4, 217: 2, 220: 2, 221: 2, 230: 1,
+    237: 3, 250: 3, 260: 1, 285: 2,
   },
   'arrow over the name of a domain': {
     6: 3, 21: 1, 30: 2, 44: 1, 45: 1, 64: 1, 66: 1, 67: 2, 74: 1, 80: 1, 87: 5, 98: 1, 100: 1, 110: 2, 120: 1, 133: 1, 134: 3,
@@ -343,6 +326,42 @@ function arrangedFaults(text, model, level, { direction, style, curved }) {
   return faults;
 }
 
+// The level as it is, and as it would be if the outer elements did not go away from the frame for the texts: what moves
+// besides that, and which ones go away. Away is only straight out of a side that the element is beyond, all in the same order,
+// and never for one with a position, or that the position of another one refers to
+function movedFor(model, level, { direction, style, curved }) {
+  const draw = () => Arc23.compose(model, level, 1200, 750, direction, style, undefined, false, curved),
+    scene = draw(),
+    far = { ...Arc23.AWAY },
+    placed = new Set(model.hints.filter(d => d.scope === level).flatMap(d => [d.x, d.y, ...d.ys])),
+    wrong = [];
+  let still;
+  Object.assign(Arc23.AWAY, { words: 0, texts: [] });
+  try {
+    still = draw();
+  } finally {
+    Object.assign(Arc23.AWAY, far);
+  }
+  const was = new Map(still.nodes.map(n => [n.id, n])),
+    isFar = v => Math.abs(v) > 0.01,
+    moved = scene.nodes.filter(n => isFar(n.x - was.get(n.id).x) || isFar(n.y - was.get(n.id).y)),
+    [left, top, right, bottom] = still.frame ?? [];
+  for (const n of moved) {
+    const { x, y } = was.get(n.id),
+      [dx, dy] = [n.x - x, n.y - y],
+      isAway = (d, isBefore, isAfter) => !isFar(d) || (Math.abs(d) <= far.words + far.texts.at(-1) + 0.01 && (d < 0 ? isBefore : isAfter));
+    if (placed.has(n.id)) wrong.push(`${n.id}, which has a position`);
+    if (!n.ext || !isAway(dx, x + Arc23.BOX_WIDTH <= left, x >= right) || !isAway(dy, y + Arc23.BOX_HEIGHT <= top, y >= bottom))
+      wrong.push(`${n.id} ${n.ext ? 'outside' : 'inside'}, by ${Math.round(dx)}, ${Math.round(dy)}`);
+  }
+  const orderOf = (a, b, k) => (isFar(a[k] - b[k]) ? Math.sign(a[k] - b[k]) : 0);
+  for (const a of moved)
+    for (const b of scene.nodes)
+      for (const k of ['x', 'y'])
+        if (orderOf(a, b, k) !== orderOf(was.get(a.id), was.get(b.id), k)) wrong.push(`${a.id} and ${b.id} change order in ${k}`);
+  return { scene, wrong, moved: moved.map(n => n.id) };
+}
+
 const found = Array.from({ length: DRAWINGS }, (_, i) => {
   const seed = i + 1,
     way = WAYS[i % WAYS.length],
@@ -363,7 +382,7 @@ const found = Array.from({ length: DRAWINGS }, (_, i) => {
     attempt(level, () => {
       const scene = Arc23.compose(model, level, 1200, 750, way.direction, way.style, undefined, false, way.curved);
       for (const [what, where] of faultsOf(scene, model, level))
-        faults.push({ what: what === 'text cut by the frame' && level && !model.nodes.get(level).kids ? what + ' with nothing inside' : what, where, level });
+        faults.push({ what, where, level });
     });
   // every level where there are fewer than two elements inside, components too. In one of three drawings, since each click makes many
   const arranged = [];
@@ -395,6 +414,112 @@ test('the random drawings have all that a drawing may have', () => {
   has('a connection with its own part', model => model.rels.some(r => r.a.startsWith(r.b + '.') || r.b.startsWith(r.a + '.')));
 });
 
+test('in the random drawings, an element only goes straight away from the frame for a text, and none inside moves', () => {
+  let moved = 0;
+  const wrong = found.flatMap(d =>
+    [...Arc23.levelsOf(d.model)]
+      .map(level => [level, movedFor(d.model, level, WAYS[(d.seed - 1) % WAYS.length])])
+      .filter(([, m]) => (moved += m.moved.length) && m.wrong.length)
+      .map(([level, m]) => report(d, m.wrong.map(where => ({ what: 'moved', where, level })))),
+  );
+  assert.ok(moved, 'no element went away in any of them');
+  assert.ok(!wrong.length, `${wrong.length} levels. The first ones:\n${wrong.slice(0, 3).join('\n')}`);
+});
+
+// the place of a group or of an element with no position was chosen again for each distance from the frame
+for (const [seed, level] of [[676, ''], [410, 'n0']])
+  test(`drawing ${seed}: the elements that make room for a text keep their columns, rows and order`, () => {
+    const model = Arc23.parse(drawing(seed)),
+      { scene, wrong, moved } = movedFor(model, level, WAYS[(seed - 1) % WAYS.length]);
+    assert.deepEqual(wrong, []);
+    assert.equal(moved.length, 2);
+    assert.deepEqual(faultsOf(scene, model, level).filter(([what]) => what === 'text cut by the frame'), []);
+  });
+
+// the text of a drawing with one more position in a level
+const withPosition = (text, level, line) => {
+  const own = level.split('.').at(-1);
+  return level ? text.replace(new RegExp(`^(\\s*${own} = .*\\{)$`, 'm'), `$1\n${line}`) : `${text}${line}\n`;
+};
+
+test('an outer element with a position does not go away from the frame for a text, nor the ones on its side', () => {
+  const cases = [[130, 'n15', 'n20 left-of n2'], [130, 'n15', 'n2 left-of n20'], [700, 'n11', 'n4 above n11.n16'], [700, 'n11', 'n1 above n11.n12'],
+    [700, 'n11', 'n23 left-of n0'], [700, 'n11', 'n17 right-of n4'], [3119, 'n2', 'n14 above n2.n5']];
+  // and one position for each element that goes away in these, beside one that is inside and beside another outer one
+  for (const [seed, level] of [[156, 'n2.n3'], [185, 'n7'], [410, 'n0'], [438, 'n3'], [567, ''], [676, '']]) {
+    const { scene, moved } = movedFor(Arc23.parse(drawing(seed)), level, WAYS[(seed - 1) % WAYS.length]);
+    assert.ok(moved.length, `nothing goes away in the drawing ${seed}`);
+    const inner = scene.nodes.find(n => !n.ext).id;
+    for (const id of moved) for (const to of [inner, moved.find(m => m !== id)]) for (const side of ['above', 'right-of']) cases.push([seed, level, `${id} ${side} ${to}`]);
+  }
+  for (const [seed, level, line] of cases) {
+    const model = Arc23.parse(withPosition(drawing(seed), level, line));
+    assert.ok(model.hints.some(d => d.scope === level && d.x === line.split(' ')[0]), `written: ${seed}, ${line}`);
+    assert.deepEqual(movedFor(model, level, WAYS[(seed - 1) % WAYS.length]).wrong, [], `${seed}, ${line}`);
+  }
+});
+
+test('a text that leaves the border takes no place of another text', () => {
+  for (const [seed, level] of [[50, 'n11'], [236, 'n4'], [406, 'n2'], [410, 'n0'], [470, 'n8'], [639, 'n6'], [700, 'n11']]) {
+    const model = Arc23.parse(drawing(seed)),
+      { direction, style, curved } = WAYS[(seed - 1) % WAYS.length],
+      faults = faultsOf(Arc23.compose(model, level, 1200, 750, direction, style, undefined, false, curved), model, level);
+    assert.deepEqual(faults.filter(([what]) => what === 'text over another text'), [], `${seed}, ${level}`);
+  }
+});
+
+// a touch of up to 3 px is not seen, but a browser may draw the letters a little wider than the drawing counts them
+test('in Sketch, a text that only touches the border of the frame leaves it too', () => {
+  for (const [seed, level] of [[1, 'n2'], [11, 'n2'], [21, 'n1'], [71, 'n12'], [161, 'n1']]) {
+    const { edges, labelBoxes, frame, style } = Arc23.compose(Arc23.parse(drawing(seed)), level, 1200, 750, 'horizontal', 'sketch'),
+      { size, techSize, widthOf } = style.arrows.text,
+      over = edges.filter(e => e.text.length).filter((e, i) => {
+        const [x, y, , h] = labelBoxes[i],
+          w = Math.max(...e.text.map((t, j) => widthOf(t) * (e.isTech[j] ? techSize : size))) / 2,
+          text = [x - w, y - h + 7, x + w, y + h - 7];
+        return meet(text, frame) && !within(text, frame);
+      });
+    assert.deepEqual(over.map(e => `${e.a} > ${e.b}`), [], `${seed}, ${level}`);
+  }
+});
+
+// it ran 527 px along its arrow, from a spot of its own, because another text touched the frame
+test('a text that only touches the border of the frame does not move the ones over the border of a domain', () => {
+  const { edges, labelBoxes } = Arc23.compose(Arc23.parse(drawing(380)), '', 1200, 750, 'horizontal', 'sketch'),
+    i = edges.filter(e => e.text.length).findIndex(e => e.a === 'n1' && e.b === 'n24'),
+    { pts } = edges.find(e => e.a === 'n1' && e.b === 'n24'),
+    [x] = labelBoxes[i];
+  assert.ok(Math.abs(x - pts[0][0]) < Math.abs(x - pts.at(-1)[0]), `the text is at ${x}, near the head of its arrow`);
+});
+
+test('the elements that go away for a text do not change the direction that the level picks', () => {
+  let changes = 0;
+  for (const [seed, level] of [[156, 'n2.n3'], [185, 'n7'], [410, 'n0'], [438, 'n3'], [567, ''], [676, '']]) {
+    const model = Arc23.parse(drawing(seed)),
+      { style, curved } = WAYS[(seed - 1) % WAYS.length],
+      innerOf = ({ nodes }) => {
+        const inner = nodes.filter(n => !n.ext);
+        return JSON.stringify(inner.map(n => [n.id, Math.round(n.x - inner[0].x), Math.round(n.y - inner[0].y)]));
+      },
+      composer = () => Arc23.composer(model, level, 'auto', style, undefined, false, curved),
+      far = { ...Arc23.AWAY },
+      sizes = Array.from({ length: 230 }, (_, i) => 300 + i * 10),
+      picked = composer(),
+      now = sizes.map(w => innerOf(picked(w, 750)));
+    Object.assign(Arc23.AWAY, { words: 0, texts: [] });
+    let still;
+    try {
+      const usual = composer();
+      still = sizes.map(w => innerOf(usual(w, 750)));
+    } finally {
+      Object.assign(Arc23.AWAY, far);
+    }
+    changes += new Set(still).size - 1;
+    assert.deepEqual(now, still, `${seed}, ${level}`);
+  }
+  assert.ok(changes > 2, `${changes} levels with the two directions`);
+});
+
 test('Auto-arrange leaves no random level with fewer than two elements inside worse, and its middle stays in the center', () => {
   const all = found.flatMap(d => d.arranged.map(a => ({ d, ...a }))),
     wrong = all.filter(a => a.wrong.length);
@@ -412,7 +537,7 @@ for (const what of NEVER)
   });
 
 test('in the random drawings, a text or an arrow is over what it should not only where it already was', () => {
-  const kinds = ['text over an element', 'text over the title of the frame', 'arrow over the title of the frame'],
+  const kinds = ['text over another text', 'text over an element', 'text over the title of the frame', 'arrow over the title of the frame'],
     keyOf = ({ seed, way }, { level, what, where }) => `${seed} ${way}, ${level || 'Overview'}, ${what}: ${where}`,
     now = found.flatMap(d => d.faults.filter(f => kinds.includes(f.what)).map(f => ({ d, f, key: keyOf(d, f) }))),
     fresh = now.filter(({ key }) => !KNOWN.includes(key)),
