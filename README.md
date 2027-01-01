@@ -68,6 +68,8 @@ Write the sentence to be read with the two elements: "API **reads and writes ord
 
 The complete language and the list of kinds are in the manual of the language, in [English](src/LANGUAGE.md) and in [Brazilian Portuguese](src/LANGUAGE-pt.md). To turn a picture of an architecture into a model, paste the [version for an AI](src/LANGUAGE-AI.md) and the picture into an AI.
 
+In Claude Code, the skill [picture-to-arc](.claude/skills/picture-to-arc/SKILL.md) does it and also checks the file and writes a report of what it was not sure of. Open this repository and ask for the picture in `.arc`. To use it elsewhere, copy its folder to your own skills folder, and say where the folder of Arc23 is.
+
 ## The editor
 
 | To | Do this |

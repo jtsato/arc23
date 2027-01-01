@@ -2,6 +2,10 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 101
+
+- A skill for Claude Code, `picture-to-arc`, turns a picture of an architecture into an `.arc` file checked by the parser, with a report of what was read, inferred and not readable. It is in `.claude/skills/` of the repository
+
 ## 100
 
 - Domains: one line in the code, `domain "Payments": bank, cards`, draws a named outline around systems of the same subject on the Overview. Auto-arrange keeps them together. Drag a system in, out or to another domain, and the line changes with it. Images and the copies to draw.io and Excalidraw have the outline

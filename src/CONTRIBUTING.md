@@ -41,6 +41,7 @@ The test of a thing is in the file with the name of its folder in `src/`. When a
 | `command-line` | `cli.js` |
 | `manuals` | `manual.js` and the manuals it writes |
 | `manuals-pt` | Checks the translation against the English sections, generated tables and syntax, and parses the examples in both languages |
+| `picture-to-arc` | The skill of the repository: its frontmatter, and the files and commands it names |
 | `tool` | What is of the whole tool: the order of the files, what each folder may use, and the decisions cited |
 
 Each file runs in a process of its own, at the same time as the others. What more than one uses is in `unit/helpers.js`: a test writes only in a folder of `newFolder`, which is deleted after it. The folder is not called `test`, because Node would run the helpers as a test.
@@ -61,6 +62,7 @@ Each file runs in a process of its own, at the same time as the others. What mor
 | `style.fixture.js` | A style that does not exist, which the tests of `unit/` and of the browser add to a copy of the tool |
 | `ci/` | Ready-made pipelines, for GitHub and GitLab, for whoever uses the tool |
 | `example/` | Example models and the generated images. The pipeline of the repository, in `.github/`, draws them again |
+| `../.claude/skills/picture-to-arc/` | In the repository only. The skill for an AI that turns a picture into a `.arc`. The rules of the language stay in `LANGUAGE-AI.md`, which it reads: do not copy them into it |
 
 ### The folders of `src/`
 
