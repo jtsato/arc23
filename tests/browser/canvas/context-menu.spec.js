@@ -196,6 +196,11 @@ test('a person moves to nowhere, and an external system or an empty person does 
   // a single box has nothing to be connected to
   await editor.write('a = web "A"\n');
   await openMenu(editor, 'A');
+  expect(await on(editor)).toEqual(['Open', 'Duplicate', 'Delete', 'Properties']);
+  await press(editor, 'Escape');
+  // and only a system may be in a domain
+  await editor.write('a = system "A"\n');
+  await openMenu(editor, 'A');
   expect(await on(editor)).toEqual(['Open', 'Duplicate', 'Delete', 'Properties', 'Create domain']);
 });
 

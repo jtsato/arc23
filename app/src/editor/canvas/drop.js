@@ -16,9 +16,9 @@
     placedText,
     unplacedText,
     AXIS,
+    inOwnBlock,
+    putText,
   } = editor;
-
-  const putText = text => (editor.replaceSource ? editor.replaceSource(text) : (source.value = text));
 
   // where each box should be when the box enters the slot: whatever is in the way is pushed to the side of the hint
   function pushedSpots(box, slot) {
@@ -293,21 +293,17 @@
     return bestText;
   }
 
-  function writeSlot(box, slot) {
+  const writeSlot = inOwnBlock((box, slot) => {
     if (!canEdit()) return;
-    const text = slot.cell ? editor.domainText(box, slot) : slot.automatic ? unplacedText(box.id, slot.keepDirection) : textFor(box, slot);
-    // the same text would leave the action before as the one to undo
-    if (slot.cell && (text === null || text === source.value)) return toast('tip', () => t('drop.stays'));
+    const text = slot.automatic ? unplacedText(box.id, slot.keepDirection) : textFor(box, slot);
     if (text === null) return toast('error', () => t('msg.cannotPlace'));
     if (state.selection?.type === 'arrow') state.selection = null;
-    // a box may only change domain, with no position to keep the direction
-    if (slot.cell) state.keptDirection = { level: state.level, d: state.scene.horizontal ? 'horizontal' : 'vertical' };
     smoothly(() => {
       putText(text);
       update();
     });
     return slot;
-  }
+  });
 
   // screen: how it was before, for Undo. The code tests load this file without the screen
   function dropInto(box, slot, screen = editor.screenNow?.()) {
@@ -317,5 +313,5 @@
     return done;
   }
 
-  Object.assign(editor, { putText, dropInto, withHints, dropExtraHints, countSwaps, attempts, fullyHintedText, textFor });
+  Object.assign(editor, { dropInto, withHints, dropExtraHints, countSwaps, attempts, fullyHintedText, textFor });
 })(globalThis.Arc23);

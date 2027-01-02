@@ -36,7 +36,10 @@
     canDuplicate,
     duplicate,
     chooseOwner,
+    kindIcon,
   } = editor;
+
+  const isDomain = id => state.model.nodes.get(id).kind === 'domain';
 
   const MENU_ICONS = {
     back: 'arrow-left',
@@ -51,7 +54,6 @@
     duplicate: 'two-squares',
     delete: 'bin',
     properties: 'sliders',
-    domain: 'corners',
     move: 'arrow-from-line',
   };
 
@@ -99,7 +101,7 @@
           goTo(id);
         },
       ],
-      ['connect', 'panel.connect', canChange && one && editor.boxes().length > 1, () => connectFrom(id)],
+      ['connect', 'panel.connect', canChange && one && !isDomain(id) && editor.boxes().length > 1, () => connectFrom(id)],
       [
         'duplicate',
         'context.duplicate',
@@ -188,7 +190,7 @@
     list.innerHTML = options
       .map(
         ([icon, text, on], i) =>
-          `<button type="button" role="menuitem" tabindex="-1" data-i="${i}"${on ? '' : ' disabled'}>${interfaceIcon(MENU_ICONS[icon])}<span>${escapeXml(t(text))}</span></button>`,
+          `<button type="button" role="menuitem" tabindex="-1" data-i="${i}"${on ? '' : ' disabled'}>${icon === 'domain' ? kindIcon(icon) : interfaceIcon(MENU_ICONS[icon])}<span>${escapeXml(t(text))}</span></button>`,
       )
       .join('');
     spot = where();

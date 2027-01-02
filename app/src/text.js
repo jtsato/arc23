@@ -67,5 +67,17 @@
     ...(description === tech ? [] : wrap(description, 25).slice(0, 3)),
   ];
 
-  Object.assign(Arc23, { boxLines, escapeXml, wrapEven, wrap, wrapWhole, fitFontSize });
+  // the name in the code that a title gives to a box: letters, digits and _, from a lower case letter on
+  const nameFrom = (title, fallback) => {
+    const name =
+      title
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+(.)?/g, (_, c) => (c || '').toUpperCase())
+        .replace(/^[^a-zA-Z]+/, '') || fallback;
+    return name[0].toLowerCase() + name.slice(1);
+  };
+
+  Object.assign(Arc23, { nameFrom, boxLines, escapeXml, wrapEven, wrap, wrapWhole, fitFontSize });
 })(typeof module === 'object' ? require('./namespace.js') : (globalThis.Arc23 ??= {}));

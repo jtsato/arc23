@@ -44,9 +44,6 @@
     box: el?.closest?.('.n')?.dataset.id,
     arrow: el?.closest?.('.g')?.dataset.i,
     opener: !!el?.closest?.('.opener'),
-    domain: el?.closest?.('.domain')?.dataset.domain,
-    // on its name, and not on its line
-    named: !!el?.closest?.('.domain text, .domain-name'),
   });
 
   const pointers = new Map();
@@ -249,7 +246,8 @@
       state.found = '';
       drawOverlay();
     }
-    draggingLink = state.mode === 'connect' && !!state.press.box && !state.press.done;
+    draggingLink =
+      state.mode === 'connect' && !!state.press.box && !state.press.done && state.model.nodes.get(state.press.box).kind !== 'domain';
     if (draggingLink && !state.linkFrom) {
       state.linkFrom = state.press.box;
       state.press.first = true;

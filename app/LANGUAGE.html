@@ -119,13 +119,15 @@ agent -&gt; store &quot;Looks up orders in the&quot;
 store -&gt; stock &quot;Reserves books in the&quot;
 store -&gt; bank &quot;Charges through the&quot;</code></pre>
 <h2 id="domains">Domains</h2>
-<p>On the Overview, <code>domain &quot;Name&quot;: element, element</code> draws an outline with a name around elements of the same subject. It is optional, and it is not a level: nobody enters it, and the names of the elements stay the same.</p>
+<p>A domain is a part of the company, as Finance or Logistics. On the Overview it is one element, and its systems show when it opens: the path of levels is the Overview, the domain, the system. It is optional, and a system in no domain stays loose on the Overview.</p>
 <ul>
-<li>The line goes at the top, outside every <code>{ }</code>. After the colon come the names of the elements, separated by commas, and not their titles.</li>
-<li>An element is in one domain only, and each domain is one line. A <code>person</code>, a <code>staff</code> and an <code>external</code> stay out.</li>
-<li>The outlines never go over each other, nor around an element that is not in them. When a position asks for that, the outline wins and the element goes to the nearest place.</li>
-<li>On the screen, select one or more systems and choose <strong>Create domain</strong> in the menu of the right button: the line writes itself. A double click on the name of the outline changes it, and <code>Delete</code>, with the outline selected by a click on its name or line, takes the domain away and leaves its elements.</li>
-<li>Dragging an element into an outline puts it in that domain, and dragging it out takes it from there: the line follows by itself. A domain left with no element loses its line.</li>
+<li><code>name = domain &quot;Title&quot; &quot;Description&quot; {</code>, outside every other <code>{ }</code>, and inside it a line <code>systems: name, name</code>, with the names of systems declared outside. The description is optional. The names of the systems stay the same, and so do their connections.</li>
+<li>Only a <code>system</code> goes in a domain, and in one domain only. Every other type stays outside.</li>
+<li>A connection goes from one system to another, never to a domain. On the Overview, the arrows between a domain and another element, in the same direction, are one, with <code>+1</code>, <code>+2</code> and so on for the other ones between systems.</li>
+<li>Inside the <code>{ }</code> also go a <code>direction</code>, positions between its systems and <code>metadata</code>. Outside, a position may name the domain as any other element: <code>core right-of finance</code>.</li>
+<li>A position between two systems of the same domain counts inside it, also when it is written outside. One between systems of different domains stays in the text and counts nowhere: a message says it.</li>
+<li>On the screen, select one or more systems and choose <strong>Create domain</strong> in the menu of the right button. <strong>Move to</strong> puts a system in another domain, and so does dragging it to the middle of the domain. To take it out, choose <strong>Overview</strong> there, or drag it out of the open domain. <code>Delete</code> takes the domain away and leaves its systems. A domain left with no system loses its lines, unless it has a description or metadata.</li>
+<li>The form of earlier versions, <code>domain &quot;Name&quot;: element, element</code> in one line, still works. It passes to the form above the first time the domain changes on the screen. An element of it that is not a system stays on the Overview, and a message says its name.</li>
 </ul>
 <pre><code>title &quot;Bookshop&quot;
 
@@ -142,8 +144,12 @@ payments -&gt; cards &quot;Charges the&quot;
 store -&gt; stock &quot;Reserves books in the&quot;
 stock -&gt; delivery &quot;Sends books with&quot;
 
-domain &quot;Finance&quot;: payments, cards
-domain &quot;Logistics&quot;: stock, delivery</code></pre>
+finance = domain &quot;Finance&quot; &quot;Charges the customer&quot; {
+  systems: payments, cards
+}
+logistics = domain &quot;Logistics&quot; {
+  systems: stock, delivery
+}</code></pre>
 <h2 id="positions">Positions</h2>
 <p>Elements arrange themselves. A position line changes where one element goes in relation to another: <code>element below other</code>, with <code>above</code>, <code>below</code>, <code>left-of</code> or <code>right-of</code>.</p>
 <ul>
@@ -208,7 +214,8 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>horizontal</code></td><td><code>direction horizontal</code></td><td>Elements follow from left to right</td></tr>
 <tr><td><code>vertical</code></td><td><code>direction vertical</code></td><td>Elements follow from top to bottom</td></tr>
 <tr><td><code>metadata</code></td><td><code>metadata {</code></td><td>Free information about an element; it does not change the drawing</td></tr>
-<tr><td><code>domain</code></td><td><code>domain &quot;Payments&quot;: bank, cards</code></td><td>An outline around elements of the same subject, on the Overview</td></tr>
+<tr><td><code>domain</code></td><td><code>payments = domain &quot;Payments&quot; {</code></td><td>A part of the company, on the Overview: an element that opens and has systems inside</td></tr>
+<tr><td><code>systems</code></td><td><code>systems: bank, cards</code></td><td>The systems of a domain, by their names, in a line of its own</td></tr>
 <tr><td><code>//</code></td><td><code>// a note</code></td><td>A comment, up to the end of the line</td></tr>
 </tbody>
 </table></div>
@@ -403,12 +410,17 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;. Keep one, with its elements separated by commas</code></td><td>Each element takes one position line at each level. With the same side, one line takes several elements.</td></tr>
 <tr><td><code>&quot;&lt;name&gt;&quot; already has a hint on line &lt;line&gt;, with another side. Keep only one of the two</code></td><td>Each element takes one position line at each level, with a single side.</td></tr>
 <tr><td><code>the hints on lines &lt;lines&gt; contradict each other. Change or remove one of them</code></td><td>The positions ask for places that cannot all be true.</td></tr>
-<tr><td><code>write a domain as domain &quot;Name&quot;: element, element, with its name in quotes and, after the &quot;:&quot;, the names of its elements</code></td><td>A domain takes a name in quotes, a colon and at least one element. The word is only a domain with the quotes: an element can still be called domain.</td></tr>
-<tr><td><code>a domain goes at the top level: write its line outside the { } of every element</code></td><td>A domain is an outline of the Overview, and not of what is inside a system.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; is inside another element, and a domain takes only the elements of the Overview</code></td><td>Write the name of the system that has it inside, and not of the element.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; is a person or an external system, and those stay outside the domains. Take it out of this line</code></td><td>A domain is a part of the company: its systems and what they share.</td></tr>
-<tr><td><code>&quot;&lt;name&gt;&quot; is already in the domain &quot;&lt;domain&gt;&quot;, on line &lt;line&gt;. Keep it in only one</code></td><td>An element is in one domain only.</td></tr>
-<tr><td><code>the domain &quot;&lt;name&gt;&quot; is already on line &lt;line&gt;. Write it once, with all its elements</code></td><td>Each domain is one line, with all its elements.</td></tr>
+<tr><td><code>write a domain as name = domain &quot;Title&quot; &quot;Description&quot; {, then systems: and the names of its systems, and } alone on its line</code></td><td>A domain is declared as an element, with its systems in a block. The form of before, domain &quot;Name&quot;: element, element, works too.</td></tr>
+<tr><td><code>a domain goes at the top level: write it outside the { } of every element</code></td><td>A domain is a part of the company, on the Overview, and not of a system.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is inside another element, and a domain takes only the systems of the Overview</code></td><td>Write the name of the system that has it inside, and not of the element.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is not a system, and a domain has only systems. Take it out of this line</code></td><td>Everything else stays on the Overview, out of the domains.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is already in the domain &quot;&lt;domain&gt;&quot;, on line &lt;line&gt;. Keep it in only one</code></td><td>A system is in one domain only.</td></tr>
+<tr><td><code>the domain &quot;&lt;name&gt;&quot; is already on line &lt;line&gt;. Write it once, with all its systems</code></td><td>In the form of one line, the name is what tells one domain from another.</td></tr>
+<tr><td><code>a domain has only systems:, direction, positions and metadata inside. Declare the elements and write the connections outside its { }</code></td><td>The systems of a domain are only named in it. They are declared outside, with what they have inside.</td></tr>
+<tr><td><code>this domain already has its systems on line &lt;line&gt;. Keep them all in that one</code></td><td>The list is one line, with commas between the names.</td></tr>
+<tr><td><code>a domain takes only a title and a description. Take the third text out</code></td><td>A domain is not made of a technology: its systems are.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is a domain, and a connection goes from one system to another. Write the name of a system, such as &lt;system&gt;</code></td><td>The drawing joins the arrows of the systems at the domain by itself.</td></tr>
+<tr><td><code>&quot;&lt;name&gt;&quot; is a domain, and a connection goes from one system to another. Write the name of a system</code></td><td>The domain has no system yet. Declare one and put its name in the list.</td></tr>
 <tr><td><code>metadata goes inside an element: write it between the { } of an element</code></td><td>Metadata belongs to an element.</td></tr>
 <tr><td><code>write metadata { in lower case and alone on its line, then one key: &quot;value&quot; per line, and } on its own line</code></td><td>The word metadata and its { stay alone on the line, in lower case.</td></tr>
 <tr><td><code>this element already has a metadata block, on line &lt;line&gt;. Keep all the keys in that one</code></td><td>An element has a single metadata block.</td></tr>
@@ -431,6 +443,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>could not move this element without changing its connections. Move it in the code</code></td><td>The names in the connections would point elsewhere. Write the paths and move the lines by hand.</td></tr>
 <tr><td><code>could not move this element: &quot;&lt;target&gt;&quot; is hidden by &quot;&lt;shadow&gt;&quot;. Rename one of these elements and try again</code></td><td>An element would hide another needed by a connection or position. Rename one of the named elements and try again.</td></tr>
 <tr><td><code>there are no elements to paste</code></td><td>Copy an element before pasting.</td></tr>
+<tr><td><code>only systems go in a domain</code></td><td>It is about moving an element on the screen. Put it inside a system, or leave it on the Overview.</td></tr>
 <tr><td><code>could not paste these elements here</code></td><td>The copy would not be a valid model at this level. Paste at another level.</td></tr>
 </tbody>
 </table></div>

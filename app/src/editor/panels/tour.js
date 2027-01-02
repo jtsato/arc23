@@ -86,7 +86,7 @@
     for (let i = 1; i < written.length - 1; i++) if (far(i) < far(best)) best = i;
     found = {
       // one of this level before one that is outside it
-      inside: (open.find(n => editor.parentId(n.id) === state.level) || open[0])?.id,
+      inside: (open.find(n => editor.levelOf(n.id) === state.level) || open[0])?.id,
       lit: written.slice(best, best + 2).map(n => ({ id: n.id, line: line(n) })),
     };
   };

@@ -1,6 +1,6 @@
 // Position hints: moves the boxes of placeLayers() to where the hints say, and makes the frame around them.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, slotBeside, sideKey, targetOf, byTarget, middleOf, nearestShift, placeDomains } = Arc23;
+  const { BOX_WIDTH, BOX_HEIGHT, slotBeside, sideKey, targetOf, byTarget, middleOf, nearestShift } = Arc23;
 
   // Moves the nodes of `placed`. frame is null if the level has none; byId has each node by its id; sides has the groups of
   // outer boxes that share a side, and ways says how to place each one: see sides.js
@@ -245,14 +245,8 @@
     let groups = [];
     inner.forEach(n => place(n.id));
     if (hasFrame) separate(inner);
-    // the last thing for the inner boxes: an outline has only its own, wherever the positions are
-    let domains = null;
-    if (view.domains) {
-      if (!hasFrame) separate(inner);
-      domains = placeDomains(view, inner, horizontal, verticalGap);
-    }
     if (hasFrame && (inner.length || view.level)) {
-      frame = base.frame = frameAround(inner.length ? [...inner.map(boxRect), ...(domains ?? []).map(d => d.rect)] : [[0, 0, BOX_WIDTH, BOX_HEIGHT]]);
+      frame = base.frame = frameAround(inner.length ? inner.map(boxRect) : [[0, 0, BOX_WIDTH, BOX_HEIGHT]]);
       const extraGap = wholeEdges.length ? Math.max(0, needed - (horizontal ? 150 : 96)) : 0;
       for (const below of [true, false]) {
         const l = nodes.filter(n => n.ext && !hintOf.has(n.id) && before.get(n.id) === below),
@@ -302,7 +296,7 @@
       }
     } else separate(nodes);
     nodes.forEach(n => (n.y -= lift(n)));
-    return { frame, byId, domains, sides: groups.map(g => g.key) };
+    return { frame, byId, sides: groups.map(g => g.key) };
   }
 
   Object.assign(Arc23, { placeHints });

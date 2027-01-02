@@ -1,6 +1,6 @@
 // Positions: hints, direction and automatic layout.
 (Arc23 => {
-  const { editor, SIDE_KEYWORDS, parse, isLandscape, landscapeHints, slotBeside, addBlock, removeEmptyBlock } = Arc23;
+  const { editor, SIDE_KEYWORDS, parse, isLandscape, landscapeHints, slotBeside, ownPositions, idleHints, addBlock, removeEmptyBlock } = Arc23;
 
   const {
     state,
@@ -130,6 +130,7 @@
       title = target && state.model.nodes.get(target).title,
       lines = sourceLines();
     const drop = new Set(hints.map(d => d.line - 1));
+    if (state.model.nodes.get(target)?.kind === 'domain') for (const d of idleHints(state.model, target)) drop.add(d.line - 1);
     if (hasDirection) drop.add(directionLine(target, lines));
     const text = withoutHints(lines, drop, target);
     clearSelection();
@@ -167,8 +168,32 @@
   const setDirection = (line, direction) =>
     line.replace(/^(\s*direction\s+)(horizontal|vertical)/i, (_, prefix, word) => prefix + matchCase(word, direction));
 
+  // Changes that write positions. In an open domain they go in its own block, and so do the ones that it had outside it: the
+  // change finds them there already. With nothing else changed, the text stays as it was
+  const inOwnBlock =
+    change =>
+    (...args) => {
+      if (state.model.nodes.get(state.level)?.kind !== 'domain') return change(...args);
+      if (!canEdit()) return;
+      const { model, level } = state,
+        before = source.value,
+        put = text => (editor.replaceSource ? editor.replaceSource(text) : (source.value = text)),
+        text = ownPositions(before, level);
+      if (text === before) return change(...args);
+      put(text);
+      state.model = parse(text);
+      try {
+        return change(...args);
+      } finally {
+        if (source.value === text) {
+          put(before);
+          state.model = model;
+        }
+      }
+    };
+
   // switches the open level between horizontal and vertical, by writing the direction line
-  function flipDirection() {
+  const flipDirection = inOwnBlock(() => {
     if (!canEdit()) return;
     const direction = DIRECTIONS[+!state.scene.horizontal],
       lines = sourceLines(),
@@ -191,7 +216,7 @@
         : { vertical: 'msg.overviewVertical', horizontal: 'msg.overviewHorizontal' }[direction],
       title = box?.title;
     toast('done', () => t(key, { title }));
-  }
+  });
 
   const hintText = (lines, box, side, to, others, own) =>
     `${state.level ? lines[state.model.nodes.get(state.level).lineIndex].match(/^\s*/)[0] + '  ' : ''}${state.model.shortName(box, state.level)} ${SIDE_KEYWORDS[side]} ${[to, ...others].map(i => state.model.shortName(i, state.level)).join(', ')}${own ? (AXIS[side][0] ? ' own-column' : ' own-row') : ''}`;
@@ -238,32 +263,9 @@
     }
   }
 
-  // whether a box is already on that side of another one, in its row or column
-  function isDrawnAt(box, side, to) {
-    const [a, b] = [box, to].map(id => state.scene.nodes.find(n => n.id === id)),
-      [vertical, sign] = AXIS[side],
-      d = [a.x - b.x, a.y - b.y];
-    return sign * d[vertical] > 0 && Math.abs(d[1 - vertical]) < 21;
-  }
-
-  // the last position that the domains did not allow, as its message says it
-  let refusal = null;
-
-  function placeBeside(box, side, to, others, own) {
+  const placeBeside = inOwnBlock((box, side, to, others, own) => {
     if (!canEdit()) return;
-    const isInner = id => state.scene.nodes.some(n => n.id === id && !n.ext),
-      withDomains = side && state.scene.domains && isInner(box) && isInner(to),
-      text = withDomains ? editor.domainBeside(box, side, to) : placedText(box, side, to, others, own);
-    if (withDomains && text === null && !isDrawnAt(box, side, to)) {
-      const titleOf = id => state.model.nodes.get(id).title,
-        [title, title2] = [titleOf(box), titleOf(to)];
-      refusal = () => t('msg.domainsApart', { box: title, place: t('drop.' + side, { title: title2 }) });
-      toast('warning', refusal);
-    } else if (refusal) {
-      // another position was accepted: the message of the one before no longer holds
-      if ($('toast').textContent === refusal()) editor.hideToast();
-      refusal = null;
-    }
+    const text = placedText(box, side, to, others, own);
     if (text === null || text === source.value) return;
     if (state.selection?.type === 'arrow') state.selection = null;
     smoothly(() => {
@@ -271,7 +273,7 @@
       else source.value = text;
       update();
     });
-  }
+  });
 
   // The text without the position of a box. The direction goes with the last position of the level, unless it is to stay
   function unplacedText(box, keepDirection = false) {
@@ -342,7 +344,7 @@
   const AXIS = { below: [1, 1], above: [1, -1], right: [0, 1], left: [0, -1] };
 
   // Build each candidate from the same source. Only the winner enters the editor and its undo history.
-  $('organize').onclick = () => {
+  $('organize').onclick = inOwnBlock(() => {
     if (!canEdit()) return;
     const { level, style } = state,
       vertical = !state.scene.horizontal,
@@ -384,7 +386,7 @@
     }
     writeLines(lines);
     toast('done', () => t('msg.organized'));
-  };
+  });
   $('auto-arrange').onclick = () => autoArrange();
 
   $('direction').onclick = flipDirection;
@@ -399,6 +401,7 @@
     autoArrange,
     hintText,
     releaseFollowers,
+    inOwnBlock,
     placeBeside,
     placedText,
     unplacedText,

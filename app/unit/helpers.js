@@ -201,20 +201,32 @@ function editorInNode() {
     smoothly: change => change(),
     settleDrawing: () => true,
     parentId: id => id.split('.').slice(0, -1).join('.'),
+    levelOf: id => Arc23.levelOf(state.model, id),
+    holds: (outer, id) => Arc23.holds(state.model, outer, id),
     levelName: id => id,
+    kindName: kind => kind[0].toUpperCase() + kind.slice(1),
+    writeAddress: () => {},
+    build: () => {},
+    animateTo: () => {},
+    select: () => {},
+    selectedIds: () => state.selection?.ids ?? (state.selection?.id ? [state.selection.id] : []),
     plural: (n, one, more) => `${n} ${n === 1 ? one : more}`,
     clearSelection: () => {},
+    goTo: level => {
+      state.level = level;
+      update();
+    },
   });
   load('code/edit');
   load('canvas/positions');
   load('canvas/find-slot');
   load('canvas/drop');
   load('canvas/owner');
-  load('canvas/domain-drop');
   globalThis.Arc23 = saved;
   const act = (text, level, change) => {
     source.value = text;
     state.level = level;
+    state.selection = null;
     update();
     made.complete = 0;
     made.texts = [];

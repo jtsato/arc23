@@ -196,8 +196,13 @@ test('every error of the core has a key, in both languages, with the English mes
     'domain "Payments"',
     's = system "S" {\n domain "Payments": s\n}',
     's = system "S" {\n x = web "X"\n}\ndomain "Payments": x',
-    'p = person "P"\ndomain "People": p',
-    boxes + 'domain "One": a\ndomain "Two": a',
+    'p = person "P"\nd = domain "People" {\n systems: p\n}',
+    boxes + 'd = domain "D" {\n systems: a\n systems: b\n}',
+    boxes + 'd = domain "D" {\n a -> b\n}',
+    boxes + 'd = domain "D" "What it is" "Java"',
+    's = system "S"\nx = system "X"\nd = domain "D" {\n systems: s\n}\nx -> d',
+    'x = system "X"\nd = domain "D"\nx -> d',
+    's = system "S"\ndomain "One": s\ndomain "Two": s',
     boxes + 'domain "One": a\ndomain "One": b',
     'a under b below',
     'a = web "A" {\nmetadata {\n: "1"\n}\n}',
@@ -224,6 +229,7 @@ test('every error of the core has a key, in both languages, with the English mes
   fails(() => Arc23.moveBox('s = system "S"', 's', 's'));
   fails(() => Arc23.moveBox('p = person "P"\ns = system "S"', 'p', 's'));
   fails(() => Arc23.moveBox('api = service "Top"\nworker = service "Worker" {\n child = service "Child"\n child -> api\n}\nroot = system "Root" {\n api = service "Local"\n}', 'worker', 'root'));
+  fails(() => Arc23.moveBox('q = queue "Q"\nd = domain "D"', 'q', 'd'));
   fails(() => Arc23.pasteBoxes(boxes, '', ''));
   const pasted = Arc23.pasteBoxes('s = system "Destination"', 'ex = external "External" {\n s = service "Shadow"\n child = service "Child"\n child -> b\n}\nb = service "Target"', 's');
   assert.equal(Arc23.parse(pasted.src).rels[0].b, 's.b');

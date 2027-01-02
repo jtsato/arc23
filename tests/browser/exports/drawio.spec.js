@@ -773,3 +773,27 @@ for (const style of ['c4', 'c4-classic'])
     const cells = await objects(editor);
     for (const { id, title } of boxes) expect(cells['box-' + id].c4Name).toBe(title);
   });
+
+for (const style of STYLES)
+  test(`the copy of the Overview with domains and of an open domain in ${style}: each element of the screen, and the domain as what it is there`, async ({ editor }) => {
+    await editor.open(model('domains'), { style });
+    const copy = async () => {
+      const shown = await editor.page.evaluate(() => Arc23.editor.state.scene.nodes.map(n => n.id).sort());
+      await editor.menu('Export', /draw\.io/);
+      await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
+      const xml = await editor.copied(),
+        cells = await editor.page.evaluate(x => [...window.drawioDoc(x).querySelectorAll('mxCell')].map(c => [c.getAttribute('id'), c.getAttribute('value') ?? '']), xml);
+      return { shown, cells: new Map(cells), xml };
+    };
+    const over = await copy();
+    expect(over.shown).toEqual(['app', 'client', 'logistics', 'mail', 'ops', 'payments', 'visa']);
+    for (const id of over.shown) expect(over.cells.has(`box-${id}`), id).toBe(true);
+    expect(over.cells.get('box-payments')).toContain('Payments');
+    expect(over.cells.has('box-bank')).toBe(false);
+    await editor.enter('Payments');
+    const inside = await copy();
+    expect(inside.shown).toEqual(['app', 'bank', 'cards', 'ledger', 'visa']);
+    for (const id of inside.shown) expect(inside.cells.has(`box-${id}`), id).toBe(true);
+    // the frame has the name of the domain
+    expect([...inside.cells.values()].some(v => v.includes('Payments'))).toBe(true);
+  });

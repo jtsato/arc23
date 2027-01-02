@@ -224,7 +224,7 @@ const ACTIONS = [
   ['a type, in the code', 's', write('pay = service', 'pay = worker'), ['Pay'], ['Pay']],
   ['a box, in the code', 's.api', write('    a -> b', '    c = component "Gamma"\n    a -> b'), ['Alpha'], ['Gamma']],
   ['a connection, in the code', 's.api', write('    a -> b "Calls"', '    b -> a "Calls"'), ['Alpha'], ['Alpha']],
-  ['a domain, in the code', '', write('p -> atm', 'domain "Money": atm\np -> atm'), ['ATM'], ['ATM']],
+  ['a domain, in the code', '', write('p -> atm', 'domain "Money": atm\np -> atm'), ['ATM'], ['Money']],
 ];
 
 const LEVELS = { '': 'Overview', s: 'Overview > Store', 's.api': 'Overview > Store > API' };
@@ -242,7 +242,7 @@ for (const [name, level, act, before, after] of ACTIONS)
     const text = await editor.text(),
       // the boxes that it made
       made = (await idsOf()).filter(id => !old.includes(id));
-    expect(made).toHaveLength(/^(creating|pasting|duplicating|a box, )/.test(name) ? 1 : 0);
+    expect(made).toHaveLength(/^(creating|pasting|duplicating|a box, |a domain, )/.test(name) ? 1 : 0);
     for (const [step, other, titles] of [
       ['Undo', null, before],
       ['Redo', text, after],
@@ -528,27 +528,27 @@ test('connections joined in one arrow: undo and redo show the text that changed,
 test('creating, renaming and deleting a domain on the screen: undo and redo leave the zoom of now when it shows', { tag: '@browsers' }, async ({ editor }) => {
   await editor.open(TEXT + 'domain "Money": atm, o\n');
   await editor.hideCode();
-  const zoomed = async () => {
+  const zoomed = async (title = 'ATM') => {
     await editor.page.keyboard.press('Shift+Digit1');
-    await zoomAt(editor, 'ATM', 2);
+    await zoomAt(editor, title, 2);
     await editor.page.mouse.move(0, 0);
   };
-  const name = editor.page.locator('#domain-name');
+  const name = editor.panel.getByLabel('Title');
   await apart(editor);
-  await editor.page.evaluate(() => Arc23.editor.renameDomain('Money'));
+  await editor.select('Money');
   await name.fill('Coins');
   await name.press('Enter');
-  await editor.page.keyboard.press('Escape');
-  await zoomed();
+  await zoomed('Coins');
   await staysInBoth(editor, 'Overview');
-  await editor.page.evaluate(() => Arc23.editor.deleteDomain('Coins'));
+  await editor.box('Coins').press('Control+Enter');
+  await editor.box('Coins').press('Delete');
   await zoomed();
   await staysInBoth(editor, 'Overview');
   await editor.box('ATM').click({ ...(await editor.point('ATM')), button: 'right' });
   await editor.page.getByRole('menuitem', { name: 'Create domain' }).click();
   await name.fill('Notes');
   await name.press('Enter');
-  await zoomed();
+  await zoomed('Notes');
   await staysInBoth(editor, 'Overview');
   // and from another level, they go to it
   for (const step of [undo, redo]) {

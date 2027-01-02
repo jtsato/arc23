@@ -22,7 +22,7 @@ bank -> cards "Charges the"
 cards -> visa "Asks for approval from" "ISO 8583"
 bank --> ledger "Posts to the"
 stock -> ship "Sends with"
-ship -> mail "Tells the client by"
+ship -> mail "Tells it by"
 ops -> app "Helps the clients of the"
 
 domain "Payments": bank, cards, ledger   // who moves the money

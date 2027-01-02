@@ -1,6 +1,6 @@
 // Search: finds a box in any level and goes to it. The same window chooses where a box moves to.
 (Arc23 => {
-  const { editor, BOX_WIDTH, BOX_HEIGHT, escapeXml } = Arc23;
+  const { editor, BOX_WIDTH, BOX_HEIGHT, escapeXml, wayTo, lineIcon } = Arc23;
 
   const {
     state,
@@ -12,7 +12,7 @@
     drawOverlay,
     goTo,
     canEdit,
-    parentId,
+    levelOf,
     clearSelection,
     toggleTypes,
     withoutAccents,
@@ -30,10 +30,7 @@
   const pathOf = id =>
     [
       t('bar.overview'),
-      ...parentId(id)
-        .split('.')
-        .filter(Boolean)
-        .map((_, i, l) => state.model.nodes.get(l.slice(0, i + 1).join('.')).title),
+      ...wayTo(state.model, levelOf(id)).map(level => state.model.nodes.get(level).title),
     ].join(' / ');
 
   const markFirst = markedList({
@@ -64,13 +61,15 @@
       .slice(0, use.most)
       .map(x => x[1]);
     // where a box moves to has to be told apart, also with the same title and the same path: then by the name in the code
-    const place = n => pathOf(n.id),
+    // The Overview has no path: under it goes the title of the drawing, as in the trail
+    const place = n => (n.kind === 'overview' ? state.model.title : pathOf(n.id)),
+      icon = n => (n.kind === 'overview' ? lineIcon('house', 1.6) : kindIcon(n.kind)),
       isTwin = n => use !== FIND && results.some(o => o !== n && o.title === n.title && place(o) === place(n));
     $('search-list').innerHTML =
       results
         .map(
           (n, i) =>
-            `<button type="button" role="option" tabindex="-1" data-i="${i}">${kindIcon(n.kind)}<span>${escapeXml(n.title)}<small>${escapeXml(place(n) + (isTwin(n) ? ` (${n.id})` : ''))}</small></span></button>`,
+            `<button type="button" role="option" tabindex="-1" data-i="${i}">${icon(n)}<span>${escapeXml(n.title)}<small>${escapeXml(place(n) + (isTwin(n) ? ` (${n.id})` : ''))}</small></span></button>`,
         )
         .join('') || `<p>${t('search.none')}</p>`;
     markFirst();
@@ -132,7 +131,7 @@
         h = (w * drawing.clientHeight) / drawing.clientWidth;
       animateTo([q.x + BOX_WIDTH / 2 - w / 2, q.y + BOX_HEIGHT / 2 - h / 2, w, h], ms, () => {}, ease); // the end callback lets a click or a key arrive at once
     };
-    goTo(parentId(box.id), true, { move });
+    goTo(levelOf(box.id), true, { move });
   };
 
   $('find').onclick = openSearch;

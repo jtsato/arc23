@@ -9,7 +9,11 @@
         const f = scene.frame,
           c = paintOf(node.id).frame,
           lines = scene.titleLines ?? [node.title];
-        const border = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, { ...radius(14), roughness: 0 });
+        const border = el('rectangle', f[0], f[1], f[2] - f[0], f[3] - f[1], c, 0, {
+            ...radius(14),
+            roughness: 0,
+            ...(scene.style.frame.isDashed?.(node) && { strokeStyle: 'dashed' }),
+          });
         if (scene.titleAt === null) return [border, []];
         return [
           border,

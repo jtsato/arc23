@@ -1,6 +1,6 @@
 // What a level shows: its boxes, the outer ones linked to them and the arrows between them.
 (Arc23 => {
-  const { isPerson, takesBoxes } = Arc23;
+  const { isPerson, takesBoxes, domainOf } = Arc23;
 
   // Two or more systems of ours: the Overview is a System Landscape, with a frame around what belongs to the company
   const isLandscape = model => [...model.nodes.values()].filter(n => n.kind === 'system' && !n.id.includes('.')).length > 1,
@@ -84,6 +84,23 @@
       return [arrow(a, b, shown, others, others.length ? ` +${others.length}` : '')];
     });
 
+  // The arrows of each pair where one of the two is a domain, all joined in one: it shows the first connection with a sentence,
+  // or else with a protocol, and how many more arrows there are between the systems. What is inside a system does not count,
+  // as it does not on the level of the domain
+  const arrowsOfDomains = groups =>
+    [...groups].map(([key, rels]) => {
+      const [a, b] = key.split('>'),
+        pairs = new Map();
+      for (const r of rels) {
+        const pair = r.a.split('.')[0] + '>' + r.b.split('.')[0];
+        if (!pairs.has(pair)) pairs.set(pair, []);
+        pairs.get(pair).push(r);
+      }
+      const arrows = arrowsOf(pairs).map(e => e.rels[0]),
+        shown = arrows.find(r => r.label) || arrows.find(r => r.tech) || arrows[0];
+      return arrow(a, b, shown, rels.filter(r => r !== shown), arrows.length > 1 ? ` +${arrows.length - 1}` : '');
+    });
+
   // The same with none joined. The boxes are placed by these, so that joining arrows moves none of them
   const apartOf = groups =>
     [...groups].flatMap(([key, rels]) => {
@@ -102,8 +119,13 @@
   }
 
   function buildView(model, level) {
+    const inDomain = model.nodes.get(level)?.kind === 'domain',
+      // the box that stands for a top one on the Overview: its domain, when it has one
+      onTop = id => domainOf(model, id)?.id ?? id;
     const lift = id => {
-      if (!level) return [id.split('.')[0], 0];
+      const top = id.split('.')[0];
+      if (!level) return [onTop(top), 0];
+      if (inDomain) return [top, domainOf(model, top)?.id === level ? 0 : 1];
       if (id === level || level.startsWith(id + '.')) return null;
       const p = id.split('.'),
         q = level.split('.');
@@ -122,8 +144,13 @@
       looseLinks = [],
       outerLinks = [];
     for (const n of model.nodes.values()) {
-      const parent = n.id.includes('.') ? n.id.slice(0, n.id.lastIndexOf('.')) : '';
-      if (parent === level) nodes.set(n.id, { ...n, ext: 0 });
+      const parent = n.id.includes('.') ? n.id.slice(0, n.id.lastIndexOf('.')) : '',
+        isHere = inDomain ? domainOf(model, n.id)?.id === level : parent === level;
+      // a domain is in the place of its first system
+      if (isHere && !(n.kind === 'domain' && n.ids.length)) {
+        const id = level ? n.id : onTop(n.id);
+        nodes.set(id, { ...model.nodes.get(id), ext: 0 });
+      }
     }
     // The first connection in each direction sets the order of the groups
     const add = (r, [a], [b], groups) => {
@@ -179,8 +206,11 @@
     const outerEdges = new Map();
     for (const [r, a, b] of outerLinks) if (nodes.has(a[0]) && nodes.has(b[0])) add(r, a, b, outerEdges);
     for (const [r, o] of whole) add(r, [r.a === level ? level : o], [r.b === level ? level : o], wholeEdges);
-    const landscape = !level && isLandscape(model),
-      visible = arrowsOf(edges);
+    // the arrows of the domains, on the Overview. The boxes are placed by these ones as they are
+    const isOfDomain = key => key.split('>').some(id => model.nodes.get(id).kind === 'domain'),
+      withDomains = arrows => [...edges].flatMap(g => (isOfDomain(g[0]) ? arrowsOfDomains : arrows)([g])),
+      landscape = !level && isLandscape(model),
+      visible = withDomains(arrowsOf);
     if (landscape) markOutside([...nodes.values()], visible);
     const found = [...nodes.values()],
       toWhole = arrowsOf(wholeEdges),
@@ -188,7 +218,7 @@
       // move none (layout.js)
       repeated = new Set(toWhole.map(e => e.a + '>' + e.b).filter(key => detailed.has(key))),
       outer = arrowsOf(outerEdges),
-      apart = { edges: apartOf(edges), wholeEdges: apartOf(wholeEdges) };
+      apart = { edges: withDomains(apartOf), wholeEdges: apartOf(wholeEdges) };
     // Nothing inside. A component takes nothing (decision 5): the box itself is in the middle, as it is from outside, and
     // what is linked to it is linked to a box as any other, with no frame. Any other has its frame, as with something inside
     const empty = !!level && found.every(n => n.ext);

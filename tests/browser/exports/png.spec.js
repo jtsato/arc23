@@ -75,3 +75,18 @@ test('an empty drawing gives a message, and no file', async ({ editor }) => {
   await editor.menu('Export', 'PNG image');
   await expect(editor.toast).toHaveText('There is nothing to save yet.');
 });
+
+test('the Overview with domains and an open domain are images of their own', async ({ editor }) => {
+  await editor.open(model('domains'), { style: 'c4' });
+  const over = await download(editor);
+  expect(over.suggestedFilename()).toBe('aurora-bank-overview.png');
+  await editor.enter('Payments');
+  const inside = await download(editor);
+  expect(inside.suggestedFilename()).toBe('aurora-bank-payments.png');
+  const images = [await read(editor.page, await over.path()), await read(editor.page, await inside.path())];
+  for (const { share, corner } of images) {
+    expect(corner).toBe('#ffffff');
+    expect(share, 'there is a drawing in it').toBeGreaterThan(0.01);
+  }
+  expect([images[0].width, images[0].height]).not.toEqual([images[1].width, images[1].height]);
+});

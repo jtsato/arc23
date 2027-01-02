@@ -1,249 +1,404 @@
-// The domains in the editor: dragging into an outline, out of it and to another one, with one undo each, and what the other
-// actions leave in the line of a domain
-import { test, expect, model } from '../../helpers.js';
+// The domains in the editor: an element of the Overview that opens, its arrows, moving systems in and out, and what is done in it
+import { test, expect, model, STYLES } from '../../helpers.js';
 
-const BANK = model('domains');
+const OLD = model('domains'),
+  // the same one in the form of now
+  NEW = OLD.replace(/^domain [^]*$/m, '') + 'payments = domain "Payments" "Who moves the money" {\n  systems: bank, cards, ledger\n}\nlogistics = domain "Logistics" {\n  systems: stock, ship\n}\n',
+  PLAIN = OLD.replace(/^domain .*\n?/gm, '');
 
-// the outline of a domain on the screen
-const outline = (editor, name) => editor.drawing.locator(`.domain[data-domain="${name}"] rect`).boundingBox();
-// the lines of the domains, by name
-const domains = async editor =>
-  Object.fromEntries((await editor.lines(/^domain "/)).map(l => l.match(/^domain "([^"]*)": ([^/]*)/).slice(1).map(s => s.trim())));
-const start = async (editor, text = BANK, options) => {
+const B = { tag: '@browsers' };
+const start = async (editor, text = NEW, options) => {
   await editor.open(text, options);
   await editor.hideCode();
 };
-// what is mixed on the screen: a box on the wrong side of an outline, or two outlines that meet
-async function mixed(editor) {
+// the systems of each domain, by the name of the domain in the code
+const systems = async editor =>
+  editor.page.evaluate(() => Object.fromEntries(Arc23.parse(document.querySelector('#source').value).domains.map(d => [d.id, d.ids.join()])));
+const back = async (editor, text) => {
+  await editor.undo();
   await editor.waitDrawing();
-  return editor.drawing.evaluate(drawing => {
-    const rect = e => e.getBoundingClientRect(),
-      meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
-      within = (a, b) => a.left > b.left && a.top > b.top && a.right < b.right && a.bottom < b.bottom,
-      wrong = [],
-      lines = document.querySelector('#source').value.matchAll(/^domain "([^"]*)": ([\w, ]*)/gm),
-      all = [...lines].map(([, name, ids]) => ({ name, ids: ids.trim().split(/,\s*/), area: rect(drawing.querySelector(`.domain[data-domain="${name}"] rect`)) }));
-    if (all.length !== drawing.querySelectorAll('.domain').length) wrong.push('another number of outlines');
-    all.forEach((d, i) => {
-      for (const q of all.slice(0, i)) if (meet(d.area, q.area)) wrong.push(`${d.name} over ${q.name}`);
-      for (const n of drawing.querySelectorAll('.n')) {
-        const box = rect(n.querySelector('.hit') ?? n);
-        if (d.ids.includes(n.dataset.id) ? !within(box, d.area) : meet(box, d.area)) wrong.push(`${n.dataset.id} and ${d.name}`);
-      }
-    });
-    return wrong;
-  });
-}
-// drops the box with its middle on the middle of a rectangle, or beside it
-async function dropOn(editor, title, area, before, [dx, dy] = [0, 0]) {
+  expect(await editor.text()).toBe(text);
+};
+const option = (editor, name) => editor.page.locator('#context').getByRole('menuitem', { name });
+const middleOf = async (editor, title) => {
   const b = await editor.box(title).boundingBox();
-  // the mouse takes the box by a point above its middle
-  return editor.drag(editor.box(title), area.x + area.width / 2 + dx, area.y + area.height / 2 - b.height * 0.2 + dy, before);
-}
-const orange = editor => editor.drawing.locator('#overlay rect[stroke="#e8590c"]');
+  return [b.x + b.width / 2, b.y + b.height * 0.3];
+};
+const OVERVIEW = ['Card Issuer', 'Client', 'Logistics', 'Mail', 'Mobile App', 'Operator', 'Payments'];
 
-test('a drawing with two domains opens, arranges, exports and undoes without mixing the boxes', { tag: '@browsers' }, async ({ editor }) => {
-  await start(editor);
-  expect(await mixed(editor)).toEqual([]);
-  // nobody enters an outline: it is not a level
-  const area = await outline(editor, 'Payments');
-  await editor.page.mouse.dblclick(area.x + 8, area.y + area.height / 2);
-  expect(await editor.level()).toBe('Overview');
-  await editor.button('Auto-arrange').click();
-  await expect(editor.toast).toContainText('Elements arranged');
-  expect(await mixed(editor)).toEqual([]);
-  expect(await domains(editor)).toEqual({ Payments: 'bank, cards, ledger', Logistics: 'stock, ship' });
-  expect(await editor.text()).toContain('domain "Payments": bank, cards, ledger   // who moves the money');
-  await editor.menu('Export', /draw\.io/);
-  await expect.poll(async () => (await editor.copied()).match(/id="domain-\d"/g)?.length).toBe(2);
-  await editor.undo();
-  await editor.waitDrawing();
-  expect(await editor.text()).toBe(BANK);
-  expect(await mixed(editor)).toEqual([]);
-});
-
-test('a box dragged into an outline joins it, to another one changes, and out of it leaves, with one undo each', { tag: '@browsers' }, async ({ editor }) => {
-  await start(editor);
-  const steps = [BANK];
-  const step = async (wanted, drop) => {
-    await drop();
-    expect(await mixed(editor)).toEqual([]);
-    expect(await domains(editor)).toEqual(wanted);
-    steps.push(await editor.text());
-  };
-  await step({ Payments: 'bank, cards, ledger', Logistics: 'stock, ship, mail' }, async () => {
-    await dropOn(editor, 'Mail', await outline(editor, 'Logistics'), async () => {
-      await expect(editor.toast).toHaveText(/^Drop: .*, in the domain “Logistics”$/);
-      await expect(orange(editor)).toHaveCount(1);
-    });
-    await expect(editor.toast).toContainText('in the domain “Logistics”');
+for (const style of STYLES)
+  test(`on the Overview a domain is one element, and it opens with its systems and the ones around them, in ${style}`, B, async ({ editor }) => {
+    await start(editor, NEW, { style });
+    expect(await editor.titles()).toEqual(OVERVIEW);
+    await expect(editor.arrow('app', 'payments')).toHaveCount(1);
+    await editor.enter('Payments');
+    expect(await editor.level()).toBe('Overview > Payments');
+    expect(await editor.titles()).toEqual(['Card Issuer', 'Cards', 'Core Bank', 'Ledger', 'Mobile App']);
+    await editor.enter('Core Bank');
+    expect(await editor.level()).toBe('Overview > Payments > Core Bank');
+    await editor.page.locator('#up-level').click();
+    expect(await editor.level()).toBe('Overview > Payments');
+    await editor.page.locator('#up-level').click();
+    expect(await editor.level()).toBe('Overview');
+    // in the dark it has the same elements
+    await editor.page.locator('#theme').click();
+    expect(await editor.titles()).toEqual(OVERVIEW);
   });
-  await step({ Payments: 'bank, cards, ledger, mail', Logistics: 'stock, ship' }, async () =>
-    dropOn(editor, 'Mail', await outline(editor, 'Payments'), () => expect(editor.toast).toHaveText(/in the domain “Payments”$/)),
-  );
-  await step({ Payments: 'bank, cards, ledger', Logistics: 'stock, ship' }, async () => {
-    // above the outline, in the empty corner of the frame
-    const f = await editor.frame(),
-      { height } = await editor.box('Mail').boundingBox();
-    await editor.drag(editor.box('Mail'), f.x + f.width / 2, f.y - height * 0.7, () => expect(editor.toast).toHaveText(/^Drop: .*, out of the domain “Payments”$/));
-  });
-  // nothing but the positions, the direction and the lines of the domains changes
-  const content = t => t.split('\n').filter(l => l.trim() && !/^(direction|domain|\w+ (below|above|right-of|left-of)) /.test(l));
-  expect(content(steps.at(-1))).toEqual(content(BANK));
-  for (const text of steps.slice(0, -1).reverse()) {
-    await editor.undo();
+
+test('an old file opens with the domains as elements and its text as it was, and the address of a system still opens it', B, async ({ editor }) => {
+  await start(editor, OLD);
+  expect(await editor.text()).toBe(OLD);
+  expect(await editor.titles()).toEqual(OVERVIEW);
+  await editor.page.evaluate(() => (location.hash = '#n-bank'));
+  await expect.poll(() => editor.level()).toBe('Overview > Payments > Core Bank');
+  await editor.page.reload();
+  await expect.poll(() => editor.level()).toBe('Overview > Payments > Core Bank');
+  expect(await editor.text()).toBe(OLD);
+  await editor.page.goBack();
+  await expect.poll(() => editor.level()).toBe('Overview');
+});
+
+test('inside a system nothing changes with the domains', async ({ editor }) => {
+  const inside = async text => {
+    await start(editor, text);
+    await editor.page.evaluate(() => Arc23.editor.goTo('bank'));
     await editor.waitDrawing();
-    expect(await editor.text()).toBe(text);
-    expect(await mixed(editor)).toEqual([]);
-  }
-  for (const text of steps.slice(1)) {
-    await editor.button('Redo').click();
-    await editor.waitDrawing();
-    expect(await editor.text()).toBe(text);
-  }
-});
-
-test('a box moved inside its own outline stays in the domain, and one dropped back changes nothing', async ({ editor }) => {
-  await start(editor);
-  const before = await outline(editor, 'Payments'),
-    b = await editor.box('Core Bank').boundingBox();
-  await editor.drag(editor.box('Core Bank'), b.x + b.width / 2 + 6, b.y + b.height * 0.3 + 6);
-  await editor.waitDrawing();
-  expect(await editor.text()).toBe(BANK);
-  // to the other side of the outline, with half of the box out of it
-  await editor.drag(editor.box('Core Bank'), before.x + before.width + 4, before.y + before.height / 2);
-  expect(await mixed(editor)).toEqual([]);
-  expect(await domains(editor)).toEqual({ Payments: 'bank, cards, ledger', Logistics: 'stock, ship' });
-  expect(await editor.text()).not.toBe(BANK);
-  await editor.undo();
-  await editor.waitDrawing();
-  expect(await editor.text()).toBe(BANK);
-});
-
-test('the last box out takes the line of the domain with it, and a person never joins one', async ({ editor }) => {
-  await start(editor, BANK.replace('stock, ship', 'ship'));
-  const f = await editor.frame();
-  await editor.drag(editor.box('Shipping'), f.x + f.width - 30, f.y + 60);
-  await editor.waitDrawing();
-  expect(await domains(editor)).toEqual({ Payments: 'bank, cards, ledger' });
-  await editor.undo();
-  await editor.waitDrawing();
-  await dropOn(editor, 'Operator', await outline(editor, 'Payments'));
-  expect(await mixed(editor)).toEqual([]);
-  expect(await domains(editor)).toEqual({ Payments: 'bank, cards, ledger', Logistics: 'ship' });
-});
-
-test('with Ctrl out of the frame, a system leaves the company and the domain in one undo', async ({ editor }) => {
-  await start(editor);
-  const f = await editor.frame();
-  await editor.page.keyboard.down('Control');
-  await editor.drag(editor.box('Ledger'), f.x + f.width + 90, f.y + f.height / 2);
-  await editor.page.keyboard.up('Control');
-  await editor.waitDrawing();
-  expect(await editor.lines(/^ledger =/)).toEqual(['ledger = external "Ledger"']);
-  expect(await domains(editor)).toEqual({ Payments: 'bank, cards', Logistics: 'stock, ship' });
-  await editor.undo();
-  await editor.waitDrawing();
-  expect(await editor.text()).toBe(BANK);
-});
-
-test('with the keyboard and the panel, the line follows a box deleted, duplicated or of another type, in one undo', { tag: '@browsers' }, async ({
-  editor,
-}) => {
-  await start(editor);
-  const back = async () => {
-    await editor.undo();
-    await editor.waitDrawing();
-    expect(await editor.text()).toBe(BANK);
+    return editor.drawing.evaluate(d => d.innerHTML.replace(/<g id="overlay"[^]*$/, ''));
   };
-  await editor.box('Cards').press('Control+Enter');
-  await editor.box('Cards').press('Delete');
+  expect(await inside(NEW)).toBe(await inside(PLAIN));
+});
+
+test('what an old domain had and is not a system stays on the Overview, and a message says its name', async ({ editor }) => {
+  await editor.open(PLAIN);
+  await editor.code.fill(PLAIN.replace('mail = system', 'mail = queue') + 'domain "Front": app, mail\nstock below app\n');
+  await expect(editor.toast).toContainText('“Mail” is not a system: it stays on the Overview, out of the domain “Front”.');
+  await expect(editor.toast).toContainText('The position of “Stock” does not count');
+  expect(await editor.titles()).toContain('Mail');
+  expect(await systems(editor)).toEqual({ front: 'app' });
+});
+
+test('a system dragged to the middle of a domain goes into it, and out of its frame it leaves, with one undo each', B, async ({ editor }) => {
+  await start(editor);
+  await editor.drag(editor.box('Mail'), ...(await middleOf(editor, 'Logistics')), () => expect(editor.toast).toHaveText(/^Drop: “Mail” enters “Logistics”/));
   await editor.waitDrawing();
-  expect(await domains(editor)).toEqual({ Payments: 'bank, ledger', Logistics: 'stock, ship' });
-  await back();
-  await editor.box('Shipping').press('Control+Enter');
-  await editor.box('Shipping').press('Shift+F10');
-  await editor.page.getByRole('menuitem', { name: 'Duplicate' }).press('Enter');
+  expect(await systems(editor)).toEqual({ payments: 'bank,cards,ledger', logistics: 'stock,ship,mail' });
+  await expect(editor.box('Mail')).toHaveCount(0);
+  await back(editor, NEW);
+  // a person is only placed beside it, and a domain goes into no other
+  await editor.drag(editor.box('Payments'), ...(await middleOf(editor, 'Logistics')));
   await editor.waitDrawing();
-  expect(await domains(editor)).toEqual({ Payments: 'bank, cards, ledger', Logistics: 'stock, ship, ship2' });
-  expect(await mixed(editor)).toEqual([]);
-  await back();
+  expect(await systems(editor)).toEqual({ payments: 'bank,cards,ledger', logistics: 'stock,ship' });
+  await editor.write(NEW);
+  await editor.hideCode();
+  await editor.enter('Logistics');
+  const f = await editor.frame(),
+    { height, width } = await editor.box('Shipping').boundingBox();
+  await editor.drag(editor.box('Shipping'), f.x + f.width / 2, f.y - height * 0.9 - 30);
+  await expect.poll(() => systems(editor)).toEqual({ payments: 'bank,cards,ledger', logistics: 'stock' });
+  expect(width).toBeGreaterThan(0);
+  await back(editor, NEW);
+  expect(await editor.level()).toBe('Overview > Logistics');
+});
+
+test('Move to lists the domains, and puts the system in the chosen one, with the keyboard alone', B, async ({ editor }) => {
+  await start(editor);
+  await editor.box('Mail').focus();
+  await editor.box('Mail').press('Shift+F10');
+  await option(editor, 'Move to…').press('Enter');
+  const list = editor.page.locator('#search-list');
+  await expect(list.getByRole('option', { name: /^Payments/ })).toBeVisible();
+  await editor.page.keyboard.type('logis');
+  await editor.page.keyboard.press('Enter');
+  await editor.waitDrawing();
+  expect((await systems(editor)).logistics).toBe('stock,ship,mail');
+  await back(editor, NEW);
+  // a domain moves to nowhere, is not copied beside itself and takes no connection
+  await editor.box('Payments').press('Shift+F10');
+  for (const name of ['Move to…', 'Duplicate', 'Connect']) await expect(option(editor, name)).toBeDisabled();
+  for (const name of ['Open', 'Delete', 'Properties']) await expect(option(editor, name)).toBeEnabled();
+});
+
+test('a connection is between systems: the tool, the panel and the code say so for a domain', async ({ editor }) => {
+  await start(editor);
+  await editor.button('Connect').click();
+  await editor.box('Payments').click(await editor.point('Payments'));
+  await expect(editor.toast).toHaveText(/^A connection goes from one system to another/);
+  await editor.box('Mail').click(await editor.point('Mail'));
+  await editor.box('Payments').click(await editor.point('Payments'));
+  await expect(editor.toast).toHaveText(/^A connection goes from one system to another/);
+  await editor.page.keyboard.press('Escape');
+  await editor.page.keyboard.press('Escape');
+  await editor.select('Payments');
+  await expect(editor.panel.locator('[data-action=connect]')).toHaveAttribute('aria-disabled', 'true');
+  await expect(editor.panel.locator('#box-kind, #box-technology')).toHaveCount(0);
+  expect(await editor.text()).toBe(NEW);
+  await editor.showCode();
+  await editor.code.fill(NEW + 'mail -> payments "Asks"\n');
+  await expect(editor.status).toContainText('"payments" is a domain, and a connection goes from one system to another. Write the name of a system, such as bank');
+});
+
+test('in an open domain a system is added to it, and the other types are off and say why', B, async ({ editor }) => {
+  await start(editor);
+  await editor.generic();
+  const type = name => editor.page.locator(`#toolbar [data-kind="${name}"]`);
+  await expect(type('database')).not.toHaveAttribute('aria-disabled', 'true');
+  await editor.enter('Logistics');
+  await expect(type('database')).toHaveAttribute('aria-disabled', 'true');
+  await expect(type('system')).not.toHaveAttribute('aria-disabled', 'true');
+  await type('database').hover();
+  await expect(editor.page.locator('#tip')).toContainText('Only systems go in a domain');
+  for (const press of [() => type('database').click({ force: true }), () => type('person').press('Enter'), () => editor.page.locator('#client').click({ force: true })]) {
+    await press();
+    await expect(editor.toast).toHaveText(/^Only systems go in a domain/);
+    expect(await editor.text()).toBe(NEW);
+  }
+  await type('system').click();
+  await editor.panel.getByLabel('Title').fill('Returns');
+  await editor.panel.getByLabel('Title').press('Enter');
+  await expect(editor.box('Returns')).toBeVisible();
+  expect(await editor.level()).toBe('Overview > Logistics');
+  expect((await systems(editor)).logistics).toBe('stock,ship,returns');
+  expect(await editor.lines(/^returns = /)).toEqual(['returns = system "Returns"']);
+  await editor.page.locator('#up-level').click();
+  await expect(type('database')).not.toHaveAttribute('aria-disabled', 'true');
+});
+
+test('a type that is not a system leaves the open domain, with a message, and one undo brings it back', async ({ editor }) => {
+  await start(editor);
+  await editor.enter('Logistics');
   await editor.select('Stock');
-  await editor.panel.locator('#box-kind').selectOption('external');
-  await editor.waitDrawing();
-  expect(await domains(editor)).toEqual({ Payments: 'bank, cards, ledger', Logistics: 'ship' });
-  await back();
+  // not in the step of the text that was just written
+  await editor.page.evaluate(() => (Arc23.editor.state.undoTime = -1e9));
+  await editor.panel.locator('#box-kind').selectOption('queue');
+  await expect(editor.toast).toHaveText(/“Stock” left “Logistics” and is on the Overview/);
+  expect(await editor.level()).toBe('Overview');
+  await expect(editor.box('Stock')).toBeVisible();
+  expect((await systems(editor)).logistics).toBe('ship');
+  await back(editor, NEW);
 });
 
-test('the list of the code offers the word and the boxes that fit in a domain', async ({ editor }) => {
-  await editor.open(BANK);
+for (const text of [NEW, OLD])
+  test(`Auto-arrange on the Overview and in a domain, and positions in it, in the form of ${text === NEW ? 'now' : 'before'}`, B, async ({ editor }) => {
+    await start(editor, text);
+    for (const domain of ['', 'Payments']) {
+      if (domain) await editor.enter(domain);
+      const before = await editor.text(),
+        titles = await editor.titles();
+      await editor.button('Auto-arrange').click();
+      await expect(editor.toast).toContainText(/arranged|arrangement/i);
+      await editor.waitDrawing();
+      expect(await editor.titles()).toEqual(titles);
+      expect(await systems(editor)).toEqual({ payments: 'bank,cards,ledger', logistics: 'stock,ship' });
+      if ((await editor.text()) !== before) await back(editor, before);
+    }
+    const before = await editor.text();
+    await editor.select('Ledger');
+    await editor.panel.locator('#box-side').selectOption('below');
+    await editor.panel.locator('#box-reference').selectOption('cards');
+    await editor.waitDrawing();
+    const at = async title => editor.box(title).boundingBox();
+    expect((await at('Ledger')).y).toBeGreaterThan((await at('Cards')).y);
+    // in the block of the domain, which the form of before gets now
+    expect(await editor.text()).toMatch(/^payments = domain "Payments"[^{]*\{[^}]*ledger below cards\n\}/m);
+    await editor.page.locator('#direction').click();
+    await editor.waitDrawing();
+    expect(await editor.text()).toMatch(/^payments = [^}]*direction (horizontal|vertical)\n/m);
+    await editor.undo();
+    await back(editor, before);
+  });
+
+test('the list of the code offers the word, the lines of a domain and its systems', async ({ editor }) => {
+  await editor.open(PLAIN);
   const inserts = () => editor.page.getByRole('listbox', { name: 'Suggestions' }).locator('b').allTextContents();
   const ask = async text => {
-    await editor.write(BANK + text);
+    await editor.write(PLAIN + text);
     await editor.code.evaluate(s => s.setSelectionRange(s.value.length, s.value.length));
     await editor.page.keyboard.press('Control+Space');
   };
-  await ask('dom');
+  await ask('front = dom');
   expect((await inserts())[0]).toBe('domain');
-  await ask('domain "Other": ');
-  expect(await inserts()).toEqual(['app', 'mail']);
-  await ask('domain "Other": app, ');
-  expect(await inserts()).toEqual(['mail']);
+  await ask('front = domain "Front" {\n  ');
+  expect((await inserts()).slice(0, 4)).toEqual(['systems:', 'direction', 'metadata', '}']);
+  await ask('front = domain "Front" {\n  systems: app, ');
+  expect(await inserts()).toEqual(['bank', 'cards', 'ledger', 'stock', 'ship', 'mail']);
+  await ask('domain "Other": app, bank, cards, ledger, ');
+  expect(await inserts()).toEqual(['stock', 'ship', 'mail']);
+  // no connection to a domain
+  await ask('front = domain "Front" {\n  systems: app\n}\nmail -> fro');
+  await expect(editor.page.getByRole('listbox', { name: 'Suggestions' })).toBeHidden();
 });
 
-test('on a narrow screen and in Portuguese, a mistake in the line is said, and the drawing keeps its domains', async ({ editor }) => {
+test('on a narrow screen and in Portuguese, a domain opens, and a mistake in it is said', async ({ editor }) => {
   await editor.page.setViewportSize({ width: 390, height: 844 });
-  await editor.open(BANK);
+  await editor.open(NEW);
   await editor.page.evaluate(() => document.querySelector('[data-language=pt]').click());
-  await editor.code.fill(BANK + 'domain "Pessoas": client\n');
-  await expect(editor.status).toContainText('"client" é uma pessoa ou um sistema externo, e eles ficam fora dos domínios');
-  await editor.code.fill(BANK);
-  await expect(editor.status).not.toContainText('client');
-  expect(await mixed(editor)).toEqual([]);
+  await editor.code.fill(NEW + 'pessoas = domain "Pessoas" {\n  systems: client\n}\n');
+  await expect(editor.status).toContainText('"client" não é um sistema, e um domínio só tem sistemas');
+  await editor.code.fill(NEW);
+  await editor.waitDrawing();
+  await editor.page.evaluate(() => Arc23.editor.goTo('payments'));
+  await expect.poll(() => editor.page.evaluate(() => Arc23.editor.state.level)).toBe('payments');
 });
 
-test('after auto-arrange, each drop goes where the help says and has its own undo', { tag: '@browsers' }, async ({ editor }) => {
-  await start(editor);
-  await editor.button('Auto-arrange').click();
-  await editor.waitDrawing();
-  const arranged = await editor.text(),
-    help = editor.toast.locator('visible=true');
-  for (const [title, dx, dy] of [['Mobile App', 300, 0], ['Mobile App', -200, -200], ['Core Bank', 200, 200], ['Cards', 0, 240], ['Cards', -150, 150]]) {
-    const at = `${title} by ${dx}, ${dy}`,
-      b = await editor.box(title).boundingBox();
-    let said = '';
-    const scale = await editor.drawing.evaluate(d => d.getScreenCTM().a);
-    await editor.drag(editor.box(title), b.x + b.width / 2 + dx * scale, b.y + b.height * 0.3 + dy * scale, async () => (said = await help.innerText()));
+// one domain with a single system, and positions that name the domain
+const LAST = NEW + 'front = domain "Front" {\n  systems: mail\n}\napp right-of front\nlogistics below front\n';
+for (const [name, level, change, where] of [
+  ['deleted', 'Front', async editor => {
+    await editor.box('Mail').press('Control+Enter');
+    await editor.box('Mail').press('Delete');
+  }],
+  ['changed to another type', 'Front', async editor => {
+    await editor.select('Mail');
+    // not in the step of the text that was just written
+    await editor.page.waitForTimeout(1000);
+    await editor.panel.locator('#box-kind').selectOption('queue');
+  }],
+  ['put in a new domain', '', async editor => {
+    await editor.page.evaluate(() => Arc23.editor.createDomain(['mail']));
+  }, 'newDomain'],
+  ['moved to another domain', 'Front', async editor => {
+    await editor.box('Mail').focus();
+    await editor.box('Mail').press('Shift+F10');
+    await option(editor, 'Move to…').press('Enter');
+    await editor.page.keyboard.type('logis');
+    await editor.page.keyboard.press('Enter');
+  }, 'logistics'],
+  ['dragged out', 'Front', async editor => {
+    // with room above the frame, inside the window
+    for (let i = 0; i < 3; i++) await editor.button('Zoom out').click();
+    const f = await editor.frame(),
+      { height } = await editor.box('Mail').boundingBox();
+    expect(f.y - height * 0.9 - 30).toBeGreaterThan(60);
+    await editor.drag(editor.box('Mail'), f.x + f.width / 2, f.y - height * 0.9 - 30);
+  }],
+])
+  test(`the last system of a domain that a position names, ${name}: the domain and the positions go, and one undo brings them back`, B, async ({ editor }) => {
+    await start(editor, LAST);
+    if (level) await editor.enter(level);
+    await change(editor);
+    await expect.poll(async () => 'front' in (await systems(editor))).toBe(false);
     await editor.waitDrawing();
-    const text = await editor.text();
-    if (/leaves the element where it was/.test(said)) {
-      expect(text, at).toBe(arranged);
-      continue;
-    }
-    expect(said, at).toContain('Drop: ');
-    expect(text, at).not.toBe(arranged);
-    expect(await mixed(editor), at).toEqual([]);
-    await editor.undo();
+    expect(await editor.text()).not.toMatch(/\bfront\b/);
+    const now = await systems(editor);
+    if (where) expect(now[where].split(',')).toContain('mail');
+    else expect(Object.values(now).join()).not.toContain('mail');
+    await back(editor, LAST);
+  });
+
+test('no end of a connection goes to a domain, by the panel or by dragging, on the Overview and in an open domain', B, async ({ editor }) => {
+  const text = NEW.replace('mail = system', 'app -> mail "Writes to"\nmail = system');
+  await start(editor, text);
+  await editor.selectArrow('app', 'mail');
+  const ends = k => editor.panel.locator(`#link-${k} option`).evaluateAll(l => l.map(o => o.value));
+  for (const k of ['a', 'b']) {
+    expect(await ends(k)).toContain('client');
+    for (const id of ['payments', 'logistics']) expect(await ends(k)).not.toContain(id);
+  }
+  await editor.drag(editor.drawing.locator('.handle[data-end=b]'), ...(await middleOf(editor, 'Payments')));
+  await expect(editor.toast).toHaveText(/^A connection goes from one system to another/);
+  expect(await editor.text()).toBe(text);
+  await editor.enter('Payments');
+  // from and to an element outside the frame, where a system offers the whole of it
+  await editor.selectArrow('cards', 'visa');
+  expect(await ends('a')).toContain('bank');
+  for (const k of ['a', 'b']) expect(await ends(k)).not.toContain('payments');
+});
+
+test('a system of a domain is duplicated and deleted in it, with one undo each, and the line of before passes to the form of now', B, async ({ editor }) => {
+  for (const text of [NEW, OLD]) {
+    await start(editor, text);
+    await editor.enter('Payments');
+    await editor.box('Cards').press('Shift+F10');
+    await option(editor, 'Duplicate').press('Enter');
     await editor.waitDrawing();
-    expect(await editor.text(), at).toBe(arranged);
+    expect((await systems(editor)).payments).toBe('bank,cards,ledger,cards2');
+    expect(await editor.level()).toBe('Overview > Payments');
+    await back(editor, text);
+    await editor.box('Cards').press('Control+Enter');
+    await editor.box('Cards').press('Delete');
+    await editor.waitDrawing();
+    expect(await systems(editor)).toEqual({ payments: 'bank,ledger', logistics: 'stock,ship' });
+    const after = await editor.text();
+    expect(after).toMatch(/^payments = domain "Payments"[^{]*\{.*\n {2}systems: bank, ledger\n\}$/m);
+    if (text === OLD) expect(after).toMatch(/^domain "Logistics": stock, ship$/m);
+    await back(editor, text);
   }
 });
 
-test('the help says that people stay out of the domains, and the panel keeps the position that the outlines do not allow', async ({ editor }) => {
-  await start(editor);
-  await dropOn(editor, 'Operator', await outline(editor, 'Payments'), async () => {
-    await expect(editor.toast).toContainText('People stay outside the domains');
+test('a system with a service and a component is pasted in an open domain', async ({ editor }) => {
+  const text = NEW.replace(/^mail = system "Mail"$/m, 'mail = system "Mail" {\n  box = service "Mailbox" {\n    rule = component "Rules"\n  }\n}');
+  await start(editor, text);
+  await editor.select('Mail');
+  await editor.page.keyboard.press('Control+c');
+  await expect(editor.toast).toContainText(/copied/i);
+  await editor.enter('Logistics');
+  await editor.page.keyboard.press('Control+v');
+  await expect.poll(async () => (await systems(editor)).logistics).toBe('stock,ship,mail2');
+  expect(await editor.text()).toMatch(/^mail2 = system "Mail" \{\n {2}box = service "Mailbox" \{\n {4}rule = component/m);
+});
+
+for (const [language, move, overview] of [['en', 'Move to…', 'Overview'], ['pt', 'Mover para…', 'Visão geral']])
+  test(`with the keyboard alone, a system leaves its domain by ${move}, which has ${overview} first, and one undo brings it back`, B, async ({ editor }) => {
+    await start(editor, LAST);
+    await editor.page.evaluate(l => document.querySelector(`[data-language=${l}]`).click(), language);
+    const list = editor.page.locator('#search-list');
+    const undone = async () => {
+      await editor.page.keyboard.press('Control+z');
+      await editor.waitDrawing();
+      expect(await editor.text()).toBe(LAST);
+    };
+    const open = async title => {
+      await editor.box(title).focus();
+      await editor.box(title).press('Shift+F10');
+      await option(editor, move).press('Enter');
+      await expect(list.getByRole('option').first()).toBeVisible();
+    };
+    await open('Mobile App');
+    await expect(list.getByRole('option', { name: new RegExp('^' + overview) })).toHaveCount(0);
+    await editor.page.keyboard.press('Escape');
+    await editor.page.evaluate(() => Arc23.editor.goTo('payments'));
+    await editor.waitDrawing();
+    await open('Cards');
+    await expect(list.getByRole('option').first()).toHaveText(overview + 'Aurora Bank');
+    await editor.page.keyboard.press('Enter');
+    await expect.poll(async () => (await systems(editor)).payments).toBe('bank,ledger');
+    await undone();
+    // the last one: its domain goes
+    await editor.page.evaluate(() => Arc23.editor.goTo('front'));
+    await editor.waitDrawing();
+    await open('Mail');
+    await editor.page.keyboard.press('Enter');
+    await expect.poll(async () => 'front' in (await systems(editor))).toBe(false);
+    await editor.waitDrawing();
+    await expect(editor.box('Mail')).toBeFocused();
+    await expect.poll(() => editor.page.evaluate(() => Arc23.editor.state.level)).toBe('');
+    await undone();
   });
-  await editor.write(BANK);
-  await editor.hideCode();
-  await editor.select('Stock');
-  await editor.panel.locator('#box-side').selectOption('right');
-  await editor.panel.locator('#box-reference').selectOption('bank');
-  await expect(editor.toast).toContainText('“Stock” cannot be right of “Core Bank”');
-  expect(await editor.text()).toBe(BANK);
-  // the message goes away with a position that is accepted
-  await editor.panel.locator('#box-side').selectOption('below');
-  await editor.panel.locator('#box-reference').selectOption('ship');
-  await expect(editor.toast).toBeHidden();
-  expect(await editor.text()).not.toBe(BANK);
+
+test('a system that is alone in the drawing, in a domain, has Move to for leaving it', async ({ editor }) => {
+  const text = 'mail = system "Mail"\nfront = domain "Front" {\n  systems: mail\n}\n';
+  await start(editor, text);
+  await editor.enter('Front');
+  await editor.box('Mail').focus();
+  await editor.box('Mail').press('Shift+F10');
+  await option(editor, 'Move to…').press('Enter');
+  await editor.page.keyboard.press('Enter');
+  await expect.poll(() => systems(editor)).toEqual({});
+  await back(editor, text);
+});
+
+test('Automatic and Clear positions in an open domain leave no position of its systems, in its block or outside', async ({ editor }) => {
+  const text = NEW.replace('  systems: bank, cards, ledger\n', '  systems: bank, cards, ledger\n  ledger below cards\n') + 'ledger left-of cards\n';
+  const none = async () => {
+    await editor.waitDrawing();
+    expect(await editor.text()).not.toMatch(/ledger (below|left-of)/);
+    await back(editor, text);
+  };
+  await start(editor, text);
+  await editor.enter('Payments');
+  await editor.select('Ledger');
+  await editor.panel.locator('#box-side').selectOption('');
+  await none();
+  await editor.button('Clear positions').click();
+  await none();
 });

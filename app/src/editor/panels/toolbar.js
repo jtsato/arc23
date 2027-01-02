@@ -1,6 +1,6 @@
 // The toolbar and the list of types.
 (Arc23 => {
-  const { editor, CLOUD_LIST, LANGUAGE_LIST, PRODUCTS, escapeXml, lineIcon, texts, translate } = Arc23;
+  const { editor, CLOUD_LIST, LANGUAGE_LIST, PRODUCTS, escapeXml, lineIcon, texts, translate, takesDomain } = Arc23;
 
   const {
     state,
@@ -64,7 +64,22 @@
         b.lastChild.textContent = PRODUCTS[kind] ? kindLabel(kind) : t('tool.' + (tool || kind || b.id));
         if (tool) b.setAttribute('aria-description', t('tool.' + tool + 'Title'));
         if (SHORTCUTS[tool]) b.setAttribute('aria-keyshortcuts', SHORTCUTS[tool]);
+        if (!tool) markType(b, kind);
       });
+
+  // In an open domain only systems go: the other types are off. They keep the focus and the tip, which says why
+  const isOff = kind => !takesDomain(kind) && state.model?.nodes.get(state.level)?.kind === 'domain',
+    sayOff = () => toast('warning', () => t('msg.onlySystems'));
+  function markType(b, kind) {
+    if (isOff(kind)) {
+      b.setAttribute('aria-disabled', true);
+      b.setAttribute('aria-description', t('msg.onlySystems'));
+    } else for (const name of ['aria-disabled', 'aria-description']) b.removeAttribute(name);
+  }
+  const markTypes = () => {
+    for (const b of $('tools').querySelectorAll('[data-kind],#client')) markType(b, b.dataset.kind);
+    for (const b of $('types-list').querySelectorAll('[data-kind]')) markType(b, b.dataset.kind);
+  };
 
   // The toolbar is a single stop of Tab, the last button that had the focus, and the arrows go through the others. While that
   // one has no room, the stop is More types, which has its type
@@ -181,7 +196,7 @@
     if (b.getAttribute('aria-expanded') === 'true') return hideTip();
     const key = b.getAttribute('aria-keyshortcuts');
     tipOf = b;
-    tip.innerHTML = escapeXml(b.getAttribute('aria-label') || b.textContent) + (key ? `<kbd>${key}</kbd>` : '');
+    tip.innerHTML = escapeXml(b.getAttribute('aria-label') || b.textContent) + (key ? `<kbd>${key}</kbd>` : '') + (b.ariaDisabled === 'true' ? `<small>${escapeXml(t('msg.onlySystems'))}</small>` : '');
     tip.hidden = false;
     // beside the button, or under it where the buttons are in a row, as the toolbar that lies down, and never past the edge
     const row = b.closest('.popup'),
@@ -363,6 +378,7 @@
             '</div>',
         )
         .join('') || `<p>${t('types.none')}</p>`;
+    markTypes();
     markFirst();
   };
 
@@ -382,6 +398,7 @@
 
   // what a click on a type does, in the toolbar, in More types and in the row of Client
   const addType = kind => {
+    if (isOff(kind)) return sayOff();
     toggleTypes(false);
     setMode('select');
     addBox(kind);
@@ -434,7 +451,7 @@
       button?.focus();
     };
 
-    button?.addEventListener('click', () => toggle(list.hidden));
+    button?.addEventListener('click', () => (button.ariaDisabled === 'true' ? sayOff() : toggle(list.hidden)));
     // a press between the items would take the focus, and Esc, out of the list
     list.addEventListener('mousedown', e => e.preventDefault());
     list.addEventListener('keydown', e => {
@@ -546,5 +563,5 @@
   // the descriptions of the tools say what the active one does when pressed again
   onPointer(labelToolbar);
 
-  Object.assign(editor, { GENERIC, setMode, restingTool, toggleTypes, openTypes, leaveTypes, toggleTool, putTypes, fitToolbar, popupMenu });
+  Object.assign(editor, { GENERIC, setMode, restingTool, toggleTypes, openTypes, leaveTypes, toggleTool, putTypes, fitToolbar, markTypes, popupMenu });
 })(globalThis.Arc23);

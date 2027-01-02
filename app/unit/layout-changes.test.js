@@ -76,7 +76,7 @@ test('several levels: stays when a part shows, or else goes to the highest one',
   assert.equal(whereChanged(a, b, 's.api').level, 's.api');
   assert.equal(whereChanged(a, b, 'o').level, 'o');
   assert.equal(whereChanged(a, b, '').level, 'o');
-  const c = parse(TEXT.replace('"Keeper"', '"Keepers"').replace('"ATM"', '"Cash"'));
+  const c = parse(TEXT.replace('"Keeper"', '"Keepers"').replace('"Other"', '"Others"'));
   assert.equal(whereChanged(a, c, 's.api').level, '');
 });
 

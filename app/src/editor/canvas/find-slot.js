@@ -58,7 +58,6 @@
   // leaving: the box does not go back to where it was, so there is always a slot, however far, and one over another outer
   // box, which would only push it aside, is the last choice
   function findSlot(box, px, py, leaving = false) {
-    if (state.scene.domains && !box.ext) return editor.domainSlot(box, px, py);
     const all = [];
     let best = null,
       bestDistance = leaving ? Infinity : Math.hypot(px - box.x, py - box.y) * 1.05;
@@ -201,13 +200,6 @@
   }
 
   const describeSlot = slot => {
-    const place = placeOfSlot(slot);
-    if (!slot.changes) return place;
-    return slot.to
-      ? t('drop.entersDomain', { place, domain: slot.to.name })
-      : t('drop.leavesDomain', { place, domain: slot.from.name });
-  };
-  const placeOfSlot = slot => {
     if (slot.automatic) return t('drop.automatic');
     const vertical = AXIS[slot.side][0],
       { title } = slot.reference;

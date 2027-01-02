@@ -12,7 +12,7 @@
     selectIds,
     update,
     canEdit,
-    parentId,
+    holds,
     t,
     clearSelection,
     setMode,
@@ -68,12 +68,14 @@
       editor.replaceSource(r.src);
       update();
     });
+    // people and external systems and, in a domain, whatever is not a system
     const goesToTop = ({ kind }) => isPerson(kind) || kind === 'external',
-      toTop = state.level ? r.ids.filter(i => !parentId(i) && goesToTop(state.model.nodes.get(i))).length : 0;
+      inDomain = state.model.nodes.get(state.level)?.kind === 'domain',
+      toTop = state.level ? r.ids.filter(i => (inDomain ? !holds(state.level, i) : !i.includes('.') && goesToTop(state.model.nodes.get(i)))).length : 0;
     selectIds(r.ids.filter(sceneBox));
     toast('done', () =>
       t('msg.undoIt', {
-        message: [t(message, { n: r.ids.length }), toTop && t('msg.pastedToOverview', { n: toTop })]
+        message: [t(message, { n: r.ids.length }), toTop && t(inDomain ? 'msg.pastedOutOfDomain' : 'msg.pastedToOverview', { n: toTop })]
           .filter(Boolean)
           .join(' '),
       }),
@@ -82,7 +84,8 @@
   }
 
   // a copy of each box beside it, also when it is out of the open level, without the clipboard
-  const canDuplicate = ids => !duplicatesTooDeep(state.model, ids),
+  // A copy of a domain would have the same systems, and each one is in a single domain: it has none
+  const canDuplicate = ids => !duplicatesTooDeep(state.model, ids) && !ids.some(id => state.model.nodes.get(id).kind === 'domain'),
     duplicate = ids => canEdit() && addCopies(() => duplicateBoxes(source.value, ids), 'msg.duplicated');
 
   Object.assign(editor, { copiedMessage, canDuplicate, duplicate });

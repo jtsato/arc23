@@ -174,16 +174,13 @@
     }
     drawOverlay(
       (m
-        ? (m.changes && m.to ? areaRect(m.to.rect, true) : '') +
-            slotRect(m) +
+        ? slotRect(m) +
             (m.own || m.automatic
               ? ''
               : `<rect x="${m.reference.x - 7}" y="${m.reference.y - 7}" width="${BOX_WIDTH + 14}" height="${BOX_HEIGHT + 14}" rx="18" fill="none" stroke="#4a9ae0" stroke-width="2"/>`)
         : '') + originRect(),
     );
-    const says = () => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')),
-      apart = editor.domainRefusing(state.drag.box, state.drag.box.x + dx, state.drag.box.y + dy);
-    toast('tip', () => (apart ? t('drop.peopleApart', { message: says() }) : says()), 'drag');
+    toast('tip', () => (m ? t('drop.place', { place: describeSlot(m) }) : t('drop.stays')), 'drag');
   }
 
   // the key that takes a system out of the company is now held, or not (pointer.js)

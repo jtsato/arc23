@@ -22,6 +22,9 @@
     const boxes = new Map(),
       withMetadata = new Set(),
       hints = [],
+      // the domain of each system that is in one of the form of now
+      domainOf = new Map(),
+      withSystems = new Set(),
       inDomains = [],
       stack = [];
     let inMetadata = false,
@@ -43,8 +46,15 @@
         if (m[4]) stack.push(id);
       } else if (i !== cursorLine && (m = s.match(HINT))) hints.push({ scope, x: m[1], refs: m[3].split(/\s*,\s*/) });
       else if (i !== cursorLine && (m = s.match(/^domain\s*"[^"]*"\s*:\s*(.*)$/i))) inDomains.push(...m[1].split(/\s*,\s*/));
+      else if (boxes.get(scope)?.kind === 'domain' && (m = s.match(/^systems\s*:\s*(.*)$/i))) {
+        withSystems.add(scope);
+        if (i === cursorLine) return;
+        const names = m[1].split(/\s*,\s*/);
+        inDomains.push(...names);
+        for (const name of names) domainOf.set(name, scope);
+      }
     });
-    return { boxes, withMetadata, hints, inDomains, ...at };
+    return { boxes, withMetadata, withSystems, hints, inDomains, domainOf, isDomain: boxes.get(at.scope)?.kind === 'domain', ...at };
   }
 
   // Use exactly the language's search, including first-segment shadowing.
@@ -53,10 +63,10 @@
 
   // what fits
 
-  const wordItems = names => names.map(name => ({ text: name, about: t('word.' + name) }));
+  const wordItems = names => names.map(name => ({ text: name, about: t('word.' + name.replace(':', '')) }));
 
-  function kindItems() {
-    return Object.keys(KINDS).map(k => {
+  function kindItems({ scope }) {
+    const types = Object.keys(KINDS).map(k => {
       const about = 'about.' + describedAs(k),
         label = kindLabel(k);
       return {
@@ -67,6 +77,8 @@
         also: [label, PRODUCTS[k]?.fullName, ...LANGUAGE_LIST.map(l => PRODUCTS[k]?.name || translate(l.id, 'kind.' + k))],
       };
     });
+    // only at the top, and it is no type of the toolbar
+    return scope ? types : [...types, { ...wordItems(['domain'])[0], icon: 'domain' }];
   }
 
   const boxItems = ({ boxes, scope }, except = [], only = boxes) => {
@@ -85,19 +97,24 @@
       hints = place.hints
         .filter(h => h.scope === scope)
         .map(h => ({ x: resolve(boxes, h.x, scope), refs: h.refs.map(ref => resolve(boxes, ref, scope)) }));
-    if (id && (!shownAt(id, scope) || hints.some(h => h.x === id))) return [];
+    if (id && (!(place.isDomain ? !id.includes('.') : shownAt(id, scope)) || hints.some(h => h.x === id))) return [];
     const followers = new Set(id ? [id] : []);
     // a set also goes through what is added to it on the way
     for (const f of followers) for (const h of hints) if (h.refs.includes(f)) followers.add(h.x);
-    const accepted = [...boxes].filter(
-      ([b]) => shownAt(b, scope) && !followers.has(b) && (!id || parentOf(id) !== scope || parentOf(b) === scope),
-    );
+    // on the Overview, and in a domain, the ones of the same domain
+    const isOfTop = b => !b.includes('.') && boxes.get(b).kind !== 'domain',
+      near = place.isDomain
+        ? b => isOfTop(b) && (!id || place.domainOf.get(id) !== scope || place.domainOf.get(b) === scope)
+        : b => shownAt(b, scope) && (!id || parentOf(id) !== scope || parentOf(b) === scope) && (!!scope || !id || place.domainOf.get(b) === place.domainOf.get(id));
+    const accepted = [...boxes].filter(([b]) => !followers.has(b) && near(b));
     return boxItems(place, [x, ...others], new Set(accepted.map(([b]) => b)));
   }
 
   // the boxes that a domain accepts: the ones of the top level, without people and external systems, that are in none
   const domainItems = (place, others) =>
     boxItems(place, others, new Set([...place.boxes.values()].filter(b => !b.id.includes('.') && KINDS[b.kind] && takesDomain(b.kind) && !place.inDomains.includes(b.id)).map(b => b.id)));
+
+  const domainNames = ({ boxes }) => [...boxes.values()].filter(b => b.kind === 'domain').map(b => b.id);
 
   // what the line up to the cursor asks for: the word being written and the options for that place
   function context(before, place) {
@@ -107,10 +124,12 @@
     let m;
     const found = (word, type, items) => ({ word, type, items });
     if (place.inMetadata) return (m = before.match(/^\s*(\}?)$/)) && found(m[1], 'close', wordItems(['}']));
-    if ((m = before.match(/^\s*[A-Za-z]\w*\s*=\s*([\w\-/]*)$/))) return found(m[1], 'kind', kindItems());
-    if ((m = before.match(/^\s*([\w.]+)\s*(?:-->|->)\s*([\w.]*)$/))) return found(m[2], 'target', boxItems(place, [m[1]]));
+    if ((m = before.match(/^\s*[A-Za-z]\w*\s*=\s*([\w\-/]*)$/))) return place.isDomain ? null : found(m[1], 'kind', kindItems(place));
+    if ((m = before.match(/^\s*([\w.]+)\s*(?:-->|->)\s*([\w.]*)$/))) return place.isDomain ? null : found(m[2], 'target', boxItems(place, [m[1], ...domainNames(place)]));
     if ((m = before.match(new RegExp(`^\\s*([\\w.]+)\\s+${POSITION}\\s+((?:[\\w.]+\\s*,\\s*)*)([\\w.]*)$`, 'i'))))
       return found(m[4], 'beside', besideItems(place, m[1], m[3].split(/\s*,\s*/).filter(Boolean)));
+    if (place.isDomain && (m = before.match(/^\s*systems\s*:\s*((?:\w+\s*,\s*)*)(\w*)$/i)))
+      return found(m[2], 'domain', domainItems(place, m[1].split(/\s*,\s*/).filter(Boolean)));
     if (!place.scope && (m = before.match(/^\s*domain\s*"[^"]*"\s*:\s*((?:\w+\s*,\s*)*)(\w*)$/i)))
       return found(m[2], 'domain', domainItems(place, m[1].split(/\s*,\s*/).filter(Boolean)));
     if ((m = before.match(/^\s*direction\s+(\w*)$/i)))
@@ -124,21 +143,22 @@
       if (/^(title|direction)$/i.test(m[1])) return null;
       const declares = !m[1].includes('.') && !place.boxes.has((place.scope ? place.scope + '.' : '') + m[1]);
       const sides = besideItems(place, m[1]).length ? ['above', 'below', 'left-of', 'right-of'] : [];
-      return found(m[2], 'after-name', wordItems([...(declares ? ['='] : []), '->', '-->', ...sides]));
+      // in a domain, and of one, there are only positions
+      const links = !place.isDomain && place.boxes.get(m[1])?.kind !== 'domain';
+      return found(m[2], 'after-name', wordItems([...(links ? [...(declares ? ['='] : []), '->', '-->'] : []), ...sides]));
     }
     if ((m = before.match(/^\s*([\w.\-/}]*)$/))) {
       const inside = place.scope;
       return found(m[1], 'start', [
         ...wordItems([
           ...(inside ? [] : ['title']),
+          ...(place.isDomain && !place.withSystems.has(inside) ? ['systems:'] : []),
           'direction',
-          // an outline is for two or more
-          ...(!inside && domainItems(place, []).length > 1 ? ['domain'] : []),
           ...(inside && !place.withMetadata.has(inside) ? ['metadata'] : []),
           ...(inside ? ['}'] : []),
           '//',
         ]),
-        ...boxItems(place),
+        ...(place.isDomain ? boxItems(place, [], new Set([...place.boxes.keys()].filter(id => !id.includes('.') && !domainNames(place).includes(id)))) : boxItems(place)),
       ]);
     }
     return null;
@@ -193,7 +213,7 @@
     list.innerHTML = items
       .map(
         (x, i) =>
-          `<button type="button" role="option" tabindex="-1" data-i="${i}">${KINDS[x.icon] ? kindIcon(x.icon) : '<i></i>'}<span><b>${escapeXml(x.text)}</b><small>${escapeXml(x.about)}</small></span></button>`,
+          `<button type="button" role="option" tabindex="-1" data-i="${i}">${KINDS[x.icon] || x.icon === 'domain' ? kindIcon(x.icon) : '<i></i>'}<span><b>${escapeXml(x.text)}</b><small>${escapeXml(x.about)}</small></span></button>`,
       )
       .join('');
     list.hidden = false;
@@ -263,7 +283,7 @@
       selected = source.selectionEnd > source.selectionStart,
       // the rest of the word, when the cursor is in the middle of it
       end = source.selectionEnd + (selected ? 0 : source.value.slice(source.selectionEnd).match(/^\w*(?:[.-]\w+)*/)[0].length),
-      space = /[=>,"]$/.test(source.value.slice(0, start)) ? ' ' : '';
+      space = /[=>,:"]$/.test(source.value.slice(0, start)) ? ' ' : '';
     close();
     write(space + item.text, start, end);
     follow();
@@ -279,7 +299,7 @@
 
   // the two boxes a new connection starts with: of this level first, and never one that holds it
   function ends({ boxes, scope }) {
-    const ids = [...boxes.keys()].filter(id => id !== scope && !scope.startsWith(id + '.'));
+    const ids = [...boxes.keys()].filter(id => id !== scope && !scope.startsWith(id + '.') && boxes.get(id).kind !== 'domain');
     return [...ids.filter(id => parentOf(id) === scope), ...ids.filter(id => parentOf(id) !== scope)]
       .map(id => refTo(boxes, id, scope))
       .filter(Boolean)

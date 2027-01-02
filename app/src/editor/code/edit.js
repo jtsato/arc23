@@ -1,6 +1,6 @@
 // Changes made in the diagram, written in the text of the model.
 (Arc23 => {
-  const { editor, parse, isPerson, findName, shortestName, takesBoxes, takesDomain, domainOf, leaveDomains, mapDomains } = Arc23;
+  const { editor, parse, isPerson, findName, shortestName, takesBoxes, nameFrom, takesDomain, domainOf, leaveDomains, joinDomain, removeDomain, describeDomain, withNamedDomains, mapDomains } = Arc23;
 
   const {
     state,
@@ -26,7 +26,20 @@
     return false;
   };
 
-  const putText = text => (editor.replaceSource ? editor.replaceSource(text) : (source.value = text));
+  // A domain in the form of before has no name in the code: when a position starts to name it, it passes to the form of now
+  const naming = text => {
+    if (!/^\s*domain\s*"/im.test(text)) return text;
+    try {
+      return withNamedDomains(text);
+    } catch {
+      return text;
+    }
+  };
+
+  const putText = written => {
+    const text = naming(written);
+    return editor.replaceSource ? editor.replaceSource(text) : (source.value = text);
+  };
 
   const sourceLines = () => source.value.split('\n'),
     writeLines = (lines, join) => {
@@ -45,18 +58,13 @@
     return v.map(x => ` "${x}"`).join('');
   };
 
-  const childrenOf = p => [...state.model.nodes.values()].filter(n => parentId(n.id) === p);
+  const childrenOf = p => [...state.model.nodes.values()].filter(n => n.kind !== 'domain' && parentId(n.id) === p);
+
+  const isDomain = id => state.model.nodes.get(id)?.kind === 'domain';
 
   // the name a title gives to a box, with a number when it is taken or refused. "own" is the box that is being named
   const freeId = (title, parent, kind, { own = null, refused = () => false } = {}) => {
-    let base =
-      title
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+(.)?/g, (_, c) => (c || '').toUpperCase())
-        .replace(/^[^a-zA-Z]+/, '') || kind;
-    base = base[0].toLowerCase() + base.slice(1);
+    const base = nameFrom(title, kind);
     for (let i = 1; ; i++) {
       const id = base + (i > 1 ? i : ''),
         path = (parent ? parent + '.' : '') + id;
@@ -89,6 +97,12 @@
 
   function addBox(kind, parent = state.level) {
     if (!canEdit()) return;
+    // in a domain: the system is declared outside it, as any other, and its name goes to the list
+    const domain = isDomain(parent) && parent;
+    if (domain) {
+      if (!takesDomain(kind)) return toast('warning', () => t('msg.onlySystems'));
+      parent = '';
+    }
     if (isPerson(kind) || kind === 'external') parent = '';
     if (parent && !state.model.nodes.has(parent)) parent = '';
     if (!takesBoxes(parent)) return toast('warning', () => t('msg.componentInside'));
@@ -120,9 +134,10 @@
       if (last < 0 && !source.value.trim()) lines.splice(0, lines.length, newLine, '');
       else lines.splice(last + 1, 0, newLine);
     }
-    const changes = state.level !== parent;
+    const level = domain || parent,
+      changes = state.level !== level;
     if (changes) {
-      state.level = parent;
+      state.level = level;
       try {
         editor.writeAddress(state.level, true);
       } catch {}
@@ -132,10 +147,11 @@
     if (!changes && state.scene.nodes.length + (state.scene.vacant ? 1 : 0) > 1)
       state.keptDirection = { level: state.level, d: state.scene.horizontal ? 'horizontal' : 'vertical' };
     state.selection = null;
-    putText(lines.join('\n'));
+    const text = lines.join('\n');
+    putText(domain ? joinDomain(text, [id], domain) : text);
     update();
-    if (state.level !== parent && state.model.nodes.has(parent)) {
-      state.level = parent;
+    if (state.level !== level && state.model.nodes.has(level)) {
+      state.level = level;
       build();
       animateTo(state.scene.bounds, 0);
     }
@@ -152,6 +168,7 @@
     else
       for (const id of selectedIds()) {
         const n = state.model.nodes.get(id);
+        if (n.kind === 'domain') continue;
         for (let i = n.lineIndex; i <= (n.endIndex ?? n.lineIndex); i++) removed.add(i);
         for (const r of state.model.rels)
           if ([r.a, r.b].some(v => v === n.id || v.startsWith(n.id + '.'))) removed.add(r.line - 1);
@@ -167,14 +184,18 @@
             : 'msg.connectionDeleted'
           : state.selection.type === 'boxes'
             ? 'msg.boxesDeleted'
-            : 'msg.boxDeleted',
-      n = others || selectedIds().length;
-    if (state.selection.type !== 'arrow') {
-      const gone = selectedIds();
-      mapDomains(lines, state.model.domains, id => (gone.includes(id) ? null : id));
-    }
+            : isDomain(state.selection.id)
+              ? 'msg.domainDeleted'
+              : 'msg.boxDeleted',
+      n = others || selectedIds().length,
+      gone = state.selection.type === 'arrow' ? [] : selectedIds(),
+      domains = gone.filter(isDomain);
+    if (gone.length) mapDomains(lines, state.model, id => (gone.includes(id) ? null : id));
     clearSelection();
-    writeLines(lines.filter((l, i) => l !== null && !removed.has(i)));
+    let text = lines.filter((l, i) => l !== null && !removed.has(i)).join('\n');
+    // of a domain, only what it is: its systems stay. One of them may be gone with the last of its systems
+    for (const id of domains) if (parse(text).nodes.has(id)) text = removeDomain(text, id);
+    writeLines(text.split('\n'));
     toast('done', () => t(message, { n }));
   }
 
@@ -206,7 +227,7 @@
       if (ref === null) hidden = true;
       return ref ?? raw;
     });
-    mapDomains(lines, state.model.domains, moved);
+    mapDomains(lines, state.model, moved);
     return hidden ? null : lines;
   }
 
@@ -215,6 +236,7 @@
   let left = null;
 
   function writeBox(n, k, t, d, x) {
+    if (n.kind === 'domain') return writeLines(describeDomain(source.value, n.id, t, d).split('\n'), true);
     const write = () => `${n.id.split('.').pop()} = ${k}${quoted(t, d, x) || ' ""'}${n.opens ? ' {' : ''}`,
       returns = left?.text === source.value && left.id === n.id,
       leaves = !takesDomain(k) && domainOf(state.model, n.id);
@@ -224,8 +246,17 @@
       lines = text.split('\n'),
       at = parse(text).nodes.get(n.id).lineIndex;
     lines[at] = changedLine(lines[at], write);
+    // out of the open domain, the screen goes along with the box, and comes back with it
+    const from = leaves && state.level === leaves.id ? state.level : '';
+    if (from || (returns && takesDomain(k) && left.from)) {
+      state.level = from ? '' : left.from;
+      try {
+        editor.writeAddress(state.level);
+      } catch {}
+    }
     writeLines(lines, true);
-    left = takesDomain(k) ? null : { id: n.id, before, text: source.value };
+    if (leaves) toast('tip', () => editor.t('msg.leftDomain', { title: n.title, domain: leaves.title }));
+    left = takesDomain(k) ? null : { id: n.id, before, from: from || (returns ? left.from : ''), text: source.value };
   }
 
   const writeLink = (r, a, op, b, l, t) => rewriteLine(r.line - 1, () => `${a} ${op} ${b}${quoted(l, t)}`);
@@ -234,6 +265,7 @@
     canEdit,
     sourceLines,
     writeLines,
+    putText,
     cleanText,
     trailingComment,
     quoted,

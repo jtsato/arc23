@@ -278,7 +278,6 @@
       inside = r => r[0] > left + 2 && r[2] < right - 2 && r[1] > top + 2 && r[3] < bottom - 2,
       blocked = nodes.map(n => [n.x - 7, n.y - 7, n.x + BOX_WIDTH + 13, n.y + BOX_HEIGHT + 13]);
     if (scene.titleAt !== null) blocked.push(rect(...titleSpot(view.style, scene)));
-    blocked.push(...(scene.domains ?? []).map(d => d.box));
     blocked.push(...edges.map(e => headOf(e.pts)));
     const written = edges.filter(e => e.text.length),
       // the room a text needs: the one kept for it, or more when its letters are wide
@@ -364,8 +363,7 @@
   // leaves its place for it or, at last, it breaks into lines of other lengths, with the same words. It never covers a box, a
   // title, another text or a head, nor goes where it would be read as the text of another arrow.
   // texts has, for each one, the index of its line in lines, its middle (at), half the size of its letters, [w, h], and half
-  // of the larger room it would rather have. walls are the rectangles that no text covers, outlines the ones that it does
-  // not go across, and alone the lines that it does not go over. isAcross says if a text is over the border, and inLines,
+  // of the larger room it would rather have. walls are the rectangles that no text covers and alone the lines that it does not go over. isAcross says if a text is over the border, and inLines,
   // if given, breaks one into other lines: it calls attempt() after each change, and undoes the last one if none is enough.
   // It changes at, and gives the indexes of the texts that moved and of the ones still over the border
   const MOST_AWAY = 16,
@@ -374,13 +372,12 @@
     OFF_MIDDLE = 60,
     OVER_LINE = 100,
     CROWDED = 150;
-  function offBorder({ frame, texts, lines, walls, outlines = [], alone = [] }, isAcross, inLines = () => null) {
+  function offBorder({ frame, texts, lines, walls, alone = [] }, isAcross, inLines = () => null) {
     let across = texts.map((_, i) => i).filter(isAcross);
     if (!across.length) return { moved: [], across };
     const meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
       rect = ([x, y], [w, h]) => [x - w, y - h, x + w, y + h],
       wider = (r, d) => [r[0] - d, r[1] - d, r[2] + d, r[3] + d],
-      isInside = (a, b) => a[0] > b[0] && a[1] > b[1] && a[2] < b[2] && a[3] < b[3],
       [around, within] = [wider(frame, 2), wider(frame, -2)],
       reaches = lines.map(pts => boundsOf(pts.map(([x, y]) => [x, y, x, y]))),
       now = texts.map(t => rect(t.at, t.size)),
@@ -413,7 +410,7 @@
         for (let k = 0; k < near.length; k++) if (x0 < near[k][2] && x1 > near[k][0] && y0 < near[k][3] && y1 > near[k][1]) return;
         const r = [x0, y0, x1, y1],
           under = others.filter(j => meet(r, now[j]));
-        if (under.length > (all ? 0 : 1) || outlines.some(q => meet(r, q) && !isInside(r, q))) return;
+        if (under.length > (all ? 0 : 1)) return;
         (under.length ? taken : open).push({ cost: Math.hypot(px - x, py - y) + extra, at: [px, py], r, other: under[0], isBeside, most });
       };
       const costOf = ({ cost, at, r, other }, least) => {
@@ -537,32 +534,25 @@
       isRepeated = e => e.whole && view.repeated?.has(e.a + '>' + e.b),
       isOut = (r, k) => (k < 2 ? r[k] <= frame[k] : r[k] >= frame[k]),
       touches = ([x0, y0, x1, y1], t) => !!t && x0 < t[2] && x1 > t[0] && y0 < t[3] && y1 > t[1],
-      isWithin = (a, b) => a[0] > b[0] && a[1] > b[1] && a[2] < b[2] && a[3] < b[3],
       isAcross = (i, widthOf, slack) => {
         const r = seenOf(i, widthOf, slack);
         // the name of the frame is as near to its border
         return !isRepeated(written[i]) && (side === undefined ? isOver(r) || touches(r, scene.titleBox) : isOver(r) && isOut(r, side));
       };
-    // A text over another one, or over a box, leaves its place too and, where any text does, also one over the border of a
-    // domain. No box goes away for these
+    // A text over another one, or over a box, leaves its place too. No box goes away for these
     const shown = side === undefined ? written.map((_, i) => i).filter(i => !isRepeated(written[i])) : [],
       boxes = scene.nodes.map(n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT]),
       isOnBox = i => boxes.some(q => touches(q, seenOf(i, seenWidth))),
-      onOthers = withDomains => {
+      onOthers = () => {
         const seen = shown.map(i => seenOf(i, seenWidth)),
-          isCovered = (r, k) =>
-            seen.some((q, n) => n !== k && touches(q, r)) ||
-            boxes.some(q => touches(q, r)) ||
-            (withDomains && (scene.domains ?? []).some(({ rect: d }) => touches(r, d) && !isWithin(r, d)));
+          isCovered = (r, k) => seen.some((q, n) => n !== k && touches(q, r)) || boxes.some(q => touches(q, r));
         return shown.filter((_, k) => isCovered(seen[k], k));
       };
     // over the border, those 3 px count too where the letters have one font: a browser may draw them a little wider than the
-    // drawing counts them. The widest font of a computer already has that room. Such a touch alone does not
-    // move the texts over the border of a domain
+    // drawing counts them. The widest font of a computer already has that room
     const mostOver = view.outward ? 0 : 3,
-      mostTouch = sizes.isWidest ? mostOver : 0,
-      isClearlyOver = written.some((_, i) => isAcross(i, lettersOfText, mostOver)) || onOthers(false).length > 0;
-    if (!isClearlyOver && !written.some((_, i) => isAcross(i, lettersOfText, mostTouch))) return [];
+      mostTouch = sizes.isWidest ? mostOver : 0;
+    if (![mostOver, mostTouch].some(slack => written.some((_, i) => isAcross(i, lettersOfText, slack))) && !onOthers().length) return [];
     // two texts may touch in the room kept for them
     let roomOf = roomOfLetters;
     const roomsOf = i => ({
@@ -593,7 +583,6 @@
       },
       walls = [
         ...scene.nodes.map(n => [n.x - WALL, n.y - WALL, n.x + BOX_WIDTH + WALL, n.y + BOX_HEIGHT + WALL]),
-        ...(scene.domains ?? []).map(d => d.box),
         ...(scene.titleBox ? [scene.titleBox] : []),
         ...edges.map(e => headOf(e.pts)),
       ],
@@ -602,7 +591,6 @@
         texts,
         walls,
         lines: edges.map(e => e.pts),
-        outlines: (scene.domains ?? []).map(d => d.rect),
         alone: edges.flatMap((e, j) => (e.outer ? [j] : [])),
       };
     // The ones over it in any font go first, and the ones that only the widest one of a computer takes there do not take their
@@ -635,7 +623,7 @@
         const left = take(i => wanted.includes(i) && !across.includes(i), roomOfLetters);
         across.push(...take(i => left.includes(i), leastOfLetters));
       }
-      const others = onOthers(isClearlyOver).filter(i => !across.includes(i)),
+      const others = onOthers().filter(i => !across.includes(i)),
         before = [...moved, ...others.filter(isOnBox)],
         last = take(i => others.includes(i), roomOfLetters);
       take(i => last.includes(i), leastOfLetters);
@@ -665,7 +653,7 @@
   }
 
   // Move a label covering another arrow, a head or a box to the nearest clearer spot on its own line.
-  function clearParallel(view, { nodes, edges, frame, titleBase, hasTitle, names }, labels, firstLabel, pairs) {
+  function clearParallel(view, { nodes, edges, frame, titleBase, hasTitle }, labels, firstLabel, pairs) {
     const parallel = edges.map(e => pairs.get(e).length > 1);
     if (!parallel.includes(true)) return;
     const { text } = view.style.arrows,
@@ -677,7 +665,7 @@
       // half the width of each text: of its letters, and the room for it, which is more when they are wide
       ink = edges.map(e => inkOf(e, text)),
       wide = edges.map((e, i) => Math.max(labels[firstLabel + i][2], ink[i] + 2)),
-      boxes = [...nodes.map(n => [n.x - 3, n.y - 3, n.x + BOX_WIDTH + 3, n.y + BOX_HEIGHT + 3]), ...names],
+      boxes = [...nodes.map(n => [n.x - 3, n.y - 3, n.x + BOX_WIDTH + 3, n.y + BOX_HEIGHT + 3])],
       rect = (x, y, w, h) => [x - w, y - h, x + w, y + h],
       meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
       covers = (r, i) => heads.some((head, j) => (parallel[i] || parallel[j]) && meet(r, head));
@@ -781,13 +769,12 @@
   }
 
   // The spot of the text of each arrow. It writes the lines of the text in each edge, and gives the rectangles: the one
-  // of the title of the frame, if any, the ones of the names of the domains, and from firstLabel on one for each edge
-  function placeLabels(view, horizontal, { nodes, edges, frame, title, bends, names = [] }) {
+  // of the title of the frame, if any, and from firstLabel on one for each edge
+  function placeLabels(view, horizontal, { nodes, edges, frame, title, bends }) {
     const labels = [],
       { titleAt, titleBase } = title;
     // the texts of the arrows avoid the title of the frame
     if (titleAt !== null) labels.push(titleSpot(view.style, title));
-    for (const [x0, y0, x1, y1] of names) labels.push([(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2]);
     const firstLabel = labels.length;
     // label: the most central point of the line that hits no box, label or other line.
     // When the line is crowded, or there is another arrow between the same boxes, it may sit beside the line
@@ -921,7 +908,7 @@
       });
     }
     const before = labels[0]?.[0];
-    clearParallel(view, { nodes, edges, frame, titleBase, hasTitle: titleAt !== null, names }, labels, firstLabel, pairs);
+    clearParallel(view, { nodes, edges, frame, titleBase, hasTitle: titleAt !== null }, labels, firstLabel, pairs);
     return { labels, firstLabel, titleAt: titleAt === null ? null : titleAt + (labels[0][0] - before) };
   }
 

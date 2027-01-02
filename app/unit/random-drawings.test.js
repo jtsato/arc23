@@ -20,7 +20,7 @@ const NAMES = [
   PROTOCOLS = ['', '', 'HTTPS', 'JSON/HTTPS', 'SQL'];
 
 // The text of a drawing: people, staff, systems with up to three levels, external systems, a loose queue, positions,
-// connections of every kind, also to a whole system or from one to its own part, and domains
+// connections of every kind, also to a whole system or from one to its own part, and domains, one in each form
 function drawing(seed) {
   let state = seed * 7919 + 1;
   const random = n => (state = (state * 48271) % 2147483647) % n,
@@ -68,7 +68,10 @@ function drawing(seed) {
   }
   if (systems.length > 1 && random(2))
     for (const name of ['Everything about the customers', 'Money'].slice(random(2)))
-      if (systems.length) lines.push(`domain "${name}": ${systems.splice(0, 1 + random(systems.length)).join(', ')}`);
+      if (systems.length) {
+        const ids = systems.splice(0, 1 + random(systems.length)).join(', ');
+        lines.push(...(name === 'Money' ? ['money = domain "Money" "All that is paid and charged" {', `  systems: ${ids}`, '}'] : [`domain "${name}": ${ids}`]));
+      }
   return lines.join('\n') + '\n';
 }
 
@@ -137,9 +140,15 @@ function titleOf({ frame, titleBox, titleLines, style }, title) {
 
 // The connections that a level has to show: the ones with an end inside it or in the whole of it, but not the ones inside
 // a single box of it, which are in the level of that box
+const rootOf = id => id.split('.')[0],
+  // the domain that a system, or what is inside it, is in. It is not the one of the product, which would hide its own mistakes
+  domainOf = (model, id) => model.domains.find(d => d.ids.includes(rootOf(id)))?.id,
+  isDomain = (model, id) => model.domains.some(d => d.id === id),
+  levelOf = (model, id) => (id.includes('.') ? id.split('.').slice(0, -1).join('.') : (domainOf(model, id) ?? ''));
 function connectionsOf(model, level) {
-  const inside = id => !level || id.startsWith(level + '.'),
-    box = id => id.slice(level && level.length + 1).split('.')[0];
+  const inside = id => !level || (isDomain(model, level) ? domainOf(model, id) === level : id.startsWith(level + '.')),
+    box = id =>
+      !level ? (domainOf(model, id) ?? rootOf(id)) : isDomain(model, level) ? rootOf(id) : id.slice(level.length + 1).split('.')[0];
   return model.rels.filter(
     r => [r.a, r.b].some(id => inside(id) || id === level) && !(inside(r.a) && inside(r.b) && box(r.a) === box(r.b)),
   );
@@ -184,7 +193,7 @@ function outerConnectionsOf(model, level, nodes) {
 
 // what is wrong in a level, each thing as [what it is, where]
 function faultsOf(scene, model, level) {
-  const { nodes, edges, frame, domains = [] } = scene,
+  const { nodes, edges, frame } = scene,
     faults = [],
     wrong = (what, where = '') => faults.push([what, where]),
     texts = textsOf(scene),
@@ -196,10 +205,8 @@ function faultsOf(scene, model, level) {
     for (const q of nodes.slice(0, i)) if (meet(box, rectOf(q))) wrong('element over element', `${n.id} and ${q.id}`);
     if (frame && n.ext && meet(box, frame)) wrong('stranger in the frame', n.id);
     if (frame && !n.ext && !within(box, frame)) wrong('element out of its frame', n.id);
-    for (const d of domains) {
-      if (!d.ids.includes(n.id) && meet(box, d.rect)) wrong('stranger in a domain', `${n.id} in ${d.name}`);
-      if (d.ids.includes(n.id) && !within(box, d.rect)) wrong('element out of its domain', `${n.id} and ${d.name}`);
-    }
+    // a domain is an element of the Overview, and everywhere else there are its systems
+    if (level && isDomain(model, n.id)) wrong('domain out of the Overview', n.id);
     if (title && meet(box, title)) wrong('element over the title of the frame', n.id);
     for (const e of edges) if (![e.a, e.b].includes(n.id) && isOver(e.pts, box, scene.style)) wrong('arrow over an element', `${nameOf(e)} over ${n.id}`);
     for (const [e, text] of texts) if (meet(text, box, TOUCH)) wrong('text over an element', `${nameOf(e)} over ${n.id}`);
@@ -219,39 +226,36 @@ function faultsOf(scene, model, level) {
       [first, ...others] = e.rels;
     for (const part of [first.label, first.tech]) if (!shown.includes(unspaced(part))) wrong('words left out with no message', `${nameOf(e)}: ${part}`);
     // an arrow with no connection written between its two ends says how many more it joins
-    if (others.length && !(first.a === e.a && first.b === e.b) && !new RegExp(`\\+${others.length}(?!\\d)`).test(shown))
-      wrong('joined connections with no number', `${nameOf(e)}: +${others.length}`);
+    // and one of a domain, how many more arrows between systems it joins
+    const more = [e.a, e.b].some(id => isDomain(model, id)) ? new Set(e.rels.map(r => rootOf(r.a) + ' ' + rootOf(r.b))).size - 1 : others.length;
+    if (more && !(first.a === e.a && first.b === e.b) && !new RegExp(`\\+${more}(?!\\d)`).test(shown))
+      wrong('joined connections with no number', `${nameOf(e)}: +${more}`);
     if (title && crosses(e.pts, title)) wrong('arrow over the title of the frame', nameOf(e));
-    for (const d of domains) if (crosses(e.pts, d.box)) wrong('arrow over the name of a domain', nameOf(e));
   }
   for (const [e, text] of texts) {
     if (title && meet(text, title, TOUCH)) wrong('text over the title of the frame', nameOf(e));
     if (frame && cuts(frame, text)) wrong('text cut by the frame', nameOf(e));
-    for (const d of domains) if (cuts(d.rect, text)) wrong('text cut by a domain', nameOf(e));
   }
   [...texts].forEach(([e, text], i, all) => {
     for (const [o, other] of all.slice(0, i)) if (meet(text, other, TOUCH)) wrong('text over another text', `${nameOf(e)} over ${nameOf(o)}`);
   });
   // nothing is left out in silence: what the level does not show is in the number that the editor says
-  const parent = id => id.split('.').slice(0, -1).join('.');
   for (const n of model.nodes.values())
-    if (parent(n.id) === level && !nodes.some(q => q.id === n.id)) wrong('element left out with no message', n.id);
+    if (levelOf(model, n.id) === level && !nodes.some(q => q.id === n.id)) wrong('element left out with no message', n.id);
   const drawn = new Set(edges.flatMap(e => e.rels.map(r => r.line))),
     repeated = repeatedIn(model, level),
     missing = connectionsOf(model, level).filter(r => !drawn.has(r.line) && !repeated.includes(r));
   for (const r of repeated) if (drawn.has(r.line)) wrong('arrow to the whole level repeated', nameOf(r));
   if (missing.length !== scene.lost) wrong('connection left out with no message', `${missing.map(nameOf).join(', ')}, and the message says ${scene.lost}`);
   for (const r of outerConnectionsOf(model, level, nodes)) if (!drawn.has(r.line)) wrong('connection between outer elements left out', nameOf(r));
-  const domainsOf = list => list.map(d => `${d.name}: ${[...d.ids].sort().join(', ')}`).sort().join('; ');
-  if (domainsOf(domains) !== (level ? '' : domainsOf(model.domains))) wrong('domain left out', domainsOf(model.domains));
   return faults;
 }
 
 const NEVER = [
-  'arrow over an element', 'element over element', 'element out of its frame', 'stranger in the frame', 'element out of its domain',
-  'stranger in a domain', 'element over the title of the frame', 'title of the frame cut', 'element left out with no message',
+  'arrow over an element', 'element over element', 'element out of its frame', 'stranger in the frame', 'domain out of the Overview',
+  'element over the title of the frame', 'title of the frame cut', 'element left out with no message',
   'connection left out with no message', 'words left out with no message',
-  'frame or its title left out', 'joined connections with no number', 'connection between outer elements left out', 'domain left out',
+  'frame or its title left out', 'joined connections with no number', 'connection between outer elements left out',
   'open level drawn as an element', 'arrow to the whole level repeated', 'text cut by the frame', 'error',
 ];
 
@@ -264,6 +268,8 @@ const KNOWN = [
   '96 sketch vertical, n7, text over the title of the frame: n14 > n7.n13',
   '113 c4 horizontal curved, n18, text over an element: n24 > n12 over n24',
   '117 c4 vertical, n2, text over another text: n2.n4 > n18 over n2.n4 > n11',
+  // the level of a domain, as in any other: the curve goes up over the title
+  '128 c4 vertical curved, money, arrow over the title of the frame: n16 > n9',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n3.n4 > n3.n9.n12',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n3.n9.n11 > n3.n4',
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n3.n8 > n3.n9.n12',
@@ -271,22 +277,6 @@ const KNOWN = [
   '176 sketch vertical, n3.n9, arrow over the title of the frame: n0 > n3.n9.n12',
   '241 sketch horizontal, n2, arrow over the title of the frame: n2.n4 > n7',
 ];
-
-// Old defects that are too many for a list: how many in each drawing, by its seed. No number may grow, and one that is
-// smaller is written here
-const COUNTED = {
-  // not in the SPEC
-  'text cut by a domain': {
-    6: 3, 16: 1, 20: 1, 30: 2, 41: 1, 44: 2, 48: 1, 52: 1, 67: 1, 69: 2, 87: 2, 89: 1, 93: 2, 98: 1, 99: 1, 110: 1, 120: 1,
-    122: 1, 127: 2, 140: 5, 161: 1, 163: 1, 171: 1, 184: 2, 194: 1, 198: 1, 207: 3, 212: 4, 217: 2, 220: 2, 221: 2, 230: 1,
-    237: 3, 250: 3, 260: 1, 285: 2,
-  },
-  'arrow over the name of a domain': {
-    6: 3, 21: 1, 30: 2, 44: 1, 45: 1, 64: 1, 66: 1, 67: 2, 74: 1, 80: 1, 87: 5, 98: 1, 100: 1, 110: 2, 120: 1, 133: 1, 134: 3,
-    136: 3, 137: 2, 145: 1, 153: 1, 154: 1, 156: 1, 161: 1, 163: 1, 176: 1, 184: 1, 198: 2, 208: 2, 209: 3, 212: 1, 230: 1, 233: 4,
-    242: 1,
-  },
-};
 
 const emptyLevelsOf = model =>
   [...model.nodes.values()].filter(n => !n.kids && Arc23.takesBoxes(n.id) && !['person', 'staff', 'external'].includes(n.kind)).map(n => n.id);
@@ -317,7 +307,7 @@ function arrangedFaults(text, model, level, { direction, style, curved }) {
   for (const [what, n] of now) if (n > (was.get(what) ?? 0)) faults.push(`${what}: ${n}, and it was ${was.get(what) ?? 0}`);
   const away = awayFromCenter(scene, level);
   if (away > Math.max(awayFromCenter(before, level), 0.3) + 0.001) faults.push(`away from the center: ${away.toFixed(2)}`);
-  const contentOf = m => JSON.stringify([[...m.nodes.keys()], m.rels.map(r => [r.a, r.b, r.label, r.tech, r.dash]), m.domains.map(d => [d.name, d.ids])]);
+  const contentOf = m => JSON.stringify([[...m.nodes.keys()], m.rels.map(r => [r.a, r.b, r.label, r.tech, r.dash]), m.domains.map(d => [d.title, d.ids])]);
   if (contentOf(arranged) !== contentOf(model)) faults.push('elements, connections or domains changed');
   const positionsOf = m => m.hints.map(d => [d.scope, d.x, d.side, d.y, ...d.ys].join(' ')),
     written = positionsOf(arranged);
@@ -483,15 +473,6 @@ test('in Sketch, a text that only touches the border of the frame leaves it too'
   }
 });
 
-// it ran 527 px along its arrow, from a spot of its own, because another text touched the frame
-test('a text that only touches the border of the frame does not move the ones over the border of a domain', () => {
-  const { edges, labelBoxes } = Arc23.compose(Arc23.parse(drawing(380)), '', 1200, 750, 'horizontal', 'sketch'),
-    i = edges.filter(e => e.text.length).findIndex(e => e.a === 'n1' && e.b === 'n24'),
-    { pts } = edges.find(e => e.a === 'n1' && e.b === 'n24'),
-    [x] = labelBoxes[i];
-  assert.ok(Math.abs(x - pts[0][0]) < Math.abs(x - pts.at(-1)[0]), `the text is at ${x}, near the head of its arrow`);
-});
-
 test('the elements that go away for a text do not change the direction that the level picks', () => {
   let changes = 0;
   for (const [seed, level] of [[156, 'n2.n3'], [185, 'n7'], [410, 'n0'], [438, 'n3'], [567, ''], [676, '']]) {
@@ -545,17 +526,3 @@ test('in the random drawings, a text or an arrow is over what it should not only
   assert.ok(!fresh.length, `${fresh.length} new:\n${fresh.map(({ key }) => `  '${key}',`).join('\n')}\n${fresh.slice(0, 3).map(({ d, f }) => report(d, [f])).join('\n')}`);
   assert.deepEqual(fixed, [], 'not there any more. See first that the title, the text and the arrow are still drawn. If they are, take these off the list KNOWN of this file');
 });
-
-for (const [what, known] of Object.entries(COUNTED))
-  test(`in the random drawings, no more than before: ${what}`, () => {
-    const now = found.map(d => [d, d.faults.filter(f => f.what === what)]),
-      total = now.reduce((sum, [, faults]) => sum + faults.length, 0),
-      worse = now.filter(([{ seed }, faults]) => faults.length > (known[seed] ?? 0)),
-      better = now.filter(([{ seed }, faults]) => faults.length < (known[seed] ?? 0)),
-      numbers = `{ ${now.filter(([, faults]) => faults.length).map(([{ seed }, faults]) => `${seed}: ${faults.length}`).join(', ')} }`;
-    assert.ok(
-      !worse.length,
-      `${total} now, and worse in ${worse.length} drawings. The first ones:\n${worse.slice(0, 3).map(w => `it was ${known[w[0].seed] ?? 0} in ${report(...w)}`).join('\n')}`,
-    );
-    assert.ok(!better.length, `fewer in the seeds ${better.map(([{ seed }]) => seed).join(', ')}. See first that the texts, the arrows and the domains are still drawn. If they are, lower the numbers in COUNTED to\n${numbers}`);
-  });

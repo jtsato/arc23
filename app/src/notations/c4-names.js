@@ -7,6 +7,7 @@
   // n may also be what goes around a System Landscape, the architecture of a solution: see frameOwner
   const c4Type = (model, n) => {
     if (!n.id) return 'Solution';
+    if (n.kind === 'domain') return 'Domain';
     const p = parentNode(model, n);
     return isPerson(n.kind)
       ? 'Person'
@@ -19,9 +20,11 @@
             : 'Component';
   };
 
+  // what a level shows, by what is open
+  const SHOWN = { system: 'Containers', domain: 'Systems' };
   const c4Title = (model, level) =>
     level
-      ? `${model.nodes.get(level).kind === 'system' ? 'Containers' : 'Components'}: ${model.nodes.get(level).title}`
+      ? `${SHOWN[model.nodes.get(level).kind] ?? 'Components'}: ${model.nodes.get(level).title}`
       : `System ${isLandscape(model) ? 'Landscape' : 'Context'}${model.title ? ': ' + model.title : ''}`;
 
   Object.assign(Arc23, { c4Type, c4Title });

@@ -125,7 +125,7 @@
   // How much further from the left and from the right of the frame the outer boxes go for the words that are wider than the
   // room between the two, and that have no place on the other side of the border. It takes no arrow, only the places of the
   // boxes: the attempts of a drag ask for it too. As outward in layout()
-  function roomForWords(view, { nodes, domains }) {
+  function roomForWords(view, { nodes }) {
     const outward = [0, 0, 0, 0];
     // an open component has no frame
     if (view.alone) return outward;
@@ -136,7 +136,7 @@
       byId = new Map(nodes.map(n => [n.id, n])),
       boxOf = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
       margins = frameMargins(view.style),
-      frame = boundsOf([...inner.map(boxOf), ...(domains ?? []).map(d => d.rect)]).map((v, k) => v + (k < 2 ? -margins[k] : margins[k])),
+      frame = boundsOf(inner.map(boxOf)).map((v, k) => v + (k < 2 ? -margins[k] : margins[k])),
       loose = new Set(looseBoxes(view).map(n => n.id)),
       walls = nodes.filter(n => !loose.has(n.id)).map(n => boxOf(n).map((v, k) => v + (k < 2 ? -WALL : WALL)));
     // an arrow to the whole of the level that will not show asks for no room: see hideRepeated()

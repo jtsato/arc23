@@ -1,6 +1,6 @@
 // The code panel: colors, line of the selection and the update of the diagram.
 (Arc23 => {
-  const { editor, escapeXml, parse, formatCode, samePlace } = Arc23;
+  const { editor, escapeXml, parse, formatCode, samePlace, levelOf } = Arc23;
   const {
     state,
     $,
@@ -236,8 +236,6 @@
     const current = new Set(
       state.selection?.type === 'arrow'
         ? [state.selection.line]
-        : state.selection?.type === 'domain'
-          ? state.model.domains.filter(d => d.name === state.selection.name).map(d => d.line)
           : selectedIds().map(i => state.model?.nodes.get(i)?.lineIndex + 1),
     );
     $('highlight').innerHTML = source.value
@@ -344,6 +342,31 @@
     return !state.errorLine;
   };
 
+  // What the text says and the drawing does not do, each by its name, once: when it is new. news() gives what the last update
+  // found, for the message of an action to say it too
+  let told = new Set(),
+    news = null;
+  function tellNotices({ notices }) {
+    const keyOf = ({ key, values }) => JSON.stringify([key, values]),
+      fresh = notices.filter(n => !told.has(keyOf(n)));
+    told = new Set(notices.map(keyOf));
+    const groups = new Map();
+    for (const n of fresh) {
+      const group = n.key + (n.values.domain ?? '');
+      groups.set(group, [...(groups.get(group) ?? []), n]);
+    }
+    news = fresh.length
+      ? () =>
+          [...groups.values()]
+            .map(same => {
+              const titles = [...new Set(same.map(({ values }) => `“${values.title}”`))];
+              return t(same[0].key, { ...same[0].values, title: titles, n: titles.length });
+            })
+            .join(' ')
+      : null;
+    if (news) toast('warning', news);
+  }
+
   // viewFor(), with the new drawing ready, gives the view for it, in the place of the one that fits it
   function update(join, viewFor) {
     clearTimeout(pending);
@@ -354,6 +377,7 @@
     saveRecent();
     if (join !== false) record(join);
     if (m) {
+      const before = state.model;
       state.model = m;
       // the box where a connection was starting is gone
       if (state.linkFrom && !m.nodes.has(state.linkFrom)) {
@@ -362,7 +386,8 @@
       }
       const levelBefore = state.level;
       while (state.level && !canOpen(state.model.nodes.get(state.level)))
-        state.level = state.level.includes('.') ? state.level.slice(0, state.level.lastIndexOf('.')) : '';
+        // the block that had it or, out of every one, the domain that it was in, if it is still there
+        state.level = levelOf(before, state.level);
       // the open box is gone: goes up, and the address follows
       if (state.level !== levelBefore)
         try {
@@ -370,8 +395,7 @@
         } catch {}
       if (
         selectedIds().some(i => !state.model.nodes.has(i)) ||
-        (state.selection?.type === 'arrow' && !state.model.rels.some(r => r.line === state.selection.line)) ||
-        (state.selection?.type === 'domain' && !state.model.domains.some(d => d.name === state.selection.name))
+        (state.selection?.type === 'arrow' && !state.model.rels.some(r => r.line === state.selection.line))
       )
         clearSelection();
       const v = state.view,
@@ -395,6 +419,8 @@
       animateTo(viewFor ? viewFor() : same ? v : fitView(), 0);
     } else clearSelection();
     highlight();
+    news = null;
+    if (m) tellNotices(m);
     editor.checkChangeCloud?.();
   }
 
@@ -610,6 +636,7 @@
     scrollToSelection,
     replaceSource,
     readText,
+    news: () => news,
     update,
     isPending,
     settleDrawing,

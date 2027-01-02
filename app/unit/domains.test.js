@@ -1,7 +1,7 @@
-// The domains: the line in the text, the outlines around the boxes, the exports and the drags.
+// The domains: the lines in the text, the element on the Overview, the level with its systems, the exports and the changes.
 const test = require('node:test'),
   assert = require('node:assert'),
-  { Arc23, cli, loadExports, editorInNode, newFolder, read, MODELS, NO_TESTS, TEST_MODELS } = require('./helpers.js'),
+  { Arc23, cli, loadExports, editorInNode, newFolder, read, MODELS } = require('./helpers.js'),
   fs = require('node:fs'),
   path = require('node:path');
 
@@ -11,6 +11,8 @@ ops = staff "Operator"
 app = system "Mobile App"
 bank = system "Core Bank" {
   api = service "API"
+  db = database "Accounts"
+  api -> db "Reads"
 }
 cards = system "Cards"
 ledger = system "Ledger"
@@ -21,6 +23,7 @@ visa = external "Visa"
 client -> app "Uses"
 app -> bank "Pays with" "REST"
 app -> stock "Checks"
+app -> cards "Lists"
 bank -> cards "Charges"
 cards -> visa "Authorizes"
 bank --> ledger "Posts"
@@ -28,411 +31,498 @@ stock -> ship "Sends"
 ship -> mail "Notifies"
 ops -> ledger "Audits"
 `,
-  LINES = 'domain "Payments": bank, cards, ledger // money\ndomain "Logistics": stock, ship\n',
-  TEXT = BANK + LINES,
-  domainLines = text => text.split('\n').filter(l => /^\s*domain\s*"/.test(l)),
-  compose = (text, { direction = 'horizontal', style = 'c4', ...rest } = {}) =>
-    Arc23.compose(Arc23.parse(text), '', 1200, 750, direction, style, rest.theme);
-
-const rectOf = n => [n.x, n.y, n.x + 204, n.y + 158],
-  meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3],
-  within = (a, b) => a[0] > b[0] && a[1] > b[1] && a[2] < b[2] && a[3] < b[3];
-
-// what is mixed in a drawing: outlines that meet, and boxes on the wrong side of one
-function mixed(scene) {
-  const wrong = [];
-  scene.domains.forEach((d, i) => {
-    for (const q of scene.domains.slice(0, i)) if (meet(d.rect, q.rect)) wrong.push(`${d.name} over ${q.name}`);
-    for (const n of scene.nodes)
-      if (d.ids.includes(n.id) ? !within(rectOf(n), d.rect) : meet(rectOf(n), d.rect)) wrong.push(`${n.id} and ${d.name}`);
-    if (scene.frame && !within(d.rect, scene.frame)) wrong.push(`${d.name} and the frame`);
-    if (scene.edges && !within(d.box, d.rect)) wrong.push(`the name of ${d.name}`);
-  });
-  scene.nodes.forEach((n, i) => scene.nodes.slice(0, i).forEach(q => meet(rectOf(n), rectOf(q)) && wrong.push(`${n.id} over ${q.id}`)));
-  return wrong;
+  OLD = 'domain "Payments": bank, cards, ledger // money\ndomain "Logistics": stock, ship\n',
+  NEW = `payments = domain "Payments" "Money in and out" {
+  systems: bank, cards, ledger // money
 }
-
-// a company of n systems in so many domains, with connections mostly inside each one
-function company({ domains, each, links, loose = 0, outer = true, seed = 1, hints = '' }) {
-  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647,
-    count = domains * each,
-    lines = Array.from({ length: count + loose }, (_, i) => `s${i} = system "System ${i}"`),
-    made = new Set();
-  for (let t = 0; made.size < links && t < 9999; t++) {
-    const a = Math.floor(random() * (count + loose)),
-      b = random() < 0.7 ? Math.floor(a / each) * each + Math.floor(random() * each) : Math.floor(random() * (count + loose));
-    if (a === b || b >= count + loose || made.has(`s${b} -> s${a}`)) continue;
-    made.add(`s${a} -> s${b}`);
-  }
-  if (outer) lines.push('u = person "User"', 'x = external "Partner"', 'u -> s0 "Uses"', `s${count - 1} -> x "Sends"`);
-  lines.push(...[...made].map(l => l + ' "Calls"'));
-  for (let d = 0; d < domains; d++) lines.push(`domain "Domain ${d}": ${Array.from({ length: each }, (_, i) => `s${d * each + i}`).join(', ')}`);
-  return lines.join('\n') + '\n' + hints;
+logistics = domain "Logistics" {
+  systems: stock, ship
 }
+`,
+  TEXT = BANK + NEW,
+  compose = (text, level = '', { direction = 'horizontal', style = 'c4', ...rest } = {}) =>
+    Arc23.compose(Arc23.parse(text), level, 1200, 750, direction, style, rest.theme),
+  // the domains of a text, as [name in the code, title, systems]
+  domainsOf = text => Arc23.parse(text).domains.map(d => [d.id, d.title, d.ids.join()]),
+  idsOf = ({ nodes }, which = () => true) => nodes.filter(which).map(n => n.id).sort(),
+  arrowsOf = ({ edges }) => edges.map(e => [e.a, e.b, e.text, e.rels.length]).sort();
 
-test('a domain is a line of the top level, and a model without one has none', () => {
-  const { domains } = Arc23.parse(TEXT);
-  assert.deepEqual(
-    domains.map(({ name, ids }) => [name, ids]),
-    [
-      ['Payments', ['bank', 'cards', 'ledger']],
-      ['Logistics', ['stock', 'ship']],
-    ],
-  );
+test('a domain is an element of the top level with its systems, and a model without one has none', () => {
+  const model = Arc23.parse(TEXT),
+    d = model.nodes.get('payments');
+  assert.deepEqual(domainsOf(TEXT), [['payments', 'Payments', 'bank,cards,ledger'], ['logistics', 'Logistics', 'stock,ship']]);
+  assert.deepEqual([d.kind, d.description, d.kids], ['domain', 'Money in and out', 3]);
+  // the systems keep their paths
+  assert.ok(model.nodes.has('bank.api') && !model.nodes.has('payments.bank'));
+  assert.deepEqual(['bank', 'bank.api', 'mail', 'payments'].map(id => Arc23.levelOf(model, id)), ['payments', 'bank', '', '']);
+  assert.deepEqual(Arc23.wayTo(model, 'bank'), ['payments', 'bank']);
+  assert.ok(Arc23.holds(model, 'payments', 'bank.api') && !Arc23.holds(model, 'logistics', 'bank.api'));
   assert.deepEqual(Arc23.parse(BANK).domains, []);
-  // the spaces are free, the line may come before the boxes, and the same name twice counts once
-  assert.deepEqual(Arc23.parse('Domain  "One, two" :b ,a,  b\na = system "A"\nb = queue "B"').domains[0].ids, ['b', 'a']);
   for (const f of MODELS) {
-    const model = Arc23.parse(read(f));
-    if (model.domains.length) continue;
-    for (const level of Arc23.levelsOf(model)) assert.equal(Arc23.compose(model, level, 1200, 750).domains, undefined, f);
+    const text = read(f);
+    if (/^\s*(\w+\s*=\s*)?domain\s*"/m.test(text)) continue;
+    assert.deepEqual([Arc23.parse(text).domains, Arc23.parse(text).notices], [[], []], f);
   }
 });
 
-test('a box may still be called domain', () => {
-  const text = 'domain = system "Domain"\nb = system "B"\ndomain -> b "Calls"\nb below domain\n',
-    model = Arc23.parse(text + 'domain "Real": domain, b');
-  assert.deepEqual([...model.nodes.keys()], ['domain', 'b']);
-  assert.deepEqual(model.rels.map(r => [r.a, r.b]), [['domain', 'b']]);
-  assert.equal(model.hints.length, 1);
-  assert.deepEqual(model.domains[0].ids, ['domain', 'b']);
-  assert.deepEqual(Arc23.parse('s = system "S" {\n metadata {\n domain: "x"\n }\n}').domains, []);
+test('the block of a domain takes a description, a direction, positions and metadata, and nothing else', () => {
+  const text = `${BANK}payments = domain "Payments" {
+  direction vertical
+  ledger below bank
+  visa right-of cards
+  metadata {
+    owner: "Money team"
+  }
+  systems: bank, cards, ledger
+}
+mail right-of payments
+`,
+    model = Arc23.parse(text);
+  assert.equal(model.directions.get('payments'), 'vertical');
+  assert.deepEqual(model.hints.map(h => [h.scope, h.x, h.side, h.y]), [['payments', 'ledger', 'below', 'bank'], ['payments', 'visa', 'right', 'cards'], ['', 'mail', 'right', 'payments']]);
+  assert.deepEqual(model.notices, []);
+  assert.deepEqual(model.nodes.get('payments').metadata, { owner: 'Money team' });
+  const inside = compose(text, 'payments', { direction: undefined }),
+    at = id => inside.nodes.find(n => n.id === id);
+  assert.ok(at('ledger').y > at('bank').y && at('ledger').x === at('bank').x);
+  // an empty one, and one with only its title
+  assert.deepEqual(domainsOf('a = system "A"\nx = domain "X"\ny = domain "Y" {\n}'), [['x', 'X', ''], ['y', 'Y', '']]);
 });
 
 test('each mistake in a domain has its own message, on its line', () => {
-  for (const [line, key, values] of [
+  for (const [line, key, values, at = 0] of [
     ['domain "X"', 'error.domainLine'],
     ['domain "X":', 'error.domainLine'],
     ['domain "X": app,', 'error.domainLine'],
-    ['domain "X": app {', 'error.domainLine'],
     ['domain "": app', 'error.domainLine'],
-    ['domain " ": app', 'error.domainLine'],
     ['domain: app', 'error.domainLine'],
-    ['domain app, mail', 'error.domainLine'],
     ['domain Sales Team: app', 'error.domainLine'],
-    ['domain', 'error.domainLine'],
-    ['domain "X": nobody', 'error.undefined', { name: 'nobody', block: 'Bank' }],
-    ['domain "X": client', 'error.domainOutside', { name: 'client' }],
-    ['domain "X": ops', 'error.domainOutside', { name: 'ops' }],
-    ['domain "X": visa', 'error.domainOutside', { name: 'visa' }],
-    ['domain "X": api', 'error.domainLevel', { name: 'api' }],
+    ['domain "X": nobody', 'error.undefined'],
     ['domain "X": bank.api', 'error.domainLevel', { name: 'bank.api' }],
-    ['domain "X": mail, cards', 'error.domainTwice', { name: 'cards', domain: 'Payments', line: 23 }],
-    ['domain "Payments": mail', 'error.domainName', { name: 'Payments', line: 23 }],
+    ['domain "X": mail, cards', 'error.domainTwice', { name: 'cards', domain: 'Payments', line: 27 }],
+    ['x = domain "X" {\n systems: client\n}', 'error.domainOutside', { name: 'client' }, 1],
+    ['x = domain "X" {\n systems: visa\n}', 'error.domainOutside', { name: 'visa' }, 1],
+    ['x = domain "X" {\n systems: bank.api\n}', 'error.domainLevel', { name: 'bank.api' }, 1],
+    ['x = domain "X" {\n systems: mail\n systems: app\n}', 'error.domainSystemsTwice', undefined, 2],
+    ['x = domain "X" {\n y = system "Y"\n}', 'error.domainContents', undefined, 1],
+    ['x = domain "X" {\n app -> mail\n}', 'error.domainContents', undefined, 1],
+    ['x = domain "X" "Y" "Z"', 'error.domainTech'],
+    ['app -> payments "Uses"', 'error.domainLink', { name: 'payments', system: 'bank' }],
+    ['payments -> app "Uses"', 'error.domainLink', { name: 'payments', system: 'bank' }],
   ])
     assert.throws(() => Arc23.parse(TEXT + line), e => {
       assert.equal(e.key, key, line);
-      assert.equal(e.line, 25, line);
+      assert.equal(e.line, 32 + at, line);
       if (values) assert.deepEqual(e.values, values, line);
       return true;
     });
+  assert.throws(() => Arc23.parse('s = system "S" {\n  x = domain "X"\n}'), { key: 'error.domainInside', line: 2 });
   assert.throws(() => Arc23.parse('s = system "S" {\n  domain "X": s\n}'), { key: 'error.domainInside', line: 2 });
+  // an element of another type may still have that name
+  const model = Arc23.parse('domain = system "Domain"\nb = system "B"\ndomain -> b "Calls"\nb below domain\n');
+  assert.deepEqual([model.rels[0].a, model.hints.length, model.domains.length], ['domain', 1, 0]);
 });
 
-test('the format tidies the line of a domain and nothing else in it', () => {
-  assert.equal(Arc23.formatCode('a = system "A"\n  domain   "A :  b"  :a ,b,  c   //  x , y'), 'a = system "A"\ndomain "A :  b": a, b, c //  x , y');
+test('the form of before gives the same drawing as the one of now, at every level, style and theme', () => {
+  const now = BANK + 'payments = domain "Payments" {\n  systems: bank, cards, ledger\n}\nlogistics = domain "Logistics" {\n  systems: stock, ship\n}\n',
+    [a, b] = [BANK + OLD, now].map(Arc23.parse);
+  assert.deepEqual(Arc23.levelsOf(a), Arc23.levelsOf(b));
+  assert.ok(Arc23.levelsOf(a).includes('payments'));
+  for (const level of Arc23.levelsOf(a))
+    for (const style of Arc23.STYLES)
+      for (const theme of Arc23.themesOf(style)) assert.equal(Arc23.renderSvg(a, level, 'auto', style, theme), Arc23.renderSvg(b, level, 'auto', style, theme), level + style + theme);
 });
 
-test('the line follows a box that changes kind, goes inside another one, is copied or is pasted', () => {
-  const changed = text => domainLines(text);
-  for (const kind of ['external', 'person', 'staff'])
-    assert.deepEqual(changed(Arc23.setKind(TEXT, 'cards', kind)), ['domain "Payments": bank, ledger // money', 'domain "Logistics": stock, ship']);
-  assert.equal(Arc23.setKind(TEXT, 'cards', 'queue'), TEXT.replace('cards = system', 'cards = queue'));
-  assert.deepEqual(changed(Arc23.moveBox(TEXT, 'ship', 'stock').src), [LINES.split('\n')[0], 'domain "Logistics": stock']);
-  // what comes out of a system is in no domain
-  assert.deepEqual(changed(Arc23.moveBox(TEXT, 'bank.api', '').src), LINES.trim().split('\n'));
-  // a copy stays with the box that it copies, and comes alone to another drawing
-  const copy = Arc23.duplicateBoxes(TEXT, ['cards', 'ship', 'mail']);
-  assert.deepEqual(copy.ids, ['cards2', 'ship2', 'mail2']);
-  assert.deepEqual(changed(copy.src), ['domain "Payments": bank, cards, ledger, cards2 // money', 'domain "Logistics": stock, ship, ship2']);
-  const clip = Arc23.copyBoxes(TEXT, ['cards', 'ship']);
-  assert.deepEqual(changed(clip), []);
-  assert.deepEqual(changed(Arc23.pasteBoxes(TEXT, clip, '').src), LINES.trim().split('\n'));
-  // the text of a model, with its domains: the boxes take their new names
-  const pasted = Arc23.pasteBoxes(TEXT, 'cards = system "Other"\nshop = system "Shop"\ndomain "Payments": cards\ndomain "Sales": shop', '');
-  assert.deepEqual(changed(pasted.src), ['domain "Payments": bank, cards, ledger, cards2 // money', 'domain "Logistics": stock, ship', 'domain "Sales": shop']);
+test('what the form of before had and a domain does not take stays out, and a notice says its name', () => {
+  const text = BANK.replace('mail = system', 'mail = queue') + 'domain "Payments": bank, mail\nbank below stock\n',
+    model = Arc23.parse(text);
+  assert.deepEqual(domainsOf(text), [['payments', 'Payments', 'bank']]);
+  assert.deepEqual(model.notices.map(n => [n.key, n.values.title]), [['notice.domainLeftOut', 'Mail'], ['notice.domainHint', 'Core Bank']]);
+  assert.ok(idsOf(compose(text)).includes('mail'));
+  const folder = newFolder(),
+    file = path.join(folder, 'm.arc');
+  fs.writeFileSync(file, text);
+  const { stderr, status } = cli(file, '--json');
+  assert.equal(status, 0);
+  assert.match(stderr, /Warning: .*"Mail"/);
 });
 
-test('a domain that loses its last box loses its line, and keeps its comment', () => {
-  const text = 'a = system "A"\nb = system "B"\n  domain "One": a   // why\ndomain "http://two": b\na -> b\n';
-  assert.equal(Arc23.leaveDomains(text, ['a', 'b']), 'a = system "A"\nb = system "B"\n  // why\na -> b\n');
-  assert.equal(Arc23.joinDomain(text, ['b'], 'One'), 'a = system "A"\nb = system "B"\n  domain "One": a, b   // why\na -> b\n');
-  assert.equal(Arc23.leaveDomains(BANK, ['app']), BANK);
+test('positions between the systems of one domain count inside it, wherever they are, and not on the Overview', () => {
+  const text = BANK + 'ledger below cards\nledger_ = system "Other"\nstock below bank\n' + OLD,
+    model = Arc23.parse(text),
+    at = id => compose(text, 'payments').nodes.find(n => n.id === id);
+  assert.deepEqual(model.hints.map(h => [h.scope, h.x]), [['payments', 'ledger'], ['-', 'stock']]);
+  assert.ok(at('ledger').y > at('cards').y);
+  // the same drawing of the Overview as with no position
+  assert.equal(Arc23.renderSvg(model, '', 'auto'), Arc23.renderSvg(Arc23.parse(text.replace('stock below bank\n', '').replace('ledger below cards\n', '')), '', 'auto'));
+  // the ones of its block win, and the others are said
+  const both = Arc23.parse(BANK + 'ledger below cards\npayments = domain "Payments" {\n  systems: bank, cards, ledger\n  ledger above cards\n}\n');
+  assert.deepEqual(both.notices.map(n => n.key), ['notice.domainOwnHint']);
+  assert.deepEqual(both.hints.filter(h => h.scope === 'payments').map(h => h.side), ['above']);
 });
 
-test('in the editor, a box renamed, or of another kind in the panel, takes the line along', () => {
-  const { act } = editorInNode();
-  // in the same change of the text as the box, so that one undo brings both back
-  const write = change => domainLines(act(TEXT, '', change));
-  assert.deepEqual(
-    write((editor, state) => editor.writeLines(editor.renamedBoxLines(state.model.nodes.get('bank'), 'core'))),
-    ['domain "Payments": core, cards, ledger // money', 'domain "Logistics": stock, ship'],
-  );
-  assert.deepEqual(write((editor, state) => editor.writeBox(state.model.nodes.get('bank'), 'external', 'Core Bank')), [
-    'domain "Payments": cards, ledger // money',
-    'domain "Logistics": stock, ship',
+test('on the Overview each domain is one element, with its arrows joined, and the count is of the ones between systems', () => {
+  const scene = compose(TEXT),
+    textOf = ({ edges }) => [edges.find(e => e.a === 'app' && e.b === 'payments').text].flat(2).join(' ').trim();
+  assert.deepEqual(idsOf(scene), ['app', 'client', 'logistics', 'mail', 'ops', 'payments', 'visa']);
+  assert.deepEqual(arrowsOf(scene).map(([a, b, , n]) => [a, b, n]), [
+    ['app', 'logistics', 1],
+    ['app', 'payments', 2],
+    ['client', 'app', 1],
+    ['logistics', 'mail', 1],
+    ['ops', 'payments', 1],
+    ['payments', 'visa', 1],
   ]);
-  // with the arrow keys, the list of types goes through External on the way to another type
-  const passed = act(TEXT, '', (editor, state) => {
-    for (const kind of ['external', 'person', 'queue']) editor.writeBox(state.model.nodes.get('stock'), kind, 'Stock');
-  });
-  assert.equal(passed, TEXT.replace('stock = system', 'stock = queue'));
+  assert.match(textOf(scene), /\+1 \[REST\]$/);
+  // what an arrow has inside the systems does not count
+  const inner = TEXT.replace('app -> cards', 'app -> bank.api "Logs in"\napp -> cards'),
+    joined = compose(inner);
+  assert.match(textOf(joined), /\+1 \[REST\]$/);
 });
 
-test('a domain gets another name, and a new one a name that is free, and nothing else in the text changes', () => {
-  const { renameDomain, freeDomainName, joinDomain, parse } = Arc23,
-    text = 'a = system "A"\nb = system "B"\n  domain  "Old" : a  // note "x"\ndomain "Other": b\n';
-  assert.equal(renameDomain(text, 'Old', 'New $& // one'), 'a = system "A"\nb = system "B"\n  domain  "New $& // one" : a  // note "x"\ndomain "Other": b\n');
-  assert.deepEqual(parse(renameDomain(text, 'Old', 'New $& // one')).domains.map(d => d.name), ['New $& // one', 'Other']);
-  let src = 'a = system "A"\nb = system "B"\nc = system "C"\n';
-  const names = ['a', 'b', 'c'].map(id => {
-    const name = freeDomainName(parse(src), 'New domain');
-    src = joinDomain(src, [id], name);
-    return name;
-  });
-  assert.deepEqual(names, ['New domain', 'New domain 2', 'New domain 3']);
-  assert.deepEqual(parse(src).domains.map(d => d.name), names);
+test('an open domain shows its systems in its frame, and around them the systems of the others, and not their domains', () => {
+  const scene = compose(TEXT, 'payments');
+  assert.deepEqual(idsOf(scene, n => !n.ext), ['bank', 'cards', 'ledger']);
+  assert.deepEqual(idsOf(scene, n => n.ext), ['app', 'ops', 'visa']);
+  assert.deepEqual(idsOf(compose(TEXT, 'logistics'), n => n.ext), ['app', 'mail']);
+  const svg = Arc23.renderSvg(Arc23.parse(TEXT), 'payments', 'auto', 'c4');
+  assert.match(svg, />\[Domain\]</);
 });
 
-test('no outline goes over another one or around a box that is not its own, in every direction and style', () => {
-  const texts = {
-    bank: TEXT,
-    'without people and externals': TEXT.replace(/^(client|ops|visa).*\n|^.*-> visa.*\n/gm, ''),
-    'one system': 'a = system "A"\np = person "P"\ne = external "E"\np -> a\na -> e\ndomain "Only": a',
-    'nothing connected': Array.from({ length: 9 }, (_, i) => `s${i} = system "S${i}"`).join('\n') + '\ndomain "A": s0, s5, s8\ndomain "B": s1, s2, s7',
-    'a long name': TEXT.replace('"Logistics"', '"Everything about the delivery of an order, from the stock to the door"'),
-    // positions that ask for a box of others in the middle of a domain
-    'positions against it': TEXT + 'mail right-of bank\nstock below bank\ncards right-of mail\nledger below stock\n',
-    'own column': TEXT + 'ship below mail own-column\nledger right-of ops own-row\n',
-    small: company({ domains: 2, each: 4, links: 9, loose: 3 }),
-    dense: company({ domains: 3, each: 4, links: 20, seed: 5 }),
-    large: company({ domains: 6, each: 10, links: 80, loose: 6, seed: 3 }),
-  };
-  for (const [name, text] of Object.entries(texts))
-    for (const direction of ['horizontal', 'vertical'])
-      for (const style of Arc23.STYLES) assert.deepEqual(mixed(compose(text, { direction, style })), [], [name, direction, style].join());
-  // the boxes of the attempts of the editor are in the same places
-  const whole = compose(TEXT),
-    boxes = Arc23.compose(Arc23.parse(TEXT), '', 1200, 750, 'horizontal', 'c4', undefined, true);
-  assert.deepEqual(boxes.nodes.map(n => [n.id, n.x, n.y]), whole.nodes.map(n => [n.id, n.x, n.y]));
+test('inside a system nothing changes with the domains, in any style and theme', () => {
+  const [a, b] = [BANK, TEXT].map(Arc23.parse);
+  for (const style of Arc23.STYLES)
+    for (const theme of Arc23.themesOf(style)) assert.equal(Arc23.renderSvg(a, 'bank', 'auto', style, theme), Arc23.renderSvg(b, 'bank', 'auto', style, theme), style);
 });
 
-test('inside a system there is no domain', () => {
-  const scene = Arc23.compose(Arc23.parse(TEXT), 'bank', 1200, 750);
-  assert.equal(scene.domains, undefined);
-});
-
-// the text that auto-arrange leaves, as the button writes it
-const organized = (text, style = 'c4') => {
-  const out = Arc23.organizeLevel(Arc23.parse(text), '', style, hints => `${text}direction horizontal\n${hints.join('\n')}\n`);
-  return out ?? text;
-};
-
-test('auto-arrange keeps the boxes of each domain together, and the lines as they are', () => {
-  for (const [name, text] of Object.entries({
-    bank: TEXT,
-    small: company({ domains: 2, each: 4, links: 9, loose: 2 }),
-    medium: company({ domains: 4, each: 5, links: 26, seed: 3 }),
-    large: company({ domains: 6, each: 10, links: 80 }),
-    huge: company({ domains: 6, each: 16, links: 140 }),
-  })) {
-    const after = organized(text);
-    assert.notEqual(after, text, name);
-    assert.ok(after.startsWith(text), name);
-    const scene = Arc23.compose(Arc23.parse(after), '', 1200, 750);
-    assert.deepEqual(mixed(scene), [], name);
-    // smaller than without it: the outlines are not long bands
-    const before = Arc23.compose(Arc23.parse(text), '', 1200, 750);
-    assert.ok(scene.bounds[2] * scene.bounds[3] < before.bounds[2] * before.bounds[3] * 1.6, name);
-  }
-});
-
-test('the button turns a vertical drawing and keeps the domains apart', () => {
-  const { organize } = editorInNode(),
-    after = organize(TEXT, '');
-  assert.deepEqual(domainLines(after), LINES.trim().split('\n'));
-  assert.match(after, /^direction vertical$/m);
-  assert.deepEqual(mixed(compose(after, { direction: 'vertical' })), []);
-});
-
-test('the image says the domains, in every style and theme, and only when there are some', () => {
+test('a domain is gray in C4 Model and in Sketch, and has the blue of a system in C4 Model Classic', () => {
+  const model = Arc23.parse(TEXT);
   for (const style of Arc23.STYLES)
     for (const theme of Arc23.themesOf(style)) {
-      const svg = Arc23.renderSvg(Arc23.parse(TEXT.replace('"Logistics"', '"R&D"')), '', 'auto', style, theme);
-      assert.deepEqual([...svg.matchAll(/<g class="domain" data-domain="([^"]*)"/g)].map(m => m[1]), ['Payments', 'R&#38;D'], style);
-      assert.equal(svg.split('>[Domain]<').length - 1, style === 'sketch' ? 0 : 2, style);
-      assert.match(svg, /Domain Payments: Core Bank, Cards, Ledger\. Domain R&#38;D: Stock, Shipping\./);
-      assert.doesNotMatch(Arc23.renderSvg(Arc23.parse(BANK), '', 'auto', style, theme), /omain/);
+      const svg = Arc23.renderSvg(model, '', 'auto', style, theme),
+        card = id => svg.match(new RegExp(`<g class="n[^>]*data-id="${id}"[^]*?</g>`))[0],
+        fills = id => [...card(id).matchAll(/fill="(#\w+)"/g)].map(m => m[1]);
+      if (style === 'c4-classic') assert.deepEqual([fills('payments')[0], fills('app')[0]], ['#1168bd', '#1168bd'], theme);
+      else assert.notDeepEqual(fills('payments'), fills('app'), style + theme);
+      assert.deepEqual(fills('payments'), fills('logistics').length ? fills('payments') : [], style + theme);
+      // the systems of an open domain keep the color of every system
+      const open = Arc23.renderSvg(model, 'payments', 'auto', style, theme);
+      assert.ok(fills('app').every(color => open.includes(color)), style + theme);
+      assert.doesNotMatch(Arc23.renderSvg(Arc23.parse(BANK), '', 'auto', style, theme), /[Dd]omain/);
     }
 });
 
-test('--json has the domains, and without them it is as it was', () => {
+test('the format tidies the lines of a domain and nothing else in them', () => {
+  assert.equal(
+    Arc23.formatCode('a = system "A"\n  domain   "A :  b"  :a ,b,  c   //  x , y'),
+    'a = system "A"\ndomain "A :  b": a, b, c //  x , y',
+  );
+  assert.equal(Arc23.formatCode('d = domain "D" {\nsystems :a ,b,  c   // x\n}'), 'd = domain "D" {\n  systems: a, b, c // x\n}');
+});
+
+test('the domain follows a system that changes kind, goes inside another one, is copied or is pasted', () => {
+  for (const text of [TEXT, BANK + OLD]) {
+    const payments = src => domainsOf(src)[0][2],
+      logistics = src => domainsOf(src)[1][2];
+    for (const kind of ['external', 'person', 'staff', 'queue']) assert.equal(payments(Arc23.setKind(text, 'cards', kind)), 'bank,ledger', kind);
+    assert.equal(logistics(Arc23.moveBox(text, 'ship', 'stock').src), 'stock');
+    // what comes out of a system is in no domain
+    assert.deepEqual(domainsOf(Arc23.moveBox(text, 'bank.api', '').src), domainsOf(text));
+    // a copy stays with the system that it copies, and comes alone to another drawing
+    const copy = Arc23.duplicateBoxes(text, ['cards', 'ship', 'mail']);
+    assert.deepEqual(copy.ids, ['cards2', 'ship2', 'mail2']);
+    assert.deepEqual([payments(copy.src), logistics(copy.src)], ['bank,cards,ledger,cards2', 'stock,ship,ship2']);
+    const clip = Arc23.copyBoxes(text, ['cards', 'ship']);
+    assert.deepEqual(domainsOf(clip), []);
+    assert.deepEqual(domainsOf(Arc23.pasteBoxes(text, clip, '').src), domainsOf(text));
+    // pasted in an open domain, it is one of its systems
+    assert.equal(logistics(Arc23.pasteBoxes(text, clip, 'logistics').src), 'stock,ship,cards2,ship2');
+    // the copy of a domain takes its systems along
+    const whole = Arc23.pasteBoxes(BANK, Arc23.copyBoxes(text, ['logistics']), '');
+    assert.deepEqual(domainsOf(whole.src), [['logistics', 'Logistics', 'stock2,ship2']]);
+  }
+});
+
+test('a domain without its last system loses its lines, and keeps its comment, unless it has something of its own', () => {
+  const text = 'a = system "A"\nb = system "B"\n  domain "One": a   // why\ndomain "http://two": b\na -> b\n';
+  assert.deepEqual(domainsOf(Arc23.leaveDomains(text, ['a', 'b'])), []);
+  assert.match(Arc23.leaveDomains(text, ['a', 'b']), /\/\/ why/);
+  assert.deepEqual(domainsOf(Arc23.joinDomain(text, ['b'], 'one')), [['one', 'One', 'a,b']]);
+  assert.equal(Arc23.leaveDomains(BANK, ['app']), BANK);
+  for (const more of ['"About it" {', '{\n  metadata {\n    owner: "Me"\n  }'])
+    assert.deepEqual(domainsOf(Arc23.leaveDomains(`a = system "A"\nd = domain "D" ${more}\n  systems: a\n}`, ['a'])), [['d', 'D', '']]);
+});
+
+test('the first change of a domain of the form of before writes it in the one of now, and only it', () => {
+  const text = BANK + OLD,
+    [, logistics] = OLD.split('\n');
+  for (const after of [Arc23.joinDomain(text, ['mail'], 'payments'), Arc23.describeDomain(text, 'payments', 'Money', 'In and out'), Arc23.addMetadata(text, 'payments', 'owner', ['Me'])]) {
+    assert.match(after, /^payments = domain "(Payments|Money)"( "In and out")? \{ {2}\/\/ money$/m);
+    assert.ok(after.includes(logistics) && after.startsWith(BANK), after);
+  }
+  // a position that names one on the Overview: the name has to be somewhere
+  assert.match(Arc23.withNamedDomains(text + 'mail below logistics\n'), /^logistics = domain "Logistics" \{$/m);
+  assert.equal(Arc23.withNamedDomains(text), text);
+});
+
+test('creating and deleting a domain loses no element, content or connection', () => {
+  const made = Arc23.createDomain(BANK, ['app', 'mail'], 'front', 'Front'),
+    content = text => {
+      const { nodes, rels } = Arc23.parse(text);
+      return [[...nodes.values()].filter(n => n.kind !== 'domain').map(n => [n.id, n.title, n.kind]), rels.map(r => [r.a, r.b, r.label, r.tech, r.dash])];
+    };
+  assert.deepEqual(domainsOf(made), [['front', 'Front', 'app,mail']]);
+  assert.deepEqual(content(made), content(BANK));
+  assert.equal(Arc23.removeDomain(made, 'front').replace(/\n\n/g, '\n').trim(), BANK.trim());
+  for (const text of [TEXT, BANK + OLD])
+    for (const id of ['payments', 'logistics']) {
+      const after = Arc23.removeDomain(text, id);
+      assert.deepEqual(content(after), content(BANK));
+      assert.equal(domainsOf(after).length, 1);
+    }
+});
+
+test('on the screen: adding in an open domain, naming, renaming a system, another type, and deleting', () => {
+  const { act } = editorInNode(),
+    write = (level, change, text = TEXT) => act(text, level, change),
+    at = (state, id) => state.model.nodes.get(id);
+  // the block of the system is outside, and its name in the list
+  const added = write('payments', editor => {
+    editor.select = () => {};
+    editor.addBox('system');
+  });
+  assert.equal(domainsOf(added)[0][2], 'bank,cards,ledger,system');
+  assert.match(added, /^system = system "System"$/m);
+  // the other types are refused, and nothing changes
+  for (const kind of ['queue', 'person', 'external', 'service']) assert.equal(write('payments', editor => void editor.addBox(kind)), TEXT, kind);
+  const renamed = write('', (editor, state) => editor.writeLines(editor.renamedBoxLines(at(state, 'bank'), 'core')));
+  assert.equal(domainsOf(renamed)[0][2], 'core,cards,ledger');
+  // the domain too, with the positions that name it
+  const named = write('', (editor, state) => editor.writeLines(editor.renamedBoxLines(at(state, 'payments'), 'money')), TEXT + 'mail below payments\n');
+  assert.deepEqual([domainsOf(named)[0][0], /^mail below money$/m.test(named)], ['money', true]);
+  const typed = write('', (editor, state) => editor.writeBox(at(state, 'payments'), 'domain', 'Money', 'All of it', ''));
+  assert.match(typed, /^payments = domain "Money" "All of it" \{$/m);
+  // with the arrow keys, the list of types goes through External on the way back to System
+  const passed = write('', (editor, state) => {
+    for (const kind of ['external', 'person', 'system']) editor.writeBox(at(state, 'stock'), kind, 'Stock');
+  });
+  assert.equal(passed, TEXT);
+  assert.equal(domainsOf(write('', (editor, state) => editor.writeBox(at(state, 'stock'), 'queue', 'Stock')))[1][2], 'ship');
+});
+
+test('on the screen: a position inside an open domain of the form of before is written in its block, with the ones that it had', () => {
+  const { act } = editorInNode(),
+    text = BANK + 'ledger below cards\n' + OLD,
+    after = act(text, 'payments', editor => editor.placeBeside('bank', 'right', 'cards')),
+    { hints, notices } = Arc23.parse(after);
+  assert.match(after, /^payments = domain "Payments" \{/m);
+  assert.deepEqual(hints.map(h => [h.scope, h.x]).sort(), [['payments', 'bank'], ['payments', 'ledger']]);
+  const end = after.split('\n').indexOf('}', after.split('\n').findIndex(l => /^payments/.test(l)));
+  assert.ok(hints.every(h => h.line <= end), after);
+  assert.deepEqual(notices, []);
+  // what changes nothing leaves the text as it was
+  assert.equal(act(text, 'payments', editor => editor.placeBeside('bank', '', '')), text);
+});
+
+test('on the screen: a system goes into a domain and out of it by moving, and no other type does', () => {
+  const { act } = editorInNode(),
+    move = (text, level, id, to) => act(text, level, editor => void editor.changeOwner(id, to));
+  assert.equal(domainsOf(move(TEXT, '', 'mail', 'logistics'))[1][2], 'stock,ship,mail');
+  const out = move(TEXT, 'logistics', 'ship', '');
+  assert.equal(domainsOf(out)[1][2], 'stock');
+  // from a domain to another
+  assert.deepEqual(domainsOf(move(TEXT, 'logistics', 'ship', 'payments')).map(d => d[2]), ['bank,cards,ledger,ship', 'stock']);
+  act(TEXT, '', (editor, state) => {
+    editor.canOpen = n => !!n && n.kind !== 'person' && n.kind !== 'external';
+    const at = id => state.scene.nodes.find(n => n.id === id),
+      { x, y } = at('logistics'),
+      over = id => editor.findOwner(at(id), x, y, x + 102, y + 79);
+    assert.deepEqual([over('mail').to, over('mail').refused], ['logistics', null]);
+    // a domain goes in none, and a person stays beside it
+    assert.deepEqual([over('payments'), over('ops')], [null, null]);
+  });
+});
+
+test('auto-arrange works on the Overview with domains and inside one, and keeps the domains', () => {
+  for (const [level, text] of [['', TEXT], ['payments', TEXT.replace('bank --> ledger', 'bank -> ledger "Asks"\nledger -> cards "Asks"\nbank --> ledger')]]) {
+    const { organize } = editorInNode(),
+      after = organize(text, level);
+    assert.deepEqual(domainsOf(after ?? text), domainsOf(text));
+    if (!after || after === text) continue;
+    const { hints, notices } = Arc23.parse(after);
+    assert.ok(hints.length && hints.every(h => h.scope === level), after);
+    assert.deepEqual(notices, []);
+  }
+});
+
+test('--json has the domains apart from the boxes, and without them it is as it was', () => {
   const folder = newFolder(),
     json = text => {
       fs.writeFileSync(path.join(folder, 'm.arc'), text);
       return JSON.parse(cli(path.join(folder, 'm.arc'), '--json').stdout);
     };
-  assert.deepEqual(json(TEXT).domains, [
-    { name: 'Payments', boxes: ['bank', 'cards', 'ledger'] },
-    { name: 'Logistics', boxes: ['stock', 'ship'] },
+  const { domains, boxes } = json(TEXT);
+  assert.deepEqual(domains.map(({ id, name, description, boxes }) => [id, name, description, boxes.join()]), [
+    ['payments', 'Payments', 'Money in and out', 'bank,cards,ledger'],
+    ['logistics', 'Logistics', undefined, 'stock,ship'],
   ]);
+  assert.deepEqual(boxes, json(BANK).boxes);
   assert.equal('domains' in json(BANK), false);
 });
 
-test('in the copies, each domain is an outline with its name, and the one of draw.io holds its boxes', () => {
+test('the copies have the domain as an element on the Overview, and as the frame of its level', () => {
   const list = loadExports(),
-    copy = (id, style, text = TEXT) => {
+    copy = (id, style, level, text = TEXT) => {
       const model = Arc23.parse(text),
-        scene = Arc23.compose(model, '', 1200, 750, 'auto', style);
+        scene = Arc23.compose(model, level, 1200, 750, 'auto', style);
       scene.content = scene.bounds;
-      return list.find(x => x.id === id).copy({ scene, model, level: '' });
+      return list.find(x => x.id === id).copy({ scene, model, level });
     };
   for (const style of Arc23.STYLES) {
-    const xml = copy('drawio', style),
-      parents = id => xml.match(new RegExp(`id="${id}"[^]*?parent="([^"]*)"`))[1];
-    assert.deepEqual(['bank', 'cards', 'ledger', 'stock', 'ship', 'mail', 'visa'].map(id => parents('box-' + id)), [
-      ...Array(3).fill('domain-1'), ...Array(2).fill('domain-2'), 'box-level', '1',
-    ], style);
-    assert.equal(parents('domain-1'), 'box-level', style);
-    assert.doesNotMatch(copy('drawio', style, BANK), /omain/);
-    const { elements } = JSON.parse(copy('excalidraw', style)),
-      texts = elements.filter(e => e.type === 'text').map(e => e.text);
-    assert.ok(texts.includes('Payments') && texts.includes('Logistics'), style);
-    assert.equal(texts.filter(t => t === '[Domain]').length, style === 'sketch' ? 0 : 2, style);
+    const over = copy('drawio', style, ''),
+      inside = copy('drawio', style, 'payments'),
+      has = (xml, id) => xml.includes(`id="box-${id}"`);
+    assert.deepEqual(['payments', 'logistics', 'mail', 'bank', 'stock'].map(id => has(over, id)), [true, true, true, false, false], style);
+    assert.deepEqual(['bank', 'cards', 'ledger', 'app', 'stock'].map(id => has(inside, id)), [true, true, true, true, false], style);
+    assert.doesNotMatch(copy('drawio', style, '', BANK), /[Dd]omain/);
+    for (const [level, words] of [['', ['Payments', 'Logistics']], ['payments', ['Payments', 'Core Bank']]]) {
+      const texts = JSON.parse(copy('excalidraw', style, level)).elements.filter(e => e.type === 'text').map(e => e.text).join('\n');
+      assert.ok(words.every(w => texts.includes(w)), style + level);
+    }
   }
-  // the boundary of a system of the library, as the frame of the company, with another word
-  const xml = copy('drawio', 'c4-classic');
-  assert.match(xml, /c4Name="Payments" c4Type="SystemScopeBoundary" c4Application="Domain"/);
-  const styleOf = id => xml.match(new RegExp(`id="${id}"[^]*?style="([^"]*)"`))[1].split(';').filter(v => !/^(allowArrows|connectable|spacing(Left|Right|Bottom))=/.test(v)).sort();
-  assert.deepEqual(styleOf('domain-1'), styleOf('box-level'));
-});
-
-test('a box dropped in an outline joins the domain, and out of it leaves, in one change of the text', () => {
-  const { drop } = editorInNode(),
-    place = (text, id, where) => {
-      const scene = compose(text, { direction: 'vertical', style: 'sketch' }),
-        [x, y] = where(scene, i => scene.nodes.find(n => n.id === i)),
-        { text: after } = drop(text, '', id, x, y);
-      assert.deepEqual(mixed(compose(after, { direction: 'vertical', style: 'sketch' })), [], after);
-      // the boxes and the connections are the same
-      const content = t => t.split('\n').filter(l => /=|->/.test(l));
-      assert.deepEqual(content(after), content(text));
-      return after;
-    },
-    // in the middle of an outline
-    into = k => ({ domains }) => {
-      const [l, t, r, b] = domains[k].rect;
-      return [(l + r) / 2 - 102, (t + b) / 2 - 79];
-    },
-    // far from every outline, to the right
-    out = ({ frame }, at) => [frame[2] - 100, at('app').y];
-  const joined = place(TEXT, 'mail', into(1));
-  assert.deepEqual(domainLines(joined), [LINES.split('\n')[0], 'domain "Logistics": stock, ship, mail']);
-  const changed = place(joined, 'mail', into(0));
-  assert.deepEqual(domainLines(changed), ['domain "Payments": bank, cards, ledger, mail // money', 'domain "Logistics": stock, ship']);
-  const left = place(changed, 'mail', out);
-  assert.deepEqual(domainLines(left), LINES.trim().split('\n'));
-  // the last one out takes the line with it
-  const one = place(TEXT, 'stock', out);
-  assert.deepEqual(domainLines(place(one, 'ship', out)), [LINES.split('\n')[0]]);
-});
-
-test('inside its own outline, or a little out of it, a box only changes place', () => {
-  const { drop } = editorInNode(),
-    scene = compose(TEXT, { direction: 'vertical', style: 'sketch' }),
-    at = id => scene.nodes.find(n => n.id === id),
-    [left] = scene.domains[0].rect,
-    { text } = drop(TEXT, '', 'bank', left - 120, at('cards').y);
-  assert.deepEqual(domainLines(text), LINES.trim().split('\n'));
-  const after = compose(text, { direction: 'vertical', style: 'sketch' }),
-    now = id => after.nodes.find(n => n.id === id);
-  assert.deepEqual(mixed(after), []);
-  assert.ok(now('bank').x < now('cards').x && now('bank').y === now('cards').y, text);
-});
-
-// whether a box is on that side of another one, in its row or column
-const isBeside = ({ nodes }, id, side, reference) => {
-  const [a, b] = [id, reference].map(i => nodes.find(n => n.id === i)),
-    [u, v] = [a.x - b.x, a.y - b.y];
-  return { left: u < -100 && Math.abs(v) < 21, right: u > 100 && Math.abs(v) < 21, above: v < -80 && Math.abs(u) < 21, below: v > 80 && Math.abs(u) < 21 }[side];
-};
-// without the test models, the two tests that use these are skipped
-const DROPPED = { model: NO_TESTS ? '' : read(TEST_MODELS + '/domains.arc').replace(/\r/g, '') };
-for (const [k, each, links, loose] of [[1, 4, 8, 1], [2, 3, 9, 2], [3, 4, 10, 3], [4, 3, 11, 0]]) DROPPED['company ' + k] = company({ domains: 2, each, links, loose, seed: k * 17 });
-if (!NO_TESTS) for (const name of ['model', 'company 1', 'company 3']) DROPPED[name + ', arranged'] = organized(DROPPED[name], 'sketch');
-
-test('wherever a box is dropped, it goes where the help says, or the help says that it stays', { skip: NO_TESTS }, () => {
-  const { dropSaying } = editorInNode();
-  let moved = 0,
-    stayed = 0;
-  for (const [name, text] of Object.entries(DROPPED)) {
-    const inner = [...Arc23.parse(text).nodes.values()].filter(n => Arc23.takesDomain(n.kind) && !n.id.includes('.'));
-    for (const { id } of inner)
-      for (const dx of [-600, -300, -150, 0, 150, 300, 600])
-        for (const dy of [-400, -200, -100, 0, 100, 200, 400]) {
-          const at = `${name}: ${id} by ${dx}, ${dy}`,
-            after = dropSaying(text, '', id, dx, dy);
-          if (!after) {
-            stayed++;
-            continue;
-          }
-          moved++;
-          const { slot, scene, model } = after;
-          // the same text would leave the action before as the one to undo
-          assert.notEqual(after.text, text, at);
-          assert.ok(isBeside(scene, id, slot.side, slot.reference.id), `${at}: not ${slot.side} ${slot.reference.id}`);
-          assert.equal(model.domains.find(d => d.ids.includes(id))?.name, slot.to?.name, at);
-          assert.deepEqual(mixed(scene), [], at);
-        }
-  }
-  // the 49 points of each box have the one where it is
-  assert.ok(stayed < moved / 10, `${stayed} stayed and ${moved} moved`);
-});
-
-test('the position of the panel is the one of the drawing, or nothing changes and a message says why', { skip: NO_TESTS }, () => {
-  const ids = ['ops', 'app', 'bank', 'cards', 'ledger', 'stock', 'ship', 'mail'];
-  for (const text of [DROPPED.model, DROPPED['model, arranged']]) {
-    let reached = 0;
-    for (const id of ids)
-      for (const to of ids.filter(i => i !== id))
-        for (const side of ['left', 'right', 'above', 'below']) {
-          const { act } = editorInNode(),
-            at = `${id} ${side} ${to}`;
-          let scene, hint;
-          const after = act(text, '', (editor, state) => {
-            editor.placeBeside(id, side, to);
-            ({ scene } = state);
-            hint = editor.hintOf(id);
-          });
-          if (after === text) continue;
-          reached++;
-          assert.ok(isBeside(scene, id, side, to), at);
-          assert.deepEqual([hint.side, hint.y], [side, to], at);
-          assert.deepEqual(domainLines(after), domainLines(text), at);
-          assert.deepEqual(mixed(scene), [], at);
-        }
-    // the others would put a box in the outline of a domain that is not its own
-    assert.ok(reached > 120, `${reached} reached`);
-  }
-});
-
-test('a person over an outline is told apart, and a system is not', () => {
-  const { act } = editorInNode();
-  act(TEXT, '', (editor, state) => {
-    const [l, t, r, b] = state.scene.domains[0].rect,
-      over = [(l + r) / 2 - 102, (t + b) / 2 - 79],
-      at = id => state.scene.nodes.find(n => n.id === id);
-    assert.equal(editor.domainRefusing(at('ops'), ...over).name, 'Payments');
-    assert.equal(editor.domainRefusing(at('ops'), l - 900, t), null);
-    assert.equal(editor.domainRefusing(at('mail'), ...over), null);
-  });
 });
 
 test('with Ctrl, a system of a domain that leaves the company leaves the domain too', () => {
-  const { leave } = editorInNode(),
-    { frame } = compose(TEXT, { direction: 'vertical', style: 'sketch' }),
-    after = leave(TEXT, 'ship', frame[2] + 200, frame[1] + 100);
-  assert.match(after.text, /^ship = external "Shipping"$/m);
-  assert.deepEqual(domainLines(after.text), [LINES.split('\n')[0], 'domain "Logistics": stock']);
-  assert.deepEqual(mixed(after.scene), []);
+  const loose = BANK + 'logistics = domain "Logistics" {\n  systems: stock, ship\n}\n',
+    after = Arc23.setKind(loose, 'ship', 'external');
+  assert.match(after, /^ship = external "Shipping"$/m);
+  assert.equal(domainsOf(after)[0][2], 'stock');
+});
+
+// the bank of the request that made the domains a level, whole
+const BIG_BANK = `title "Big Bank plc"
+direction vertical
+
+customer = person "Personal Banking Customer" "A customer of the bank, with personal bank accounts."
+supportStaff = staff "Customer Service Staff" "Customer service staff within the bank."
+backoffice = staff "Back Office Staff" "Administration and support staff within the bank."
+
+internetBanking = system "Internet Banking System" "Allows customers to view information about their bank accounts, and make payments." {
+  singlePageApp = web "Single-Page Application" "Provides all of the Internet banking functionality to customers via their web browser." "JavaScript, Angular"
+  mobileApp = mobile "Mobile App" "Provides a limited subset of the Internet banking functionality to customers via their mobile device." "Xamarin"
+  webApp = service "Web Application" "Delivers the single page application." "Java, Spring MVC"
+  apiApp = service "API Application" "Provides Internet banking functionality via a JSON/HTTPS API." "Java, Spring MVC" {
+    signinController = api "Sign In Controller" "Allows users to sign in to the Internet Banking System." "Spring MVC Controller"
+    resetPassController = api "Reset Password Controller" "Allows users to reset their passwords." "Spring MVC Controller"
+    accountsSummary = api "Accounts Summary Controller" "Provides customers with a summary of their bank accounts." "Spring MVC Controller"
+    securityComponent = component "Security Component" "Provides functionality related to signing in, changing passwords, etc." "Spring Bean"
+    emailComponent = integration "E-mail Component" "Sends e-mails to users." "Spring Bean"
+    mainframeFacade = integration "Mainframe Banking System Facade" "A facade onto the mainframe banking system." "Spring Bean"
+
+    signinController -> securityComponent "Uses"
+    resetPassController -> securityComponent "Uses"
+    resetPassController -> emailComponent "Uses"
+    accountsSummary -> mainframeFacade "Uses"
+    direction horizontal
+    emailComponent right-of resetPassController
+    signinController above resetPassController
+    securityComponent right-of signinController
+    accountsSummary below resetPassController
+    mainframeFacade right-of accountsSummary
+    singlePageApp left-of resetPassController
+    db right-of securityComponent
+    email right-of emailComponent
+    mainframe right-of mainframeFacade
+    mobileApp above securityComponent
+  }
+  db = database "Database" "Stores user registration information, hashed authentication credentials, access logs, etc." "Oracle 12c"
+
+  webApp -> singlePageApp "Delivers"
+  singlePageApp -> apiApp "Makes API calls" "JSON/HTTPS"
+  mobileApp -> apiApp "Makes API calls" "JSON/HTTPS"
+  apiApp -> db "Reads from and writes to" "JDBC"
+  singlePageApp -> apiApp.signinController "Makes API calls" "JSON/HTTPS"
+  singlePageApp -> apiApp.resetPassController "Makes API calls" "JSON/HTTPS"
+  singlePageApp -> apiApp.accountsSummary "Makes API calls" "JSON/HTTPS"
+  apiApp.securityComponent -> db "Reads from and writes to" "JDBC"
+  direction horizontal
+  mobileApp above singlePageApp
+  webApp below singlePageApp
+  apiApp below db
+  db right-of mobileApp
+  email below apiApp
+}
+
+mainframe = system "Mainframe Banking System" "Stores all of the core banking information about customers, accounts, transactions, etc." {
+  metadata {
+    C: "3"
+    A: "Um"
+    B: "2"
+  }
+}
+email = system "E-mail System" "The internal Microsoft Exchange e-mail system."
+atm = system "ATM" "Allows customers to withdraw cash."
+
+customer -> internetBanking "Views account balances and makes payments"
+internetBanking -> mainframe "Gets account information from"
+internetBanking -> email "Sends e-mail using"
+email -> customer "Sends e-mails to"
+customer -> supportStaff "Asks questions to" "Telephone"
+supportStaff -> mainframe "Uses"
+customer -> atm "Withdraws cash"
+atm -> mainframe "Uses"
+backoffice -> mainframe "Uses"
+customer -> internetBanking.webApp "Visits" "HTTPS"
+customer -> internetBanking.singlePageApp "Views and interacts"
+customer -> internetBanking.mobileApp "Views and interacts"
+internetBanking.apiApp -> mainframe "Makes API calls" "XML/HTTPS"
+internetBanking.apiApp -> email "Sends e-mail using" "SMTP"
+internetBanking.apiApp.emailComponent -> email "Sends e-mail using" "SMTP"
+internetBanking.apiApp.mainframeFacade -> mainframe "Makes API calls" "XML/HTTPS"
+
+
+mainframe below atm
+email right-of internetBanking
+atm left-of internetBanking
+supportStaff left-of atm
+backoffice below internetBanking
+
+channel = domain "Channel Management" "Customer channels" {
+  systems: internetBanking, atm
+
+  direction horizontal
+  atm left-of internetBanking
+  mainframe below atm
+
+  metadata {
+    owner: "Digital Channels"
+  }
+}
+
+core = domain "Core Banking" "Core bank services" {
+  systems: email
+}
+
+core right-of channel
+mainframe below channel
+`;
+
+test('the Big Bank with two domains: arrows with +1 on the Overview, and the E-mail System as a system around Channel Management', () => {
+  const textOf = (scene, a, b) => [scene.edges.find(e => e.a === a && e.b === b).text].flat(2).join(' ').trim();
+  for (const style of Arc23.STYLES) {
+    const over = compose(BIG_BANK, '', { direction: undefined, style }),
+      at = id => over.nodes.find(n => n.id === id);
+    assert.deepEqual(idsOf(over), ['backoffice', 'channel', 'core', 'customer', 'mainframe', 'supportStaff']);
+    assert.match(textOf(over, 'customer', 'channel'), /^Views account balances and makes payments \+1$/);
+    assert.match(textOf(over, 'channel', 'mainframe'), /^Gets account information from \+1$/);
+    for (const [a, b] of [['channel', 'core'], ['core', 'customer'], ['customer', 'supportStaff'], ['supportStaff', 'mainframe'], ['backoffice', 'mainframe']])
+      assert.doesNotMatch(textOf(over, a, b), /\+\d/, a + b);
+    assert.equal(over.edges.length, 7);
+    assert.ok(at('core').x > at('channel').x && at('mainframe').y > at('channel').y);
+    const inside = compose(BIG_BANK, 'channel', { direction: undefined, style }),
+      email = inside.nodes.find(n => n.id === 'email');
+    assert.deepEqual(idsOf(inside, n => !n.ext), ['atm', 'internetBanking']);
+    assert.deepEqual(idsOf(inside, n => n.ext), ['customer', 'email', 'mainframe']);
+    assert.deepEqual([email.kind, email.title], ['system', 'E-mail System']);
+  }
 });

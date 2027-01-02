@@ -2,6 +2,16 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 110.2
+
+- A **domain** is now an element that opens. On the Overview it shows its name, `[Domain]`, its description and how many parts it has, and the arrows of its systems join in one, with `+1`, `+2`. Opened, it shows its systems in a frame, with their neighbors around. The path at the top gains its step
+- In the code, a domain is written as the other elements, with its systems in a list: `finance = domain "Finance" "Charges the customer" {`, and `systems: payments, cards` inside. Direction, positions and metadata are optional. The line of before, `domain "Finance": payments, cards`, still opens, and passes to the new form the first time you change that domain on the screen
+- **Create domain** puts the selected systems in a new domain, with its name ready to write. To put a system in a domain, use **Move to…** or drop it in the middle of the domain; to take it out, choose **Overview** in **Move to…** or drag it out of the open domain. Deleting a domain deletes only it
+- Only systems go in a domain. What an older drawing had in one and is not a system shows on the Overview, and a notice says its name
+- The dashed outline around the systems of a domain is gone
+- The frame of the Overview says `[Solution]`, and no longer `[Enterprise]`
+- In the properties of an element, each change of the title, the description or the technology is undone on its own, however fast you type
+
 ## 110.1.1
 
 - A double click no longer gets lost on a slow computer. The editor looks at when you clicked, and not at when the page got to it

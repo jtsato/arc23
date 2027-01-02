@@ -1,6 +1,6 @@
 // The change of owner of a box.
 (Arc23 => {
-  const { editor, setKind, moveBox, movesTooDeep, takesBoxes, slotBeside, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose } = Arc23;
+  const { editor, setKind, moveBox, movesTooDeep, takesBoxes, takesDomain, slotBeside, BOX_WIDTH, BOX_HEIGHT, parse, isPerson, compose } = Arc23;
 
   const {
     state,
@@ -12,6 +12,7 @@
     canEdit,
     sourceLines,
     parentId,
+    levelOf,
     SIDES,
     t,
     coreText,
@@ -27,33 +28,43 @@
     dropExtraHints,
     textFor,
     levelArea,
+    inOwnBlock,
   } = editor;
+
+  const isDomain = id => state.model.nodes.get(id)?.kind === 'domain';
 
   // why a box cannot go into another, as the message of the drag says it, or null. '' is the Overview
   const refusedIn = (id, to) =>
     to && isPerson(state.model.nodes.get(id).kind)
       ? 'drop.peopleOutside'
+      : isDomain(to)
+        ? (takesDomain(state.model.nodes.get(id).kind) ? null : 'drop.onlySystems')
       : movesTooDeep(state.model, id, to)
         ? 'drop.componentInside'
         : null;
 
   // whether a box is a place to put this one in, as the menu and the drag see it. What it refuses is in refusedIn
-  const isOwnerFor = (id, n) => editor.canOpen(n) && !(n.id + '.').startsWith(id + '.') && n.id !== parentId(id);
+  const isOwnerFor = (id, n) => editor.canOpen(n) && !isDomain(id) && !(n.id + '.').startsWith(id + '.') && n.id !== levelOf(id);
 
-  // every box that may take this one inside, in any level, also out of the screen and with nothing inside yet
-  const destinationsOf = id => [...state.model.nodes.values()].filter(n => isOwnerFor(id, n) && !refusedIn(id, n.id));
+  // Every box that may take this one inside, in any level, also out of the screen and with nothing inside yet. For a system in
+  // a domain, the Overview too, which is how it leaves with no mouse
+  const destinationsOf = id => [
+    ...(isDomain(levelOf(id)) ? [{ id: '', kind: 'overview', title: t('bar.overview'), description: '', tech: '' }] : []),
+    ...[...state.model.nodes.values()].filter(n => isOwnerFor(id, n) && !refusedIn(id, n.id)),
+  ];
 
-  // whether dropping in the middle of a box with nothing inside is for entering it: a system, or a container, which is
+  // whether dropping in the middle of a box with nothing inside is for entering it: a system or a domain, or a container, which is
   // known by its place and not by its type (decision 5). In a component, and in a loose box of the Overview that is not
   // of the type system, the middle is for the position too
-  const entersEmpty = n => n.kind === 'system' || (!!parentId(n.id) && takesBoxes(n.id));
+  const entersEmpty = n => n.kind === 'system' || n.kind === 'domain' || (!!parentId(n.id) && takesBoxes(n.id));
 
   // Where the inner boxes of the open level are, without this one, for keepOrder
   const innerSpots = id => new Map(state.scene.nodes.filter(x => !x.ext && x.id !== id).map(x => [x.id, [x.x, x.y]]));
 
   // Right after a box left them: the others go back to the order that they had in before, in the same step of undo.
   // keeps: what a text without some position still has to have
-  function keepOrder(before, keeps = () => true) {
+  const keepOrder = (before, keeps) => inOwnBlock(ordered)(before, keeps);
+  function ordered(before, keeps = () => true) {
     const spots = new Map([...before].filter(([i]) => state.scene.nodes.some(n => n.id === i && !n.ext)));
     if (spots.size < 2 || !countSwaps(spots, state.scene.nodes)) return;
     const attempt = attempts(nodes => countSwaps(spots, nodes));
@@ -81,12 +92,11 @@
   // on the screen, or the owner that has it inside
   function changeOwner(id, to, { screen = editor.screenNow?.(), arrived } = {}) {
     if (!canEdit()) return;
-    if (movesTooDeep(state.model, id, to)) return toast('warning', () => t('msg.componentInside'));
+    if (!isDomain(to) && movesTooDeep(state.model, id, to)) return toast('warning', () => t('msg.componentInside'));
     const box = state.model.nodes.get(id),
-      from = parentId(id),
       stayedExternal = box.kind === 'external' && to;
     let moved;
-    const release = parentId(id) === state.level,
+    const release = levelOf(id) === state.level,
       lines = release ? positions().lines : sourceLines(),
       shown = new Map(state.scene.nodes.map(x => [x.id, x.title])),
       levelBefore = state.level,
@@ -132,7 +142,8 @@
             .filter(([i]) => i !== id && !i.startsWith(id + '.') && !state.scene.nodes.some(x => x.id === i))
             .map(([, title]) => `“${title}”`)
         : [];
-    const message = () =>
+    const news = editor.news?.(),
+      message = () =>
       [
         t(to ? 'msg.nowIn' : 'msg.nowInOverview', { box: box.title, level }),
         moved.links && t('msg.movedLinks', { n: moved.links }),
@@ -140,6 +151,7 @@
         stayedExternal && t('msg.stayedExternal'),
         newName !== oldName && t('msg.renamed', { name: newName, old: oldName }),
         moved.hints && t('msg.hintsRemoved', { n: moved.hints }),
+        news?.(),
       ]
         .filter(Boolean)
         .join(' ');
@@ -151,7 +163,7 @@
     if (inside && !follows) mark(to);
     const step = editor.keepScreens?.(screen, { before: id, after: inside && !follows ? to : moved.id });
     if (follows)
-      editor.goTo(parentId(moved.id), true, {
+      editor.goTo(levelOf(moved.id), true, {
         arrived: () => {
           mark(moved.id);
           step.after = editor.screenNow(editor.levelView());

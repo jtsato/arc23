@@ -75,8 +75,10 @@
 
   // "head", "field" and "action" write what every selection has (panel.js)
   function boxFields({ head, field, action }, metadata) {
-    const n = state.model.nodes.get(state.selection.id);
-    return `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}<label>${t('panel.description')}<textarea id="box-description" rows="1" placeholder="${escapeXml(t('panel.descriptionHint'))}" maxlength="140" autocomplete="off" enterkeyhint="done">${escapeXml(n.description)}</textarea></label>${field('box-technology', t('panel.technology'), n.ownTech, PRODUCTS[n.kind] ? t('panel.included', { name: PRODUCTS[n.kind].name }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>${(() => {
+    const n = state.model.nodes.get(state.selection.id),
+      isDomain = n.kind === 'domain',
+      noLink = `aria-disabled="true" title="${t('msg.noDomainLink')}"`;
+    return `${head(t('panel.box'), 'what only-read')}${field('box-title', t('panel.title'), n.title)}<label>${t('panel.description')}<textarea id="box-description" rows="1" placeholder="${escapeXml(t('panel.descriptionHint'))}" maxlength="140" autocomplete="off" enterkeyhint="done">${escapeXml(n.description)}</textarea></label>${isDomain ? '' : `${field('box-technology', t('panel.technology'), n.ownTech, PRODUCTS[n.kind] ? t('panel.included', { name: PRODUCTS[n.kind].name }) : t('panel.technologyHint'))}<label>${t('panel.type')}<select id="box-kind">${kindOptions(n.kind)}</select></label>`}${(() => {
         const x = state.scene.nodes.find(q => q.id === n.id),
           list = x ? referencesFor(x) : [],
           hint = hintOf(n.id);
@@ -96,18 +98,25 @@ ${(() => {
         .join('')}</select></label>`
     : '';
 })()}
-<div class="buttons">${action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${metadata}`;
+<div class="buttons">${isDomain ? action('connect', 'panel.connect').replace('<button', `<button ${noLink}`) : action('connect', 'panel.connect')}${action('delete', 'panel.delete', 'outline danger')}${n.kids ? action('open', 'panel.open', 'primary wide') : n.id !== state.level && editor.canOpen(n) ? `<button type="button" class="outline wide" data-action="open" title="${t('panel.detailsTitle')}">${t('panel.details')}</button>` : ''}</div>${metadata}`;
   }
 
   // something was typed in a field: "v" gives the text of one
   function typedBox(e, v) {
     const n = state.model.nodes.get(state.selection.id);
-    writeBox(n, $('box-kind').value, v('box-title') || kindName(n.kind), v('box-description'), v('box-technology'));
+    writeBox(n, $('box-kind')?.value ?? n.kind, v('box-title') || (n.kind === 'domain' ? t('domain.new') : kindName(n.kind)), v('box-description'), $('box-technology') ? v('box-technology') : '');
     if (e.target.id === 'box-kind') editor.renderPanel();
   }
 
-  // Gives true when the box got another name
+  // Gives true when the box got another name. What was typed in a field is one step to undo, and what comes next is another one,
+  // however fast it comes
   function changedBox(e) {
+    const named = applyChange(e);
+    if (['box-title', 'box-description', 'box-technology'].includes(e.target.id)) state.undoTime = -1e9;
+    return named;
+  }
+
+  function applyChange(e) {
     if (e.target.id === 'box-inside') {
       const q = state.scene.wholeOnly.find(q => q.id === state.selection.id);
       if (q && e.target.value) refineLink(q.id, e.target.value, q.rels);
@@ -141,6 +150,8 @@ ${(() => {
       state.newBox = (p ? p + '.' : '') + id;
       moveDrafts(from, state.newBox);
       state.selection = { type: 'box', id: state.newBox };
+      // in the step of its title, however long it took
+      state.undoTime = Infinity;
       writeLines(lines, true);
       moveMetadataTo(state.newBox);
       return true;
@@ -149,6 +160,7 @@ ${(() => {
 
   // starts a connection at a box: the next one chosen is its other end
   const connectFrom = id => {
+    if (state.model.nodes.get(id).kind === 'domain') return toast('warning', () => t('msg.noDomainLink'));
     clearSelection();
     editor.setMode('connect');
     state.linkFrom = id;

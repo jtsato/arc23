@@ -36,8 +36,6 @@
     // that starts with _
     if (view.empty) view.nodes.unshift({ id: level + '._', ext: 0, kind: 'service', title: '', description: '', tech: '', kids: 0 });
     const owner = frameOwner(model, level);
-    // domains are only for the level where their boxes are
-    if (!level && model.domains.length) view.domains = model.domains;
     // an open component is a box alone, with its title in it
     view.title = view.alone ? '' : (owner?.title ?? '');
     // how wide the title of the frame is, so that the arrows and it stay apart
@@ -147,7 +145,6 @@
       );
     return [
       `${level && !scene.nodes.some(n => n.id === level) ? titleOf(level) + ' contains' : 'Shows'}: ${inner.join(', ') || 'nothing yet'}.`,
-      ...(scene.domains ?? []).map(d => `Domain ${d.name}: ${d.ids.map(titleOf).join(', ')}.`),
       ...new Set(sentences),
     ].join(' ');
   }

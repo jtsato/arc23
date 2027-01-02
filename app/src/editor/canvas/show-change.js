@@ -5,17 +5,13 @@
 
   const around = areas => [0, 1, 2, 3].map(i => Math[i < 2 ? 'min' : 'max'](...areas.map(a => a[i])));
 
-  // The place of a change in a scene: the whole of it, and the part that is enough to see it. Of an arrow, its text; of a
-  // domain, its name; of the open box, the title of its frame. undefined for what has no place of its own
-  const placeOf = ({ box, arrow, domain }, scene) => {
+  // The place of a change in a scene: the whole of it, and the part that is enough to see it. Of an arrow, its text; of
+  // the open box, the title of its frame. undefined for what has no place of its own
+  const placeOf = ({ box, arrow }, scene) => {
     if (box) {
       const n = scene.nodes.find(n => n.id === box),
         area = n ? boxArea(n) : box === scene.level ? scene.titleBox : undefined;
       return area && [area, area];
-    }
-    if (domain !== undefined) {
-      const d = scene.domains?.find(d => d.name === domain);
-      return d && [around([d.rect, d.box]), d.box];
     }
     // the same pair, the same connection shown and as many of them: the models may have been read apart
     const shownIn = ({ a, b, rels: [r, ...others] }) => [a, b, others.length, r.a, r.b, r.dash, r.label, r.tech].join('\n'),

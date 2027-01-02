@@ -33,6 +33,10 @@
     ai: { role: 'support', icon: 'chip', shape: 'box' },
   };
 
+  // A domain groups systems of the Overview. It is not in the lists above, as it is written in another way and nobody chooses it
+  // for a box: dsl/domains
+  const DOMAIN = { role: 'support', icon: 'layers', shape: 'box' };
+
   // the other accepted names
   const KIND_ALIASES = { db: 'database' };
 
@@ -47,9 +51,11 @@
 
   // the drawing of each type
   const ICONS = Object.fromEntries(Object.entries(KINDS).map(([kind, { icon }]) => [kind, DRAWINGS[icon]]));
+  // the one of a domain is there for who draws it, and not in the list of the types
+  Object.defineProperty(ICONS, 'domain', { value: DRAWINGS[DOMAIN.icon] });
 
   // someone, from outside the company or from inside it
-  const isPerson = kind => KINDS[kind].role === 'people';
+  const isPerson = kind => KINDS[kind]?.role === 'people';
 
-  Object.assign(Arc23, { isPerson, KINDS, PRODUCTS, KIND_ALIASES, ICONS });
+  Object.assign(Arc23, { isPerson, KINDS, DOMAIN, PRODUCTS, KIND_ALIASES, ICONS });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

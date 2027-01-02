@@ -95,6 +95,7 @@ function load(file) {
     throw { message: `${file}:${e.line}: ${e.m}`, known: true };
   }
   if (!model.nodes.size) throw { message: `${file}: no elements defined`, known: true };
+  for (const { line, m } of model.notices) console.error(`Warning: ${file}:${line}: ${m}`);
   return model;
 }
 
@@ -128,7 +129,8 @@ function draw({ file, output }) {
 // "format" only changes when a change breaks who reads the file: new fields do not change it.
 const filled = fields => Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== '' && v !== undefined));
 function toJson(model) {
-  const boxes = [...model.nodes.values()].map(n =>
+  const isDomain = n => n.kind === 'domain',
+    boxes = [...model.nodes.values()].filter(n => !isDomain(n)).map(n =>
       filled({
         id: n.id,
         parent: n.id.includes('.') ? n.id.slice(0, n.id.lastIndexOf('.')) : undefined,
@@ -140,7 +142,7 @@ function toJson(model) {
       }),
     ),
     links = model.rels.map(r => filled({ from: r.a, to: r.b, label: r.label, protocol: r.tech, async: r.dash })),
-    domains = model.domains.length ? model.domains.map(d => ({ name: d.name, boxes: d.ids })) : undefined;
+    domains = model.domains.length ? model.domains.map(d => filled({ id: d.id, name: d.title, description: d.description, boxes: d.ids, metadata: d.metadata })) : undefined;
   const whole = filled({ format: 2, title: model.title, boxes, links, domains });
   return JSON.stringify(whole, null, 2) + '\n';
 }

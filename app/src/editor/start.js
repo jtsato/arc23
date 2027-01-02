@@ -88,8 +88,6 @@
   const hot = window.claude?.hot;
 
   hot?.snapshot?.(() => {
-    // no domain goes along half made
-    editor.endDomainField();
     return {
       t: source.value,
       s: editor.storedText(),

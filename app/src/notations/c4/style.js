@@ -9,6 +9,7 @@
     C4_EXTERNAL_COLORS,
     C4_PERSON_COLORS,
     C4_SYSTEM_COLORS,
+    KIND_COLORS,
     themeColors,
     isPerson,
     frameOwner,
@@ -41,20 +42,6 @@
   // the letters of that title, and the height of a line of it. The bold of DejaVu Sans is the widest one
   const FRAME_TITLE = { size: 18, line: 24, stretch: BOLD_STRETCH };
 
-  // The outline of a domain: as the frame of the company, and smaller. first is from its bottom to the last line of its name,
-  // and under what goes below that line
-  const DOMAIN = {
-    margins: [22, 24, 22, 62],
-    side: 'bottom',
-    align: 'left',
-    size: 15,
-    line: 20,
-    stretch: BOLD_STRETCH,
-    first: 31,
-    under: 17,
-    underWidth: 62,
-  };
-
   // The font of C4 is the one of the computer. The one of Linux, DejaVu Sans, is about 1.125 times as wide as emWidth
   // counts at most: with C4_STRETCH, the background reaches what the outline of the letters does not cover
   const C4_WIDEST = 1.125,
@@ -86,13 +73,13 @@
 
   // What the wider part of the background of a text never hides: the heads of the arrows and the border of the frame,
   // each as [left, top, right, bottom]
-  function inSight({ edges, frame, domains = [] }) {
+  function inSight({ edges, frame }) {
     const heads = edges.map(e => {
       const x = headOf(e.pts).map(p => p[0]),
         y = headOf(e.pts).map(p => p[1]);
       return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
     });
-    const sides = [...(frame ? [frame] : []), ...domains.map(d => d.rect)].flatMap(([l, t, r, b]) => [
+    const sides = (frame ? [frame] : []).flatMap(([l, t, r, b]) => [
       [l - 1, t - 1, l + 1, b + 1],
       [r - 1, t - 1, r + 1, b + 1],
       [l - 1, t - 1, r + 1, t + 1],
@@ -101,20 +88,23 @@
     return [...heads, ...sides];
   }
 
-  // color by owner: people in green, the detailed system in blue, each other system with its own
+  // color by owner: people in green, the detailed system in blue, each other system with its own. A
+  // domain is gray, and takes no color from the others: its systems have the same as without it
   function ownerColors(model, i = 2) {
     const m = new Map(),
       t = [...model.nodes.values()].filter(n => !n.id.includes('.')),
-      detailed = t.find(n => n.kids);
+      detailed = t.find(n => n.kids && n.kind !== 'domain');
     let k = 0;
     for (const n of t)
       m.set(
         n.id,
         (isPerson(n.kind)
           ? C4_PERSON_COLORS
-          : n === detailed
-            ? C4_SYSTEM_COLORS
-            : C4_EXTERNAL_COLORS[k++ % C4_EXTERNAL_COLORS.length])[i],
+          : n.kind === 'domain'
+            ? KIND_COLORS.domain
+            : n === detailed
+              ? C4_SYSTEM_COLORS
+              : C4_EXTERNAL_COLORS[k++ % C4_EXTERNAL_COLORS.length])[i],
       );
     return id => m.get(id.split('.')[0]);
   }
@@ -268,19 +258,16 @@
       keep = inSight(scene);
     if (frame) {
       const n = frameOwner(model, level),
-        c = colorOf(level).frame;
+        c = colorOf(level).frame,
+        isDashed = scene.style.frame.isDashed?.(n);
       o.push(
-        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="14" fill="none" stroke="${c}" stroke-width="2"/>`,
+        `<rect x="${frame[0]}" y="${frame[1]}" width="${frame[2] - frame[0]}" height="${frame[3] - frame[1]}" rx="14" fill="none" stroke="${c}" stroke-width="2"${isDashed ? ' stroke-dasharray="12 7"' : ''}/>`,
       );
       if (scene.titleAt !== null)
         o.push(
           `<text x="${scene.titleAt}" y="${scene.titleBase - 30 - ((scene.titleLines?.length ?? 1) - 1) * FRAME_TITLE.line}" font-size="${FRAME_TITLE.size}" font-weight="700" fill="${c}">${titleSpans(scene, n.title, FRAME_TITLE.line)}</text><text x="${scene.titleAt}" y="${scene.titleBase - 13}" font-size="12" fill="${c}">[${c4Type(model, n)}${n.tech ? ': ' + escapeXml(n.tech) : ''}]</text>`,
         );
     }
-    for (const { name, lines, rect: [l, t, r, b], at, base } of scene.domains ?? [])
-      o.push(
-        `<g class="domain" data-domain="${escapeXml(name)}"><rect x="${l}" y="${t}" width="${r - l}" height="${b - t}" rx="12" fill="none" stroke="${lineColor}" stroke-width="1.4" stroke-dasharray="6 5"/><text x="${at}" y="${base}" font-size="${DOMAIN.size}" font-weight="700" fill="${lineColor}">${titleSpans({ titleLines: lines.length > 1 && lines, titleAt: at }, name, DOMAIN.line)}</text><text x="${at}" y="${b - 14}" font-size="11.5" fill="${lineColor}">[Domain]</text></g>`,
-      );
     for (const [i, e] of scene.edges.entries()) {
       const p = e.pts,
         k = e.text.length,
@@ -311,7 +298,8 @@
     return o.join('');
   }
 
-  // the colors, by owner. The names are the titles of the systems, and one word for the people
+  // the colors, by owner. The names are the titles of the systems, and one word for the people and one for
+  // the domains
   function c4Items(scene, model, tone) {
     const c = ownerColors(model, tone),
       owner = n => model.nodes.get(n.id.split('.')[0]),
@@ -319,10 +307,11 @@
     // the frame of a level with nothing inside has the color of its system too
     for (const n of [...(scene.vacant ? [scene.vacant] : []), ...boxesOf(scene)]) {
       const t = owner(n);
-      m.set(isPerson(t.kind) ? 'People' : t.title, c(n.id));
+      m.set(isPerson(t.kind) ? 'People' : t.kind === 'domain' ? 'Domain' : t.title, c(n.id));
     }
-    const people = scene.nodes.some(n => isPerson(owner(n).kind));
-    return [...m].map(([name, color]) => ({ name, color, ...(name === 'People' && people && { key: 'legend.people' }) }));
+    const people = scene.nodes.some(n => isPerson(owner(n).kind)),
+      domains = scene.nodes.some(n => n.kind === 'domain');
+    return [...m].map(([name, color]) => ({ name, color, ...(name === 'People' && people && { key: 'legend.people' }), ...(name === 'Domain' && domains && { key: 'legend.domain' }) }));
   }
 
   // a color of the legend: its square and, beside it, its name
@@ -349,7 +338,7 @@
       },
       name = (a, b, text) => ({ type: 'text', x: a, y: b + 20, size: 13, color: theme.label, text });
     const onlySystems = boxesOf(scene).every(
-      n => shapeOf(n.kind) !== 'box' || ['Software System', 'External System'].includes(c4Type(model, n)),
+      n => shapeOf(n.kind) !== 'box' || ['Software System', 'External System', 'Domain'].includes(c4Type(model, n)),
     );
     for (const [t0, k] of ns) {
       const t = k === 'box' ? (onlySystems ? 'Software system' : 'System or service') : t0;
@@ -401,7 +390,6 @@
           Math.max(n.title.length * 10, (c4Type(model, n).length + (n.tech ? n.tech.length + 4 : 2)) * 6.4),
       },
     },
-    domain: DOMAIN,
     arrows: {
       straight: true,
       // 'c4-arrows-v1' is in the browsers of who uses the tool: it never changes

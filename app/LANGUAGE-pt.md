@@ -105,15 +105,17 @@ store -> bank "Charges through the"
 
 ## Domínios
 
-<!-- translated-from: domains c30b1f48d799 -->
+<!-- translated-from: domains 3c6eb69df4cb -->
 
-Na Visão geral, `domain "Name": element, element` desenha um contorno com nome em volta de elementos do mesmo assunto. É opcional, e não é um nível: ninguém entra nele, e os nomes dos elementos continuam os mesmos.
+Um domínio é uma parte da empresa, como Finanças ou Logística. Na Visão geral ele é um elemento só, e os sistemas dele aparecem quando ele abre: o caminho dos níveis é a Visão geral, o domínio, o sistema. É opcional, e um sistema sem domínio fica solto na Visão geral.
 
-- A linha fica no topo, fora de qualquer `{ }`. Depois dos dois-pontos vêm os nomes dos elementos, separados por vírgulas, e não os títulos deles.
-- Um elemento fica em um domínio só, e cada domínio é uma linha. Um `person`, um `staff` e um `external` ficam fora.
-- Os contornos nunca passam uns sobre os outros, nem em volta de um elemento que não é deles. Quando uma dica de posição pede isso, vale o contorno, e o elemento vai para o lugar mais próximo.
-- Na tela, selecione um ou mais sistemas e escolha **Criar domínio** no menu do botão direito: a linha se escreve sozinha. Dois cliques no nome do contorno trocam o nome, e `Delete`, com o contorno selecionado por um clique no nome ou na linha, tira o domínio e deixa os elementos.
-- Arrastar um elemento para dentro de um contorno o põe naquele domínio, e arrastá-lo para fora o tira de lá: a linha acompanha sozinha. Um domínio que fica sem elementos perde a linha.
+- `name = domain "Title" "Description" {`, fora de qualquer outro `{ }`, e dentro dele uma linha `systems: name, name`, com os nomes de sistemas declarados fora. A descrição é opcional. Os nomes dos sistemas continuam os mesmos, e as conexões deles também.
+- Só um `system` entra em um domínio, e em um domínio só. Todos os outros tipos ficam fora.
+- Uma conexão vai de um sistema a outro, nunca a um domínio. Na Visão geral, as setas entre um domínio e outro elemento, no mesmo sentido, são uma só, com `+1`, `+2` e assim por diante para as outras entre sistemas.
+- Dentro do `{ }` também vão uma `direction`, dicas de posição entre os sistemas dele e `metadata`. Fora dele, uma dica de posição pode citar o domínio como qualquer outro elemento: `core right-of finance`.
+- Uma dica de posição entre dois sistemas do mesmo domínio conta dentro dele, mesmo escrita fora. Uma entre sistemas de domínios diferentes fica no texto e não conta em lugar nenhum: uma mensagem avisa.
+- Na tela, selecione um ou mais sistemas e escolha **Criar domínio** no menu do botão direito. **Mover para** põe um sistema em outro domínio, e arrastá-lo até o meio do domínio também. Para tirar, escolha **Visão geral** ali, ou arraste o sistema para fora do domínio aberto. `Delete` tira o domínio e deixa os sistemas dele. Um domínio que fica sem sistemas perde as linhas, a não ser que tenha descrição ou metadata.
+- A forma das versões anteriores, `domain "Name": element, element` em uma linha, ainda funciona. Ela passa para a forma de cima na primeira vez em que o domínio muda na tela. Um elemento dela que não é um sistema fica na Visão geral, e uma mensagem diz o nome dele.
 
 ```arc
 title "Bookshop"
@@ -131,8 +133,12 @@ payments -> cards "Charges the"
 store -> stock "Reserves books in the"
 stock -> delivery "Sends books with"
 
-domain "Finance": payments, cards
-domain "Logistics": stock, delivery
+finance = domain "Finance" "Charges the customer" {
+  systems: payments, cards
+}
+logistics = domain "Logistics" {
+  systems: stock, delivery
+}
 ```
 
 ## Posições
@@ -212,7 +218,7 @@ site = web "Store" "https://example.com"   // made-up address
 
 ## Palavras
 
-<!-- translated-from: words 36250f6ab86f -->
+<!-- translated-from: words 4c57c60b1402 -->
 
 <!-- list:words -->
 
@@ -234,7 +240,8 @@ site = web "Store" "https://example.com"   // made-up address
 | `horizontal` | `direction horizontal` | Os elementos seguem da esquerda para a direita |
 | `vertical` | `direction vertical` | Os elementos seguem de cima para baixo |
 | `metadata` | `metadata {` | Informações livres de um elemento; não mudam o desenho |
-| `domain` | `domain "Payments": bank, cards` | Um contorno em volta de elementos do mesmo assunto, na Visão geral |
+| `domain` | `payments = domain "Payments" {` | Uma parte da empresa, na Visão geral: um elemento que abre e tem sistemas dentro |
+| `systems` | `systems: bank, cards` | Os sistemas de um domínio, pelos nomes, em uma linha própria |
 | `//` | `// a note` | Um comentário, até o fim da linha |
 
 <!-- /list -->
@@ -411,7 +418,7 @@ O nome na tela é o que aparece nos menus do editor. O papel dá a cor no estilo
 
 ## Mensagens de erro
 
-<!-- translated-from: error-messages bd33ec5bc187 -->
+<!-- translated-from: error-messages 23384f1a2313 -->
 
 Um erro mostra o número da linha, e o editor mantém o último desenho válido. O editor mostra as mensagens no idioma escolhido, como nas tabelas abaixo; a linha de comando as escreve em inglês. Nelas, uma palavra entre `<` e `>` está no lugar de algo do seu modelo.
 
@@ -443,12 +450,17 @@ Um erro mostra o número da linha, e o editor mantém o último desenho válido.
 | `"<nome>" já tem uma dica de posição na linha <linha>. Fique com uma só, com os elementos separados por vírgula` | Cada elemento recebe uma linha de posição em cada nível. Para o mesmo lado, uma só linha aceita vários elementos. |
 | `"<nome>" já tem uma dica de posição na linha <linha>, com outro lado. Fique com apenas uma das duas` | Cada elemento recebe uma linha de posição em cada nível, com um único lado. |
 | `as dicas de posição das linhas <linhas> se contradizem. Mude ou remova uma delas` | As dicas de posição pedem lugares que não podem valer todos ao mesmo tempo. |
-| `escreva um domínio como domain "Nome": elemento, elemento, com o nome entre aspas e, depois do ":", os nomes dos elementos` | Um domínio recebe um nome entre aspas, dois-pontos e pelo menos um elemento. A palavra só é um domínio com as aspas: um elemento ainda pode se chamar domain. |
-| `um domínio fica no nível de cima: escreva a linha dele fora do { } de qualquer elemento` | Um domínio é um contorno da Visão geral, e não do que está dentro de um sistema. |
-| `"<nome>" está dentro de outro elemento, e um domínio só recebe elementos da Visão geral` | Escreva o nome do sistema que o tem dentro, e não o do elemento. |
-| `"<nome>" é uma pessoa ou um sistema externo, e eles ficam fora dos domínios. Tire-o desta linha` | Um domínio é uma parte da empresa: os sistemas dela e o que eles compartilham. |
-| `"<nome>" já está no domínio "<domínio>", na linha <linha>. Deixe-o em apenas um` | Um elemento fica em um domínio só. |
-| `o domínio "<nome>" já está na linha <linha>. Escreva-o uma vez, com todos os elementos` | Cada domínio é uma linha, com todos os elementos dele. |
+| `escreva um domínio como nome = domain "Título" "Descrição" {, depois systems: e os nomes dos sistemas, e } sozinho na linha` | Um domínio é declarado como um elemento, com os sistemas dele em um bloco. A forma de antes, domain "Nome": elemento, elemento, também funciona. |
+| `um domínio fica no nível de cima: escreva-o fora do { } de qualquer elemento` | Um domínio é uma parte da empresa, na Visão geral, e não de um sistema. |
+| `"<nome>" está dentro de outro elemento, e um domínio só recebe sistemas da Visão geral` | Escreva o nome do sistema que o tem dentro, e não o do elemento. |
+| `"<nome>" não é um sistema, e um domínio só tem sistemas. Tire-o desta linha` | Todo o resto fica na Visão geral, fora dos domínios. |
+| `"<nome>" já está no domínio "<domínio>", na linha <linha>. Deixe-o em apenas um` | Um sistema fica em um domínio só. |
+| `o domínio "<nome>" já está na linha <linha>. Escreva-o uma vez, com todos os sistemas` | Na forma de uma linha, é o nome que separa um domínio do outro. |
+| `um domínio só tem systems:, direction, dicas de posição e metadata dentro. Declare os elementos e escreva as conexões fora do { } dele` | Um domínio só cita os sistemas dele. Eles são declarados fora, com o que têm dentro. |
+| `este domínio já tem os sistemas na linha <linha>. Deixe todos naquela linha` | A lista é uma linha, com vírgulas entre os nomes. |
+| `um domínio recebe só um título e uma descrição. Tire o terceiro texto` | Um domínio não é feito de uma tecnologia: os sistemas dele são. |
+| `"<nome>" é um domínio, e uma conexão vai de um sistema a outro. Escreva o nome de um sistema, como <sistema>` | O desenho junta sozinho, no domínio, as setas dos sistemas. |
+| `"<nome>" é um domínio, e uma conexão vai de um sistema a outro. Escreva o nome de um sistema` | O domínio ainda não tem sistemas. Declare um e ponha o nome dele na lista. |
 | `metadata fica dentro de um elemento: escreva entre o { } de um elemento` | Os metadados pertencem a um elemento. |
 | `escreva metadata { em minúsculas e sozinho na linha, depois uma chave: "valor" por linha, e o } em uma linha própria` | A palavra metadata e o { dela ficam sozinhos na linha, em minúsculas. |
 | `este elemento já tem um bloco metadata, na linha <linha>. Deixe todas as chaves nele` | Um elemento tem um único bloco metadata. |
@@ -463,7 +475,7 @@ Um erro mostra o número da linha, e o editor mantém o último desenho válido.
 
 ### Mensagens ao mover e colar
 
-<!-- translated-from: messages-when-moving-and-pasting b5f3c5f66b68 -->
+<!-- translated-from: messages-when-moving-and-pasting 3858de066461 -->
 
 O editor também escreve no texto o que você faz no desenho, e pode se recusar a fazê-lo.
 
@@ -477,6 +489,7 @@ O editor também escreve no texto o que você faz no desenho, e pode se recusar 
 | `não foi possível mover este elemento sem mudar as conexões dele. Mova-o no código` | Os nomes nas conexões passariam a apontar para outro lugar. Escreva os caminhos e mova as linhas à mão. |
 | `não foi possível mover este elemento: "<elemento>" está escondido por "<outro>". Renomeie um desses elementos e tente novamente` | Um elemento esconderia outro de que uma conexão ou dica de posição precisa. Renomeie um dos elementos citados e tente de novo. |
 | `não há elementos para colar` | Copie um elemento antes de colar. |
+| `só sistemas entram em um domínio` | Aparece ao mover um elemento na tela. Ponha-o dentro de um sistema ou deixe-o na Visão geral. |
 | `não foi possível colar estes elementos aqui` | A cópia não seria um modelo válido neste nível. Cole em outro nível. |
 
 <!-- /list -->

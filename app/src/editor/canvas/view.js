@@ -196,7 +196,6 @@
       drawing.innerHTML =
         paint(state.scene, state.model, state.level, { open: n => t('drawing.open', { n }) }) + '<g id="overlay" pointer-events="none"></g>';
       editor.markLevelBox();
-      editor.markDomains();
       nameBoxes();
     });
     updateCanvasClass();

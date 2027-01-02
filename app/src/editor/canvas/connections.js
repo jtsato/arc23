@@ -79,9 +79,13 @@
     toast('done', () => t(incomplete ? 'msg.nowConnectedIncomplete' : 'msg.nowConnected', { from: title, to: n.title }));
   }
 
+  // a connection is between systems, and a domain is only where they are
+  const isDomain = id => state.model.nodes.get(id)?.kind === 'domain';
+
   // moves one end of the chosen arrow; the sentence, the protocol and the other end stay
   // why the end cannot go there, with the type of the message, or null
   const endProblem = (end, id) => {
+    if (isDomain(id)) return { type: 'warning', text: () => t('msg.noDomainLink') };
     const arrow = arrowInPanel(),
       box = sceneBox(id);
     if (!arrow || !box) return null;
@@ -139,6 +143,11 @@
   };
 
   function connect(from, to) {
+    if ([from, to].some(isDomain)) {
+      state.linkFrom = null;
+      editor.drawOverlay();
+      return toast('warning', () => t('msg.noDomainLink'));
+    }
     state.linkFrom = null;
     editor.setMode('select');
     if (from === to || !canEdit()) return;

@@ -127,7 +127,6 @@
       html += outline(state.found, n => ring(n, 'mark-found', 9, '#e8590c', 2.5) + ring(n, 'mark-found', 17, '#e8590c', 2.5));
     const ringed = ringedBox && sceneBox(ringedBox);
     if (ringed) html += `<rect class="focus-ring" ${around(ringed, 15)} rx="${ringed.r ? ringed.r + 15 : 20}"/>`;
-    html += editor.domainMarks();
     const arrow = selectedArrow();
     if (arrow)
       html +=
@@ -507,8 +506,8 @@
 
   // after a new drawing, the focus of the keyboard goes to its box
   const giveFocus = (old, from, moved) => {
-    const holds = id => n => n.id === id || id.startsWith(n.id + '.'),
-      up = moved && (!state.level || from.startsWith(state.level + '.')),
+    const holds = id => n => editor.holds(n.id, id),
+      up = moved && from !== state.level && (!state.level || editor.holds(state.level, from)),
       same = up
         ? state.scene.nodes.find(holds(from))
         : !moved && (old === state.scene.self?.id ? state.scene.self : state.scene.nodes.find(holds(old))),

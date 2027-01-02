@@ -207,50 +207,6 @@
 #canvas {
   container-type: inline-size;
 }
-/* the outline of a domain and its name answer to the pointer; the room inside is of the background. The line is thin, so a
-   wider one over it, which does not show, takes the click (domains.js) */
-.domain-line {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 12px;
-  vector-effect: non-scaling-stroke;
-}
-.domain-name {
-  fill: transparent;
-}
-.select .domain {
-  cursor: pointer;
-}
-.domain:focus {
-  outline: none;
-}
-/* the field of the name, in the place of the name */
-#domain-field {
-  position: absolute;
-  z-index: 6;
-}
-#domain-name {
-  display: block;
-  min-height: 38px;
-  padding: 0 8px;
-  border: 2px solid var(--ac);
-  font-family: inherit;
-}
-#domain-name:focus-visible {
-  outline: none;
-}
-#domain-name[aria-invalid="true"] {
-  border-color: var(--bad);
-}
-#domain-problem {
-  margin: 4px 0 0;
-  padding: 6px 8px;
-  border: 1px solid var(--bad);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--bad);
-  font-size: 14px;
-}
 #controls {
   right: var(--edge);
   bottom: var(--edge);

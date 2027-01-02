@@ -3,6 +3,11 @@
   const { editor, buildView, isPerson, BOX_WIDTH, BOX_HEIGHT } = Arc23;
   const { state, drawing, setView, animateTo, stopAnimation, movesTransitions, build } = editor;
 
+  // the level that shows a box inside it, and whether a box is another one or has it inside at any depth. A domain has its
+  // systems inside too, though their names in the code do not say it
+  const levelOf = id => Arc23.levelOf(state.model, id),
+    holds = (outer, id) => Arc23.holds(state.model, outer, id);
+
   const levelHash = l => (l ? 'n-' + l.replace(/\./g, '-') : '');
 
   // a box can be open with nothing inside yet; people and external systems, only if the text puts something in them
@@ -139,8 +144,6 @@
   //   with 0, it is there before it returns, or the whole level would show for a moment
   function goTo(target, push = true, { arrived, move } = {}) {
     if (state.arrive && target === state.goingTo) return;
-    // the name of a domain is accepted or given up in its own level, before the way starts
-    if (target !== state.level) editor.endDomainField();
     stopAnimation();
     editor.settleDrawing();
     if (target === state.level || (target && !canOpen(state.model.nodes.get(target)))) {
@@ -156,10 +159,10 @@
     editor.clearSelection();
     const from = state.level,
       // entering: the box on screen that is the target, or that holds it
-      box = state.scene.nodes.find(n => n.id === target || target.startsWith(n.id + '.')),
-      holds = n => n.id === from || from.startsWith(n.id + '.'),
+      box = state.scene.nodes.find(n => holds(n.id, target)),
+      hasFrom = n => holds(n.id, from),
       // leaving: the level we go to shows a box with the one we are in
-      out = !box && buildView(state.model, target).nodes.some(holds),
+      out = !box && buildView(state.model, target).nodes.some(hasFrom),
       change = () => {
         shown.set(from, scale(state.scene.bounds));
         state.level = target;
@@ -193,7 +196,7 @@
         Math.log(scale([0, 0, BOX_WIDTH, BOX_HEIGHT]) / (shown.get(target) || scale(t))),
         () => {
           change();
-          const c = state.scene.nodes.find(holds);
+          const c = state.scene.nodes.find(hasFrom);
           const whole = editor.levelView();
           return [c ? [c.x, c.y, BOX_WIDTH, BOX_HEIGHT] : whole, whole];
         },
@@ -243,9 +246,10 @@
 
   addEventListener('popstate', followAddress);
 
-  const goUp = () => goTo(state.level.includes('.') ? state.level.slice(0, state.level.lastIndexOf('.')) : '');
+  const goUp = () => goTo(levelOf(state.level));
 
+  // the block that has a box in the text
   const parentId = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '');
 
-  Object.assign(editor, { levelCurves, levelHash, canOpen, goTo, levelFromHash, goUp, parentId, restartVisits, writeAddress, canGoBack, canGoForward });
+  Object.assign(editor, { levelCurves, levelHash, canOpen, goTo, levelFromHash, goUp, parentId, levelOf, holds, restartVisits, writeAddress, canGoBack, canGoForward });
 })(globalThis.Arc23);

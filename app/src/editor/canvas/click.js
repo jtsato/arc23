@@ -107,6 +107,7 @@
     focusBox();
     toggleTypes(false);
     if (state.mode === 'connect') {
+      if (state.model.nodes.get(hit.box)?.kind === 'domain') return toast('warning', () => t('msg.noDomainLink'));
       if (!hit.box) {
         state.linkFrom = null;
         drawOverlay();
@@ -159,13 +160,6 @@
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();
       select({ type: 'arrow', line: state.scene.edges[hit.arrow].rels[0].line });
-    } else if (hit.domain !== undefined && state.mode === 'select') {
-      if (state.errorLine) return canEdit();
-      const key = 'domain ' + hit.domain,
-        twice = hit.named && state.lastTap[1] === key && twiceInTime(now);
-      state.lastTap = twice ? [0, ''] : [now, key, hit.start, '', null, null, presses, state.level];
-      if (twice) editor.renameDomain(hit.domain);
-      else editor.selectDomain(hit.domain);
     } else clearSelection();
   };
 

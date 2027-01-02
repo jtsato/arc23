@@ -3,11 +3,11 @@
   // a quoted text or a comment, kept as written
   const KEPT = /("[^"]*"|\/\/.*$)/;
 
-  // the spaces of the line of a domain: domain "Payments": bank, cards
+  // the spaces of the line with the systems of a domain, as it is now and as it was: domain "Payments": bank, cards
   const tidyDomain = line =>
     line.replace(
-      /^domain\s*("[^"]*")\s*:\s*([\w.]+(?:\s*,\s*[\w.]+)*)/i,
-      (_, name, list) => `domain ${name}: ${list.split(/\s*,\s*/).join(', ')}`,
+      /^(?:systems|domain\s*("[^"]*"))\s*:\s*([\w.]+(?:\s*,\s*[\w.]+)*)/i,
+      (_, name, list) => `${name ? 'domain ' + name : 'systems'}: ${list.split(/\s*,\s*/).join(', ')}`,
     );
 
   const tidy = line =>

@@ -285,11 +285,11 @@
     editor.showCloud?.();
     editor.fitToolbar();
     updateUndoButtons();
-    toast(type, message);
+    const news = editor.news();
+    toast(news ? 'warning' : type, news ? () => message() + ' ' + news() : message);
   }
 
   function openRecent(id) {
-    editor.endDomainField();
     saveRecent();
     let list = readRecent();
     const drawing = list.find(d => d.i === id);
@@ -301,7 +301,6 @@
 
   async function newDrawing(text, name, message) {
     editor.toggleMenu(false);
-    editor.endDomainField();
     saveRecent();
     const isSame = t => t === text || asToday(t) === text;
     let list, existing;

@@ -22,7 +22,7 @@
     onLanguage,
   } = editor;
 
-  // the area of the chosen boxes, of the arrow or of the domain
+  // the area of the chosen boxes or of the arrow
   const selectionArea = () => {
     const p = [
       ...selectedIds()
@@ -33,7 +33,6 @@
           [n.x + sizeOf(n)[0], n.y + sizeOf(n)[1]],
         ]),
       ...(selectedArrow()?.pts || []),
-      ...editor.selectedDomainCorners(),
     ];
     if (!p.length) return null;
     const x = p.map(q => q[0]),

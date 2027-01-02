@@ -21,7 +21,6 @@
     drawOverlay,
     hushFocus,
     goTo,
-    parentId,
     kindLabel,
     setCloud,
     t,
@@ -137,10 +136,8 @@
 
   // the path of levels of a box that is inside another
   const pathOf = id => {
-    const ids = id.split('.').slice(0, -1);
-    if (!ids.length) return '';
-    const titles = ids.map((_, i) => state.model.nodes.get(ids.slice(0, i + 1).join('.')).title);
-    return [t('bar.overview'), ...titles].join(' / ');
+    const way = Arc23.wayTo(state.model, editor.levelOf(id));
+    return way.length ? [t('bar.overview'), ...way.map(level => state.model.nodes.get(level).title)].join(' / ') : '';
   };
 
   const line = (entry, i, reason, held) => {
@@ -331,7 +328,7 @@
       editor.prepareVisibleDrawing();
       showFree(id, 0);
     };
-    goTo(parentId(id), true, { move });
+    goTo(editor.levelOf(id), true, { move });
   };
 
   // a line that goes away gives the focus to the next one, or to the one before

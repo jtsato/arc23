@@ -74,7 +74,7 @@ Only say that the model is valid after the exit code 0 of its last version. Vali
 
 ## 6. Compare with the picture
 
-Look at the picture again, and use the JSON, not your memory of what you wrote: `boxes` (`parent` is the one around it), `links` (`async` is the dashed line) and `domains`, which is absent when there is none.
+Look at the picture again, and use the JSON, not your memory of what you wrote: `boxes` (`parent` is the one around it, and never a domain), `links` (`async` is the dashed line) and `domains` (`boxes` has the systems inside each one), which is absent when there is none.
 
 1. **From the picture to the model:** each item of the inventory has its match. What has none is an **omission**, also when the language cannot express it, such as a line that ends at a frame that is not an element.
 2. **From the model to the picture:** each box, link and domain has its source. What has none is an **addition**: remove it, unless the person asked for it.

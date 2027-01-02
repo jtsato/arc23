@@ -40,7 +40,9 @@
   const classicPaints = (model, scene) => id => {
     // the company, around a System Landscape, is of no type of the legend
     if (!id) return c4Paints(model, scene)(id);
-    const [a, b, c] = CLASSIC_COLORS[c4Type(model, model.nodes.get(id))];
+    const n = model.nodes.get(id),
+      // a domain is not in C4-PlantUML: it has the blue of its systems
+      [a, b, c] = CLASSIC_COLORS[n.kind === 'domain' ? 'Software System' : c4Type(model, n)];
     return { fill: a, stroke: OUTLINE, text: b, frame: scene.theme === 'dark' ? c : a };
   };
 
@@ -85,6 +87,7 @@
     paints: classicPaints,
     shapeOf: classicShape,
     box: { ...C4_STYLE.box, outlineAt: (model, n) => (classicShape(model, n) === 'hexagon' ? hexagonReach : null) },
+    frame: { ...C4_STYLE.frame, isDashed: n => n.kind === 'domain' },
     legend: {
       ...C4_STYLE.legend,
       keepsClear: true,

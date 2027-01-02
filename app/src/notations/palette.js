@@ -1,6 +1,6 @@
 // Colors: reads colors.js, checks it and builds the tones of each theme.
 (Arc23 => {
-  const { KINDS } = Arc23;
+  const { KINDS, DOMAIN } = Arc23;
 
   const CONFIG =
     typeof COLORS !== 'undefined'
@@ -136,6 +136,7 @@
   );
 
   const KIND_COLORS = Object.fromEntries(Object.entries(KIND_ROLES).map(([kind, role]) => [kind, ROLE_COLORS[role]]));
+  KIND_COLORS.domain = ROLE_COLORS[DOMAIN.role];
 
   const MESSAGE_COLORS = ROLE_COLORS.messaging;
 

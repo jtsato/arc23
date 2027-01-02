@@ -119,13 +119,15 @@ agent -&gt; store &quot;Looks up orders in the&quot;
 store -&gt; stock &quot;Reserves books in the&quot;
 store -&gt; bank &quot;Charges through the&quot;</code></pre>
 <h2 id="dominios">Domínios</h2>
-<p>Na Visão geral, <code>domain &quot;Name&quot;: element, element</code> desenha um contorno com nome em volta de elementos do mesmo assunto. É opcional, e não é um nível: ninguém entra nele, e os nomes dos elementos continuam os mesmos.</p>
+<p>Um domínio é uma parte da empresa, como Finanças ou Logística. Na Visão geral ele é um elemento só, e os sistemas dele aparecem quando ele abre: o caminho dos níveis é a Visão geral, o domínio, o sistema. É opcional, e um sistema sem domínio fica solto na Visão geral.</p>
 <ul>
-<li>A linha fica no topo, fora de qualquer <code>{ }</code>. Depois dos dois-pontos vêm os nomes dos elementos, separados por vírgulas, e não os títulos deles.</li>
-<li>Um elemento fica em um domínio só, e cada domínio é uma linha. Um <code>person</code>, um <code>staff</code> e um <code>external</code> ficam fora.</li>
-<li>Os contornos nunca passam uns sobre os outros, nem em volta de um elemento que não é deles. Quando uma dica de posição pede isso, vale o contorno, e o elemento vai para o lugar mais próximo.</li>
-<li>Na tela, selecione um ou mais sistemas e escolha <strong>Criar domínio</strong> no menu do botão direito: a linha se escreve sozinha. Dois cliques no nome do contorno trocam o nome, e <code>Delete</code>, com o contorno selecionado por um clique no nome ou na linha, tira o domínio e deixa os elementos.</li>
-<li>Arrastar um elemento para dentro de um contorno o põe naquele domínio, e arrastá-lo para fora o tira de lá: a linha acompanha sozinha. Um domínio que fica sem elementos perde a linha.</li>
+<li><code>name = domain &quot;Title&quot; &quot;Description&quot; {</code>, fora de qualquer outro <code>{ }</code>, e dentro dele uma linha <code>systems: name, name</code>, com os nomes de sistemas declarados fora. A descrição é opcional. Os nomes dos sistemas continuam os mesmos, e as conexões deles também.</li>
+<li>Só um <code>system</code> entra em um domínio, e em um domínio só. Todos os outros tipos ficam fora.</li>
+<li>Uma conexão vai de um sistema a outro, nunca a um domínio. Na Visão geral, as setas entre um domínio e outro elemento, no mesmo sentido, são uma só, com <code>+1</code>, <code>+2</code> e assim por diante para as outras entre sistemas.</li>
+<li>Dentro do <code>{ }</code> também vão uma <code>direction</code>, dicas de posição entre os sistemas dele e <code>metadata</code>. Fora dele, uma dica de posição pode citar o domínio como qualquer outro elemento: <code>core right-of finance</code>.</li>
+<li>Uma dica de posição entre dois sistemas do mesmo domínio conta dentro dele, mesmo escrita fora. Uma entre sistemas de domínios diferentes fica no texto e não conta em lugar nenhum: uma mensagem avisa.</li>
+<li>Na tela, selecione um ou mais sistemas e escolha <strong>Criar domínio</strong> no menu do botão direito. <strong>Mover para</strong> põe um sistema em outro domínio, e arrastá-lo até o meio do domínio também. Para tirar, escolha <strong>Visão geral</strong> ali, ou arraste o sistema para fora do domínio aberto. <code>Delete</code> tira o domínio e deixa os sistemas dele. Um domínio que fica sem sistemas perde as linhas, a não ser que tenha descrição ou metadata.</li>
+<li>A forma das versões anteriores, <code>domain &quot;Name&quot;: element, element</code> em uma linha, ainda funciona. Ela passa para a forma de cima na primeira vez em que o domínio muda na tela. Um elemento dela que não é um sistema fica na Visão geral, e uma mensagem diz o nome dele.</li>
 </ul>
 <pre><code>title &quot;Bookshop&quot;
 
@@ -142,8 +144,12 @@ payments -&gt; cards &quot;Charges the&quot;
 store -&gt; stock &quot;Reserves books in the&quot;
 stock -&gt; delivery &quot;Sends books with&quot;
 
-domain &quot;Finance&quot;: payments, cards
-domain &quot;Logistics&quot;: stock, delivery</code></pre>
+finance = domain &quot;Finance&quot; &quot;Charges the customer&quot; {
+  systems: payments, cards
+}
+logistics = domain &quot;Logistics&quot; {
+  systems: stock, delivery
+}</code></pre>
 <h2 id="posicoes">Posições</h2>
 <p>Os elementos se organizam sozinhos. Uma linha de posição, ou dica de posição, muda o lugar de um elemento em relação a outro: <code>element below other</code>, com <code>above</code>, <code>below</code>, <code>left-of</code> ou <code>right-of</code>.</p>
 <ul>
@@ -208,7 +214,8 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>horizontal</code></td><td><code>direction horizontal</code></td><td>Os elementos seguem da esquerda para a direita</td></tr>
 <tr><td><code>vertical</code></td><td><code>direction vertical</code></td><td>Os elementos seguem de cima para baixo</td></tr>
 <tr><td><code>metadata</code></td><td><code>metadata {</code></td><td>Informações livres de um elemento; não mudam o desenho</td></tr>
-<tr><td><code>domain</code></td><td><code>domain &quot;Payments&quot;: bank, cards</code></td><td>Um contorno em volta de elementos do mesmo assunto, na Visão geral</td></tr>
+<tr><td><code>domain</code></td><td><code>payments = domain &quot;Payments&quot; {</code></td><td>Uma parte da empresa, na Visão geral: um elemento que abre e tem sistemas dentro</td></tr>
+<tr><td><code>systems</code></td><td><code>systems: bank, cards</code></td><td>Os sistemas de um domínio, pelos nomes, em uma linha própria</td></tr>
 <tr><td><code>//</code></td><td><code>// a note</code></td><td>Um comentário, até o fim da linha</td></tr>
 </tbody>
 </table></div>
@@ -403,12 +410,17 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>&quot;&lt;nome&gt;&quot; já tem uma dica de posição na linha &lt;linha&gt;. Fique com uma só, com os elementos separados por vírgula</code></td><td>Cada elemento recebe uma linha de posição em cada nível. Para o mesmo lado, uma só linha aceita vários elementos.</td></tr>
 <tr><td><code>&quot;&lt;nome&gt;&quot; já tem uma dica de posição na linha &lt;linha&gt;, com outro lado. Fique com apenas uma das duas</code></td><td>Cada elemento recebe uma linha de posição em cada nível, com um único lado.</td></tr>
 <tr><td><code>as dicas de posição das linhas &lt;linhas&gt; se contradizem. Mude ou remova uma delas</code></td><td>As dicas de posição pedem lugares que não podem valer todos ao mesmo tempo.</td></tr>
-<tr><td><code>escreva um domínio como domain &quot;Nome&quot;: elemento, elemento, com o nome entre aspas e, depois do &quot;:&quot;, os nomes dos elementos</code></td><td>Um domínio recebe um nome entre aspas, dois-pontos e pelo menos um elemento. A palavra só é um domínio com as aspas: um elemento ainda pode se chamar domain.</td></tr>
-<tr><td><code>um domínio fica no nível de cima: escreva a linha dele fora do { } de qualquer elemento</code></td><td>Um domínio é um contorno da Visão geral, e não do que está dentro de um sistema.</td></tr>
-<tr><td><code>&quot;&lt;nome&gt;&quot; está dentro de outro elemento, e um domínio só recebe elementos da Visão geral</code></td><td>Escreva o nome do sistema que o tem dentro, e não o do elemento.</td></tr>
-<tr><td><code>&quot;&lt;nome&gt;&quot; é uma pessoa ou um sistema externo, e eles ficam fora dos domínios. Tire-o desta linha</code></td><td>Um domínio é uma parte da empresa: os sistemas dela e o que eles compartilham.</td></tr>
-<tr><td><code>&quot;&lt;nome&gt;&quot; já está no domínio &quot;&lt;domínio&gt;&quot;, na linha &lt;linha&gt;. Deixe-o em apenas um</code></td><td>Um elemento fica em um domínio só.</td></tr>
-<tr><td><code>o domínio &quot;&lt;nome&gt;&quot; já está na linha &lt;linha&gt;. Escreva-o uma vez, com todos os elementos</code></td><td>Cada domínio é uma linha, com todos os elementos dele.</td></tr>
+<tr><td><code>escreva um domínio como nome = domain &quot;Título&quot; &quot;Descrição&quot; {, depois systems: e os nomes dos sistemas, e } sozinho na linha</code></td><td>Um domínio é declarado como um elemento, com os sistemas dele em um bloco. A forma de antes, domain &quot;Nome&quot;: elemento, elemento, também funciona.</td></tr>
+<tr><td><code>um domínio fica no nível de cima: escreva-o fora do { } de qualquer elemento</code></td><td>Um domínio é uma parte da empresa, na Visão geral, e não de um sistema.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; está dentro de outro elemento, e um domínio só recebe sistemas da Visão geral</code></td><td>Escreva o nome do sistema que o tem dentro, e não o do elemento.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; não é um sistema, e um domínio só tem sistemas. Tire-o desta linha</code></td><td>Todo o resto fica na Visão geral, fora dos domínios.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; já está no domínio &quot;&lt;domínio&gt;&quot;, na linha &lt;linha&gt;. Deixe-o em apenas um</code></td><td>Um sistema fica em um domínio só.</td></tr>
+<tr><td><code>o domínio &quot;&lt;nome&gt;&quot; já está na linha &lt;linha&gt;. Escreva-o uma vez, com todos os sistemas</code></td><td>Na forma de uma linha, é o nome que separa um domínio do outro.</td></tr>
+<tr><td><code>um domínio só tem systems:, direction, dicas de posição e metadata dentro. Declare os elementos e escreva as conexões fora do { } dele</code></td><td>Um domínio só cita os sistemas dele. Eles são declarados fora, com o que têm dentro.</td></tr>
+<tr><td><code>este domínio já tem os sistemas na linha &lt;linha&gt;. Deixe todos naquela linha</code></td><td>A lista é uma linha, com vírgulas entre os nomes.</td></tr>
+<tr><td><code>um domínio recebe só um título e uma descrição. Tire o terceiro texto</code></td><td>Um domínio não é feito de uma tecnologia: os sistemas dele são.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; é um domínio, e uma conexão vai de um sistema a outro. Escreva o nome de um sistema, como &lt;sistema&gt;</code></td><td>O desenho junta sozinho, no domínio, as setas dos sistemas.</td></tr>
+<tr><td><code>&quot;&lt;nome&gt;&quot; é um domínio, e uma conexão vai de um sistema a outro. Escreva o nome de um sistema</code></td><td>O domínio ainda não tem sistemas. Declare um e ponha o nome dele na lista.</td></tr>
 <tr><td><code>metadata fica dentro de um elemento: escreva entre o { } de um elemento</code></td><td>Os metadados pertencem a um elemento.</td></tr>
 <tr><td><code>escreva metadata { em minúsculas e sozinho na linha, depois uma chave: &quot;valor&quot; por linha, e o } em uma linha própria</code></td><td>A palavra metadata e o { dela ficam sozinhos na linha, em minúsculas.</td></tr>
 <tr><td><code>este elemento já tem um bloco metadata, na linha &lt;linha&gt;. Deixe todas as chaves nele</code></td><td>Um elemento tem um único bloco metadata.</td></tr>
@@ -431,6 +443,7 @@ site = web &quot;Store&quot; &quot;https://example.com&quot;   // made-up addres
 <tr><td><code>não foi possível mover este elemento sem mudar as conexões dele. Mova-o no código</code></td><td>Os nomes nas conexões passariam a apontar para outro lugar. Escreva os caminhos e mova as linhas à mão.</td></tr>
 <tr><td><code>não foi possível mover este elemento: &quot;&lt;elemento&gt;&quot; está escondido por &quot;&lt;outro&gt;&quot;. Renomeie um desses elementos e tente novamente</code></td><td>Um elemento esconderia outro de que uma conexão ou dica de posição precisa. Renomeie um dos elementos citados e tente de novo.</td></tr>
 <tr><td><code>não há elementos para colar</code></td><td>Copie um elemento antes de colar.</td></tr>
+<tr><td><code>só sistemas entram em um domínio</code></td><td>Aparece ao mover um elemento na tela. Ponha-o dentro de um sistema ou deixe-o na Visão geral.</td></tr>
 <tr><td><code>não foi possível colar estes elementos aqui</code></td><td>A cópia não seria um modelo válido neste nível. Cole em outro nível.</td></tr>
 </tbody>
 </table></div>

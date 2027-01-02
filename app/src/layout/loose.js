@@ -5,8 +5,6 @@
   // A box with no connection and no hint stays out of the layers: it takes a free spot and moves nobody.
   // When nothing is connected, the first three make the first row
   const looseBoxes = view => {
-    // with domains, every box has a cell: see domains.js
-    if (view.domains) return [];
     const linkedOrHinted = new Set([
         ...view.hints.flatMap(d => [d.x, d.y, ...d.ys]),
         ...view.edges.flatMap(e => [e.a, e.b]),

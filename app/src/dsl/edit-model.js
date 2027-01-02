@@ -1,6 +1,6 @@
 // Changes to the text of a model: moving, copying and pasting boxes.
 (Arc23 => {
-  const { parse, isPerson, findName, shortestName, takesDomain, domainOf, leaveDomains, joinDomain } = Arc23;
+  const { parse, isPerson, findName, shortestName, takesDomain, domainOf, modernDomain, leaveDomains, joinDomain, addDomainLines, removeDomain, withFirmNames } = Arc23;
 
   const indentOf = l => l.match(/^\s*/)[0],
     // the line up to its comment, and the comment
@@ -38,6 +38,7 @@
 
   // writes a new line, and the block and the braces of the box when they are not there yet. The parser checks the key
   function addMetadata(src, id, key, values) {
+    src = modernDomain(src, id);
     const n = parse(src).nodes.get(id),
       lines = src.split('\n'),
       block = n.metadataBlock,
@@ -117,22 +118,25 @@
   const DEEPEST = 3,
     depthOf = id => (id ? id.split('.').length : 0),
     takesBoxes = to => depthOf(to) < DEEPEST,
+    // where a box that goes to a level is declared: the systems of a domain are at the top
+    blockAt = (model, to) => (model.nodes.get(to)?.kind === 'domain' ? '' : to),
     // of a box and of all inside it
     deepestIn = (nodes, id) => Math.max(...[...nodes.keys()].filter(i => i === id || i.startsWith(id + '.')).map(depthOf));
 
   // whether moving the box there puts it, or something inside it, in a component. A move that makes it less deep may leave
   // it there, but never as a new box of a component
   function movesTooDeep(model, id, to) {
+    to = blockAt(model, to);
     const now = deepestIn(model.nodes, id),
       then = now - depthOf(id) + depthOf(to) + 1;
     return !takesBoxes(to) || (then > DEEPEST && then >= now);
   }
 
-  // the same for the boxes of a copied text. People and external systems always go to the top, as pasteBoxes says
+  // the same for the boxes of a copied text. People, external systems and domains always go to the top, as pasteBoxes says
   function pastesTooDeep(model, clip, to) {
-    const { nodes } = parse(clip.replace(/\r\n?/g, '\n'));
+    const { nodes, memberOf } = parse(clip.replace(/\r\n?/g, '\n'));
     return [...nodes.values()].some(
-      n => !n.id.includes('.') && depthOf(pasteTarget(model, n, to)) + deepestIn(nodes, n.id) > DEEPEST,
+      n => !n.id.includes('.') && !memberOf.has(n.id) && depthOf(pasteTarget(model, n, to)) + deepestIn(nodes, n.id) > DEEPEST,
     );
   }
 
@@ -142,8 +146,8 @@
       n => depthOf(pasteTarget(model, n, parentOf(n.id))) + deepestIn(model.nodes, n.id) - depthOf(n.id) + 1 > DEEPEST,
     );
 
-  // another type for a box: its texts, its comment and what is inside stay as they were written. A person or an external
-  // system leaves its domain
+  // another type for a box: its texts, its comment and what is inside stay as they were written. What is not a system
+  // any more leaves its domain
   function setKind(src, id, kind) {
     if (!takesDomain(kind)) src = leaveDomains(src, [id]);
     const lines = src.split('\n'),
@@ -152,10 +156,29 @@
     return lines.join('\n');
   }
 
+  // Moves a box into another, into a domain or, with "to" empty, to the Overview. Says the new path,
   // how many connections reach it and how many position hints were dropped. The kind does not change.
   function moveBox(src, id, to) {
-    // inside another box it is not in a domain any more
-    if (to && id !== to && domainOf(parse(src), id)) src = leaveDomains(src, [id]);
+    src = withFirmNames(src);
+    const all = parse(src),
+      had = all.hints.length,
+      domain = all.nodes.get(to)?.kind === 'domain' ? to : '',
+      moved = (src, id, links) => ({ src, id, links, hints: Math.max(0, had - parse(src).hints.length) });
+    if (domain) {
+      const n = all.nodes.get(id);
+      if (n && !takesDomain(n.kind))
+        throw { line: n.lineIndex + 1, m: 'only systems go in a domain', key: 'error.onlySystems' };
+      const top = moveInto(src, id, '');
+      return moved(joinDomain(top.src, [top.id], domain), top.id, top.links);
+    }
+    // out of its domain it is in the Overview, or on the way to another box
+    // (the line of a domain of before may also name what is not a system)
+    if (id !== to && all.domains.some(d => d.refs.includes(id))) src = leaveDomains(src, [id]);
+    const { id: newId, links, src: text } = moveInto(src, id, to);
+    return moved(text, newId, links);
+  }
+
+  function moveInto(src, id, to) {
     const model = parse(src),
       n = model.nodes.get(id),
       parentId = i => (i.includes('.') ? i.slice(0, i.lastIndexOf('.')) : ''),
@@ -250,7 +273,7 @@
           .filter((_, i) => !drop.has(n.lineIndex + i))
           .map(l => (l.trim() ? newIndent + (l.startsWith(oldIndent) ? l.slice(oldIndent.length) : l.trimStart()) : l));
       // goes after the last box of the new owner
-      const siblings = [...model.nodes.values()].filter(q => parentId(q.id) === to && q.id !== id),
+      const siblings = [...model.nodes.values()].filter(q => parentId(q.id) === to && q.id !== id && q.kind !== 'domain'),
         last = siblings.sort((a, b) => (a.endIndex ?? a.lineIndex) - (b.endIndex ?? b.lineIndex)).pop();
       let at = last
           ? (last.endIndex ?? last.lineIndex)
@@ -385,10 +408,43 @@
       .filter((n, _, l) => !l.some(q => n.id.startsWith(q.id + '.')))
       .sort((a, b) => a.lineIndex - b.lineIndex);
 
-  // text of the chosen boxes, with their contents and the connections between them
+  // The block of a domain with other names, as lines. Without the positions that name what "renamed" does not know, and with the
+  // ones of its level that the text has outside it
+  function domainLines(src, id, name, renamed) {
+    src = modernDomain(src, id);
+    const model = parse(src),
+      d = model.nodes.get(id),
+      lines = src.split('\n'),
+      hint = h => {
+        const ids = [h.x, h.y, ...h.ys].map(renamed);
+        return ids.every(Boolean)
+          ? [lines[h.line - 1].trim().replace(/^[\w.]+(\s+\S+\s+)[\w.]+(?:\s*,\s*[\w.]+)*/, (_, side) => ids[0] + side + ids.slice(1).join(', '))]
+          : [];
+      },
+      own = model.hints.filter(h => h.scope === id),
+      inside = new Map(own.map(h => [h.line - 1, h])),
+      block = [];
+    for (let i = d.lineIndex; i <= (d.endIndex ?? d.lineIndex); i++) {
+      const l = lines[i];
+      if (i === d.endIndex)
+        block.push(...own.filter(h => h.line - 1 < d.lineIndex || h.line - 1 > d.endIndex).flatMap(h => hint(h).map(l => '  ' + l)));
+      if (i === d.lineIndex) block.push(l.replace(/^\s*\w+/, name));
+      else if (i === d.systemsIndex) {
+        const [code, comment] = splitComment(l),
+          names = d.ids.map(renamed).filter(Boolean);
+        if (names.length) block.push(code.replace(/:.*$/, ': ' + names.join(', ')) + (comment && '  ' + comment));
+      } else if (inside.has(i)) block.push(...hint(inside.get(i)).map(h => indentOf(l) + h));
+      else block.push(l);
+    }
+    return block;
+  }
+
+  // text of the chosen boxes, with their contents and the connections between them. A domain takes its systems with it
   function copyBoxes(src, ids) {
     const model = parse(src),
-      tops = topBoxes(model, ids),
+      domains = model.domains.filter(d => ids.includes(d.id));
+    ids = [...new Set([...ids.filter(id => model.nodes.get(id)?.kind !== 'domain'), ...domains.flatMap(d => d.ids)])];
+    const tops = topBoxes(model, ids),
       names = new Map(),
       used = new Set();
     for (const n of tops) {
@@ -425,16 +481,54 @@
       .map(r => rewriteLink(lines[r.line - 1], newIds, r, renamed(r.a), renamed(r.b), '', 'copy').trim());
     return [
       ...extractBlocks(model, src, tops, names, renamed, newIds, 'copy').flat(),
+      ...domains.flatMap(d => ['', ...domainLines(src, d.id, uniqueName(d.id, x => newIds.has(x)), renamed)]),
       ...(outer.length ? ['', ...outer] : []),
       '',
     ].join('\n');
   }
 
-  const pasteTarget = (model, n, to) => (isPerson(n.kind) || n.kind === 'external' || !model.nodes.has(to) ? '' : to);
+  const pasteTarget = (model, n, to) => (isPerson(n.kind) || n.kind === 'external' || !model.nodes.has(to) ? '' : blockAt(model, to));
 
-  // puts the boxes of a copied text inside "to"; returns {src, ids}. People and external systems always go to the top.
+  // Puts the boxes of a copied text inside "to", which may be a domain; returns {src, ids}. People, external systems and the
+  // domains, with their systems, always go to the top. A domain of the text that came is a new one, but one written in the form
+  // of before, where the title was its name, goes on in the one with the same title.
   // owners, when given, has one place for each box, in the order of the text; "to" is then where their connections go
   function pasteBoxes(src, clip, to, owners) {
+    clip = clip.replace(/\r\n?/g, '\n');
+    const domain = parse(src).nodes.get(to)?.kind === 'domain' ? to : '',
+      came = parse(clip),
+      bare = came.domains.reduce((text, { id }) => removeDomain(text, id), clip);
+    if (!came.domains.length || [...came.nodes.values()].some(n => n.kind !== 'domain')) {
+      const names = new Map(),
+        members = new Set(came.memberOf.keys()),
+        put = putBoxes(src, bare, domain ? '' : to, owners, members, names),
+        kinds = parse(put.src).nodes,
+        loose = [...names].filter(([id]) => !members.has(id)).map(([, id]) => id),
+        ids = [...loose];
+      let text = put.src;
+      if (domain) text = joinDomain(text, loose.filter(id => takesDomain(kinds.get(id).kind)), domain);
+      for (const d of came.domains) {
+        const { nodes, domains } = parse(text),
+          same = d.isOld && domains.find(o => o.title === d.title),
+          name = same ? same.id : uniqueName(d.id, x => nodes.has(x));
+        text = same ? joinDomain(text, d.ids.map(id => names.get(id)), name) : addDomainLines(text, domainLines(clip, d.id, name, id => names.get(id)));
+        ids.push(name);
+      }
+      return { src: text, ids };
+    }
+    // only domains, with no system
+    const ids = [];
+    for (const d of came.domains) {
+      const { nodes } = parse(src);
+      ids.push(uniqueName(d.id, x => nodes.has(x)));
+      src = addDomainLines(src, domainLines(clip, d.id, ids.at(-1), () => null));
+    }
+    return { src, ids };
+  }
+
+  // The boxes of a text with no domain, where "atTop" has the ones that do not go inside another. Fills "moved" with the new
+  // path of each
+  function putBoxes(src, clip, to, owners, atTop, moved) {
     const pasted = parse(clip.replace(/\r\n?/g, '\n')),
       model = parse(src),
       fail = (key, m) => {
@@ -442,7 +536,7 @@
       },
       tops = [...pasted.nodes.values()].filter(n => !parentOf(n.id));
     if (!tops.length) fail('error.nothingToPaste', 'there are no elements to paste');
-    const targetOf = n => pasteTarget(model, n, owners ? owners[tops.indexOf(n)] : to),
+    const targetOf = n => atTop.has(n.id) ? '' : pasteTarget(model, n, owners ? owners[tops.indexOf(n)] : to),
       names = new Map(),
       used = new Set(model.nodes.keys()),
       join = (to, x) => (to ? to + '.' : '') + x;
@@ -529,7 +623,7 @@
           .filter((_, i) => targetOf(tops[i]) === to)
           .flat()
           .map(l => (l.trim() ? indent + l : l)),
-        siblings = [...current.nodes.values()].filter(n => parentOf(n.id) === to).map(n => n.endIndex ?? n.lineIndex);
+        siblings = [...current.nodes.values()].filter(n => parentOf(n.id) === to && n.kind !== 'domain').map(n => n.endIndex ?? n.lineIndex);
       if (owner && !owner.opens) {
         const l = out[owner.lineIndex];
         out.splice(owner.lineIndex, 1, openBrace(l), ...mine, indentOf(l) + '}');
@@ -576,9 +670,8 @@
       result.hints.length !== model.hints.length + pasted.hints.filter(to => renamed(to.scope)).length
     )
       fail('error.pasteHere', 'could not paste these elements here');
-    // boxes that came in a text with domains go on in them
-    for (const d of pasted.domains) text = joinDomain(text, d.ids.map(renamed).filter(id => !parentOf(id)), d.name);
-    return { src: text, ids: tops.map(n => renamed(n.id)) };
+    for (const n of tops) moved.set(n.id, renamed(n.id));
+    return { src: text };
   }
 
   // a copy of each box beside it, with the same owner and in the same domain, and the connections between them; returns
@@ -590,7 +683,7 @@
       inside = [...new Set(owners.filter(Boolean))],
       copied = pasteBoxes(src, copyBoxes(src, ids), inside.length === 1 ? inside[0] : '', owners);
     for (const d of model.domains)
-      copied.src = joinDomain(copied.src, copied.ids.filter((_, i) => d.ids.includes(tops[i].id)), d.name);
+      copied.src = joinDomain(copied.src, copied.ids.filter((_, i) => d.ids.includes(tops[i].id)), d.id);
     return copied;
   }
 

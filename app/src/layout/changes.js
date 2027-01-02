@@ -1,7 +1,8 @@
 // What changed between two models, and the level that shows it.
 (Arc23 => {
-  const { buildView } = Arc23;
+  const { buildView, holds, levelOf, wayTo } = Arc23;
 
+  // the block that has a box in the text
   const parentOf = id => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : ''),
     detailsOf = n => JSON.stringify([n.title, n.kind, n.tech, n.description, n.metadata]),
     isInside = (id, other) => (id + '.').startsWith(other + '.');
@@ -65,7 +66,8 @@
   // title of the drawing, which the bar always shows. Each change is one of:
   // - a box, with title and type when that is what is another, the type with its technology
   // - a position: its box and its level
-  // - a connection, in link, and a domain
+  // - a domain with other systems, and each system that is now in another level, with that level
+  // - a connection, in link
   // - with maybe, what may change nothing in the drawing: the direction of a level, the order of its boxes, or the place of a
   //   connection among the others
   // gone: it is only in the first model, and its names are the ones of there. Any other name is of the second one
@@ -83,11 +85,13 @@
       }
       const [a, b] = [before.nodes.get(old), after.nodes.get(id)];
       if (detailsOf(a) !== detailsOf(b)) changes.push({ box: id, title: a.title !== b.title, type: a.kind !== b.kind || a.tech !== b.tech });
+      else if (a.kind === 'domain' && String(a.ids.map(named).sort()) !== String([...b.ids].sort())) changes.push({ box: id });
+      if (!id.includes('.') && named(levelOf(before, old)) !== levelOf(after, id)) changes.push({ box: id, level: levelOf(after, id) });
     }
-    const hintsOf = ({ hints }, name) => hints.map(d => [[name(d.scope), name(d.x), d.side, d.own, ...[d.y, ...d.ys].map(name)].join(), { box: d.x, level: d.scope }]),
+    // without the positions that no level draws (dsl/parse.js)
+    const hintsOf = ({ hints }, name) => hints.filter(d => d.scope !== '-').map(d => [[name(d.scope), name(d.x), d.side, d.own, ...[d.y, ...d.ys].map(name)].join(), { box: d.x, level: d.scope }]),
       directionsOf = ({ directions }, name) => [...directions].map(([level, way]) => [name(level) + ' ' + way, { level, way: true, maybe: true }]),
       linksOf = ({ rels }, name) => rels.map(r => [JSON.stringify([name(r.a), name(r.b), r.dash, r.label, r.tech]), { link: r }]),
-      domainsOf = ({ domains }, name) => domains.map(d => [JSON.stringify([d.name, d.ids.map(name).sort()]), { domain: d.name, ids: d.ids.map(name), level: '' }]),
       // what is only in the second model, and what is only in the first one
       compare = listOf => {
         const [a, b] = [listOf(before, named), listOf(after, same)];
@@ -102,11 +106,8 @@
         changes.push(Object.values(now).includes(null) ? { ...c, gone: true } : now);
       }
     }
-    const [links, oldLinks] = compare(linksOf),
-      [domains, oldDomains] = compare(domainsOf);
-    changes.push(...links, ...domains, ...oldLinks.map(c => ({ ...c, gone: true })));
-    // and so is a domain with another name or with other boxes
-    for (const c of oldDomains) if (!domains.some(d => d.ids.some(id => c.ids.includes(id)))) changes.push({ ...c, gone: true });
+    const [links, oldLinks] = compare(linksOf);
+    changes.push(...links, ...oldLinks.map(c => ({ ...c, gone: true })));
     // what is in both, in the order of each one
     const inBoth = (a, b) => {
         const [onlyA, onlyB] = [new Set(missingFrom(b, a)), new Set(missingFrom(a, b))];
@@ -193,33 +194,34 @@
       add = (level, { gone, maybe }) => {
         let at = level,
           certain = false;
-        const up = () => {
-          at = parentOf(at);
+        const up = model => {
+          at = levelOf(model, at);
           certain = !maybe;
         };
         if (gone) {
-          while (at && match.get(at) === null) up();
+          while (at && match.get(at) === null) up(before);
           at = at && match.get(at);
         }
-        while (at && !canOpen(after.nodes.get(at))) up();
+        while (at && !canOpen(after.nodes.get(at))) up(after);
         places.set(at, certain || places.get(at));
       };
     for (const change of changes) {
-      const { box, link, level } = change;
+      const { box, link, level } = change,
+        model = change.gone ? before : after;
       if (!link) {
-        add(level ?? parentOf(box), change);
+        add(level ?? levelOf(model, box), change);
         continue;
       }
       const { a, b } = link;
       // between a box and what is inside it, no level draws it
       if (isInside(a, b) || isInside(b, a)) continue;
       for (const [id, other] of [[a, b], [b, a]])
-        for (let at = parentOf(id); ; at = parentOf(at)) {
+        for (let at = levelOf(model, id); ; at = levelOf(model, at)) {
           add(at, change);
-          if (!at || isInside(other, at)) break;
+          if (!at || holds(model, at, other)) break;
         }
     }
-    const depth = level => (level ? level.split('.').length : 0),
+    const depth = level => wayTo(after, level).length,
       levels = [...places.keys()].sort((a, b) => depth(a) - depth(b)),
       level = levels.find(l => places.get(l) || shownAt(l).length);
     if (level !== undefined) return { level, changes: shownAt(level) };

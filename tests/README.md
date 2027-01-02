@@ -67,8 +67,8 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `any-box` | Opening any box with a double click or `Enter`, even with nothing inside |
 | `automatic-place` | Dragging a neighbor of an empty box back to its automatic place, with the text and the drawing as before |
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
-| `domains` | Dragging in, out and between domains, each with one undo, the line in the code, and the copies |
-| `domain-names` | Creating, naming, renaming, selecting and deleting a domain on the screen, with the mouse, the keyboard and touch, each with one undo |
+| `domains` | A domain as an element and as a level, in the three styles: the path, the old form, dragging, **Move to…**, the types that are off, and the copies |
+| `domain-names` | Creating, naming and deleting a domain on the screen, with the mouse, the keyboard and touch, each with one undo |
 | `arrows` | Connecting, reversing, moving an end, connection to the whole system, and arrows between two elements outside the frame |
 | `joined-arrows` | One arrow for the connections from inside a box, and its panel |
 | `repeated-arrows` | Inside a level, the arrow to the whole of it that does not repeat one in detail: when it goes and comes back, where it is edited, and the copies |
@@ -89,7 +89,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `focus-wait` | The half second before a box gets the focus, and what cancels it, with the clock of the test |
 | `hand` | The button of the hand, opening a box with one click of the hand, without opening it when dragging, and the double click |
 | `keyboard` | Going through the boxes and the levels with the keyboard, the focus, which always shows, and its return from the panel |
-| `landscape` | The System Landscape: the frame of the company, the positions and drags across it, the drag with Ctrl that makes a system external, staff, and the copies |
+| `landscape` | The System Landscape: the frame of the Overview, the positions and drags across it, the drag with Ctrl that makes a system external, staff, and the copies |
 | `levels` | Entering and leaving a level: the two stages, their speed and what ends them |
 | `owner` | Taking boxes out of systems and putting them in, from the frame and from the Overview, with the order of the others kept |
 | `paste-names` | Pasting beside a box of the same name |

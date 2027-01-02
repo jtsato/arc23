@@ -32,7 +32,6 @@ const files = [
   'layout/loose',
   'layout/sides',
   'layout/order',
-  'layout/domains',
   'layout/hints',
   'layout/arrows',
   'layout/frame-arrows',

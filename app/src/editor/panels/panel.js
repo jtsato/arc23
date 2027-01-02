@@ -78,8 +78,6 @@
   let rowClicked = null;
 
   function renderPanel() {
-    // a domain has no properties
-    if (state.selection.type === 'domain') return;
     const panel = $('panel'),
       field = (i, l, v, ph = '') =>
         `<label>${l}<input id="${i}" value="${escapeXml(v)}" placeholder="${escapeXml(ph)}" maxlength="140" autocomplete="off"></label>`,

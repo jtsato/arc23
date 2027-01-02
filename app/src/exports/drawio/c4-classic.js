@@ -160,6 +160,9 @@
     },
   };
 
+  // Exception: the library has no domain. It is the system of the library, with this type
+  const DOMAIN = { ...BOXES.system, type: 'Domain' };
+
   const BOUNDARY = {
     label:
       '<font style="font-size: 16px"><b><div style="text-align: left">%c4Name%</div></b></font><div style="text-align: left">[%c4Application%]</div>',
@@ -243,6 +246,7 @@
     const type = c4Type(model, n),
       shape = shapeOf(n.kind);
     if (type === 'Person') return BOXES.person;
+    if (type === 'Domain') return DOMAIN;
     if (type === 'External System') return BOXES.external;
     if (n.kind === 'system') return BOXES.system;
     // a part of a service, or one drawn on its own, outside any system
@@ -413,7 +417,7 @@
       scale: SCALE,
       frame(id, { scene, model, node, lines }, { vertex, round }) {
         const [x0, y0, x1, y1] = scene.frame,
-          // Exception: the library has no boundary of a company. The one of a system takes the word
+          // Exception: the library has no boundary of a company, nor of a domain. The one of a system takes the word
           type = node.id ? templateOf(model, node).type : c4Type(model, node),
           // the title is at the corner, as in the library: the name and, under it, the type, which may be the wider one
           wide = Math.max(widthOf(node.title, 16, 'bold'), widthOf(`[${type}]`, 11)),
@@ -448,32 +452,11 @@
           '1',
           {
             c4Name: node.title,
-            c4Type: type === 'Software System' || !node.id ? 'SystemScopeBoundary' : 'ContainerScopeBoundary',
+            c4Type: ['Software System', 'Domain'].includes(type) || !node.id ? 'SystemScopeBoundary' : 'ContainerScopeBoundary',
             c4Application: type,
             // not in the label, which has no place for it, but in the fields that a double click edits
             ...(node.tech && { c4Technology: node.tech }),
           },
-        );
-      },
-      // Exception: the library has no boundary of a domain. The one of a system takes the word, as for the company
-      domain({ name, rect: [x0, y0, x1, y1], at, box }, id, parent, { scene, lines }, { vertex, round }) {
-        const wide = Math.max(widthOf(name, 16, 'bold'), widthOf('[Domain]', 11)),
-          corner = [x0, y1 - 50 / SCALE, Math.min(x1, x0 + (20 + wide) / SCALE), y1],
-          // at the corner, as in the library, or where it is on the screen when an arrow goes over the corner
-          moved = at > x0 + scene.style.domain.margins[0] && lines.some(p => crossesRect(p, corner)),
-          start = moved ? box[0] : x0 + 10 / SCALE;
-        vertex(
-          id,
-          isTooWide(name, 16, (x1 - start) * SCALE - 10) ? breaking(BOUNDARY.label) : BOUNDARY.label,
-          changed(BOUNDARY.style, {
-            // Exception: moving the boundary takes its boxes along, and nothing folds it
-            container: 1,
-            collapsible: 0,
-            ...(moved && { spacingLeft: round((start - x0) * SCALE - 10) }),
-          }),
-          [x0, y0, x1 - x0, y1 - y0],
-          parent,
-          { c4Name: name, c4Type: 'SystemScopeBoundary', c4Application: 'Domain' },
         );
       },
       box(n, id, parent, { model }, { vertex }) {
@@ -532,7 +515,7 @@
       // the title of the diagram below the drawing and, at its right, the legend, in the place of the ones of the images
       below({ model, level }, [x, y, width], { vertex, add }) {
         const node = level && model.nodes.get(level),
-          kind = !level ? (isLandscape(model) ? 'System Landscape' : 'System Context') : node.kind === 'system' ? 'Containers' : 'Components',
+          kind = !level ? (isLandscape(model) ? 'System Landscape' : 'System Context') : { system: 'Containers', domain: 'System Landscape' }[node.kind] ?? 'Components',
           name = [`[${kind}]`, level ? node.title : model.title].filter(Boolean).join(' '),
           description = (node && node.description) || '',
           [legendWidth, legendHeight] = LEGEND.size,

@@ -69,6 +69,8 @@ const EXCEPTIONS = {
   },
   legend: {},
 };
+// the system of the library, by nameOf
+const SYSTEM = 'box undefined undefined #1061B0';
 
 // Runs in the page: every level of a model, copied. Each cell has its style, its label, its data and its place on the page
 const PAGE = () => {
@@ -107,7 +109,7 @@ const PAGE = () => {
     return (everyBox ? ['', ...model.nodes.keys()] : Arc23.levelsOf(model)).map(level => {
       const scene = Arc23.compose(model, level, 1200, 750, direction, 'c4-classic', undefined, undefined, curved);
       scene.content = scene.bounds;
-      return { level, cells: window.cellsOf(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy({ scene, model, level })) };
+      return { level, domains: model.domains.map(d => 'box-' + d.id), cells: window.cellsOf(Arc23.EXPORT_LIST.find(x => x.id === 'drawio').copy({ scene, model, level })) };
     });
   };
 };
@@ -161,10 +163,11 @@ test('every object of the copy of C4 Classic to draw.io is the one of its librar
   const all = [],
     // the two exceptions of a boundary whose name is in lines, which the models above must have
     ofLines = new Set();
+  let seenDomain = false;
   for (const [name, text] of Object.entries(TEXTS))
     for (const curved of [false, true])
-      for (const { level, cells } of await copies(editor, text, { everyBox: true, curved })) all.push([`${name}, level ${level}`, cells]);
-  for (const [where, cells] of all) {
+      for (const { level, domains, cells } of await copies(editor, text, { everyBox: true, curved })) all.push([`${name}, level ${level}`, cells, domains]);
+  for (const [where, cells, domains] of all) {
     const wrong = [];
     for (const c of cells.slice(2)) {
       const part = partOf(c),
@@ -191,10 +194,14 @@ test('every object of the copy of C4 Classic to draw.io is the one of its librar
       if (part === 'boundary' && 'spacingRight' in c.style) ofLines.add('spacingRight');
       if (part !== 'arrow' && plain(label) !== plain(t.label)) wrong.push(`${c.id}: label ${c.label}`);
       if (part === 'arrow' && c.data && key !== 'arrow false true' && c.label !== t.label) wrong.push(`${c.id}: label ${c.label}`);
-      if (part === 'box' && c.data.c4Type !== t.data.c4Type) wrong.push(`${c.id}: type ${c.data.c4Type}`);
+      // Exception: the library has no domain either. It is the system of the library, and only the name of the type is another
+      const isDomain = key === SYSTEM && domains.includes(c.id);
+      if (isDomain) seenDomain = true;
+      if (part === 'box' && c.data.c4Type !== (isDomain ? 'Domain' : t.data.c4Type)) wrong.push(`${c.id}: type ${c.data.c4Type}`);
     }
     expect(wrong, where).toEqual([]);
   }
+  expect(seenDomain, 'a domain in the models').toBe(true);
   expect([...ofLines].sort()).toEqual(['overflow-wrap', 'spacingRight']);
   // all of the library but what Arc23 has no type for: the external person and the desktop app
   expect([...templates.keys()].filter(k => !used.has(k))).toEqual([

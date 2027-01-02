@@ -7,7 +7,7 @@ You are given this text and a picture of a software architecture. Write it in th
 - Return only the `.arc` text, with no explanation and no code fence.
 - Use the most specific type the picture shows (a product, such as `rds`), and a generic one (`database`) when in doubt.
 - Do not invent elements, connections or protocols that are not in the picture.
-- Put inside each system what is inside its frame. A frame of the whole company, around several systems, is not an element: write the systems at the top, and the frame shows by itself, with the `title`. A frame around some of those systems, such as a department or a business area, is a `domain` line. Who is inside it is `staff`; customers are `person`.
+- Put inside each system what is inside its frame. A frame of the whole company, around several systems, is not an element: write the systems at the top, and the frame shows by itself, with the `title`. A frame around some of those systems, such as a department or a business area, is a `domain`. Who is inside it is `staff`; customers are `person`.
 - A frame of infrastructure (a cloud, account, region, VPC, subnet, cluster or resource group) is not an element either: write what is inside it as if the frame were not there.
 - A service of another company that the system calls, such as a payment provider, is `external`. Drawn inside a frame of infrastructure, it still goes at the top. A database or a tool that the team uses as part of its own system takes the type of what it does, inside that system, whoever makes it. Devices, such as sensors, are `external`.
 - A solid line is `->`, a dashed one is `-->`. A line with a head at both ends is two arrows, one each way; only the first has the sentence.
@@ -26,7 +26,7 @@ One statement on each line:
 - `a -> b "Sentence" "Protocol"` is a call; `a --> b` is an asynchronous message. Sentence and protocol are optional; a protocol alone is `a -> b "" "MQTT"`.
 - `direction horizontal` or `direction vertical`, if the picture clearly flows one way.
 - `b below a` (also `above`, `left-of`, `right-of`) places an element. Use only when the layout matters.
-- `domain "Name": a, b`, at the top level, draws a named outline around systems of the same subject. Use only when the picture has one, and never for people or externals.
+- `name = domain "Title" "Description" {`, at the top level, groups systems of the same subject: inside it, one line `systems: a, b` with the names of systems declared outside, and `}`. Use only when the picture has one. Only `system` elements go in it, each in one domain, and no connection goes to it: connect its systems.
 - `// comment`
 
 ## Rules that cause most errors

@@ -1,6 +1,6 @@
 // The top bar of the page.
 (Arc23 => {
-  const { editor, escapeXml, interfaceIcon, lineIcon } = Arc23;
+  const { editor, escapeXml, interfaceIcon, lineIcon, wayTo } = Arc23;
 
   const {
     state,
@@ -54,15 +54,13 @@
       styleButton.title = styleItem.title;
       styleButton.setAttribute('aria-label', t('bar.styles') + ': ' + styleItem.querySelector('span').textContent);
     }
-    const path = state.level ? state.level.split('.') : [];
     // from here on the model says what the title is: translating the page does not write over it
     delete $('title').dataset.i18n;
     $('title').textContent = state.model.title || t('bar.untitled');
     const diagramName = state.model.title || t('bar.untitled'),
       diagramIcon = lineIcon('house', 1.6),
-      parent = id => id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '',
-      siblings = state.level ? [...state.model.nodes.values()].filter(n => parent(n.id) === parent(state.level) && n.kids > 0) : [],
-      steps = ['', ...path.map((_, i) => path.slice(0, i + 1).join('.'))];
+      siblings = state.level ? [...state.model.nodes.values()].filter(n => editor.levelOf(n.id) === editor.levelOf(state.level) && n.kids > 0) : [],
+      steps = ['', ...wayTo(state.model, state.level)];
     $('levels').innerHTML = steps.map(p => {
       const node = p && state.model.nodes.get(p),
         name = escapeXml(node ? node.title : diagramName),
@@ -78,6 +76,7 @@
     const up = $('up-level');
     if (!state.level && document.activeElement === up) editor.setLevelByKeys(true);
     up.hidden = !state.level;
+    editor.markTypes?.();
     fitBar();
   }
 
