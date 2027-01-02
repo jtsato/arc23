@@ -25,7 +25,7 @@ One failure is expected, and the coordinator solves it: the reference images whe
 ## Limits
 
 - Do not fix the code, and do not change, commit or push anything in the repository or in the worktrees, not even through the command line.
-- To see a test fail without the change, use a copy in a temporary folder outside the repository, and remove it at the end.
+- To see a test fail without the change, use a copy in a new folder inside the one of `TEMP`, which is outside the repository, and remove it at the end.
 - Do not ask the user about product, visual or behavior decisions. Report the question and options to the coordinator, who checks the request, SPEC and ADRs. The coordinator chooses the simplest compatible option for small, easily reversible details and records it; larger decisions are referred to the user.
 
 ## The answer

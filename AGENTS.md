@@ -22,6 +22,7 @@ For the main session, the coordinator. The agents `arc23-developer` and `arc23-r
 10. A test that fails on time is named to the user. If it fails again, fix the cause instead of only running it again.
 11. Keep the user informed in Portuguese about status, blocks and decisions needed. Ask only for decisions that belong to the user.
 12. Before pushing, removing or changing anything from the request, relaxing, skipping or deleting an existing test to make it pass, or adding a dependency, stop and ask the user. When a test created for the same request contradicts that request, correct it without asking and note the decision in **O que decidi sozinho**.
+13. Nothing of the team goes to the temporary folder of Windows. Use `C:\Dev\00-work\arc23-temp`, outside the repository: create it if it is missing, and point `TEMP` and `TMP` at it when running the tests and the agents, as the `env` of `.claude/settings.local.json` does. Empty it at the end of each release, only when no agent or test is running, and after saving elsewhere what is still needed. Leave the files of the session that is open.
 
 ## Time and usage
 
