@@ -229,3 +229,56 @@ test('on a narrow screen and in Portuguese it is the same', async ({ editor }) =
   await expect(editor.arrow('client', 'shop')).toHaveCount(0);
   await expect(editor.arrow('shop', 'client')).toHaveCount(1);
 });
+
+// Connect, in the level where the general connection is hidden: the person does not see it, so it is not the one that changes
+async function connect(editor, from, to) {
+  await editor.page.keyboard.press('l');
+  for (const title of [from, to]) await editor.box(title).click(await editor.point(title));
+}
+for (const [way, from, to, added, general, a, b] of [
+  ['from outside', 'Client', 'App', 'client -> shop.app', 'client -> shop "Buys from"', 'client', 'shop.app'],
+  ['to outside', 'App', 'Bank', 'shop.app -> bank', 'shop -> bank "Charges in"', 'shop.app', 'bank'],
+])
+  test(`connecting another element ${way}, with the connection to the whole hidden, makes a new one`, { tag }, async ({ editor }) => {
+    await editor.open(SHOP);
+    await editor.hideCode();
+    await editor.enter('Shop');
+    await connect(editor, from, to);
+    await expect(editor.arrow(a, b)).toHaveCount(1);
+    expect((await editor.lines(new RegExp(`^${added}`)))).toEqual([added]);
+    expect(await editor.lines(new RegExp(`^${general}`))).toEqual([general]);
+    expect((await editor.text()).split('\n').filter(l => l !== added).join('\n')).toBe(SHOP);
+    await expect(editor.toast).toHaveText(/sentence/i);
+    await editor.page.keyboard.press('Escape');
+    await editor.undo();
+    expect(await editor.text()).toBe(SHOP);
+  });
+
+for (const [way, from, to, general, detailed] of [
+  ['from outside', 'Client', 'App', 'client -> shop "Buys from" "HTTPS"', 'client -> shop.app "Buys from" "HTTPS"'],
+  ['to outside', 'App', 'Client', 'shop -> client "Sends the receipts to"', 'shop.app -> client "Sends the receipts to"'],
+])
+  test(`connecting an element ${way}, with the connection to the whole on the screen, gives it that end`, { tag }, async ({ editor }) => {
+    // nothing else goes from the client to the inside
+    const text = SHOP.replace(/^client -> shop\.site.*\n/gm, '').replace('client -> shop "Buys from"', 'client -> shop "Buys from" "HTTPS"');
+    await editor.open(text);
+    await editor.hideCode();
+    await editor.enter('Shop');
+    await connect(editor, from, to);
+    await expect.poll(() => editor.text()).toBe(text.replace(general, detailed));
+    await expect(editor.toast).toContainText('is now');
+    await editor.page.keyboard.press('Escape');
+    await editor.undo();
+    expect(await editor.text()).toBe(text);
+  });
+
+test('the connection hidden in the system stays hidden for who connects inside one of its containers', async ({ editor }) => {
+  const text = SHOP.replace('client -> shop.site.cart "Fills"\n', '').replace('client -> shop.site "Visits" "HTTPS"', 'client -> shop.api "Visits"');
+  await editor.open(text + 'client -> shop.site.cart "Fills"\n');
+  await editor.enter('Shop');
+  await editor.enter('Site');
+  await editor.hideCode();
+  await connect(editor, 'Client', 'Search');
+  expect(await editor.lines(/^client -> shop\.site\.search/)).toEqual(['client -> shop.site.search']);
+  expect(await editor.lines(/Buys from/)).toEqual(['client -> shop "Buys from"']);
+});

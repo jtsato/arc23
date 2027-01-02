@@ -1,6 +1,6 @@
 // Connections: creating, changing an end and detailing.
 (Arc23 => {
-  const { editor, outsideOf } = Arc23;
+  const { editor, outsideOf, buildView } = Arc23;
 
   const {
     state,
@@ -138,6 +138,16 @@
     );
   };
 
+  // whether a connection that could name a part now is one that does not show: inside that end, there is already another one
+  // in detail. Nor does one of an element to itself
+  const isHidden = (link, from, to) =>
+    link.a === link.b ||
+    [[from, link.a], [to, link.b]].some(([part, whole]) => {
+      if (!part.startsWith(whole + '.')) return false;
+      const { allWhole, repeated } = buildView(state.model, whole);
+      return allWhole.some(e => repeated.has(e.a + '>' + e.b) && e.rels.includes(link));
+    });
+
   const askSentence = line => {
     select({ type: 'arrow', line }, true);
     toast('tip', () => t('msg.completeSentence'));
@@ -154,11 +164,12 @@
     if (from === to || !canEdit()) return;
     const unfinished = unfinishedLink(from, to);
     if (unfinished) return askSentence(unfinished.line);
-    // there was already a less detailed connection between the same blocks: it now names the parts, with its sentence and protocol
+    // there was already a less detailed connection between the same blocks: it now names the parts, with its sentence and
+    // protocol. Not one that does not show because another names a part: the person does not see it, and it stays as it is
     const existing = state.model.rels.find(r => {
       const p = nesting(from, r.a),
         q = nesting(to, r.b);
-      return p && q && ((from !== r.a && p === 1) || (to !== r.b && q === 1));
+      return p && q && ((from !== r.a && p === 1) || (to !== r.b && q === 1)) && !isHidden(r, from, to);
     });
     if (existing) {
       const newFrom = nesting(from, existing.a) === 1 ? from : existing.a,

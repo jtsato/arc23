@@ -415,7 +415,7 @@ function scopeEditor(text, model, level = 's') {
     t: (key, values) => ({ key, values }), setMode() {}, renderPanel() {},
     $: () => ({}), DIRECTIONS: [], ask() {},
   };
-  const Arc23 = { editor, SIDE_KEYWORDS: { right: 'right-of' }, slotBeside() {} };
+  const Arc23 = { editor, SIDE_KEYWORDS: { right: 'right-of' }, slotBeside() {}, buildView: () => ({ allWhole: [], repeated: new Set() }) };
   for (const file of ['canvas/connections.js', 'canvas/positions.js'])
     vm.runInNewContext(read('src/editor/' + file), { Arc23 });
   return { editor, state, source, notices };
