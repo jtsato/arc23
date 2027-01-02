@@ -74,15 +74,15 @@ test('with one system, staff looks like a person, and nothing else changes', () 
   assert.match(image(one(COMPANY), 'c4'), /<title>System Context: Aurora Books</);
 });
 
-test('the level is a System Landscape, and the frame says [Enterprise] in both C4 styles', () => {
+test('the level is a System Landscape, and the frame says [Solution] in both C4 styles', () => {
   for (const style of ['c4', 'c4-classic']) {
     const svg = image(COMPANY, style);
     assert.match(svg, /<title>System Landscape: Aurora Books</);
-    assert.equal(svg.match(/\[Enterprise\]/g).length, 1);
+    assert.equal(svg.match(/\[Solution\]/g).length, 1);
     // staff is a [Person]
     assert.equal(svg.match(/\[Person\]/g).length, 2);
   }
-  assert.doesNotMatch(image(COMPANY, 'sketch'), /Enterprise|Landscape/);
+  assert.doesNotMatch(image(COMPANY, 'sketch'), /Solution|Landscape/);
   // the frame is neutral, and the legend of C4 Classic is the same as with one system
   const names = text => {
     const model = Arc23.parse(text);
@@ -103,7 +103,7 @@ test('with no title, the frame has no name and the level is still a System Lands
     const S = overview(text, style, direction);
     sides(S, ['reader', 'bank'], where);
     assert.equal(S.titleAt, null);
-    assert.doesNotMatch(image(text, style), /Enterprise|null|undefined/);
+    assert.doesNotMatch(image(text, style), /Solution|null|undefined/);
   });
   assert.match(image(text, 'c4'), /<title>System Landscape</);
 });

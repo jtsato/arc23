@@ -4,9 +4,9 @@
 
   const parentNode = (model, n) => model.nodes.get(n.id.slice(0, Math.max(0, n.id.lastIndexOf('.'))));
 
-  // n may also be the company, around a System Landscape: see frameOwner
+  // n may also be what goes around a System Landscape, the architecture of a solution: see frameOwner
   const c4Type = (model, n) => {
-    if (!n.id) return 'Enterprise';
+    if (!n.id) return 'Solution';
     const p = parentNode(model, n);
     return isPerson(n.kind)
       ? 'Person'

@@ -470,7 +470,7 @@ for (const style of ['sketch', 'c4', 'c4-classic'])
       const { elements } = JSON.parse(await editor.copied()),
         words = elements.filter(e => e.type === 'text').map(e => e.text);
       expect(words.filter(t => t === 'Aurora Books').length, 'the name of the frame').toBe(name);
-      expect(words.filter(t => t === '[Enterprise]').length).toBe(style === 'sketch' ? 0 : name);
+      expect(words.filter(t => t === '[Solution]').length).toBe(style === 'sketch' ? 0 : name);
       expect(JSON.stringify(elements)).not.toMatch(/undefined|null null/);
       await editor.menu('Export', 'Copy to draw.io');
       await expect(editor.toast).toHaveText('Level copied. Paste it into draw.io.');
@@ -486,7 +486,7 @@ for (const style of ['sketch', 'c4', 'c4-classic'])
       for (const id of ['reader', 'bank', 'issuer', 'level']) expect(parentOf(id), id).toBe('1');
       if (style !== 'sketch') {
         const frame = cells.find(c => c.id === 'box-level');
-        expect([frame.name, frame.type]).toEqual([name ? 'Aurora Books' : '', 'Enterprise']);
+        expect([frame.name, frame.type]).toEqual([name ? 'Aurora Books' : '', 'Solution']);
       }
     }
   });

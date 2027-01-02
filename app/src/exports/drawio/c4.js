@@ -133,7 +133,7 @@
           {
             c4Name: node.title,
             // Exception: the library has no boundary of a company. The one of a system takes the word
-            c4Type: type.endsWith('System') || type === 'Enterprise' ? 'SystemScopeBoundary' : 'ContainerScopeBoundary',
+            c4Type: type.endsWith('System') || type === 'Solution' ? 'SystemScopeBoundary' : 'ContainerScopeBoundary',
             c4Application: type,
             ...(node.tech && { c4Technology: node.tech }),
           },
