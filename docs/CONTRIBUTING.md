@@ -109,7 +109,7 @@ In the names of the code, `dsl` is the language of the `.arc` files, and `langua
 | `layout/order`, `layout/hints`, `layout/loose` | Layers and order of the boxes, position hints and the boxes with no connection |
 | `layout/sides` | The outer boxes that share a side of the frame: together in its middle, unless the drawing gets worse |
 | `layout/arrows`, `layout/frame-arrows`, `layout/texts`, `layout/frame` | Paths of the arrows between boxes and to the frame, texts of the arrows, and lines and place of the title of the frame |
-| `layout/outer-arrows` | The arrows between two people or systems outside the frame: over the finished drawing, around the boxes, the texts and the frame |
+| `layout/outer-arrows` | The arrows between two people or systems outside the frame, and between an element inside and the frame itself: over the finished drawing, around the boxes, the texts and the frame |
 | `notations/sketch/style`, `notations/c4/style`, `notations/c4-classic/style` | Each style: all that is its own, and its drawing. C4 Classic starts from C4 and changes its name, its colors and what is in its legend. The fields are in [A style](#a-style) |
 | `notations/shapes`, `notations/c4-names`, `notations/palette`, `notations/legend` | What the styles share: shapes, names of the boxes in C4, the colors of `colors.js` and how a legend is drawn |
 | `clouds/aws`, `clouds/azure`, `clouds/gcp` | Each cloud: its names, its place in the lists, its toolbar and its types. The fields are in [A cloud](#a-cloud) |

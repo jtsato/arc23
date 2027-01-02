@@ -69,9 +69,9 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `arrows-in-motion` | The pulse of light along the arrows of the box under the mouse, and the choice in the Preferences |
 | `domains` | A domain as an element and as a level, in the three styles: the path, the old form, dragging, **Move to…**, the types that are off, and the copies |
 | `domain-names` | Creating, naming and deleting a domain on the screen, with the mouse, the keyboard and touch, each with one undo |
-| `arrows` | Connecting, reversing, moving an end, connection to the whole system, and arrows between two elements outside the frame |
+| `arrows` | Connecting, reversing, moving an end, connection to the whole system, also from inside it, arrows between two elements outside the frame, and the notice of an element connected to itself |
 | `joined-arrows` | One arrow for the connections from inside a box, and its panel |
-| `repeated-arrows` | Inside a level, the arrow to the whole of it that does not repeat one in detail: when it goes and comes back, where it is edited, and the copies |
+| `repeated-arrows` | Inside a level, the arrow to the whole of it that does not repeat one in detail: when it goes and comes back, where it is edited, what Connect does with it, and the copies |
 | `box-names` | A new box whose title would take the name of another |
 | `center` | The drawing in the middle after each change, Clear positions and what it says, and the zoom menu |
 | `organize` | Auto-arrange, also around a level with fewer than two elements inside, its messages, manual positions and undo. Run `node benchmark-organize.js` alone in `tests/` for 30 clicks per size in Chromium at 1440 × 900. Each size must have P95 ≤ 200 ms and maximum ≤ 500 ms |

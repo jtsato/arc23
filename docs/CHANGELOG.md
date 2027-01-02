@@ -2,6 +2,13 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 110.3
+
+- A connection between an element and the system or container that has it inside now shows there, as an arrow between the element and the frame. It is also in the list of `G`, and **From** and **To** offer **(whole)**. Before, the arrow disappeared, as when you dragged an element into the one it was connected to
+- An element connected to itself, `a -> a`, does not show in the drawing, and now a notice says so, with the number of the line
+- **Connect**, inside a system that already has an arrow in detail to the same element: the general connection, which does not show there, stays as it is, and the new one is another connection. Before, the general one turned into the new one
+- A slow double click on the buttons of the metadata no longer acts on two rows
+
 ## 110.2
 
 - A **domain** is now an element that opens. On the Overview it shows its name, `[Domain]`, its description and how many parts it has, and the arrows of its systems join in one, with `+1`, `+2`. Opened, it shows its systems in a frame, with their neighbors around. The path at the top gains its step

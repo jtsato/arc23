@@ -248,10 +248,11 @@
     // a press outside the panel ends it
     addEventListener('pointerdown', e => $('panel').contains(e.target) || (rowClicked = null), { capture: true, once: true });
   }
-  // In the same place and soon after the last one. The system says when two clicks are a double one, and may wait 900 ms for
-  // the second; but only Chromium counts the touches, and in the others a short time says it
+  // In the same place as the last one. The system says when two clicks are a double one, and what the browser counts as the
+  // second one is, however late a slow machine gives it; but only Chromium counts the touches, and in the others a short time
+  // says it
   $('panel').addEventListener('mousedown', e => {
-    const wait = e.detail > 1 ? 900 : byFinger ? 500 : 0;
+    const wait = e.detail > 1 ? Infinity : byFinger ? 500 : 0;
     again = !!rowClicked && e.timeStamp - rowClicked.time < wait && Math.hypot(e.clientX - rowClicked.x, e.clientY - rowClicked.y) < 20;
     if (again) e.preventDefault();
   });

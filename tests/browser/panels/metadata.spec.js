@@ -1257,6 +1257,33 @@ test('a slow double click deletes one key, and on an arrow goes on with the same
   await expect(named('zone: a')).toBeFocused();
 });
 
+// a slow machine gives the second click late: if the browser counts it, it is of the same double click
+test('a second click that comes after more than 900 ms, and that the browser counts as the second one, deletes no other key', { tag: '@browsers' }, async ({ editor }) => {
+  const named = name => editor.panel.getByRole('button', { name, exact: true }),
+    { mouse } = editor.page,
+    press = async (button, clicks) => {
+      const b = await button.boundingBox();
+      await mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      for (const clickCount of clicks) {
+        if (clickCount > 1) await editor.page.waitForTimeout(1100);
+        await mouse.down({ clickCount });
+        await mouse.up({ clickCount });
+      }
+    };
+  await open(editor, FOUR);
+  await press(named('Move squad down'), [1, 2]);
+  expect(await order(editor)).toBe('tags zone squad cost');
+  await press(named('Delete tags'), [1, 2]);
+  expect(await order(editor)).toBe('zone squad cost');
+  await expect(named('zone: a')).toBeFocused();
+  // one that the browser counts as a first click is another click
+  await press(named('Delete zone'), [1]);
+  expect(await order(editor)).toBe('squad cost');
+  await editor.page.waitForTimeout(1100);
+  await press(named('Delete squad'), [1]);
+  expect(await order(editor)).toBe('cost');
+});
+
 // up to 380 ms the second click still opens the box (canvas/click.js); after that it is of the panel
 for (const width of [390, 1440])
   for (const [what, name, enter, left, wait] of [
