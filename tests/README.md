@@ -81,6 +81,7 @@ The drawing: boxes, arrows, levels, mouse and keyboard over it.
 | `pinch` | Two fingers with each tool, on the background and on a box. Only in Chromium, which can send real touches |
 | `cursors` | The cursor of each situation over the drawing, with the one of the system in reserve |
 | `details` | Opening the inside of a box that has nothing yet |
+| `double-click` | What is a double click: when the person clicked, with the page busy, and the count of the browser for a slow one |
 | `drag` | Moving boxes, the frame that grows, the empty corners, 96 random drags: the box stops where the outline showed, and boxes on a side that already has others |
 | `empty-box` | Positions and direction written inside a box with nothing in it |
 | `empty-container` | Dropping a box on a container with nothing inside, with the mouse and with the finger, and the same with **Move to…** |

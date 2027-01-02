@@ -29,7 +29,9 @@
     DOUBLE_PX = 30,
     // two taps of a finger are never so close
     DOUBLE_TOUCH_PX = 60,
-    // two clicks on the same box this close in time are a double click
+    // two clicks on the same box this close in time are a double click, and so are two that the browser counts as one,
+    // with the time chosen in the system. The time is of when the person clicked, and not of when the page got to it: a slow
+    // computer may still be busy with the first click when the second one comes
     TWICE_MS = 380;
   // the last click of that run: when, where, which press, with which tool, and the box that it opened
   let opened = null;
@@ -37,21 +39,31 @@
   // how many times the pointer went down, anywhere on the page: a press on something else between two clicks on a box
   // makes them separate, however fast
   let presses = 0;
-  addEventListener('pointerdown', () => presses++, true);
-  // whether the press of now comes right after the last click on a box, and soon
-  const twiceInTime = () => presses === state.lastTap[6] + 1 && performance.now() - state.lastTap[0] < TWICE_MS;
+  // the number of the press of now in its run of clicks, as the browser counts them. It says so only in the mousedown, after
+  // the pointerdown and before the release; with a finger, after both. Only the first mousedown is of this press: another
+  // button pressed in the meantime has one too
+  let count = null;
+  addEventListener('pointerdown', () => (presses++, (count = null)), true);
+  addEventListener('mousedown', e => (count ??= e.button ? 0 : e.detail), true);
+  // whether the press of now comes right after the last click on a box, in the same level, and soon. "time" is of its event
+  const twiceInTime = time =>
+    presses === state.lastTap[6] + 1 &&
+    state.level === state.lastTap[7] &&
+    (time - state.lastTap[0] < TWICE_MS || count === 2);
 
   const near = (e, at) =>
     Math.hypot(e.clientX - at[0], e.clientY - at[1]) < (e.pointerType === 'touch' ? DOUBLE_TOUCH_PX : DOUBLE_PX);
 
-  const secondClick = e =>
+  // whether it is the next press after the click that opened a box. It is the second of a double click when it is also soon,
+  // or when the browser counts it so
+  const followsOpening = e =>
     !!opened &&
     presses === opened.press + 1 &&
     state.mode === opened.mode &&
     (state.arrive ? state.goingTo : state.level) === opened.box &&
     e.button === 0 &&
-    performance.now() - opened.time < DOUBLE_MS &&
     near(e, opened.at);
+  const secondClick = e => followsOpening(e) && e.timeStamp - opened.time < DOUBLE_MS;
 
   // whether the pointer is inside a place of the screen
   const within = (place, e) =>
@@ -72,7 +84,7 @@
       e.button === 0 &&
       !e.shiftKey &&
       at &&
-      twiceInTime() &&
+      twiceInTime(e.timeStamp) &&
       near(e, at) &&
       within(box, e) &&
       opensFromHere(id)
@@ -81,7 +93,7 @@
   };
 
   // the press that came right after the click that opened a box was part of it, and ended now
-  const clickedAgain = () => Object.assign(opened, { time: performance.now(), press: presses });
+  const clickedAgain = e => Object.assign(opened, { time: e.timeStamp, press: presses });
 
   // while drawing a connection with clicks, the source is chosen and the target is next
   const askForTarget = () => {
@@ -89,7 +101,9 @@
     toast('tip', () => t('msg.nowClickUsed', { title }), 'stays');
   };
 
+  // hit.time is when the click ended; a box chosen with a key has none
   const tap = (hit, direct) => {
+    const now = hit.time ?? performance.now();
     focusBox();
     toggleTypes(false);
     if (state.mode === 'connect') {
@@ -113,11 +127,10 @@
       return selectIds(l.includes(hit.box) ? l.filter(i => i !== hit.box) : [...l, hit.box]);
     }
     if (hit.box) {
-      const now = performance.now(),
-        k = state.model.nodes.get(hit.box)?.kids;
+      const k = state.model.nodes.get(hit.box)?.kids;
       // the left button, a finger or a pen; the other buttons still need "Open" or two clicks
       const oneClick = state.mode === 'hand' && hit.button === 0,
-        twice = state.lastTap[1] === hit.box && twiceInTime();
+        twice = state.lastTap[1] === hit.box && twiceInTime(now);
       // one click opens only what has something inside; two open any box that "Details" would
       const opens = k ? oneClick || hit.opener || direct || twice : twice && opensFromHere(hit.box);
       if (opens && !hit.held) {
@@ -137,6 +150,7 @@
             boxElement(hit.box)?.getBoundingClientRect(),
             $('panel').hidden ? null : $('panel').getBoundingClientRect(),
             presses,
+            state.level,
           ];
       if (state.mode === 'hand') return;
       if (state.errorLine) return canEdit();
@@ -148,8 +162,8 @@
     } else if (hit.domain !== undefined && state.mode === 'select') {
       if (state.errorLine) return canEdit();
       const key = 'domain ' + hit.domain,
-        twice = hit.named && state.lastTap[1] === key && twiceInTime();
-      state.lastTap = twice ? [0, ''] : [performance.now(), key, hit.start, '', null, null, presses];
+        twice = hit.named && state.lastTap[1] === key && twiceInTime(now);
+      state.lastTap = twice ? [0, ''] : [now, key, hit.start, '', null, null, presses, state.level];
       if (twice) editor.renameDomain(hit.domain);
       else editor.selectDomain(hit.domain);
     } else clearSelection();
@@ -168,10 +182,10 @@
       try {
         drawing.setPointerCapture(e.pointerId);
       } catch {}
-      tap({ box, start: [e.clientX, e.clientY], button: 0 });
+      tap({ box, start: [e.clientX, e.clientY], button: 0, time: e.timeStamp });
     },
     true,
   );
 
-  Object.assign(editor, { secondClick, clickedBefore, clickedAgain, askForTarget, tap });
+  Object.assign(editor, { secondClick, clickedBefore, clickedAgain, followsOpening, askForTarget, tap });
 })(globalThis.Arc23);

@@ -35,6 +35,7 @@
     secondClick,
     clickedBefore,
     clickedAgain,
+    followsOpening,
     askForTarget,
     tap,
   } = editor;
@@ -115,6 +116,29 @@
   let pressed = {};
   addEventListener('pointerdown', () => (pressed = { level: state.level, again: !!state.press?.again }));
 
+  // only if the drawing moved since the first click: else, what is under the pointer is what the person clicked
+  const findTwin = e => (state.lastTap[3] !== state.view.join() ? clickedBefore(e) : undefined);
+  // The press after the click that opened a box came late: only the mousedown says whether it is the second of a slow double
+  // click. Until then it is taken as so, and moves nothing. If it is not, it begins again, as a press of its own
+  const decide = again => {
+    const { id, event, start, held } = state.press;
+    if (again) {
+      state.press.unsure = false;
+      capture(id);
+    } else {
+      beginPress(event, document.elementFromPoint(...start));
+      // the menu that was open at the press may have closed
+      state.press.held ||= held;
+    }
+    pressed = { level: state.level, again };
+  };
+  drawing.addEventListener('mousedown', e => {
+    const { press } = state;
+    if (press?.unsure) decide(e.detail > 1);
+    // the drawing may have moved since the first click of a slow double click
+    else if (e.detail === 2 && press && !press.done && !press.grab && !press.again) press.twin ??= findTwin(e);
+  });
+
   // neither the autoscroll of the middle button, nor the focus going away from where it is
   drawing.addEventListener('mousedown', e => {
     if (e.button === 1 || e.button === 2 || isCtrlClick(e)) return e.preventDefault();
@@ -193,6 +217,46 @@
     press.lasso = !press.pan && drawsRectangle(press);
   };
 
+  const capture = id => {
+    try {
+      drawing.setPointerCapture(id);
+    } catch {}
+  };
+
+  // "again" is the second press of a double click, and "unsure" the one that the mousedown still has to confirm
+  const beginPress = (e, target, again = false, unsure = false) => {
+    moved = 0;
+    // still on the way to another level: arrives first, and looks at what is under the pointer there
+    const arrived = !again && stopAnimation(),
+      redrawn = isPending() || typedInPanel();
+    state.press = settleHit(hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : target)) || { done: true };
+    // the element that was pressed has left the page, or will on the way to another level, and the events of the pointer
+    // would go with it
+    if (redrawn || (again && !unsure)) capture(e.pointerId);
+    state.press.end = state.mode === 'select' ? target?.dataset?.end : undefined;
+    state.press.start = [e.clientX, e.clientY];
+    state.press.shift = e.shiftKey;
+    state.press.button = e.button;
+    state.press.again = again;
+    if (unsure && !state.press.done) Object.assign(state.press, { unsure, event: e, id: e.pointerId });
+    state.press.twin = findTwin(e);
+    // the space bar holds the hand for another tool: a click opens nothing. With the hand, neither does the click that
+    // closes a menu
+    state.press.held =
+      !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
+    state.press.lasso = drawsRectangle(state.press);
+    if (state.found) {
+      state.found = '';
+      drawOverlay();
+    }
+    draggingLink = state.mode === 'connect' && !!state.press.box && !state.press.done;
+    if (draggingLink && !state.linkFrom) {
+      state.linkFrom = state.press.box;
+      state.press.first = true;
+      drawOverlay();
+    }
+  };
+
   drawing.addEventListener('pointerdown', e => {
     const grab = !pointers.size && grabButton(e);
     if (grab) {
@@ -200,44 +264,12 @@
       settleDrawing();
       state.press = { grab, id: e.pointerId, start: [e.clientX, e.clientY] };
       // from the press on: the release is heard even outside the window
-      try {
-        drawing.setPointerCapture(e.pointerId);
-      } catch {}
+      capture(e.pointerId);
     } else if (!pointers.size) {
-      moved = 0;
-      // still on the way to another level: arrives first, and looks at what is under the pointer there
-      const again = secondClick(e),
-        arrived = !again && stopAnimation(),
-        redrawn = isPending() || typedInPanel();
-      state.press = settleHit(hitTest(arrived ? document.elementFromPoint(e.clientX, e.clientY) : e.target)) || { done: true };
-      // the element that was pressed has left the page, or will on the way to another level, and the events of the pointer
-      // would go with it
-      if (redrawn || again)
-        try {
-          drawing.setPointerCapture(e.pointerId);
-        } catch {}
-      state.press.end = state.mode === 'select' ? e.target.dataset?.end : undefined;
-      state.press.start = [e.clientX, e.clientY];
-      state.press.shift = e.shiftKey;
-      state.press.button = e.button;
-      state.press.again = again;
-      // only if the drawing moved since the first click: else, what is under the pointer is what the person clicked
-      state.press.twin = state.lastTap[3] !== state.view.join() ? clickedBefore(e) : undefined;
-      // the space bar holds the hand for another tool: a click opens nothing. With the hand, neither does the click that
-      // closes a menu
-      state.press.held =
-        !!state.heldMode || (state.mode === 'hand' && ['menu', 'types', 'zoom-menu'].some(id => !$(id).hidden));
-      state.press.lasso = drawsRectangle(state.press);
-      if (state.found) {
-        state.found = '';
-        drawOverlay();
-      }
-      draggingLink = state.mode === 'connect' && !!state.press.box && !state.press.done;
-      if (draggingLink && !state.linkFrom) {
-        state.linkFrom = state.press.box;
-        state.press.first = true;
-        drawOverlay();
-      }
+      const soon = secondClick(e),
+        // the mousedown of a finger, and of the pencil of some tablets, only comes after the release
+        unsure = !soon && e.pointerType === 'mouse' && followsOpening(e);
+      beginPress(e, e.target, soon || unsure, unsure);
     } else if (state.press) {
       state.press.multi = true;
       // from here on it is a zoom: when one finger lifts, the other one moves the screen, and neither takes a box along
@@ -387,11 +419,12 @@
       if (moved < 6) {
         if (state.press.first) {
           askForTarget();
-        } else if (state.press.again) clickedAgain();
+        } else if (state.press.again) clickedAgain(e);
         // two fingers that did not move are not a click that opens, and nor are two buttons with any tool
         else if (!(state.press.chord || (state.press.multi && state.mode === 'hand'))) {
-          const box = state.press.twin;
-          tap(box ? { ...state.press, box, arrow: undefined } : state.press);
+          const { press } = state,
+            box = press.twin;
+          tap({ ...press, ...(box && { box, arrow: undefined }), time: e.timeStamp });
         }
       } else if (draggingLink) {
         const n = hitTest(document.elementFromPoint(e.clientX, e.clientY)).box;

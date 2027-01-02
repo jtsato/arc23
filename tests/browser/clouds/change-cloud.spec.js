@@ -117,11 +117,13 @@ test('the toolbar passes to the chosen cloud, also when no box changes', async (
 test('with nothing to check there is only a short notice that goes away', async ({ editor: e }) => {
   await e.page.clock.install();
   await openEmpty(e, SURE);
+  // only runFor moves the clock: the time that the test itself takes is not of the notice
+  await e.page.clock.pauseAt(await e.page.evaluate(() => Date.now() + 60_000));
   await e.page.clock.runFor(500);
   await change(e, 'AWS');
   await expect(e.toast).toHaveText('2 elements changed to AWS.');
   await expect(panel(e)).toBeHidden();
-  await e.page.clock.runFor(5000);
+  await e.page.clock.runFor(8200);
   await expect(e.toast).toBeHidden();
 });
 

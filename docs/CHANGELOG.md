@@ -2,6 +2,11 @@
 
 What changed for whoever uses it, from the newest version to the oldest.
 
+## 110.1.1
+
+- A double click no longer gets lost on a slow computer. The editor looks at when you clicked, and not at when the page got to it
+- A double click slower than 380 ms also works, when the browser counts it as one, with the time chosen in the system. It is still lost when the panel opens over the spot before the second click
+
 ## 110.1
 
 - The line of the frame of a company, system or container no longer cuts the text of an arrow. The text goes to one side, sits beside its arrow or breaks into other lines, always with all its words. Only when this is not enough do the elements outside the frame move a little away from it, and never the ones with a saved position. In the copies to draw.io and Excalidraw, where the letters are larger, a few texts can still touch the line

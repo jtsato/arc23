@@ -181,9 +181,15 @@ test.describe('by touch', () => {
     };
   };
 
+  // only runFor moves the clock: a finger is held for 500 ms, and the time that the test itself takes is not of it
+  const stopClock = async page => {
+    await page.clock.install();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
+  };
+
   test('a long press on More types with its list open closes the list', async ({ editor }) => {
     await editor.open('');
-    await editor.page.clock.install();
+    await stopClock(editor.page);
     const f = await finger(editor, 'More types'),
       list = editor.page.locator('#types');
     await f.down();
@@ -197,7 +203,7 @@ test.describe('by touch', () => {
 
   test('a held finger shows the name and adds nothing; a quick tap adds', async ({ editor }) => {
     await editor.open('');
-    await editor.page.clock.install();
+    await stopClock(editor.page);
     const f = await finger(editor, 'System');
     await f.down();
     await editor.page.clock.runFor(400);

@@ -300,6 +300,8 @@ export async function handFrames(page) {
     const queue = new Map(),
       drawing = document.querySelector('#drawing');
     performance.now = () => now;
+    // and so does the time of each click
+    Object.defineProperty(Event.prototype, 'timeStamp', { get: () => now });
     window.requestAnimationFrame = f => (queue.set(++id, f), id);
     window.cancelAnimationFrame = i => queue.delete(i);
     // the size of the drawing is read again only at another level: reading it makes the browser lay out the page, which

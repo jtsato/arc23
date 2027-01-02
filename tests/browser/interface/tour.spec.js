@@ -476,6 +476,8 @@ test.describe('the round of the styles', () => {
     await page.clock.install();
     await withDrawing(page, SHOP, { 'estilo-v1': style });
     await fromMenu(page);
+    // from here on only runFor moves the clock: each style lasts 3 s, and the time that the test itself takes is not of it
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
     await goTo(page, 3);
   };
   for (const [style, ...round] of [
