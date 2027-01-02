@@ -50,7 +50,8 @@
   const WAY_ICONS = { out: 'arrow-from-line', in: 'arrow-to-line' };
 
   // the boxes linked to one in the open level: first where it goes, then where it comes from, each in the order of the
-  // code. The frame of the open system is not a box: it cannot have the focus, and does not count
+  // code. The frame of the open system is not a box: it cannot have the focus, and does not count. But an arrow to it from a
+  // box inside is on no other level: its row leads to its properties
   const linkedTo = id => {
     const rows = new Map();
     for (const e of state.scene.edges)
@@ -58,7 +59,7 @@
         ['out', e.a, e.b],
         ['in', e.b, e.a],
       ]) {
-        if (here !== id || !sceneBox(there)) continue;
+        if (here !== id || !(sceneBox(there) || e.inner)) continue;
         const key = way + ' ' + there,
           row = rows.get(key) || { way, id: there, rels: [] };
         // several arrows between the two, as two written between them, are one row
@@ -82,7 +83,7 @@
   const option = ({ way, id, rels }) =>
     `<button type="button" role="option" tabindex="-1" data-id="${id}" data-line="${Math.min(...rels.map(r => r.line))}">` +
     interfaceIcon(WAY_ICONS[way]) +
-    `<span><span class="only-read">${t(way === 'out' ? 'linked.out' : 'linked.in')} </span>${escapeXml(state.model.nodes.get(id).title)}` +
+    `<span><span class="only-read">${t(way === 'out' ? 'linked.out' : 'linked.in')} </span>${escapeXml(sceneBox(id) ? state.model.nodes.get(id).title : t('panel.whole', { title: state.model.nodes.get(id).title }))}` +
     textsOf(rels)
       .map(x => `<small>${escapeXml(x)}</small>`)
       .join(' ') +
@@ -177,19 +178,23 @@
 
   // opens the properties of the connection of the marked row, with the cursor in its sentence, as Ctrl+Enter does on a
   // box. Closing them goes back to the box that the list came from
-  const editMarked = () => {
+  const editRow = row => {
     const { from } = state.linked,
-      line = +$('linked').querySelector('[aria-selected="true"]').dataset.line;
+      line = +row.dataset.line;
     closeLinked(false);
     if (state.mode !== 'select') setMode('select');
     select({ type: 'arrow', line }, false, from);
     $('link-sentence').focus();
   };
 
+  const editMarked = () => editRow($('linked').querySelector('[aria-selected="true"]')),
+    // the frame has no focus to take
+    chooseRow = row => (sceneBox(row.dataset.id) ? goToBox(row.dataset.id) : editRow(row));
+
   const markFirst = markedList({
     field: $('linked'),
     list: $('linked'),
-    pick: o => goToBox(o.dataset.id),
+    pick: chooseRow,
     // the box of the marked row is outlined in the drawing
     marked: o => {
       state.linked.to = o.dataset.id;
@@ -211,7 +216,7 @@
     show(true);
     place(
       id,
-      rows.map(r => r.id),
+      rows.map(r => r.id).filter(sceneBox),
     );
     markFirst();
     list.focus({ preventScroll: true });
@@ -250,7 +255,7 @@
 
   $('linked').addEventListener('click', e => {
     const o = e.target.closest('[role="option"]');
-    if (o) goToBox(o.dataset.id);
+    if (o) chooseRow(o);
   });
 
   $('linked').addEventListener('focusout', e => {

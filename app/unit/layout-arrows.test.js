@@ -25,7 +25,67 @@ test('a connection to the whole system shows in the image, with the arrow outsid
     [['x', 1]],
   );
   assert.equal(Arc23.compose(M, '').wholeOnly.length, 0);
-  assert.equal(Arc23.compose(Arc23.parse('s = system "S" {\n  a = web "A"\n  a -> s\n}'), 's').lost, 1);
+});
+
+// Two elements inside the store, and one of them was dragged into the other: the connection is now between it and all around it
+const INSIDE = `store = system "Store" {
+  orders = service "Orders" {
+    api = component "API"
+    site = component "Site"
+    api -> site "Opens"
+    LINK
+  }
+  bank = database "Base"
+  orders.api -> bank "Reads"
+}
+`;
+test('a connection between an element and the one that contains it is an arrow between it and the frame, from inside', () => {
+  for (const [link, a, b] of [
+    ['site -> orders "Sends orders to" "HTTPS"', 'store.orders.site', 'store.orders'],
+    ['orders --> site "Answers"', 'store.orders', 'store.orders.site'],
+    ['store.orders.api -> store.orders', 'store.orders.api', 'store.orders'],
+  ]) {
+    const model = Arc23.parse(INSIDE.replace('LINK', link)),
+      line = model.rels.find(r => r.a === a && r.b === b).line;
+    assert.deepEqual(model.notices, []);
+    for (const style of Arc23.STYLES)
+      for (const direction of ['horizontal', 'vertical'])
+        for (const curved of [false, true]) {
+          const draw = level => Arc23.compose(model, level, 1200, 750, direction, style, undefined, false, curved),
+            scene = draw('store.orders'),
+            at = [link, style, direction, curved].join(),
+            arrows = scene.edges.filter(e => e.rels.some(r => r.line === line)),
+            [x0, y0, x1, y1] = scene.frame;
+          assert.deepEqual(arrows.map(e => [e.a, e.b]), [[a, b]], at);
+          assert.ok(arrows[0].pts.every(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1), at + ' inside the frame');
+          // it ends at the border, as the ones from outside
+          const [x, y] = a === 'store.orders' ? arrows[0].pts[0] : arrows[0].pts.at(-1);
+          assert.ok(Math.abs(Math.min(x - x0, x1 - x, y - y0, y1 - y) - 7) < 0.01, at + ' to the border');
+          // only there
+          for (const level of ['', 'store']) assert.ok(!draw(level).edges.some(e => e.rels.some(r => r.line === line)), at + level);
+        }
+  }
+});
+
+test('the arrow between an element and the frame around it does not turn the drawing nor moves the elements inside', () => {
+  const without = Arc23.parse(INSIDE.replace('    LINK\n', '')),
+    withIt = Arc23.parse(INSIDE.replace('LINK', 'site -> orders "Sends orders to"')),
+    placesOf = ({ nodes, horizontal }) => {
+      const inner = nodes.filter(n => !n.ext);
+      return [horizontal, inner.map(n => [n.id, n.x - inner[0].x, n.y - inner[0].y])];
+    };
+  for (const style of Arc23.STYLES)
+    for (const [w, h] of [[1200, 750], [750, 1200], [900, 900], [700, 600]]) {
+      const [a, b] = [without, withIt].map(m => placesOf(Arc23.compose(m, 'store.orders', w, h, 'auto', style)));
+      assert.deepEqual(b, a, `${style} ${w}x${h}`);
+    }
+});
+
+test('from deep inside, a connection to an element around shows in the level of that one, and no other says anything', () => {
+  const model = Arc23.parse(INSIDE.replace('LINK', 'site -> store "Tells"')),
+    shownAt = Arc23.levelsOf(model).filter(level => Arc23.compose(model, level).edges.some(e => e.rels.some(r => r.label === 'Tells')));
+  assert.deepEqual(shownAt, ['store']);
+  assert.deepEqual(model.notices, []);
 });
 
 test('in C4, the arrow between a person and another box in the same row is straight', () => {

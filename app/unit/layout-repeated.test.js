@@ -51,8 +51,9 @@ test('inside a level, an arrow to the whole of it does not repeat one to somethi
     assert.deepEqual(toFrame(system, 'banking'), []);
     assert.deepEqual(toFrame(container, 'banking.api'), ['banking.mobile>banking.api']);
     for (const scene of [system, container]) {
-      // it is not a connection that the level could not show, and no neighbor leaves with it
-      assert.equal(scene.lost, 0);
+      // nobody is told that it was left out, and no neighbor leaves with it
+      assert.deepEqual(model.notices, []);
+      assert.ok(scene.repeated.length);
       assert.equal(scene.labelBoxes.length, scene.edges.filter(e => e.text.length).length);
     }
     assert.deepEqual(system.nodes.filter(n => n.ext).map(n => n.id).sort(), ['customer', 'email', 'mainframe']);

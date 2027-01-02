@@ -36,8 +36,9 @@ for (const style of STYLES)
       await expect(editor.arrow('shop.api', 'bank')).toHaveCount(1);
       // the other way has no arrow in detail
       await expect(editor.arrow('shop', 'client')).toHaveCount(1);
-      // and nothing says that a connection is not shown
-      await expect(editor.status, theme).not.toContainText('not shown');
+      // and nothing says that a connection does not show
+      await expect(editor.toast, theme).toBeHidden();
+      expect(await editor.page.evaluate(() => Arc23.editor.state.model.notices), theme).toEqual([]);
       await editor.enter('Site');
       await expect(editor.arrow('client', 'shop.site')).toHaveCount(0);
       await expect(editor.arrow('client', 'shop.site.cart')).toHaveCount(1);

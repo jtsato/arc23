@@ -87,6 +87,7 @@ customer -&gt; store.site &quot;Buys in&quot;</code></pre>
 }</code></pre>
 <h2 id="connections">Connections</h2>
 <p><code>from -&gt; to &quot;Sentence&quot; &quot;Protocol&quot;</code> is a direct call, and <code>from --&gt; to</code> is an asynchronous message, drawn dashed. The sentence and the protocol are optional. Both ends are names of elements.</p>
+<p>A connection between an element and the one that contains it shows inside the larger one, as an arrow between the element and the frame. A connection of an element to itself is not drawn: it stays in the text, and the editor and the command line give the number of its line.</p>
 <pre><code>api = service &quot;Order API&quot;
 events = queue &quot;Order Events&quot;
 mail = worker &quot;Mailer&quot;

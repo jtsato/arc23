@@ -428,6 +428,14 @@
         values: { name: ref, system: names[0] },
       };
     };
+    const rels = raw.map(r => ({ ...r, ra: r.a, rb: r.b, a: findEnd(r.a, r.scope, r.line), b: findEnd(r.b, r.scope, r.line) }));
+    // no level draws a connection between an element and itself. The line stays in the text
+    for (const { a, b, line, label, tech, dash } of rels) {
+      if (a !== b) continue;
+      const { title } = nodes.get(a);
+      // what it is, to know it again in another line: of which element, and what it says
+      notices.push({ line, key: 'notice.selfLink', of: a, says: JSON.stringify([label, tech, dash]), values: { title }, m: `the connection of "${title}" to itself is not drawn` });
+    }
     // the shortest name that reaches a box from a level, or null when none does
     const shortName = (id, scope) => shortestName(nodes, id, scope);
     return {
@@ -436,7 +444,7 @@
       hints,
       directions,
       shortName,
-      rels: raw.map(r => ({ ...r, ra: r.a, rb: r.b, a: findEnd(r.a, r.scope, r.line), b: findEnd(r.b, r.scope, r.line) })),
+      rels,
       domains,
       memberOf,
       // what the text has and the drawing does not show, in English, and with the key of its text for the screen

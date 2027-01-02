@@ -29,17 +29,19 @@
     state.undoTime = -1e9;
     state.newBox = id;
     select({ type: 'box', id }, true);
-    const news = editor.news();
-    toast(out.length || from.length || news ? 'done' : 'tip', () =>
-      [
-        t('msg.nameDomain'),
-        ...(out.length ? [t('msg.domainLeftOut', { titles: titles(out), n: out.length })] : []),
-        ...from.flatMap(({ domain, gone, stays }) => [
-          t('msg.domainMoved', { titles: titles(gone), n: gone.length, domain }),
-          ...(stays ? [] : [t('msg.domainEmptied', { domain })]),
-        ]),
-        ...(news ? [news()] : []),
-      ].join(' '),
+    toast(
+      out.length || from.length || editor.news() ? 'done' : 'tip',
+      editor.withNews(news =>
+        [
+          t('msg.nameDomain'),
+          ...(out.length ? [t('msg.domainLeftOut', { titles: titles(out), n: out.length })] : []),
+          ...from.flatMap(({ domain, gone, stays }) => [
+            t('msg.domainMoved', { titles: titles(gone), n: gone.length, domain }),
+            ...(stays ? [] : [t('msg.domainEmptied', { domain })]),
+          ]),
+          ...(news ? [news] : []),
+        ].join(' '),
+      ),
     );
   }
 

@@ -5,7 +5,9 @@
   // the room that a title leaves at each side of its frame
   const TITLE_MARGIN = 18,
     // how many times wider than its boxes ask for a frame may be to have its title clear of the arrows
-    MOST_GROWTH = 3;
+    MOST_GROWTH = 3,
+    // what an arrow from a box to the frame takes besides its text
+    ARROW_ROOM = 64;
 
   // where the title of the frame goes: the x of its middle or of its left end, as the style says. It slides along the border
   // until no arrow goes over it. In a frame too narrow for that, the frame grows to one side, if that side is free.
@@ -193,7 +195,30 @@
     };
   }
 
+  // How much larger the frame has to be at each side asked, from 0 to 3, for the arrows that go from its boxes to it to have room
+  // for their texts: above and below, for all the texts of the box with the most of them, and at the left and the right, for
+  // the widest one
+  function arrowRooms(view) {
+    const { textBlocks, writtenLines, textRoom, inkOf } = Arc23,
+      { frame, arrows } = view.style,
+      heights = new Map(),
+      titleSide = frame.title.side === 'top' ? 1 : 3;
+    let width = 0;
+    for (const e of view.innerEdges) {
+      const id = e.a === view.level ? e.b : e.a,
+        written = writtenLines(textBlocks(e, arrows)),
+        hasText = written.text.length,
+        [w, h] = hasText ? textRoom(written) : [0, 0];
+      heights.set(id, (heights.get(id) ?? 0) + 2 * h);
+      if (hasText) width = Math.max(width, 2 * Math.max(w, inkOf(written, arrows.text) * 1.1 + 2));
+    }
+    const height = Math.max(...heights.values()),
+      // the title keeps its own room
+      rooms = frame.margins.map((m, k) => (k === titleSide ? height + ARROW_ROOM / 2 : Math.max(0, (k % 2 ? height : width) + ARROW_ROOM - m)));
+    return sides => rooms.map((room, k) => (sides.includes(k) ? room : 0));
+  }
+
   const rowsIn = (view, frame) => linesIn(view, roomIn(frame)).length;
 
-  Object.assign(Arc23, { MOST_GROWTH, titleOf, lettersOf, isNameInside, nameCrossings, mayBreak, mostLines, withRows, rowsIn, widthAround });
+  Object.assign(Arc23, { MOST_GROWTH, titleOf, lettersOf, isNameInside, nameCrossings, mayBreak, mostLines, withRows, arrowRooms, rowsIn, widthAround });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

@@ -197,10 +197,6 @@
     'role.support': 'Apoio',
 
     'status.error': 'Linha {line}: {message}.',
-    'status.lost': [
-      '{n} conexão liga um elemento ao sistema em que ele está, por isso não aparece.',
-      '{n} conexões ligam elementos ao sistema em que eles estão, por isso não aparecem.',
-    ],
     'status.together': 'O código e o diagrama mudam juntos.',
     'status.start': 'Escolha um elemento na barra de ferramentas para começar.',
 
@@ -463,6 +459,7 @@
     'msg.domainMoved': ['{titles} saiu do domínio “{domain}”.', '{titles} saíram do domínio “{domain}”.'],
     'msg.domainEmptied': 'O domínio “{domain}” não tinha outro sistema e deixou de existir.',
     'msg.domainDeleted': 'Domínio excluído. Os sistemas dele continuam no desenho. {undo}',
+    'notice.selfLink': ['Linha {lines}: a conexão de {title} com ele mesmo não aparece no diagrama.', 'Linhas {lines}: conexões de um elemento com ele mesmo não aparecem no diagrama: {title}.'],
     'notice.domainLeftOut': ['{title} não é um sistema: fica na Visão geral, fora do domínio “{domain}”.', '{title} não são sistemas: ficam na Visão geral, fora do domínio “{domain}”.'],
     'notice.domainHint': ['A posição de {title} não conta: o outro elemento não está no mesmo domínio.', 'As posições de {title} não contam: os outros elementos não estão no mesmo domínio.'],
     'notice.domainOwnHint': ['Uma posição de {title} não conta: o domínio tem outra.', 'Uma posição de cada um de {title} não conta: o domínio tem outra.'],

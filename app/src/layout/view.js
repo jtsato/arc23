@@ -135,11 +135,12 @@
     };
     const nodes = new Map(),
       edges = new Map(),
-      whole = [];
+      whole = [],
+      // the ones between something inside and the whole of the level, by the box here that stands for that end
+      innerLinks = [];
     // the outer boxes with an arrow to something inside, and the ones with an arrow from it, each as the ends of the arrow
     // between them and the whole of the level, which would only repeat it
     const detailed = new Set();
-    let lost = 0;
     const { isLoose, shows } = outsideOf(model, level),
       looseLinks = [],
       outerLinks = [];
@@ -162,10 +163,9 @@
       const a = lift(r.a),
         b = lift(r.b);
       if (!a || !b) {
-        const o = a || b,
-          isWhole = r.a === level || r.b === level;
-        if (level && isWhole && o?.[1]) whole.push([r, o[0]]);
-        else if (isWhole || (o && !o[1])) lost++;
+        // one between a box and itself is in no level, and the parser says so. One with something around this level shows further up
+        const o = a || b;
+        if (o && (r.a === level || r.b === level)) (o[1] ? whole : innerLinks).push([r, o[0]]);
         continue;
       }
       if (a[0] === b[0]) continue;
@@ -206,6 +206,9 @@
     const outerEdges = new Map();
     for (const [r, a, b] of outerLinks) if (nodes.has(a[0]) && nodes.has(b[0])) add(r, a, b, outerEdges);
     for (const [r, o] of whole) add(r, [r.a === level ? level : o], [r.b === level ? level : o], wholeEdges);
+    // These come over the finished drawing, as the ones between outer boxes
+    const innerEdges = new Map();
+    for (const [r, o] of innerLinks) add(r, [r.a === level ? level : o], [r.b === level ? level : o], innerEdges);
     // the arrows of the domains, on the Overview. The boxes are placed by these ones as they are
     const isOfDomain = key => key.split('>').some(id => model.nodes.get(id).kind === 'domain'),
       withDomains = arrows => [...edges].flatMap(g => (isOfDomain(g[0]) ? arrowsOfDomains : arrows)([g])),
@@ -231,8 +234,8 @@
         allWhole: [],
         repeated,
         outerEdges: outer,
+        innerEdges: [],
         apart: { edges: [...apart.wholeEdges, ...apart.edges], wholeEdges: [] },
-        lost,
         wholeOnly: [],
       };
     return {
@@ -244,8 +247,8 @@
       allWhole: toWhole,
       repeated,
       outerEdges: outer,
+      innerEdges: arrowsOf(innerEdges),
       apart,
-      lost,
       wholeOnly: [...wholeOnly.values()],
     };
   }

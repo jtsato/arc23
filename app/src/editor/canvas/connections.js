@@ -91,7 +91,8 @@
     if (!arrow || !box) return null;
     const other = sceneBox(end === 'a' ? arrow.b : arrow.a);
     const level = state.model.nodes.get(state.level)?.title;
-    if (!other) return box.ext ? null : { type: 'info', text: () => t('msg.alreadyInside', { box: box.title, level }) };
+    // the other end is the frame: an arrow of an inner box to it may go to another inner one
+    if (!other) return box.ext || arrow.inner ? null : { type: 'info', text: () => t('msg.alreadyInside', { box: box.title, level }) };
     return other.id === id
       ? { type: 'warning', text: () => t('msg.twoBoxes') }
       : // an arrow that is already between two outer boxes may go to another one, if the level still shows it there

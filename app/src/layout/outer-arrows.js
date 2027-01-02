@@ -1,5 +1,6 @@
-// The arrows between two boxes outside the frame. They come last, over the finished drawing, and move nothing in it: each
-// one goes around the boxes, the texts and the frame, in right angles, and finds a place for its own text.
+// The arrows between two boxes outside the frame, and the ones between a box inside it and the frame itself. They come last,
+// over the finished drawing, and move nothing in it: each one goes around the boxes, the texts and the frame, in right
+// angles, and finds a place for its own text.
 (Arc23 => {
   const {
     BOX_WIDTH,
@@ -27,7 +28,15 @@
     BOX_ROOM = 14,
     TEXT_ROOM = 6,
     LINE_ROOM = 12,
-    LANE_STEP = 5;
+    LANE_STEP = 5,
+    INNER_STEP = 9,
+    MOST_STEP = 18,
+    MOST_LANES = 160,
+    // inside the frame: how far from it a line ends and makes its last turn, and how near a line beside it and a text get
+    FRAME_GAP = 7,
+    FRAME_STUB = 30,
+    FRAME_BESIDE = 12,
+    FRAME_TEXT = 3;
   // what each thing costs, in px of path
   const TURN = 60,
     CROSSING = 500,
@@ -38,7 +47,11 @@
     // a text over a box or another text, over the border of the frame or a head, and over the line of another arrow
     COVERED = 2000,
     ON_BORDER = 1200,
-    OVER_LINE = 400;
+    OVER_LINE = 400,
+    // a text beside its line, and one as near to the name of the frame as this
+    BESIDE_LINE = 120,
+    NEAR_NAME = 300,
+    NAME_ROOM = 24;
 
   const SIDES = { r: [1, 0], b: [0, 1], l: [-1, 0], t: [0, -1] },
     // as the numbers of the directions of the search
@@ -48,6 +61,13 @@
   const wider = ([x0, y0, x1, y1], d) => [x0 - d, y0 - d, x1 + d, y1 + d],
     meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
     boxOf = n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT],
+    // all that is beyond a line d px inside the frame, side by side
+    beyond = ([x0, y0, x1, y1], d) => [
+      [-1e6, -1e6, x0 + d, 1e6],
+      [x1 - d, -1e6, 1e6, 1e6],
+      [-1e6, -1e6, 1e6, y0 + d],
+      [-1e6, y1 - d, 1e6, 1e6],
+    ],
     rectOf = ([x, y, w, h]) => [x - w, y - h, x + w, y + h],
     isWithin = ([x, y], r) => x > r[0] && x < r[2] && y > r[1] && y < r[3],
     reachOf = pts => boundsOf(pts.map(([x, y]) => [x, y, x, y])),
@@ -229,7 +249,7 @@
   }
 
   // The best spot for the text of an arrow with such a path: on it or, with no room there, beside it
-  function spotFor(e, line, [w, h], text, { boxes, texts, frame, heads, lines }) {
+  function spotFor(e, line, [w, h], text, { boxes, texts, border, heads, lines }) {
     if (!e.text.length) return { cost: 0, at: line[line.length >> 1], beside: false };
     const { pts, reach } = thinned(line),
       far = wider(reach, 2 * (w + h) + 8),
@@ -238,8 +258,8 @@
       all = [pts, ...others.map(q => q.pts)],
       reaches = [reach, ...others.map(q => wider(q.reach, 1))],
       covered = [...boxes.map(r => wider(r, 4)), ...texts].filter(near),
-      // what is not as bad to cover: the border of the frame, from both sides of it, and the heads
-      spoiled = [...(frame ? [wider(frame, 3)] : []), headOf(line), ...heads.filter(near)],
+      // what is not as bad to cover: the border of the frame and the heads
+      spoiled = [...border, headOf(line), ...heads.filter(near)],
       length = pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0) || 1,
       seen = Math.max(4, inkOf(e, text) * text.seen - 1),
       spots = [];
@@ -272,7 +292,14 @@
     return best;
   }
 
-  function routeOuterArrows(scene, view) {
+  // The text of an arrow from a box to the frame reads better on its line than beside it and, away from the name of the frame,
+  // it is not taken for a part of it
+  const readingCost = (beside, rect, titleBox) => (beside ? BESIDE_LINE : 0) + (titleBox && meet(rect, wider(titleBox, NAME_ROOM)) ? NEAR_NAME : 0);
+
+  // Draws the arrows between two boxes outside the frame or, with inner, the ones between a box inside it and the frame. Of
+  // these, known has the points of each one, if they were already found, and isQuick only looks for the straight ones: false
+  // when there is none for an arrow
+  function route(scene, view, inner, { known, isQuick } = {}) {
     const { nodes, edges, frame } = scene,
       { text } = view.style.arrows,
       tools = arrowTools(view, nodes),
@@ -285,14 +312,157 @@
       ends = lines.flatMap(p => [p[0], p.at(-1)]),
       isOut = r => !frame || !(r[0] > frame[0] && r[1] > frame[1] && r[2] < frame[2] && r[3] < frame[3]),
       around = [...boxes, ...(frame ? [frame] : [])],
+      outside = frame ? [wider(frame, FRAME_TEXT)] : [],
+      inside = frame ? beyond(frame, FRAME_TEXT) : [],
       reach = [];
     if (scene.titleBox) texts.push(scene.titleBox);
-    for (const asked of view.outerEdges) {
-      const e = tools.makeEdge(asked, { outer: true });
+    // finds the way of each arrow, and adds it to the drawing
+    const draw = (asked, kind, waysOf, border) => {
+      const e = tools.makeEdge(asked, kind);
       Object.assign(e, writtenLines(e.blocks));
       const [w0, h] = textRoom(e),
         w = Math.max(w0, inkOf(e, text) * 1.1 + 2),
-        [a, b] = [byId.get(e.a), byId.get(e.b)],
+        found = [],
+        take = (points, cost) => {
+          const long = points.length > 2,
+            pts = long ? densify(roundCorners(points, tools.corner)) : tools.straight(...points),
+            spot = spotFor(e, pts, [w, h], text, { boxes, texts, border, heads, lines });
+          let reading = 0;
+          if (kind.inner && e.text.length) {
+            const r = rectOf([...spot.at, w, h]),
+              end = points[e.a === view.level ? 0 : points.length - 1];
+            // one to the frame rather crosses another arrow than has its text over it
+            reading = readingCost(spot.beside, r, scene.titleBox) + (spot.cost < OVER_LINE ? 0 : COVERED);
+            // and its text may need the room of a side where the arrow does not arrive
+            view.arrowRoom?.forEach((room, k) => {
+              const depth = k < 2 ? 1 : -1,
+                isEnd = Math.abs(end[k % 2] - frame[k]) < FRAME_GAP + 1;
+              if (!isEnd && depth * (r[k] - frame[k]) < room + FRAME_TEXT) reading += room;
+            });
+          }
+          found.push({ pts, elbow: points, long, spot, cost: cost + spot.cost + reading });
+        };
+      waysOf(e, [w, h], found, take);
+      if (!found.length) return false;
+      const { pts, elbow, long, spot } = found.reduce((x, y) => (y.cost < x.cost ? y : x));
+      Object.assign(e, { pts, elbow, long, bent: false, labelAt: spot.at, beside: spot.beside });
+      edges.push(e);
+      lines.push(pts);
+      heads.push(headOf(pts));
+      ends.push(pts[0], pts.at(-1));
+      reach.push(reachOf(pts));
+      if (!e.text.length) return true;
+      scene.labelBoxes.push([...spot.at, w, h]);
+      texts.push(rectOf([...spot.at, w, h]));
+      reach[reach.length - 1] = boundsOf([reach.at(-1), texts.at(-1)]);
+      return true;
+    };
+
+    // Between a box and the frame around it: from any side of the box to any side of the frame
+    const toFrame = (e, [w, h], found, take) => {
+      if (known) return take(known.shift(), 0);
+      const isOut = e.a === view.level,
+        n = byId.get(isOut ? e.b : e.a),
+        // it is looked for from the box, whichever way it points
+        keep = (points, cost) => take(isOut ? [...points].reverse() : points, cost),
+        wide = boxes.map(r => wider(r, BOX_ROOM - 1)),
+        others = wide.filter((_, i) => nodes[i] !== n),
+        wideTexts = texts.map(r => wider(r, TEXT_ROOM)),
+        limits = beyond(frame, FRAME_BESIDE - 1),
+        closed = [...others, ...wideTexts],
+        isFree = stub => !closed.some(r => meet(stub, r)),
+        endOn = (l, v) => {
+          const k = isLevel(l) ? 0 : 1,
+            far = l === 'r' || l === 'b',
+            at = (d, p = [v, v]) => ((p[k] = far ? frame[k + 2] - d : frame[k] + d), p);
+          return { at: at(FRAME_GAP), out: at(FRAME_STUB) };
+        },
+        ports = portsOf(n, tools.port, ends),
+        rooms = view.arrowRoom ?? [0, 0, 0, 0],
+        sideOf = { l: 0, t: 1, r: 2, b: 3 },
+        // what it takes to arrive at a side of the frame that has room only for these arrows, or that other ones cross at an angle
+        priceOf = l => rooms[sideOf[l]] + (scene.angled?.includes(sideOf[l]) ? CROWDED : 0);
+      // straight ones, from the cheapest: how good the place of a text is takes longer to see, and only makes them cost more
+      const near = lines.map(thinned),
+        straight = ports
+          .flatMap(({ side, at, cost }) => {
+            const { at: end } = endOn(side, at[isLevel(side) ? 1 : 0]),
+              points = [at, end],
+              reach = wider(reachOf(points), 1);
+            if (!isFree(reachOf(points))) return [];
+            const pts = tools.straight(...points),
+              crossed = lines.reduce((sum, l, i) => (meet(wider(near[i].reach, 1), reach) ? sum + countCrossings(pts, l) : sum), 0),
+              price = priceOf(side);
+            return [{ points, price, cost: price + cost + Math.hypot(end[0] - at[0], end[1] - at[1]) + crossed * CROSSING }];
+          })
+          .sort((a, b) => a.cost - b.cost);
+      let easiest = Infinity;
+      for (const { points, price, cost } of straight) {
+        if (found.some(f => f.cost <= cost)) break;
+        keep(points, cost);
+        if (found.at(-1).spot.cost < OVER_LINE) easiest = Math.min(easiest, found.at(-1).cost - price);
+      }
+      const isGood = () => found.some(({ spot }) => spot.cost < OVER_LINE);
+      if (isQuick || easiest < CROSSING) return;
+      // two lanes side by side are one
+      const lanes = [0, 1].map(k => {
+          const size = k ? h : w,
+            // in a large level a few px of a lane are not seen, and the search takes as long as there are lanes
+            step = Math.max(INNER_STEP, Math.min(MOST_STEP, (frame[k + 2] - frame[k]) / MOST_LANES)),
+            beside = (r, d) => [r[k] - d, r[k + 2] + d];
+          return [
+            ...boxes.flatMap(r => [...beside(r, STUB), ...beside(r, BOX_ROOM), ...beside(r, size + 8)]),
+            ...texts.flatMap(r => beside(r, TEXT_ROOM + 4)),
+            ...lines.flatMap(p => beside(reachOf(p), LINE_ROOM + 6)),
+            ...beside(frame, -FRAME_BESIDE),
+            ...beside(frame, -size - 12),
+            (frame[k] + frame[k + 2]) / 2,
+          ]
+            .filter(v => v > frame[k] + FRAME_BESIDE - 1 && v < frame[k + 2] - FRAME_BESIDE + 1)
+            .sort((a, b) => a - b)
+            .filter((v, i, all) => !i || Math.floor(v / step) !== Math.floor(all[i - 1] / step));
+        }),
+        starts = ports.filter(({ at, out }) => isFree(reachOf([at, out])) && !limits.some(r => meet(reachOf([at, out]), r))),
+        // it arrives at a side of the frame as at the opposite side of a box
+        across = { r: 'l', l: 'r', t: 'b', b: 't' },
+        stops = Object.keys(SIDES).flatMap(l => {
+          const k = isLevel(l) ? 0 : 1,
+            side = sideOf[l],
+            room = rooms[side],
+            // all that is near this side, which is little
+            strip = [-1e6, -1e6, 1e6, 1e6];
+          if (side < 2) strip[k + 2] = frame[k] + Math.max(room, FRAME_STUB) + w + BOX_ROOM;
+          else strip[k] = frame[k + 2] - Math.max(room, FRAME_STUB) - w - BOX_ROOM;
+          const walls = [...wide, ...wideTexts].filter(r => meet(r, strip)),
+            heads = ends.filter(p => isWithin(p, strip)),
+            // a text that would be over another arrow in the room that there is for it
+            passing = room && e.text.length ? near.filter(q => meet(wider(q.reach, 1), strip)) : [],
+            middle = side < 2 ? frame[k] + room / 2 : frame[k + 2] - room / 2;
+          return lanes[1 - k].flatMap(v => {
+            const { at, out } = endOn(l, v),
+              stub = reachOf([at, out]),
+              [x, y] = k ? [v, middle] : [middle, v],
+              text = [x - w, y - h, x + w, y + h];
+            if (walls.some(r => meet(stub, r))) return [];
+            const crowd = heads.some(q => Math.hypot(q[0] - at[0], q[1] - at[1]) < 20),
+              isOver = passing.some(q => meet(wider(q.reach, 1), text) && crossesRect(q.pts, text));
+            return [{ side: across[l], at, out, cost: priceOf(l) + (crowd ? CROWDED : 0) + (isOver ? OVER_LINE : 0) }];
+          });
+        }),
+        go = (from, walls) => {
+          const path = search(from, stops, [...boxes.map(r => wider(r, BOX_ROOM)), ...walls, ...limits], lines, lanes, {});
+          if (path) keep(path.points, path.cost);
+        },
+        walls = wideTexts;
+      go(starts, walls);
+      if (!isGood()) for (const l of Object.keys(SIDES)) go(starts.filter(p => p.side === l), walls);
+      if (!found.length) go(starts, []);
+      // with everything in the way, straight down or up
+      if (!found.length) keep([tools.port(n, 't', 0), endOn('t', n.x + BOX_WIDTH / 2).at], 0);
+    };
+
+    const betweenOuter = (e, [w, h], found, take) => {
+      const [a, b] = [byId.get(e.a), byId.get(e.b)],
         // a port with something right in front of it is of no use
         free = (n, isAround) =>
           portsOf(n, tools.port, ends).filter(({ at, out }) => {
@@ -317,14 +487,7 @@
               ...beside(edge, STUB),
               ...beside(edge, size + 12),
             ];
-          }),
-        found = [],
-        take = (points, cost) => {
-          const long = points.length > 2,
-            pts = long ? densify(roundCorners(points, tools.corner)) : tools.straight(...points),
-            spot = spotFor(e, pts, [w, h], text, { boxes, texts, frame, heads, lines });
-          found.push({ pts, elbow: points, long, spot, cost: cost + spot.cost });
-        };
+          });
       // straight, between two sides that face each other
       for (const k of [0, 1]) {
         const [p, q] = [a, b].map(n => (k ? n.y : n.x)),
@@ -368,24 +531,91 @@
         if (path) take(path.points, path.cost);
       }
       if (!found.length) take([tools.port(a, 'r', 0), tools.port(b, 'l', 0)], 0);
-      const { pts, elbow, long, spot } = found.reduce((x, y) => (y.cost < x.cost ? y : x));
-      Object.assign(e, { pts, elbow, long, bent: false, labelAt: spot.at, beside: spot.beside });
-      edges.push(e);
-      lines.push(pts);
-      heads.push(headOf(pts));
-      ends.push(pts[0], pts.at(-1));
-      reach.push(reachOf(pts));
-      if (!e.text.length) continue;
-      scene.labelBoxes.push([...spot.at, w, h]);
-      texts.push(rectOf([...spot.at, w, h]));
-      reach[reach.length - 1] = boundsOf([reach.at(-1), texts.at(-1)]);
-    }
+    };
+
+    if (inner) {
+      for (const asked of view.innerEdges) if (!draw(asked, { inner: true, whole: true }, toFrame, inside)) return false;
+    } else for (const asked of view.outerEdges) draw(asked, { outer: true }, betweenOuter, outside);
     // the direction of the level is still the one that its boxes ask for
     scene.boxBounds ??= scene.bounds;
     const [x, y, width, height] = scene.bounds,
       [x0, y0, x1, y1] = boundsOf([[x, y, x + width, y + height], ...reach.map(r => wider(r, 20))]);
     scene.bounds = [x0, y0, x1 - x0, y1 - y0];
+    return true;
   }
 
-  Object.assign(Arc23, { routeOuterArrows });
+  // What is wrong with the arrows between a box and the frame: how many of their texts are over something, or read as the one
+  // of another arrow, and how many texts of others they cover. Then how long they are and how many lines they cross
+  function frameTroubles({ nodes, edges, frame, labelBoxes, titleBox }, { style }) {
+    const { text } = style.arrows,
+      written = edges.filter(e => e.text.length),
+      // the letters, as large as they may be
+      rects = new Map(written.map((e, i) => [e, rectOf([labelBoxes[i][0], labelBoxes[i][1], inkOf(e, text) * text.seen + 1, labelBoxes[i][3] - 4])])),
+      boxes = nodes.map(boxOf),
+      paths = edges.map(e => e.pts),
+      reaches = paths.map(reachOf);
+    let wrong = 0,
+      cost = 0,
+      length = 0;
+    edges.forEach((e, i) => {
+      if (!e.inner) return;
+      const own = rects.get(e);
+      length += Math.hypot(e.pts[0][0] - e.pts.at(-1)[0], e.pts[0][1] - e.pts.at(-1)[1]);
+      edges.forEach((q, j) => {
+        if (q === e) return;
+        cost += countCrossings(e.pts, q.pts) * CROSSING;
+        if (own && crossesRect(q.pts, own)) wrong++;
+        const other = rects.get(q);
+        if (other && crossesRect(e.pts, other)) wrong++;
+        if (own && other && meet(own, other)) wrong++;
+      });
+      if (boxes.some((r, j) => ![e.a, e.b].includes(nodes[j].id) && crossesRect(e.pts, r))) wrong++;
+      if (titleBox && crossesRect(e.pts, titleBox)) wrong++;
+      if (!own) return;
+      cost += readingCost(e.beside, own, titleBox);
+      if ([...boxes, ...beyond(frame, 1), ...(titleBox ? [titleBox] : [])].some(r => meet(own, r))) wrong++;
+      else if (!belongsTo(i, paths, reaches, own)) wrong++;
+    });
+    return { wrong, cost, length };
+  }
+
+  const routeOuterArrows = (scene, view) => route(scene, view, false),
+    routeInnerArrows = (scene, view, options) => route(scene, view, true, options);
+
+  // For arrows to a frame that has room for them at every side: the sides where one of them, or its text, needs that room, and
+  // the points of each one with no room at the others. rooms has how much there is at each side
+  function usedRooms({ edges, frame, labelBoxes }, rooms) {
+    const before = frame.map((v, k) => (k < 2 ? v + rooms[k] : v - rooms[k])),
+      used = new Set(),
+      // how far beyond where a side would be
+      past = (p, k) => (k < 2 ? before[k] - p[k] : p[k - 2] - before[k]),
+      written = edges.filter(e => e.text.length),
+      inner = edges.filter(e => e.inner),
+      ends = inner.map(e => {
+        const points = e.elbow,
+          end = points[0].some((v, k) => Math.min(Math.abs(v - frame[k]), Math.abs(v - frame[k + 2])) < FRAME_GAP + 1) ? 0 : points.length - 1,
+          side = [0, 1, 2, 3].find(k => Math.abs(points[end][k % 2] - frame[k]) < FRAME_GAP + 1);
+        if (e.text.length) {
+          const r = rectOf(labelBoxes[written.indexOf(e)]);
+          for (let k = 0; k < 4; k++) if ((k < 2 ? r[k] - before[k] : before[k] - r[k]) < FRAME_TEXT) used.add(k);
+        }
+        points.forEach((p, i) => {
+          for (let k = 0; k < 4; k++) if ((i !== end || k !== side) && past(p, k) > -FRAME_BESIDE) used.add(k);
+        });
+        return { points, end, side };
+      });
+    return {
+      sides: [...used],
+      points: ends.map(({ points, end, side }) =>
+        points.map((p, i) => {
+          if (i !== end || used.has(side)) return p;
+          const q = [...p];
+          q[side % 2] = before[side] + (side < 2 ? FRAME_GAP : -FRAME_GAP);
+          return q;
+        }),
+      ),
+    };
+  }
+
+  Object.assign(Arc23, { routeOuterArrows, routeInnerArrows, usedRooms, frameTroubles });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

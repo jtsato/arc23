@@ -5,6 +5,18 @@ const test = require('node:test'),
   { spawnSync } = require('node:child_process'),
   { TOOL, EXAMPLE, newFolder, cli, NO_EXAMPLES } = require('./helpers.js');
 
+test('a connection of an element to itself stays in the JSON, and a warning gives its line, with the images and with the JSON', () => {
+  const d = newFolder(),
+    f = path.join(d, 'a.arc');
+  fs.writeFileSync(f, 'a = service "A"\nb = service "B"\na -> b "Calls"\na -> a "Retries"\n');
+  for (const args of [[f, path.join(d, 'out')], [f, '--json']]) {
+    const { status, stdout, stderr } = cli(...args);
+    assert.equal(status, 0);
+    assert.match(stderr, /^Warning: .*a\.arc:4: the connection of "A" to itself is not drawn\r?\n$/);
+    if (args.includes('--json')) assert.deepEqual(JSON.parse(stdout).links.map(l => l.to), ['b', 'a']);
+  }
+});
+
 test('one image per level, always the same', { skip: NO_EXAMPLES }, () => {
   const d = newFolder();
   assert.equal(cli(EXAMPLE, d).status, 0);

@@ -1,6 +1,6 @@
 // Position hints: moves the boxes of placeLayers() to where the hints say, and makes the frame around them.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, slotBeside, sideKey, targetOf, byTarget, middleOf, nearestShift } = Arc23;
+  const { BOX_WIDTH, BOX_HEIGHT, slotBeside, sideKey, targetOf, byTarget, middleOf, nearestShift, awayOf } = Arc23;
 
   // Moves the nodes of `placed`. frame is null if the level has none; byId has each node by its id; sides has the groups of
   // outer boxes that share a side, and ways says how to place each one: see sides.js
@@ -287,7 +287,7 @@
     if (frame) {
       settleOuter();
       // all that is beyond a side of the frame goes as far, so that none meets another: see layout()
-      const [left, top, right, bottom] = view.outward ?? [0, 0, 0, 0];
+      const [left, top, right, bottom] = awayOf(view);
       for (const n of nodes.filter(n => n.ext)) {
         if (n.x >= frame[2]) n.x += right;
         else if (n.x + BOX_WIDTH <= frame[0]) n.x -= left;

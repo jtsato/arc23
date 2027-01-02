@@ -591,7 +591,7 @@
         texts,
         walls,
         lines: edges.map(e => e.pts),
-        alone: edges.flatMap((e, j) => (e.outer ? [j] : [])),
+        alone: edges.flatMap((e, j) => (e.outer || e.inner ? [j] : [])),
       };
     // The ones over it in any font go first, and the ones that only the widest one of a computer takes there do not take their
     // place. With no other, a text takes the least room that it may

@@ -28,9 +28,9 @@
       endField = (k, name) => {
         const v = r[k],
           a = e && (k === 'a' ? e.a : e.b),
-          o = e && state.scene.nodes.find(n => n.id === (k === 'a' ? e.b : e.a)),
+          o = e && state.scene.nodes.some(n => n.id === (k === 'a' ? e.b : e.a)),
           whole =
-            state.level && state.model.nodes.get(state.level).kind !== 'domain' && !state.scene.nodes.includes(state.scene.self) && (a === state.level || o?.ext)
+            state.level && state.model.nodes.get(state.level).kind !== 'domain' && !state.scene.nodes.includes(state.scene.self) && (a === state.level || o)
               ? `<option value="${state.level}"${a === state.level ? ' selected' : ''}>${t('panel.whole', { title: T(state.level) })}</option>`
               : '';
         return e

@@ -87,6 +87,7 @@ customer -&gt; store.site &quot;Buys in&quot;</code></pre>
 }</code></pre>
 <h2 id="conexoes">Conexões</h2>
 <p><code>from -&gt; to &quot;Sentence&quot; &quot;Protocol&quot;</code>, com a origem, o destino, a frase e o protocolo, é uma chamada direta, e <code>from --&gt; to</code> é uma mensagem assíncrona, desenhada com uma linha tracejada. A frase e o protocolo são opcionais. As duas pontas são nomes de elementos.</p>
+<p>Uma conexão entre um elemento e o que o contém aparece dentro do maior, como uma seta entre o elemento e a moldura. Uma conexão de um elemento com ele mesmo não é desenhada: ela fica no texto, e o editor e a linha de comando dizem o número da linha dela.</p>
 <pre><code>api = service &quot;Order API&quot;
 events = queue &quot;Order Events&quot;
 mail = worker &quot;Mailer&quot;

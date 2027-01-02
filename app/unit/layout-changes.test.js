@@ -64,10 +64,19 @@ test('what the drawing does not have is no change', () => {
     // only the name in the code, of a box with others inside and connections
     TEXT.replace('s = system', 'shop = system').replaceAll('s.', 'shop.'),
     TEXT.replace('a = component', 'x = component').replace('a -> b', 'x -> b'),
-    // between a box and what is inside it, no level draws a connection
-    TEXT + 's -> s.db\n',
+    // no level draws a connection of a box to itself
+    TEXT + 's.db -> s.db\n',
   ])
     assert.equal(whereChanged(a, parse(text), 's'), null, text);
+});
+
+test('a connection between a box and what is inside it is in the level of that box', () => {
+  const a = parse(TEXT),
+    b = parse(TEXT + 's -> s.db\n');
+  for (const open of ['s', '', 'o']) {
+    assert.equal(whereChanged(a, b, open).level, 's');
+    assert.equal(whereChanged(b, a, open).level, 's');
+  }
 });
 
 test('several levels: stays when a part shows, or else goes to the highest one', () => {

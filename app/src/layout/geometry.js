@@ -15,6 +15,12 @@
     return title.side === 'bottom' ? bottom - offset : top + offset;
   };
 
+  // How far what is outside the frame goes from each of its sides: for the texts over the border, and for the room that the
+  // frame has for the arrows from a box to it. The frame grows by the second
+  const NONE = [0, 0, 0, 0],
+    awayOf = ({ outward = NONE, arrowRoom = NONE }) => outward.map((v, k) => v + arrowRoom[k]),
+    withRoom = (frame, { arrowRoom = NONE }) => frame && frame.map((v, k) => v + (k < 2 ? -arrowRoom[k] : arrowRoom[k]));
+
   // The two outer labels can sit on either side. Each additional label needs a place along the lines. The connections
   // joined in one arrow still count as they would apart: joining them moves no box
   const gapUnits = group =>
@@ -467,6 +473,8 @@
     BORDER_ROOM,
     pathQueue,
     frameMargins,
+    awayOf,
+    withRoom,
     titleBaseOf,
     slotBeside,
     alignedSpot,

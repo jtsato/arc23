@@ -274,6 +274,7 @@
     state.undoTime = -1e9;
     state.savedText = drawing.t;
     state.validText = drawing.v;
+    editor.forgetNotices();
     editor.replaceSource(drawing.t, { cursor: 'start', scrollTop: 0, reveal: false });
     editor.update();
     // with an error in the text, nothing was built, and the drawing on the screen is still the previous one
@@ -285,8 +286,7 @@
     editor.showCloud?.();
     editor.fitToolbar();
     updateUndoButtons();
-    const news = editor.news();
-    toast(news ? 'warning' : type, news ? () => message() + ' ' + news() : message);
+    toast(editor.news() ? 'warning' : type, editor.withNews(news => [message(), news].filter(Boolean).join(' ')));
   }
 
   function openRecent(id) {

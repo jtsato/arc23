@@ -145,6 +145,8 @@ test('every option of every list, once chosen, gives a valid model', async ({ ed
       if (/^(above|below|left-of|right-of)$/.test(name)) end = ' u';
       // a box alone at the start of a line is one end of a connection
       else if (!line && !end && name !== '}') end = ' -> bank';
+      // not to itself, which the command line gives notice of
+      if ((line || name) === 'bank') end = end.replace(/bank$/, 'u');
       // a name that no box has is only being declared
       let written = await editor.text();
       const cursor = await editor.code.evaluate(s => s.selectionStart);

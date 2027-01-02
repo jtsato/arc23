@@ -151,7 +151,7 @@
       },
       // of a level with its name of now, before and after
       bothOf = level => [viewOf(before, level ? back.get(level) : ''), viewOf(after, level)],
-      edgesOf = view => (view ? [...view.edges, ...view.wholeEdges, ...view.outerEdges] : []),
+      edgesOf = view => (view ? [...view.edges, ...view.wholeEdges, ...view.innerEdges, ...view.outerEdges] : []),
       arrowsOf = (view, name) =>
         edgesOf(view).map(({ a, b, dash, labels, techs, rels }) => [JSON.stringify([name(a), name(b), dash, labels, techs]), { a, b, rels }]),
       has = (view, id) => !!view?.nodes.some(n => n.id === id),
@@ -213,8 +213,12 @@
         continue;
       }
       const { a, b } = link;
-      // between a box and what is inside it, no level draws it
-      if (isInside(a, b) || isInside(b, a)) continue;
+      if (a === b) continue;
+      // between a box and what is inside it, only the level of that box draws it
+      if (isInside(a, b) || isInside(b, a)) {
+        add(isInside(a, b) ? b : a, change);
+        continue;
+      }
       for (const [id, other] of [[a, b], [b, a]])
         for (let at = levelOf(model, id); ; at = levelOf(model, at)) {
           add(at, change);

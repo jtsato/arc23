@@ -1,6 +1,6 @@
 // Layers and order of the boxes: where each one is when there is no position hint.
 (Arc23 => {
-  const { BOX_WIDTH, BOX_HEIGHT, textBlocks, textLines, textHeight, headRoom, sideKey, targetOf, byTarget, middleOf } = Arc23;
+  const { BOX_WIDTH, BOX_HEIGHT, textBlocks, textLines, textHeight, headRoom, sideKey, targetOf, byTarget, middleOf, awayOf } = Arc23;
 
   // ways says how to place each group of outer boxes on a side of the frame: see sides.js
   function placeLayers(view, horizontal, ways) {
@@ -319,7 +319,7 @@
     }
     for (let i = 1; i < extra.length; i++) extra[i] += extra[i - 1];
     // the outer boxes may go further from the frame, and the inner ones stay: see layout()
-    const [backward, forward] = [0, 2].map(k => view.outward?.[k + !horizontal] ?? 0);
+    const [backward, forward] = [0, 2].map(k => awayOf(view)[k + !horizontal]);
     const rankStart = r =>
         r * (mainSize + mainGap) + (extra[r - 1] || 0) +
         (offset && r >= offset ? ex + (atTop ? titleRoom : 0) : 0) +

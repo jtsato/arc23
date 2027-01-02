@@ -196,3 +196,16 @@ root = system "Root" {
   assert.strictEqual(hidden.key, 'error.undefined');
   assert.deepStrictEqual(hidden.values, { name: 'leaf', block: 'root' });
 });
+
+test('a connection of an element to itself has a notice with its line, at the top and inside a system, and the rest is read', () => {
+  const text = 's = system "Store" {\n  a = web "Site"\n  a -> a "Retries"\n}\nb = service "B"\nb --> b\nb -> b "Again"\ns.a -> b "Calls"\n',
+    model = Arc23.parse(text),
+    told = m => m.notices.map(n => [n.line, n.key, n.values.title]);
+  assert.deepEqual(told(model), [[3, 'notice.selfLink', 'Site'], [6, 'notice.selfLink', 'B'], [7, 'notice.selfLink', 'B']]);
+  assert.equal(model.rels.length, 4);
+  // each is known by what it is, which does not change with the line
+  const names = m => m.notices.map(n => n.of + n.says);
+  assert.equal(new Set(names(model)).size, 3);
+  assert.deepEqual(names(Arc23.parse('\n' + text)), names(model));
+  assert.deepEqual(told(Arc23.parse('a = web "A"\nb = web "B"\na -> b')), []);
+});

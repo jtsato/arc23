@@ -30,6 +30,11 @@
     routeSides,
     routeFrameArrows,
     routeOuterArrows,
+    frameTroubles,
+    routeInnerArrows,
+    usedRooms,
+    arrowRooms,
+    withRoom,
     placeLabels,
     chooseSides,
     freeSides,
@@ -103,10 +108,11 @@
   const decidedOf = new WeakMap();
 
   // The same drawing with the outer boxes further from the sides of the frame. Nothing is decided again, not even the lines
-  // of the title, which are in the view: a box only goes away from the frame, and the inner ones stay
-  function drawFurther([drawn, scene], horizontal, outward) {
+  // of the title, which are in the view: a box only goes away from the frame, and the inner ones stay. arrowRoom is how much
+  // larger each side of the frame is
+  function drawFurther([drawn, scene], horizontal, outward, arrowRoom) {
     const { ways, loose, spots } = decidedOf.get(scene),
-      view = { ...drawn, outward: [...outward] },
+      view = { ...drawn, outward: [...outward], arrowRoom },
       draw = (v, h) => drawLayers(v, h, ways);
     return [view, (spots ? arrangeLoose(view, horizontal, loose, draw, spots) : draw(view, horizontal))[0]];
   }
@@ -116,17 +122,151 @@
   // outward says how much further from each side of the frame the outer boxes go for the texts that have no place clear of
   // its border, as little as it takes
   function layout(asked, horizontal) {
+    return startLayout(asked, horizontal).scene();
+  }
+
+  // The same in two steps, for who chooses between two directions: boxBounds, which does not depend on the second one, and
+  // scene(), which puts the texts and the last arrows in their places
+  function startLayout(asked, horizontal) {
     const drawn = fitTitle(asked, horizontal),
       outward = roomForWords(...drawn),
-      redraw = () => finish(drawFurther(drawn, horizontal, outward)),
+      // who only asks for the boxes does not wait for the arrows to the frame, nor for the room that they take
+      hasInner = asked.innerEdges?.length > 0 && !asked.onlyBoxes && !asked.quick;
+    let arrowRoom;
+    const redraw = () => finish(drawFurther(drawn, horizontal, outward, arrowRoom), hasInner),
       isApart = outward.some(Boolean);
     if (isApart && !drawn[1].edges) further(drawn[1], outward);
-    const { bounds } = drawn[1],
-      made = isApart && drawn[1].edges ? redraw() : finish(drawn),
-      { scene } = made.sides.length && !asked.onlyBoxes && !asked.quick ? giveRoom(made, drawn[0], outward, redraw) : made;
-    // the direction of the level is still the one that its boxes ask for, with no distance and no text that left its place
-    scene.boxBounds = bounds;
-    return scene;
+    // the direction of the level is the one that its boxes ask for, with no distance, no text that left its place and no room
+    // for the arrows from a box to the frame
+    const boxBounds = drawn[1].bounds,
+      hasArrows = !!drawn[1].edges;
+    const complete = () => {
+      let made;
+      if (hasInner && hasArrows) {
+        const options = roomsFor(isApart ? drawFurther(drawn, horizontal, outward) : drawn);
+        let room;
+        for (const option of options.slice(0, MOST_REDRAWN)) {
+          ({ arrowRoom } = option.view);
+          // the arrows that go at an angle over a side take another way when it moves: the drawing is made again
+          const next = option.isExact ? finishArrows(option.view, option.scene) : redraw();
+          if (!made || next.wrong < made.wrong) [made, room] = [next, arrowRoom];
+          if (!made.wrong) break;
+        }
+        arrowRoom = room;
+      } else made = isApart && hasArrows ? redraw() : finish(drawn);
+      const { scene } = made.sides.length && !asked.onlyBoxes && !asked.quick ? giveRoom(made, drawn[0], outward, redraw) : made;
+      scene.boxBounds = boxBounds;
+      // for who places the boxes of this drawing without its arrows: see awayBy()
+      if (arrowRoom?.some(Boolean)) scene.arrowRoom = arrowRoom;
+      return scene;
+    };
+    return { boxBounds, scene: complete };
+  }
+
+  // how many times a level is drawn again for the arrows to the frame, at most, and what one that is easy to read costs
+  const MOST_REDRAWN = 3,
+    EASY = 100;
+  // Gives the ways of giving the frame room for the arrows from a box to it, the best one first: by the fewest texts over
+  // something, and then by the clearest and the smallest drawing. The level is drawn once: here only the side of the frame goes
+  // further, with all that is beyond it, and only these arrows are drawn in each. isExact says that the drawing made again
+  // would be the same
+  function roomsFor(pair) {
+    const [view, scene] = pair;
+    settle(pair);
+    const roomOf = arrowRooms(view),
+      found = [],
+      attempt = (sides, options) => {
+        const arrowRoom = roomOf(sides),
+          roomy = { ...view, arrowRoom },
+          moved = spread(scene, roomy);
+        if (!routeInnerArrows(moved.scene, roomy, options)) return null;
+        const { wrong, cost, length } = frameTroubles(moved.scene, roomy),
+          total = cost + length + arrowRoom.reduce((sum, room) => sum + room, 0) + (moved.isExact ? 0 : EASY),
+          option = { ...moved, view: roomy, wrong, total, isEasy: !wrong && moved.isExact && cost < EASY };
+        found.push(option);
+        return option;
+      },
+      sorted = () => found.sort((a, b) => a.wrong - b.wrong || a.total - b.total);
+    // straight ones first, with no room
+    const bare = attempt([], { isQuick: true });
+    if (bare?.isEasy) return found;
+    // or else with room at every side, which then stays only where it is used
+    const all = attempt([0, 1, 2, 3]),
+      { sides, points } = usedRooms(all.scene, all.view.arrowRoom);
+    if (sides.length < 4) attempt(sides, { known: points });
+    return sorted();
+  }
+
+  // the boxes, with the ones that are beyond a side of the frame further from it
+  const beyond = (nodes, [x0, y0, x1, y1], [left, top, right, bottom]) =>
+    nodes.map(n =>
+      n.ext
+        ? {
+            ...n,
+            x: n.x + (n.x >= x1 ? right : n.x + BOX_WIDTH <= x0 ? -left : 0),
+            y: n.y + (n.y >= y1 ? bottom : n.y + BOX_HEIGHT <= y0 ? -top : 0),
+          }
+        : n,
+    );
+
+  // The same drawing with the frame larger by the room of the view. What is beyond a side goes as far, and a line that crosses
+  // it gets longer there
+  function spread(scene, view) {
+    const { arrowRoom } = view,
+      { frame } = scene,
+      copy = { ...scene, edges: [...scene.edges], labelBoxes: scene.labelBoxes.map(l => [...l]) };
+    if (!arrowRoom.some(Boolean)) return { scene: copy, isExact: true };
+    const isBeyond = ([x, y], k) => (k < 2 ? [x, y][k] <= frame[k] + 0.5 : [x, y][k - 2] >= frame[k] - 0.5),
+      go = p => {
+        const q = [...p];
+        for (let k = 0; k < 4; k++) if (arrowRoom[k] && isBeyond(p, k)) q[k % 2] += k < 2 ? -arrowRoom[k] : arrowRoom[k];
+        return q;
+      };
+    let isExact = true;
+    const angled = new Set();
+    const line = pts =>
+        pts.flatMap((p, i) => {
+          const a = pts[i - 1],
+            q = go(p);
+          if (!a) return [q];
+          const from = go(a),
+            long = Math.hypot(q[0] - from[0], q[1] - from[1]);
+          if (Math.abs(long - Math.hypot(p[0] - a[0], p[1] - a[1])) < 0.01) return [q];
+          if (Math.abs(p[0] - a[0]) > 0.01 && Math.abs(p[1] - a[1]) > 0.01) for (let k = 0; k < 4; k++) if (arrowRoom[k] && isBeyond(a, k) !== isBeyond(p, k)) angled.add(k);
+          // as many points as in the rest of it
+          const parts = pts.length > 2 ? Math.ceil(long / 12) : 1;
+          return Array.from({ length: parts }, (_, j) => [0, 1].map(k => from[k] + ((q[k] - from[k]) * (j + 1)) / parts));
+        });
+    copy.nodes = beyond(scene.nodes, frame, arrowRoom);
+    copy.edges = scene.edges.map(e => ({ ...e, pts: line(e.pts), elbow: e.elbow?.map(go), labelAt: e.labelAt && go(e.labelAt) }));
+    for (const l of copy.labelBoxes) l.splice(0, 2, ...go(l));
+    copy.frame = withRoom(frame, view);
+    const [x, y, w, h] = scene.bounds,
+      [x0, y0, x1, y1] = withRoom([x, y, x + w, y + h], view);
+    copy.bounds = [x0, y0, x1 - x0, y1 - y0];
+    // the name goes where it would in that frame
+    const title = titleOf(view, copy.frame, false, copy.edges, copy.nodes);
+    if (scene.titleMoved && title.titleAt !== scene.titleAt) isExact = false;
+    Object.assign(copy, title);
+    copy.bounds = cover(copy.bounds, copy.frame);
+    nameOf(copy, view);
+    if (copy.titleBox) {
+      const over = ({ titleBox: [a, b, c, d], labelBoxes, edges }) =>
+        labelBoxes.filter(([x, y, w, h]) => x - w < c && x + w > a && y - h + 4 < d && y + h - 4 > b).length +
+        edges.filter(e => crossesRect(e.pts, [a, b, c, d])).length;
+      if (over(copy) > over(scene)) isExact = false;
+    }
+    copy.angled = [...angled];
+    return { scene: copy, isExact: isExact && !angled.size };
+  }
+
+  // The boxes of a level that are beyond the frame, as far from it as with that room: for who compares places where only the
+  // boxes were asked for with the ones of a drawing that has it
+  function awayBy(nodes, arrowRoom, style) {
+    const inner = nodes.filter(n => !n.ext);
+    if (!arrowRoom || !inner.length) return nodes;
+    const margins = frameMargins(style);
+    return beyond(nodes, boundsOf(inner.map(n => [n.x, n.y, n.x + BOX_WIDTH, n.y + BOX_HEIGHT])).map((v, k) => v + (k < 2 ? -margins[k] : margins[k])), arrowRoom);
   }
 
   // For the texts that other ones and the arrows leave with no place. An attempt of a drag does without it: it would take
@@ -143,7 +283,7 @@
         for (const [side, room] of rooms) outward[side] = before[side] + (AWAY.texts[AWAY.texts.indexOf(room) + step] ?? room);
         const next = redraw();
         // no other arrow goes over the name of the frame for this
-        return ![...rooms.keys()].some(side => next.sides.includes(side)) && next.overName().every(e => made.overName().includes(e)) ? next : null;
+        return ![...rooms.keys()].some(side => next.sides.includes(side)) && next.overName().every(e => made.overName().includes(e)) && !(next.wrong > made.wrong) ? next : null;
       };
     if (!rooms.size) return made;
     const next = attempt(0);
@@ -160,36 +300,55 @@
     return scene;
   }
 
-  // Gives the scene, the sides of its frame where a text is still over the border and the arrows over the name of the frame
-  function finish([view, scene]) {
-    const overName = () => {
-      if (!scene.titleBox) return [];
-      const [left, right] = lettersOf(view, scene, 1),
-        [, top, , bottom] = scene.titleBox;
-      return scene.edges.filter(e => crossesRect(e.pts, [left, top, right, bottom])).map(e => e.a + '>' + e.b);
-    };
+  // for the copies, which keep their texts off the title
+  function nameOf(scene, view) {
     // with one line, a style and the copies write the title of the model
     if (scene.titleLines?.length === 1) delete scene.titleLines;
-    // the last thing, when nothing else will change the frame
-    if (scene.frame && scene.edges) offFrame(scene, view);
-    if (scene.frame && scene.edges && scene.titleAt !== null) {
-      const [x, y, w, h] = titleSpot(view.style, scene);
-      // for the copies, which keep their texts off the title
-      scene.titleBox = [x - w, y - h, x + w, y + h];
-    }
-    let sides = scene.edges && scene.frame ? clearBorder(scene, view) : [];
+    if (!scene.frame || !scene.edges || scene.titleAt === null) return;
+    const [x, y, w, h] = titleSpot(view.style, scene);
+    scene.titleBox = [x - w, y - h, x + w, y + h];
+  }
+
+  // The last thing for the arrows that move the boxes, when nothing else will change the frame. Gives the sides of it where a
+  // text is still over the border
+  function settle([view, scene]) {
+    const hasFrame = scene.frame && scene.edges;
+    if (hasFrame) offFrame(scene, view);
+    nameOf(scene, view);
+    let sides = hasFrame ? clearBorder(scene, view) : [];
     if (scene.edges && view.repeated?.size) {
       hideRepeated(scene, view);
       // a text that only the ones that do not show leave with no place has one now
       if (sides.length) sides = clearBorder(scene, view);
     }
-    if (scene.edges && view.outerEdges?.length) {
-      routeOuterArrows(scene, view);
+    return sides;
+  }
+
+  // Gives the scene, the sides of its frame where a text is still over the border and the arrows over the name of the frame.
+  // With the arrows from a box to the frame, also how many things are wrong with them
+  function finish([view, scene], hasInner) {
+    const sides = settle([view, scene]);
+    if (hasInner && scene.edges) routeInnerArrows(scene, view);
+    return finishArrows(view, scene, sides);
+  }
+
+  // the same when only the arrows between two boxes outside the frame are missing
+  function finishArrows(view, scene, sides = []) {
+    const overName = () => {
+        if (!scene.titleBox) return [];
+        const [left, right] = lettersOf(view, scene, 1),
+          [, top, , bottom] = scene.titleBox;
+        return scene.edges.filter(e => crossesRect(e.pts, [left, top, right, bottom])).map(e => e.a + '>' + e.b);
+      },
+      hasInner = scene.edges?.some(e => e.inner);
+    if (scene.edges && (hasInner || view.outerEdges?.length)) {
+      if (view.outerEdges?.length) routeOuterArrows(scene, view);
       if (scene.frame) sides = clearBorder(scene, view);
     }
+    const wrong = hasInner ? frameTroubles(scene, view).wrong : 0;
     // where the first box would be: what the style draws is only the frame around it
     if (view.empty) scene.vacant = scene.nodes.splice(scene.nodes.findIndex(n => !n.ext), 1)[0];
-    return { scene, sides, overName };
+    return { scene, sides, overName, wrong };
   }
 
   // Takes away the arrows to the whole of the level that repeat one to something inside. Everything else stays where it is,
@@ -244,7 +403,7 @@
       spots.set(n.id, v);
       const [x, y, frame] = v;
       scene.nodes.push({ ...n, x, y });
-      if (frame) scene.frame = frame;
+      if (frame) scene.frame = withRoom(frame, view);
       scene.bounds = cover(scene.bounds, scene.frame || [x, y, x + BOX_WIDTH, y + BOX_HEIGHT]);
     }
     // the title was placed for the smaller frame: now that the frame has its final size, it is placed again
@@ -307,11 +466,12 @@
             if (m >= lo && m <= hi) a.push([x, y, x, y]);
           }),
         );
-        frame = frameAround(a);
+        frame = withRoom(frameAround(a), view);
       }
     } else {
       const hinted = placeHints(view, horizontal, placedLayers, ways, { inner, hasFrame, frameAround, boxRect });
       if (view.alone) Object.assign(hinted, { frame: null, sides: [] });
+      hinted.frame = withRoom(hinted.frame, view);
       ({ frame, sides } = hinted);
       if (view.onlyBoxes) return [{ nodes, horizontal }, sides];
       edges = routeSides(view, horizontal, placedLayers, hinted, tools);
@@ -353,5 +513,5 @@
     return [scene, sides];
   }
 
-  Object.assign(Arc23, { layout, possibleBoxes });
+  Object.assign(Arc23, { layout, startLayout, possibleBoxes, awayBy });
 })(typeof module === 'object' ? require('../namespace.js') : (globalThis.Arc23 ??= {}));

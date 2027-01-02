@@ -46,6 +46,8 @@ store = system "Store" {
 
 `from -> to "Sentence" "Protocol"` is a direct call, and `from --> to` is an asynchronous message, drawn dashed. The sentence and the protocol are optional. Both ends are names of elements.
 
+A connection between an element and the one that contains it shows inside the larger one, as an arrow between the element and the frame. A connection of an element to itself is not drawn: it stays in the text, and the editor and the command line give the number of its line.
+
 ```arc
 api = service "Order API"
 events = queue "Order Events"

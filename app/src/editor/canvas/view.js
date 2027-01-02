@@ -204,11 +204,9 @@
     if (!state.errorLine) {
       const [kind, message] = warningDetails.length
         ? ['error', coreText(warningDetails[0]) + '.']
-        : state.scene.lost
-          ? ['', t('status.lost', { n: state.scene.lost })]
-          : state.model.nodes.size
-            ? ['together', t('status.together')]
-            : ['', t('status.start')];
+        : state.model.nodes.size
+          ? ['together', t('status.together')]
+          : ['', t('status.start')];
       $('status').className = kind;
       $('status').textContent = message;
     }

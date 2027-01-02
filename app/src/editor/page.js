@@ -160,6 +160,12 @@
   const writeAgain = () => {
     if (!$('toast').hidden) $('toast').textContent = textOf(noticeMessage);
   };
+  // the same for one that names lines of the code, which change as the person writes: with none left, it goes
+  const refreshNotice = () => {
+    if ($('toast').hidden || !noticeMessage?.isLive) return;
+    if (textOf(noticeMessage)) writeAgain();
+    else hideToast();
+  };
   onLanguage(writeAgain);
   onPointer(writeAgain);
 
@@ -206,6 +212,7 @@
     toast,
     hideToast,
     endNotice,
+    refreshNotice,
     textOf,
     isNarrow,
     isMac,

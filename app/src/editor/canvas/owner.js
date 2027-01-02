@@ -155,7 +155,7 @@
       ]
         .filter(Boolean)
         .join(' ');
-    toast('done', () => t('msg.undoIt', { message: message() }));
+    toast('done', Object.assign(() => t('msg.undoIt', { message: message() }), { isLive: !!news }));
     const mark = i => {
       state.found = i;
       editor.drawOverlay?.();

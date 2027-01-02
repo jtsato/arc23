@@ -342,30 +342,59 @@
     return !state.errorLine;
   };
 
-  // What the text says and the drawing does not do, each by its name, once: when it is new. news() gives what the last update
-  // found, for the message of an action to say it too
-  let told = new Set(),
+  // What the text says and the drawing does not do, each by its name, once: when it is new. A connection of an element to
+  // itself is the same one in another line, with another text or, when its element is gone from the code, of another one.
+  // news() gives what the last update found, for the message of an action to say it too: in the lines of now, and only what
+  // is still there
+  let told = [],
     news = null;
-  function tellNotices({ notices }) {
-    const keyOf = ({ key, values }) => JSON.stringify([key, values]),
-      fresh = notices.filter(n => !told.has(keyOf(n)));
-    told = new Set(notices.map(keyOf));
-    const groups = new Map();
-    for (const n of fresh) {
-      const group = n.key + (n.values.domain ?? '');
-      groups.set(group, [...(groups.get(group) ?? []), n]);
-    }
-    news = fresh.length
-      ? () =>
-          [...groups.values()]
-            .map(same => {
-              const titles = [...new Set(same.map(({ values }) => `“${values.title}”`))];
-              return t(same[0].key, { ...same[0].values, title: titles, n: titles.length });
-            })
-            .join(' ')
-      : null;
-    if (news) toast('warning', news);
+  const SAME = [
+    (a, b) => a.key === b.key && (a.of ? a.of === b.of && a.says === b.says : JSON.stringify(a.values) === JSON.stringify(b.values)),
+    (a, b) => !!a.of && a.of === b.of,
+    (a, b, nodes) => !!a.of && !!b.of && a.says === b.says && !nodes.has(a.of),
+  ];
+  function tellNotices({ notices, nodes }) {
+    const left = new Set(told),
+      now = new Map();
+    for (const isSame of SAME)
+      for (const notice of notices) {
+        const found = !now.has(notice) && [...left].find(({ was }) => isSame(was, notice, nodes));
+        if (!found) continue;
+        now.set(notice, found);
+        // the ones of a domain are told by their name, and two lines may say the same
+        if (notice.of) left.delete(found);
+      }
+    for (const entry of told) entry.notice = null;
+    for (const [notice, entry] of now) entry.notice ??= notice;
+    const fresh = notices.filter(n => !now.has(n)).map(notice => ({ notice }));
+    told = [...new Set([...now.values(), ...fresh])];
+    for (const entry of told) entry.was = entry.notice;
+    editor.refreshNotice();
+    if (!fresh.length) return;
+    news = () => {
+      const groups = new Map();
+      for (const { notice } of fresh) {
+        if (!notice) continue;
+        const group = notice.key + (notice.values.domain ?? '');
+        groups.set(group, [...(groups.get(group) ?? []), notice]);
+      }
+      return [...groups.values()]
+        .map(same => {
+          const titles = [...new Set(same.map(({ values }) => `“${values.title}”`))];
+          return t(same[0].key, { ...same[0].values, title: titles, lines: same.map(n => n.line), n: same[0].of ? same.length : titles.length });
+        })
+        .join(' ');
+    };
+    news.isLive = true;
+    toast('warning', news);
   }
+  // the message of an action, with what its change gave notice of. write gets that text, or nothing
+  const withNews = write => {
+    const found = news;
+    return Object.assign(() => write(found?.()), { isLive: !!found });
+  };
+  // another drawing was told nothing yet
+  const forgetNotices = () => (told = []);
 
   // viewFor(), with the new drawing ready, gives the view for it, in the place of the one that fits it
   function update(join, viewFor) {
@@ -637,6 +666,8 @@
     replaceSource,
     readText,
     news: () => news,
+    withNews,
+    forgetNotices,
     update,
     isPending,
     settleDrawing,

@@ -1,6 +1,6 @@
 // Writing in the text the position of a box dropped in a slot.
 (Arc23 => {
-  const { editor, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, compose, boxesMayBe, addBlock } = Arc23;
+  const { editor, slotBeside, alignedSpot, BOX_WIDTH, BOX_HEIGHT, parse, compose, boxesMayBe, awayBy, styleOf, addBlock } = Arc23;
 
   const {
     state,
@@ -91,13 +91,15 @@
   const attempts = rate => {
     const made = new Map(),
       direction = state.scene.horizontal ? 'horizontal' : 'vertical',
-      { level, style } = state;
+      { level, style } = state,
+      // the boxes come without the room that the frame has now for the arrows from a box to it
+      inPlace = nodes => (state.scene.arrowRoom ? awayBy(nodes, state.scene.arrowRoom, styleOf(style)) : nodes);
     return (t, isEnough) => {
       try {
         let m = made.get(t);
         if (!m) {
           const model = parse(t),
-            maybe = boxesMayBe(model, level, direction, style);
+            maybe = boxesMayBe(model, level, direction, style)?.map(inPlace) ?? null;
           made.set(t, (m = { model, least: maybe && Math.min(...maybe.map(nodes => rate(nodes, maybe[1]))) }));
         }
         if (m.rating === undefined) {
@@ -114,7 +116,8 @@
             // the code tests load this file without the view
             editor.curvesArrows?.(),
           );
-          m.rating = rate(nodes, nodes);
+          const all = inPlace(nodes);
+          m.rating = rate(all, all);
         }
         return isEnough(m.rating) ? m.rating : null;
       } catch {

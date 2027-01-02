@@ -23,7 +23,7 @@ One statement on each line:
 - `name = type "Title" "Description" "Technology"` is an element. Description and technology are optional: a programming language, framework or product is the technology, and the rest is the description. To give only the technology, leave the description empty: `db = database "Orders" "" "PostgreSQL"`.
 - An element with things inside ends with `{`; `}` alone on a line closes it.
 - Inside an element, `metadata {` opens free metadata. Write one `key: "value"` per line; lists use `key: "one", "two"`. Close the block with `}` alone. Keys follow the same naming rules as elements.
-- `a -> b "Sentence" "Protocol"` is a call; `a --> b` is an asynchronous message. Sentence and protocol are optional; a protocol alone is `a -> b "" "MQTT"`.
+- `a -> b "Sentence" "Protocol"` is a call; `a --> b` is an asynchronous message. Sentence and protocol are optional; a protocol alone is `a -> b "" "MQTT"`. Do not connect an element to itself: that is not drawn.
 - `direction horizontal` or `direction vertical`, if the picture clearly flows one way.
 - `b below a` (also `above`, `left-of`, `right-of`) places an element. Use only when the layout matters.
 - `name = domain "Title" "Description" {`, at the top level, groups systems of the same subject: inside it, one line `systems: a, b` with the names of systems declared outside, and `}`. Use only when the picture has one. Only `system` elements go in it, each in one domain, and no connection goes to it: connect its systems.

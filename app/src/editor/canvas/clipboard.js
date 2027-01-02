@@ -73,12 +73,15 @@
       inDomain = state.model.nodes.get(state.level)?.kind === 'domain',
       toTop = state.level ? r.ids.filter(i => (inDomain ? !holds(state.level, i) : !i.includes('.') && goesToTop(state.model.nodes.get(i)))).length : 0;
     selectIds(r.ids.filter(sceneBox));
-    toast('done', () =>
-      t('msg.undoIt', {
-        message: [t(message, { n: r.ids.length }), toTop && t(inDomain ? 'msg.pastedOutOfDomain' : 'msg.pastedToOverview', { n: toTop })]
-          .filter(Boolean)
-          .join(' '),
-      }),
+    toast(
+      editor.news() ? 'warning' : 'done',
+      editor.withNews(news =>
+        t('msg.undoIt', {
+          message: [t(message, { n: r.ids.length }), toTop && t(inDomain ? 'msg.pastedOutOfDomain' : 'msg.pastedToOverview', { n: toTop }), news]
+            .filter(Boolean)
+            .join(' '),
+        }),
+      ),
     );
     return r.ids;
   }

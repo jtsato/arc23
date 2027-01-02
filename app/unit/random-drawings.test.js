@@ -72,6 +72,37 @@ function drawing(seed) {
         const ids = systems.splice(0, 1 + random(systems.length)).join(', ');
         lines.push(...(name === 'Money' ? ['money = domain "Money" "All that is paid and charged" {', `  systems: ${ids}`, '}'] : [`domain "${name}": ${ids}`]));
       }
+  // some with an element connected to itself, which changes nothing in the drawing
+  if (!(seed % 4)) lines.push(`${all.at(-1)} -> ${all.at(-1)} "Retries"`);
+  return lines.join('\n') + '\n';
+}
+
+// A container with one or more connections between it and what is inside, in the most ordinary drawings: few elements in it,
+// in a row or not, and few around it
+function framedDrawing(seed) {
+  let state = seed * 7919 + 1;
+  const random = n => (state = (state * 48271) % 2147483647) % n,
+    pick = list => list[random(list.length)],
+    words = () => {
+      const sentence = pick(['', ...SENTENCES, 'Sends orders to', 'Publishes the events of every order to']),
+        protocol = pick(PROTOCOLS);
+      return (sentence || protocol ? ` "${sentence}"` : '') + (protocol && ` "${protocol}"`);
+    },
+    count = 1 + random(4),
+    around = random(4),
+    lines = ['store = system "Store" {', `  orders = service "${pick(['Orders', 'Order management and billing'])}" {`];
+  for (let i = 0; i < count; i++) lines.push(`    c${i} = component "Part ${i}"`);
+  for (let i = 1; i < count; i++) if (random(5)) lines.push(random(4) ? `    c${random(i)} -> c${i}${words()}` : `    c${i} -> c${random(i)}${words()}`);
+  if (!random(4) && count > 1) lines.push(`    c1 ${pick(['below', 'right-of'])} c0`);
+  for (let left = 1 + random(seed % 4 ? 1 : 3); left--; ) lines.push(random(4) ? `    c${random(count)} -> orders${words()}` : `    orders --> c${random(count)}${words()}`);
+  lines.push('  }');
+  for (let i = 0; i < around; i++) lines.push(`  d${i} = ${pick(['database', 'queue', 'service'])} "Other ${i}"`);
+  lines.push('}', 'customer = person "Customer"');
+  for (let i = 0; i < around; i++) {
+    const part = `store.orders.c${random(count)}`;
+    lines.push((random(5) ? (random(3) ? `${part} -> store.d${i}` : `store.d${i} -> ${part}`) : `store.d${i} -> store.orders`) + words());
+  }
+  if (random(2)) lines.push(`customer -> store.orders.c${random(count)}${words()}`);
   return lines.join('\n') + '\n';
 }
 
@@ -139,7 +170,7 @@ function titleOf({ frame, titleBox, titleLines, style }, title) {
 }
 
 // The connections that a level has to show: the ones with an end inside it or in the whole of it, but not the ones inside
-// a single box of it, which are in the level of that box
+// a single box of it, which are in the level of that box, nor the ones to the whole of something around it, which are there
 const rootOf = id => id.split('.')[0],
   // the domain that a system, or what is inside it, is in. It is not the one of the product, which would hide its own mistakes
   domainOf = (model, id) => model.domains.find(d => d.ids.includes(rootOf(id)))?.id,
@@ -150,7 +181,7 @@ function connectionsOf(model, level) {
     box = id =>
       !level ? (domainOf(model, id) ?? rootOf(id)) : isDomain(model, level) ? rootOf(id) : id.slice(level.length + 1).split('.')[0];
   return model.rels.filter(
-    r => [r.a, r.b].some(id => inside(id) || id === level) && !(inside(r.a) && inside(r.b) && box(r.a) === box(r.b)),
+    r => [r.a, r.b].some(id => inside(id) || id === level) && !(inside(r.a) && inside(r.b) && box(r.a) === box(r.b)) && ![r.a, r.b].some(id => level.startsWith(id + '.')),
   );
 }
 
@@ -236,17 +267,26 @@ function faultsOf(scene, model, level) {
     if (title && meet(text, title, TOUCH)) wrong('text over the title of the frame', nameOf(e));
     if (frame && cuts(frame, text)) wrong('text cut by the frame', nameOf(e));
   }
+  // the arrows between an element and the frame around it have room made for them: not even a touch
+  const isToFrame = e => !!level && ((e.a === level && e.b.startsWith(level + '.')) || (e.b === level && e.a.startsWith(level + '.')));
+  for (const [e, text] of texts) {
+    for (const q of edges) if (q !== e && (isToFrame(e) || isToFrame(q)) && crosses(q.pts, text)) wrong('text of an arrow to its frame over something', `${nameOf(e)} over the line of ${nameOf(q)}`);
+    if (!isToFrame(e)) continue;
+    for (const n of nodes) if (meet(text, rectOf(n))) wrong('text of an arrow to its frame over something', `${nameOf(e)} over ${n.id}`);
+    for (const [q, other] of texts) if (q !== e && meet(text, other)) wrong('text of an arrow to its frame over something', `${nameOf(e)} over the text of ${nameOf(q)}`);
+    if (!within(text, frame) || (title && meet(text, title))) wrong('text of an arrow to its frame over something', `${nameOf(e)} over the frame or its title`);
+  }
   [...texts].forEach(([e, text], i, all) => {
     for (const [o, other] of all.slice(0, i)) if (meet(text, other, TOUCH)) wrong('text over another text', `${nameOf(e)} over ${nameOf(o)}`);
   });
-  // nothing is left out in silence: what the level does not show is in the number that the editor says
+  // nothing is left out in silence
   for (const n of model.nodes.values())
     if (levelOf(model, n.id) === level && !nodes.some(q => q.id === n.id)) wrong('element left out with no message', n.id);
   const drawn = new Set(edges.flatMap(e => e.rels.map(r => r.line))),
     repeated = repeatedIn(model, level),
-    missing = connectionsOf(model, level).filter(r => !drawn.has(r.line) && !repeated.includes(r));
+    missing = connectionsOf(model, level).filter(r => r.a !== r.b && !drawn.has(r.line) && !repeated.includes(r));
   for (const r of repeated) if (drawn.has(r.line)) wrong('arrow to the whole level repeated', nameOf(r));
-  if (missing.length !== scene.lost) wrong('connection left out with no message', `${missing.map(nameOf).join(', ')}, and the message says ${scene.lost}`);
+  for (const r of missing) wrong('connection left out with no message', nameOf(r));
   for (const r of outerConnectionsOf(model, level, nodes)) if (!drawn.has(r.line)) wrong('connection between outer elements left out', nameOf(r));
   return faults;
 }
@@ -257,6 +297,7 @@ const NEVER = [
   'connection left out with no message', 'words left out with no message',
   'frame or its title left out', 'joined connections with no number', 'connection between outer elements left out',
   'open level drawn as an element', 'arrow to the whole level repeated', 'text cut by the frame', 'error',
+  'text of an arrow to its frame over something',
 ];
 
 // Old defects, one by one, as seed, style, direction, level and what it is: none may come, and the ones that are fixed leave the list
@@ -367,13 +408,17 @@ const found = Array.from({ length: DRAWINGS }, (_, i) => {
     },
     model = attempt('', () => Arc23.parse(text)),
     // and the ones with nothing inside that the editor opens with a frame
-    levels = (model && attempt('', () => [...Arc23.levelsOf(model), ...emptyLevelsOf(model)])) || [];
+    levels = (model && attempt('', () => [...Arc23.levelsOf(model), ...emptyLevelsOf(model)])) || [],
+    // the lines of the connections that some level shows, or that a notice names
+    told = new Set(model?.notices.map(n => n.line));
   for (const level of levels)
     attempt(level, () => {
       const scene = Arc23.compose(model, level, 1200, 750, way.direction, way.style, undefined, false, way.curved);
       for (const [what, where] of faultsOf(scene, model, level))
         faults.push({ what, where, level });
+      for (const r of scene.edges.flatMap(e => e.rels)) told.add(r.line);
     });
+  for (const r of model?.rels ?? []) if (!told.has(r.line)) faults.push({ what: 'connection left out with no message', where: `${r.a} > ${r.b}`, level: '' });
   // every level where there are fewer than two elements inside, components too. In one of three drawings, since each click makes many
   const arranged = [];
   for (const { id, kind } of (seed % 3 === 2 && model?.nodes.values()) || []) {
@@ -401,6 +446,7 @@ test('the random drawings have all that a drawing may have', () => {
   has('a container with nothing inside', model => emptyLevelsOf(model).some(id => id.includes('.')));
   has('a connection with no text', model => model.rels.some(r => !r.label && !r.tech));
   has('a connection to the whole level that repeats one to something inside', model => Arc23.levelsOf(model).some(level => repeatedIn(model, level).length));
+  has('a connection of an element to itself', model => model.rels.some(r => r.a === r.b));
   has('a connection with its own part', model => model.rels.some(r => r.a.startsWith(r.b + '.') || r.b.startsWith(r.a + '.')));
 });
 
@@ -509,6 +555,20 @@ test('Auto-arrange leaves no random level with fewer than two elements inside wo
     !wrong.length,
     `${wrong.length} of ${all.length}. The first ones:\n${wrong.slice(0, 3).map(({ d, level, wrong }) => report(d, wrong.map(what => ({ what, where: '', level })))).join('\n')}`,
   );
+});
+
+test('the text of an arrow between an element and the frame around it is never over anything', () => {
+  const level = 'store.orders',
+    wrong = [];
+  for (let seed = 1; seed <= 160; seed++) {
+    const text = framedDrawing(seed),
+      model = Arc23.parse(text);
+    for (const { direction, style, curved } of WAYS) {
+      const faults = faultsOf(Arc23.compose(model, level, 1200, 750, direction, style, undefined, false, curved), model, level);
+      if (faults.length) wrong.push(`seed ${seed}, ${style} ${direction}${curved ? ' curved' : ''}\n${faults.map(f => f.join(': ')).join('\n')}\n${text}`);
+    }
+  }
+  assert.ok(!wrong.length, `${wrong.length} drawings. The first ones:\n${wrong.slice(0, 3).join('\n')}`);
 });
 
 for (const what of NEVER)

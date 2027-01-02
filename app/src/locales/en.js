@@ -199,10 +199,6 @@
     'role.support': 'Support',
 
     'status.error': 'Line {line}: {message}.',
-    'status.lost': [
-      '{n} connection links an element to the system it is in, so it is not shown.',
-      '{n} connections link elements to the system they are in, so they are not shown.',
-    ],
     'status.together': 'Code and diagram change together.',
     'status.start': 'Pick an element from the toolbar to start.',
 
@@ -465,6 +461,7 @@
     'msg.domainMoved': ['{titles} left the domain “{domain}”.', '{titles} left the domain “{domain}”.'],
     'msg.domainEmptied': 'The domain “{domain}” had no other system, and is gone.',
     'msg.domainDeleted': 'Domain deleted. Its systems stay in the drawing. {undo}',
+    'notice.selfLink': ['Line {lines}: the connection of {title} to itself does not show in the diagram.', 'Lines {lines}: connections of an element to itself do not show in the diagram: {title}.'],
     'notice.domainLeftOut': ['{title} is not a system: it stays on the Overview, out of the domain “{domain}”.', '{title} are not systems: they stay on the Overview, out of the domain “{domain}”.'],
     'notice.domainHint': ['The position of {title} does not count: the other element is not in the same domain.', 'The positions of {title} do not count: the other elements are not in the same domain.'],
     'notice.domainOwnHint': ['One position of {title} does not count: the domain has another one.', 'One position of each of {title} does not count: the domain has another one.'],

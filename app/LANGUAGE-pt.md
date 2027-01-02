@@ -50,9 +50,11 @@ store = system "Store" {
 
 ## Conexões
 
-<!-- translated-from: connections c28544e4c64c -->
+<!-- translated-from: connections 2ec826e3f4c0 -->
 
 `from -> to "Sentence" "Protocol"`, com a origem, o destino, a frase e o protocolo, é uma chamada direta, e `from --> to` é uma mensagem assíncrona, desenhada com uma linha tracejada. A frase e o protocolo são opcionais. As duas pontas são nomes de elementos.
+
+Uma conexão entre um elemento e o que o contém aparece dentro do maior, como uma seta entre o elemento e a moldura. Uma conexão de um elemento com ele mesmo não é desenhada: ela fica no texto, e o editor e a linha de comando dizem o número da linha dela.
 
 ```arc
 api = service "Order API"

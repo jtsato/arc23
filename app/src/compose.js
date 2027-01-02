@@ -7,7 +7,7 @@
     buildView,
     landscapeHints,
     frameOwner,
-    layout,
+    startLayout,
     arrowsToOutlines,
     possibleBoxes,
     drawnLegend,
@@ -69,7 +69,6 @@
       { outlineAt } = view.style.box,
       finished = new Map(),
       finish = scene => {
-        scene.lost = view.lost;
         // with nothing inside, there is no box for these to be connected to
         scene.wholeOnly = view.empty ? [] : view.wholeOnly;
         scene.style = view.style;
@@ -106,18 +105,20 @@
       const make = horizontal => {
           if (made.has(horizontal)) return made.get(horizontal);
           const sized = { ...view, w, h },
-            scene = layout(sized, horizontal);
-          if (!sized.usedSize) made.set(horizontal, scene);
-          return scene;
+            started = startLayout(sized, horizontal);
+          let scene;
+          // only the direction that is chosen is made to the end
+          const drawing = { boxBounds: started.boxBounds, scene: () => (scene ??= started.scene()) };
+          if (!sized.usedSize) made.set(horizontal, drawing);
+          return drawing;
         },
-        k = ({ boxBounds, bounds }) => {
-          const [, , width, height] = boxBounds ?? bounds;
+        k = ({ boxBounds: [, , width, height] }) => {
           return Math.min(w / width, h / height);
         };
-      if (direction !== 'auto') return finish(make(direction === 'horizontal'));
+      if (direction !== 'auto') return finish(make(direction === 'horizontal').scene());
       const a = make(true),
         b = make(false);
-      return finish(k(a) * 1.1 >= k(b) ? a : b);
+      return finish((k(a) * 1.1 >= k(b) ? a : b).scene());
     };
   }
 

@@ -61,7 +61,9 @@ test('a domain is an element of the top level with its systems, and a model with
   for (const f of MODELS) {
     const text = read(f);
     if (/^\s*(\w+\s*=\s*)?domain\s*"/m.test(text)) continue;
-    assert.deepEqual([Arc23.parse(text).domains, Arc23.parse(text).notices], [[], []], f);
+    const { domains, notices } = Arc23.parse(text);
+    // one of them has an element connected to itself, which has a notice of its own
+    assert.deepEqual([domains, notices.map(n => n.key)], [[], f.endsWith('cycle.arc') ? ['notice.selfLink'] : []], f);
   }
 });
 
