@@ -245,7 +245,7 @@ The reference image test will fail. Run `npm run reference` and review the diffe
 
 ## Pipelines
 
-The pipeline of this repository is in `.github/workflows/`, in four files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the two images of the README again, and `deploy-static-site.yml` builds the site and publishes it in GitHub Pages, if Pages is on. After that, it calls `smoke-test.yml`, which opens the published site. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`, with `examples` beside them. None of them has run in a real repository.
+The pipeline of this repository is in `.github/workflows/`, in five files. `continuous-integration.yml` runs the tests. When they pass in the main branch, two others start by themselves: `diagrams-generation.yml` draws the two images of the README again, and `deploy-static-site.yml` builds the site and publishes it in GitHub Pages, if Pages is on. After that, it calls `smoke-test.yml`, which opens the published site. Apart from them, `windows-suite.yml` runs every test on Windows at 23:47 in Brasília, when there is a new version, or by hand. In `ci/` there is a ready-made file for GitHub and another for GitLab, only with the tests, to use in another repository. They expect the folders to be called `arc23` and `arc23-tests`, with `examples` beside them. None of them has run in a real repository.
 
 ### The site
 
